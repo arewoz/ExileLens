@@ -734,7 +734,8 @@ def _artifact_qt_and_dependencies(root: Path, *, required: bool = False) -> Chec
         problems.append("cffi's backend is not bundled, but the notices say it is")
     if (internal / "pycparser").exists() or list(internal.glob("pycparser*")):
         problems.append("pycparser is bundled, but the notices say it is not")
-    for rel in ("assets/fonts/Spectral-SemiBold.ttf", "assets/fonts/OFL.txt", "runtime/lua/bridge.lua", "exilelens/whats_new/whats_new.json"):
+    for rel in ("assets/fonts/Spectral-SemiBold.ttf", "assets/fonts/OFL.txt", "runtime/lua/bridge.lua",
+                "runtime/lua/upgrade_finder.lua", "exilelens/whats_new/whats_new.json"):
         if not (internal / rel).is_file():
             problems.append(f"bundled resource missing: {rel}")
     if not list(internal.glob("VCRUNTIME140*.dll")) or not list(pyside.glob("MSVCP140*.dll")):

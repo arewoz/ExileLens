@@ -59,6 +59,7 @@ from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import recognize_input
 from exilelens.items.result_cache import EvaluationResultCache, evaluation_cache_key
 from exilelens.items.upgrade_path import attach_upgrade_path_presentation
+from exilelens.upgrade.service import UpgradeSearchCache, measure_slot, primary_from_engine
 from exilelens.items.value_layer import rescore_evaluation
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
@@ -295,6 +296,20 @@ class BuildDecompRequest:
 
 
 @dataclass
+class UpgradeSearchRequest:
+    """UF-01: PoB's trade query generator for one slot. Explicit (the Search button); never runs on Item Check."""
+
+    request_id: int
+    slot: str
+    mode: str
+    weapon_set: int = 1
+    baseline_generation: int = 0
+    pob_version: str = ""
+    kind: str = "upgrade_search"
+    priority: int = 35
+
+
+@dataclass
 class AnalysisRequest:
     request_id: int
     baseline_generation: int = 0
@@ -331,6 +346,7 @@ class _EvaluationWorker(QObject):
     finished_prewarm = Signal(int, object, object)
     upgrade_path = Signal(object)
     build_decomp = Signal(object)
+    upgrade_search = Signal(object)
     finished_eval = Signal(int, object, object)  # request_id, (result, timing)|None, error|None
     finished_analysis = Signal(int, object, object)
     finished_market = Signal(int, object, object)
@@ -339,6 +355,7 @@ class _EvaluationWorker(QObject):
     finished_baseline = Signal(int, object, object)
     finished_upgrade_path = Signal(int, object, object)
     finished_build_decomp = Signal(int, object, object)
+    finished_upgrade_search = Signal(int, object, object)
     analysis_progress = Signal(object)
     market_progress = Signal(object)
     gear_progress = Signal(object)
@@ -366,6 +383,8 @@ class _EvaluationWorker(QObject):
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage: dict[str, Any] | None = None
         self._potential_analyzer: UpgradePotentialAnalyzer | None = None
+        #: UF-01: measured slots of the current build state (keyed by build fingerprint, slot, mode ...).
+        self._upgrade_search_cache = UpgradeSearchCache()
         #: PERF-01: asked by background Build Intelligence work between PoB probes. True when a
         #: higher-priority request (a new Item Check, a build load) is waiting for the single PoB lane.
         #: Set by the controller to read the scheduler's own flag, so there is no second flag to race.
@@ -379,6 +398,7 @@ class _EvaluationWorker(QObject):
         self.prewarm.connect(self.run_prewarm)
         self.upgrade_path.connect(self.run_upgrade_path)
         self.build_decomp.connect(self.run_build_decomp)
+        self.upgrade_search.connect(self.run_upgrade_search)
 
     def request_yield(self) -> None:
         self._yield_analysis = True
@@ -419,6 +439,7 @@ class _EvaluationWorker(QObject):
 
     def invalidate_baseline_caches(self) -> None:
         self._cache.invalidate()
+        self._upgrade_search_cache.clear()
         self._probe_cache.invalidate()
         self._market_cache.invalidate()
         if self._tree_cache is not None:
@@ -925,6 +946,49 @@ class _EvaluationWorker(QObject):
             self.finished_build_decomp.emit(request.request_id, None, exc)
 
 
+    def run_upgrade_search(self, request: UpgradeSearchRequest) -> None:
+        """UF-01: measure one slot with PoB's trade query generator. Composition happens on the UI thread."""
+        import copy
+
+        try:
+            assert self._engine is not None
+            if self._build_path and hasattr(self._engine, "ensure_build_ready"):
+                self._engine.ensure_build_ready(self._build_path, context=self._context)
+                from exilelens.baseline import apply_engine_identity
+
+                apply_engine_identity(self._engine, loadout=self._loadout, item_set=self._item_set)
+            primary = primary_from_engine(self._engine)
+            fingerprint = str(primary.pop("fingerprint_hash", "") or "")
+            generator, from_cache = measure_slot(
+                self._engine,
+                slot=request.slot,
+                mode=request.mode,
+                primary=primary,
+                cache=self._upgrade_search_cache,
+                fingerprint=fingerprint,
+                pob_version=request.pob_version,
+                weapon_set=request.weapon_set,
+            )
+            self.finished_upgrade_search.emit(
+                request.request_id,
+                {
+                    "slot": request.slot,
+                    "mode": request.mode,
+                    "generator": copy.deepcopy(generator),
+                    "primary": primary,
+                    "fingerprint_hash": fingerprint,
+                    "from_cache": from_cache,
+                    "request_meta": {
+                        "request_id": request.request_id,
+                        "baseline_generation": request.baseline_generation,
+                        "kind": "upgrade_search",
+                    },
+                },
+                None,
+            )
+        except Exception as exc:
+            self.finished_upgrade_search.emit(request.request_id, {"slot": request.slot, "mode": request.mode}, exc)
+
 
 class EvaluationController(QObject):
     build_changed = Signal(object)
@@ -968,6 +1032,10 @@ class EvaluationController(QObject):
     active_build_status_changed = Signal(object)
     value_profile_changed = Signal(str)
     upgrade_path_updated = Signal(int, object)
+    #: UF-01 Upgrades page: (request_id, slot, mode), the measured slot payload, and a failure dict.
+    upgrade_search_started = Signal(int, str, str)
+    upgrade_search_finished = Signal(object)
+    upgrade_search_failed = Signal(object)
     #: R5-B: (parent request id, enriched result) after a market evidence lookup was applied to the CURRENT Item Check result.
     market_evidence_updated = Signal(int, object)
     #: Internal: market worker thread -> GUI thread hand-off.
@@ -1056,6 +1124,7 @@ class EvaluationController(QObject):
         self._worker.finished_prewarm.connect(self._on_prewarm_finished)
         self._worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
         self._worker.finished_build_decomp.connect(self._on_build_decomp_finished)
+        self._worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
         self._worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
         self._worker.market_progress.connect(self._on_market_progress)
@@ -2840,6 +2909,9 @@ class EvaluationController(QObject):
         if kind == "build_decomp":
             self._worker.build_decomp.emit(request)
             return
+        if kind == "upgrade_search":
+            self._worker.upgrade_search.emit(request)
+            return
         if kind == "market":
             self._worker.market_search.emit(request)
             return
@@ -3106,6 +3178,97 @@ class EvaluationController(QObject):
 
     def last_analysis(self) -> dict[str, Any] | None:
         return self._last_analysis
+
+    # --- UF-01 Upgrades ---------------------------------------------------------------------
+
+    def upgrade_equipment(self) -> Any:
+        """The equipment captured with the current baseline (slot rows, never re-read from PoB on the UI thread)."""
+        return (self.baseline_state.equipped_items or {}).get("raw") or {}
+
+    def upgrade_context(self) -> dict[str, Any]:
+        """What the Upgrades page needs to compose a search on the UI thread: build identity, priorities, league."""
+        priorities = None
+        analysis = self._last_analysis
+        if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
+            priorities = analysis.get("build_priorities")
+        league = ""
+        try:
+            resolution = self.resolve_price_check_league(allow_network=False)
+            context = getattr(resolution, "context", None)
+            if getattr(resolution, "resolved", False) and context is not None:
+                league = str(getattr(context, "league", "") or "")
+        except Exception:  # noqa: BLE001 - the league only names the search; never block it
+            league = ""
+        return {
+            "build": {
+                "build_name": self.baseline_state.build_name or self.build_info.name,
+                "fingerprint_hash": self.baseline_state.fingerprint,
+                "context": self.baseline_state.context,
+            },
+            "priorities": priorities,
+            "analysis_current": priorities is not None,
+            "league": league or self.settings.market_league or "Standard",
+            "baseline_generation": self._baseline_generation,
+        }
+
+    def submit_upgrade_search(self, slot: str, mode: str, *, weapon_set: int = 1) -> int | None:
+        """Queue one Upgrades search on the PoB lane, below Item Check and Analyze Build. Returns the request id."""
+        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
+            return None
+        if not self.build_info.is_ready or self._engine is None:
+            self.upgrade_search_failed.emit({"slot": slot, "mode": mode, "code": "NO_BUILD_LOADED", "reason": "",
+                                             "message": "No build loaded."})
+            return None
+        self._request_id += 1
+        request = UpgradeSearchRequest(
+            request_id=self._request_id,
+            slot=slot,
+            mode=mode,
+            weapon_set=weapon_set,
+            baseline_generation=self._baseline_generation,
+            pob_version=self._pob_head_hint(),
+        )
+        self.upgrade_search_started.emit(request.request_id, slot, mode)
+        self._scheduler.submit(request)
+        return request.request_id
+
+    def _on_upgrade_search_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        active = self._scheduler.active
+        if active is not None and getattr(active, "request_id", None) == request_id:
+            self._scheduler.complete(active)
+        else:
+            self._scheduler.complete_by_id(request_id)
+        data = dict(payload) if isinstance(payload, dict) else {}
+        if error is not None:
+            code = str(getattr(error, "code", "") or type(error).__name__)
+            reason = str((getattr(error, "details", None) or {}).get("reason") or "")
+            if isinstance(error, EngineError):
+                from exilelens.error_catalog.integration import record_engine_error
+
+                record_engine_error(self.error_context, error, subsystem="upgrades", stage="trade_weights")
+            else:
+                from exilelens.error_catalog.integration import record_exception
+
+                record_exception(self.error_context, error, subsystem="upgrades", stage="trade_weights")
+            logger.warning("upgrade_search_failed slot=%s code=%s reason=%s", data.get("slot"), code, reason)
+            self.upgrade_search_failed.emit({
+                "request_id": request_id,
+                "slot": data.get("slot"),
+                "mode": data.get("mode"),
+                "code": code,
+                "reason": reason,
+                "message": str(getattr(error, "message", "") or error),
+            })
+            return
+        meta = data.get("request_meta") or {}
+        data["stale"] = meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation
+        diagnostics = (data.get("generator") or {}).get("diagnostics") or {}
+        logger.info(
+            "upgrade_search slot=%s mode=%s cached=%s calc_calls=%s seconds=%s",
+            data.get("slot"), data.get("mode"), data.get("from_cache"),
+            diagnostics.get("calc_calls"), diagnostics.get("generator_seconds"),
+        )
+        self.upgrade_search_finished.emit(data)
 
     @property
     def last_market_result(self) -> dict[str, Any] | None:

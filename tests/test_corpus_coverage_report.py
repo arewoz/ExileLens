@@ -483,6 +483,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # PERF-01: differential check that the bridge's skipped re-activation is indistinguishable from the forced one.
         # It guards a performance shortcut, it is not a verdict/coverage case.
         "tests/integration/test_perf01_identity_reactivation.py": "PERF-01 differential for a skipped recalculation, not a ratchet case",
+        # UF-00: contract of the read-only trade_weights verb (PoB's trade query generator). It produces no Item Check
+        # verdict, so it has nothing to add to the coverage ratchets.
+        "tests/integration/test_uf00_trade_weights_real_pob.py": "UF-00 trade_weights verb contract, not a ratchet case",
     }
     for path in sorted((ROOT / "tests" / "integration").glob("test_*.py")):
         text = path.read_text(encoding="utf-8")

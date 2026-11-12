@@ -29,6 +29,7 @@ from exilelens.ui.redesign_style import build_stylesheet
 from exilelens.ui.status_rail import StatusRail
 from exilelens.ui.styles import DASHBOARD_STYLESHEET, apply_exile_lens_chrome
 from exilelens.ui.tree_window import TreeWorkspace
+from exilelens.ui.upgrades_page import UpgradesPage
 from exilelens.ui.whats_new_flow import ReleaseNotesFlow
 from exilelens.ui.update_actions import restart_and_update, update_notice_view
 from exilelens.ui.window_policy import WindowInteractionPolicy, apply_native_extended_style
@@ -37,6 +38,7 @@ from exilelens.ui.window_policy import WindowInteractionPolicy, apply_native_ext
 PAGE_IDS = (
     "overview",
     "build_analysis",
+    "upgrades",
     "filters",
     "settings",
     "diagnostics",
@@ -49,6 +51,7 @@ PAGE_ALIASES = {
     "items": "overview",
     "analyze": "build_analysis",
     "analysis": "build_analysis",
+    "upgrade_finder": "upgrades",
 }
 
 #: Ctrl+N shortcut -> page. Ctrl+, opens Settings (the Windows convention).
@@ -141,6 +144,10 @@ class DashboardWindow(ManagedToolWindow):
             AnalysisWindow(controller, embedded=True, navigate=self.navigate)
             if is_enabled(FeatureModule.BUILD_ANALYSIS) else None
         )
+        # UF-01: Upgrades needs Analyze Build's module (Fix gaps reads its priorities); it runs only on Search.
+        self._upgrades = (
+            UpgradesPage(controller, navigate=self.navigate) if is_enabled(FeatureModule.BUILD_ANALYSIS) else None
+        )
         # Load offline filter snapshots only when the user opens the feature.
         self._filters_page = None
         self._filters_placeholder = QWidget()
@@ -154,6 +161,7 @@ class DashboardWindow(ManagedToolWindow):
         for page_id, widget in (
             ("overview", self._overview),
             ("build_analysis", self._analysis),
+            ("upgrades", self._upgrades),
             ("filters", self._filters_placeholder),
             ("market", self._market),
             ("tree", self._tree),
@@ -169,7 +177,10 @@ class DashboardWindow(ManagedToolWindow):
         # --- status rail ---------------------------------------------------------------
         from exilelens._version import __version__
 
-        primary = [("overview", "Overview", "home"), ("build_analysis", "Analyze Build", "chart"), ("filters", "Loot Filters", "filter")]
+        primary = [("overview", "Overview", "home"), ("build_analysis", "Analyze Build", "chart")]
+        if "upgrades" in self._pages:
+            primary.append(("upgrades", "Upgrades", "up"))
+        primary.append(("filters", "Loot Filters", "filter"))
         for page_id, label in (("market", "Market"), ("tree", "Tree"), ("gear_optimizer", "Gear Optimizer")):
             if page_id in self._pages:  # parked modules: only present when explicitly unparked
                 primary.append((page_id, label, "chart"))
@@ -261,6 +272,8 @@ class DashboardWindow(ManagedToolWindow):
         self.settings.dashboard_last_page = page_id
         if page_id == "filters":
             self._filters_page.on_page_shown()
+        if page_id == "upgrades" and self._upgrades is not None:
+            self._upgrades.on_page_shown()
         if page_id == "tree" and self._tree is not None:
             self._tree.on_page_shown()
         if page_id == "diagnostics":
@@ -365,6 +378,7 @@ class DashboardWindow(ManagedToolWindow):
         visible = {
             "overview": True,
             "build_analysis": is_enabled(FeatureModule.BUILD_ANALYSIS),
+            "upgrades": is_enabled(FeatureModule.BUILD_ANALYSIS),
             "market": is_enabled(FeatureModule.MARKET) or is_enabled(FeatureModule.MARKET_ASSISTANT),
             "tree": is_enabled(FeatureModule.TREE_TOOLS),
             "gear_optimizer": is_enabled(FeatureModule.GEAR_OPTIMIZER),

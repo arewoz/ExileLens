@@ -44,6 +44,17 @@ retryability, and an allowlisted diagnostic metadata schema.
 EL-UPD-004/005 come from the external updater's result file, which is consumed
 once on the next launch (see `docs/UPDATE_RELEASE_SIGNING.md`).
 
+### Upgrades codes (UF-01)
+
+| Code | Meaning | Typical cause | User action |
+|------|---------|---------------|-------------|
+| EL-POB-005 | Upgrade search unavailable | Path of Building has no trade stat list yet (`QUERYMODS_MISSING`), or its Trader code changed in a way ExileLens does not recognise | Open the Trader window once in Path of Building, then search again; otherwise update ExileLens or Path of Building |
+| EL-POB-006 | Upgrade search failed | Path of Building could not build a weighted search for the slot (for example `UNSUPPORTED_SLOT`) | Try again or pick another slot; Item Check is not affected |
+
+Both are mapped from the engine codes `TRADE_WEIGHTS_UNAVAILABLE` and `TRADE_WEIGHTS_FAILED`
+(subsystem `upgrades`, stage `trade_weights`). Diagnostics carry only `engine_code`, `reason` and `stage`;
+no item text, build content or trade link is recorded.
+
 ## Evaluation limitations
 
 Identifiers such as `OFFENSE_UNSUPPORTED` or `PRIMARY_METRIC_LOW_CONFIDENCE` describe why a

@@ -4294,6 +4294,25 @@ local function evaluate_tree_path(params)
 	}
 end
 
+-- UF-00: Upgrade Finder lives in its own file next to this one and is loaded on
+-- first use, so a fault in it can never stop the bridge or Item Check.
+local BRIDGE_DIR = (debug.getinfo(1, "S").source or ""):gsub("^@", ""):gsub("\\", "/"):match("^(.*)/[^/]*$")
+local upgrade_finder_module = nil
+
+local function upgrade_finder()
+	if upgrade_finder_module then return upgrade_finder_module end
+	local loaded, mod = pcall(dofile, (BRIDGE_DIR or ".") .. "/upgrade_finder.lua")
+	if not loaded or type(mod) ~= "table" or type(mod.trade_weights) ~= "function" then
+		error({
+			code = "TRADE_WEIGHTS_UNAVAILABLE",
+			message = "upgrade_finder.lua could not be loaded: " .. tostring(mod),
+			details = { reason = "MODULE_LOAD_FAILED" },
+		})
+	end
+	upgrade_finder_module = mod
+	return mod
+end
+
 function M.dispatch(req)
 	local method = req.method
 	local params = req.params or {}
@@ -4437,6 +4456,16 @@ function M.dispatch(req)
 	end
 	if not STATE.healthy then
 		error({ code = "WORKER_UNHEALTHY", message = "worker session is unhealthy; reload build" })
+	end
+
+	-- UF-00: read-only. Any pending PERF-02 restore was settled at the top of dispatch.
+	if method == "trade_weights" then
+		return upgrade_finder().trade_weights(params, {
+			fingerprint = M.fingerprint_components,
+			active_weapon_slot = active_weapon_slot,
+			json = json,
+			mark_unhealthy = function() STATE.healthy = false end,
+		})
 	end
 
 	if method == "set_context" then
