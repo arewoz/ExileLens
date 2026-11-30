@@ -40,6 +40,20 @@ class _HotkeyStub(QObject):
     hotkey_tested = Signal()
 
 
+class _BuildSyncStub(QObject):
+    changed = Signal()
+
+    def status(self) -> dict:
+        return {
+            "available": False,
+            "enabled": False,
+            "opted_in": False,
+            "reason": "Select a local build to configure synchronization.",
+            "message": "",
+            "last_synced": 0.0,
+        }
+
+
 class _DummyController(QObject):
     value_profile_changed = Signal(str)
     build_changed = Signal(object)
@@ -52,6 +66,7 @@ class _DummyController(QObject):
         self.settings = settings
         self.build_info = SimpleNamespace(state=None, path="", name="")
         self.price_check_hotkey = _HotkeyStub()
+        self.build_sync = _BuildSyncStub(self)
         self.restart_calls = 0
 
     def engine_status(self) -> str:
