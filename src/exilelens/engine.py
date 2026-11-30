@@ -400,6 +400,23 @@ class Engine:
         )
         return result
 
+    def acknowledge_unchanged_source(self, source: BuildSource) -> bool:
+        """Advance file freshness after an idle, validated identical-content sync.
+
+        Keep the worker's parse token and all computed caches: only the observed
+        file metadata moved. The next Item Check must not reparse this same save.
+        The caller owns the idle PoB lane, as for other engine state changes.
+        """
+        loaded = self._loaded_source
+        revision = self._loaded_revision
+        if (loaded is None or revision is None or loaded.path != source.path
+                or loaded.sha256 != source.sha256 or getattr(self, "_needs_reparse", False)):
+            return False
+        self._loaded_source = source
+        self._loaded_revision = BuildRevision(revision.token, f"{source.mtime_ns}:{source.size}")
+        self._last_load_reloaded = False
+        return True
+
     def ensure_build_ready(self, path: str | Path, context: str = "MAP") -> dict[str, Any]:
         """Keep PoB hot, but never stale: reload when path, context or file revision changed.
 

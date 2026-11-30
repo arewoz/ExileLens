@@ -167,6 +167,7 @@ class BaselineLoadRequest:
     #: Engine-bound steps that run before the capture, on the PoB lane. Must not touch controller state. It
     #: receives the engine and a dict it fills as it goes, so partial results survive an exception.
     prepare: Callable[[Any, dict[str, Any]], None] | None = None
+    rollback: Callable[[Any, dict[str, Any], Exception], None] | None = None
     kind: str = "baseline"
     priority: int = 0
 
@@ -468,8 +469,14 @@ class _EvaluationWorker(QObject):
                 request.prepare(request.engine, extras)
             capture = capture_baseline(request.engine, request.inputs)
         except Exception as exc:  # noqa: BLE001 - every job reports exactly once
-            self.finished_baseline.emit(request.request_id, {"extras": extras, "request_meta": meta}, exc)
-            return
+            try:
+                if request.rollback is None:
+                    raise exc
+                request.rollback(request.engine, extras, exc)
+                capture = capture_baseline(request.engine, request.inputs)
+            except Exception as restore_error:
+                self.finished_baseline.emit(request.request_id, {"extras": extras, "request_meta": meta}, restore_error)
+                return
         self.finished_baseline.emit(
             request.request_id, {"capture": capture, "extras": extras, "request_meta": meta}, None
         )
@@ -1207,6 +1214,9 @@ class EvaluationController(QObject):
         self._pending_league_request: tuple[str, int, tuple[int, int] | None] | None = None
         self._queued_refreshes: dict[str, tuple[str, int, tuple[int, int] | None, Any, Any]] = {}
         self._queued_timers: dict[str, QTimer] = {}
+        from exilelens.app.build_sync import BuildSyncService
+
+        self.build_sync = BuildSyncService(self)
 
     @property
     def _last_support_error_code(self) -> str:
@@ -2138,6 +2148,12 @@ class EvaluationController(QObject):
         request = self._deferred_evaluation
         if request is None or not self.build_info.is_ready:
             return
+        if self._disk_revision_changed(self.build_info.path):
+            # Another save landed during capture. Keep the request held until the latest
+            # stable snapshot is published, rather than letting ensure_build_ready reload
+            # newer bytes behind the controller's baseline identity.
+            self.build_sync.request_manual()
+            return
         self._deferred_evaluation = None
         # Built before the reload; it now belongs to the new baseline. Keeping the old
         # generation made every held-back check fail "Build changed during evaluation".
@@ -2162,8 +2178,7 @@ class EvaluationController(QObject):
     def reload_evaluation_build(self) -> None:
         """Manual reload of the selected evaluation build from disk. Does not block the UI thread."""
         self._auto_reload_status = "MANUAL"
-        if self.build_info.path:
-            self.load_build_async(self.build_info.path, context=self.build_info.context)
+        self.build_sync.request_manual()
 
     def change_build(self, path: str) -> None:
         """Switch the evaluation build without blocking the UI thread.
@@ -2177,7 +2192,9 @@ class EvaluationController(QObject):
         fallback = (previous, self.settings.context) if previous and previous != resolved else None
         self.load_build_async(path, context=self.settings.context, fallback=fallback)
 
-    def _begin_build_load(self, resolved: str, context: str) -> tuple[_BuildLoadPlan | None, str]:
+    def _begin_build_load(
+        self, resolved: str, context: str, *, source: BuildSource | None = None, skip_unchanged: bool = False
+    ) -> tuple[_BuildLoadPlan | None, str]:
         """Everything a build load does on the UI thread before PoB is involved.
 
         Returns the plan, or ``(None, reason)`` when the load was refused or failed here (state already updated).
@@ -2200,7 +2217,9 @@ class EvaluationController(QObject):
         # Read and validate before touching anything: a broken or half-saved file must
         # not tear down a build that works.
         try:
-            source = read_build_source(resolved)
+            source = source if source is not None else read_build_source(resolved)
+            if source.path != resolved:
+                raise ValueError("Build snapshot does not match the requested source")
         except EngineError as exc:
             from exilelens.error_catalog.integration import record_engine_error
 
@@ -2211,6 +2230,14 @@ class EvaluationController(QObject):
             self._begin_reload_transaction(resolved, context, reloading=reloading)
             self._fail_baseline(exc.message)
             return None, exc.message
+        if (skip_unchanged and same_build and self.build_info.is_ready and context == self.build_info.context
+                and self._last_good_source.sha256 == source.sha256):
+            if hasattr(self._engine, "acknowledge_unchanged_source"):
+                self._engine.acknowledge_unchanged_source(source)
+            self._record_build_revision(resolved, source=source)
+            self._reload_warning = ""
+            self._persist_ready_build_cache(resolved)
+            return None, "UNCHANGED"
         logger.info(
             "build_reload_begin path=%s sha=%s size=%s mtime_ns=%s reloading=%s",
             resolved,
@@ -2249,6 +2276,8 @@ class EvaluationController(QObject):
         *,
         context: str | None = None,
         fallback: tuple[str, str] | None = None,
+        source: BuildSource | None = None,
+        skip_unchanged: bool = False,
     ) -> None:
         """PERF-01: ``load_build`` without blocking the UI thread.
 
@@ -2264,8 +2293,12 @@ class EvaluationController(QObject):
             # when it is up (its outcome is reported by that load), instead of failing "PoB engine is not started".
             self._recovery_reload = (resolved, context)
             return
-        plan, reason = self._begin_build_load(resolved, context)
+        plan, reason = self._begin_build_load(resolved, context, source=source, skip_unchanged=skip_unchanged)
         if plan is None:
+            if reason == "UNCHANGED":
+                self.build_load_finished.emit(True, resolved, "")
+                self._resume_deferred_evaluation()
+                return
             self.build_load_finished.emit(False, resolved, reason)
             if fallback and not self.build_info.is_ready:
                 self.load_build_async(fallback[0], context=fallback[1])
@@ -2277,24 +2310,16 @@ class EvaluationController(QObject):
         fallback_for_job = fallback
 
         def prepare(worker_engine: Any, extras: dict[str, Any]) -> None:
-            try:
-                result = worker_engine.load_build(resolved, context=context, source=source)
-            except Exception as exc:  # noqa: BLE001
-                if restore_source is None:
-                    raise
-                # PoB rejected the new bytes after validation: put the previous bytes back so the
-                # previous baseline stays usable (the build_info name falls back to the file stem).
-                try:
-                    worker_engine.load_build(resolved, context=context, source=restore_source)
-                except Exception:  # noqa: BLE001
-                    logger.exception("build_restore_failed path=%s sha=%s", resolved, restore_source.short_sha)
-                    raise exc from None
-                extras["restored"] = True
-                extras["reason"] = exc.message if isinstance(exc, EngineError) else str(exc)
-                extras["build_name"] = Path(resolved).stem
-                return
+            result = worker_engine.load_build(resolved, context=context, source=source)
             build = result.get("build") if isinstance(result.get("build"), dict) else {}
             extras["build_name"] = (build or {}).get("name") or Path(resolved).stem
+
+        def rollback(worker_engine: Any, extras: dict[str, Any], exc: Exception) -> None:
+            # Covers both a rejected load and a failure during baseline capture.
+            worker_engine.load_build(resolved, context=context, source=restore_source)
+            extras["restored"] = True
+            extras["reason"] = exc.message if isinstance(exc, EngineError) else str(exc)
+            extras["build_name"] = Path(resolved).stem
 
         self._submit_baseline_job(
             path=resolved,
@@ -2303,6 +2328,7 @@ class EvaluationController(QObject):
             reloading=plan.reloading,
             prepare=prepare,
             fallback=fallback_for_job,
+            rollback=rollback if restore_source is not None else None,
         )
 
     def _submit_baseline_job(
@@ -2316,6 +2342,7 @@ class EvaluationController(QObject):
         plain_error_text: bool = False,
         fallback: tuple[str, str] | None = None,
         after_prepare: Callable[[dict[str, Any]], None] | None = None,
+        rollback: Callable[[Any, dict[str, Any], Exception], None] | None = None,
     ) -> None:
         """Queue one ``baseline`` job on the PoB lane (the transaction was already begun by the caller)."""
         engine = self._engine
@@ -2341,6 +2368,7 @@ class EvaluationController(QObject):
             engine=engine,
             inputs=inputs,
             prepare=prepare,
+            rollback=rollback,
         )
         self._scheduler.submit(request)
         live = {request_id}
@@ -2642,7 +2670,12 @@ class EvaluationController(QObject):
                 # PERF-01: the analyzing placeholder is requested above; reloading on the PoB lane keeps the UI
                 # thread free to paint it. The held request resumes against the new baseline (or is rejected,
                 # keeping the last good build) when the load settles.
-                self.load_build_async(build_path, context=self.build_info.context)
+                if self._scheduler.active is not None:
+                    # A previous Item Check may still be restoring PoB state. Do not invalidate
+                    # its generation/caches before its terminal result has been delivered.
+                    self.build_sync.request_manual()
+                else:
+                    self.load_build_async(build_path, context=self.build_info.context, skip_unchanged=True)
             return request_id
 
         if self.build_info.state in {BuildState.RELOADING, BuildState.LOADING}:
@@ -5679,6 +5712,7 @@ class EvaluationController(QObject):
 
     def shutdown(self) -> None:
         self._shutting_down = True
+        self.build_sync.close()
         self.item_dismiss.stop()
         self.price_check_capture.shutdown()
         self.price_check_hotkey.stop()

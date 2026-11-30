@@ -152,7 +152,9 @@ class SettingsPage(ColumnPage):
         finished = getattr(controller, "build_load_finished", None)
         if finished is not None:
             finished.connect(self._on_build_load_finished)
+        controller.build_sync.changed.connect(self._refresh_build_sync)
         self.refresh_setup_status()
+        self._refresh_build_sync()
 
     # --- page API ---------------------------------------------------------------------
 
@@ -357,18 +359,57 @@ class SettingsPage(ColumnPage):
         self._build_state = StatusValue("", "neutral")
         self._build_path_label = MonoPathLabel(self._build_path, selectable=True)
         self._build_path_label.setAccessibleName("Build file")
-        self._reload_btn = make_button("Reload", "tertiary", compact=True, tooltip="Reload the active build from disk without restarting ExileLens.")
+        self._reload_btn = make_button("Sync with PoB2", "tertiary", compact=True, tooltip="Refresh the linked local PoB2 file. This does not import your live character.")
         self._reload_btn.clicked.connect(self._reload_build)
         self._change_build_btn = make_button("Change build", "secondary", compact=True)
         self._change_build_btn.clicked.connect(self._browse_build)
 
         self._build_row = CardRow("Build")
-        for widget in (self._build_name, self._build_age, self._build_state, self._build_path_label, self._loaded_status):
+        self._sync_status = WrapLabel("")
+        self._sync_status.setObjectName("helperText")
+        self._sync_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        for widget in (self._build_name, self._build_age, self._build_state, self._build_path_label, self._loaded_status, self._sync_status):
             self._build_row.add_value(widget)
         for button in (self._reload_btn, self._change_build_btn):
             self._build_row.add_action(button)
         card.add_row(self._build_row)
+        from exilelens.app.build_sync import DESCRIPTION
+
+        automation = CardRow("Automation")
+        title = WrapLabel("Automatic PoB Sync — Supporter")
+        title.setObjectName("fieldLabel")
+        description = WrapLabel(DESCRIPTION)
+        description.setObjectName("helperText")
+        self._sync_reason = WrapLabel("")
+        self._sync_reason.setObjectName("helperText")
+        for widget in (title, description, self._sync_reason):
+            widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            automation.add_value(widget)
+        self._automatic_pob_sync = ThemedSwitch()
+        self._automatic_pob_sync.setAccessibleName("Automatic PoB Sync — Supporter")
+        self._automatic_pob_sync.toggled.connect(self._set_automatic_pob_sync)
+        automation.add_action(self._automatic_pob_sync)
+        card.add_row(automation)
         return card
+
+    def _set_automatic_pob_sync(self, enabled: bool) -> None:
+        self.controller.build_sync.set_enabled(enabled)
+        self._refresh_build_sync()
+
+    def _refresh_build_sync(self) -> None:
+        import time
+
+        status = self.controller.build_sync.status()
+        with QSignalBlocker(self._automatic_pob_sync):
+            self._automatic_pob_sync.setChecked(status["opted_in"])
+        # An expired entitlement still lets the user clear their stored preference.
+        self._automatic_pob_sync.setEnabled(status["available"] or status["opted_in"])
+        self._automatic_pob_sync.set_locked(not status["available"])
+        self._sync_reason.setText(status["reason"])
+        parts = [status["message"]]
+        if status["last_synced"]:
+            parts.append("Last synced: " + time.strftime("%H:%M:%S", time.localtime(status["last_synced"])))
+        self._sync_status.setText(" · ".join(part for part in parts if part))
 
     def _build_evaluation_section(self):
         section = SettingsSection("Item evaluation")

@@ -46,6 +46,14 @@ See [`SECURITY.md`](SECURITY.md) for details about the application's security mo
 
 ExileLens copies the hovered item's text using Path of Exile 2's normal copy-item functionality, evaluates it against your selected PoB2 build and displays the result in the overlay. The hotkey can be changed under Dashboard → Settings → Hotkey.
 
+## Synchronizing your PoB2 build
+
+**Sync with PoB2** in Overview, Settings or the tray refreshes your linked local build for free. Save your changes in PoB2 first. Equipment, gems, passive tree, configuration and loadouts are read from that file; valid selected loadouts and evaluation context are preserved. Unchanged content keeps the existing calculations. If a save is incomplete or invalid, ExileLens keeps the previous valid build.
+
+**Automatic PoB Sync — Supporter** is an optional switch under Settings → Path of Building, off by default. Automatically refresh ExileLens whenever your linked PoB2 build is saved. It requires a currently valid signed Supporter entitlement granting this automation; it pauses if that entitlement expires. Manual synchronization remains free. Builds without a linked local XML file must first be imported/saved and selected through the existing build workflow.
+
+This synchronizes a local PoB2 file. It does not detect equipment changes made directly in the game or import your live PoE2 character. Official GGG account/character synchronization remains externally blocked pending legitimate application access; see the [roadmap](docs/ROADMAP.md).
+
 ## Experimental features in the 1.0 scope
 
 Analyze Build and Loot Filters carry an Experimental badge in the dashboard. Loot Filters works offline without PoB; a current Build Intelligence analysis adds optional personalization. Choose one of five profiles and eight themes, preview the same sample, then Generate & Install. See the [feature guide](docs/EXPERIMENTAL-FEATURES.md) for installation, patch updates and limitations.
@@ -138,7 +146,7 @@ For security vulnerabilities, follow [`SECURITY.md`](SECURITY.md).
 
 ## Support Development
 
-ExileLens is free, open source, and independently maintained. If you would like to support its ongoing development and maintenance, you can [support ExileLens on Patreon](https://www.patreon.com/ExileLens). Support is entirely voluntary. Every ExileLens feature is available without it; supporters who link Patreon additionally get the seamless-update convenience described under Updates.
+ExileLens is free, open source, and independently maintained. If you would like to support its ongoing development and maintenance, you can [support ExileLens on Patreon](https://www.patreon.com/ExileLens). Support is entirely voluntary. Item evaluation, build analysis and manual synchronization remain free. Eligible linked supporters can use seamless updates and opt into Automatic PoB Sync when their signed entitlement includes those automations.
 
 ## Build from source
 

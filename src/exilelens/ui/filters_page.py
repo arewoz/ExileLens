@@ -423,7 +423,7 @@ class FiltersPage(QWidget):
 
     def _refresh_build(self) -> None:
         self._build_label.setText("Refreshing connected build...")
-        self.controller.reload_build()
+        self.controller.reload_evaluation_build()
         self._refresh_build_info()
 
     def _build_changed(self, *_args) -> None:

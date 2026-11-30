@@ -483,6 +483,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # PERF-01: differential check that the bridge's skipped re-activation is indistinguishable from the forced one.
         # It guards a performance shortcut, it is not a verdict/coverage case.
         "tests/integration/test_perf01_identity_reactivation.py": "PERF-01 differential for a skipped recalculation, not a ratchet case",
+        # R3.0 exercises application file monitoring and baseline transactions using a public build.
+        # It verifies lifecycle/restore correctness; it does not add a mechanic verdict/coverage case.
+        "tests/integration/test_pob_build_sync_runtime.py": "R3.0 synchronization lifecycle smoke, not a ratchet case",
     }
     for path in sorted((ROOT / "tests" / "integration").glob("test_*.py")):
         text = path.read_text(encoding="utf-8")
