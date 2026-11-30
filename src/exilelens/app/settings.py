@@ -195,6 +195,8 @@ class AppSettings:
     # they do nothing for free installs; the user can turn either off.
     updates_auto_download: bool = True
     updates_install_on_exit: bool = True
+    # R3.0: opt-in local monitoring; effective only with a verified automatic_pob_sync capability.
+    automatic_pob_sync: bool = False
     # The installed version whose release notes the player last dismissed. Empty on a profile that predates What's New.
     last_seen_release_notes_version: str = ""
 
@@ -311,6 +313,7 @@ class AppSettings:
             privacy_card_resolved=_as_bool(data.get("privacy_card_resolved"), False),
             updates_auto_download=data.get("updates_auto_download", True) is not False,
             updates_install_on_exit=data.get("updates_install_on_exit", True) is not False,
+            automatic_pob_sync=data.get("automatic_pob_sync") is True,
             last_seen_release_notes_version=_as_str(data.get("last_seen_release_notes_version"), "").strip(),
         )
 

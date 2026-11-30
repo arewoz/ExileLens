@@ -87,7 +87,8 @@ class OverviewPage(ColumnPage):
         meta.setSpacing(6)
         self._meta = QLabel("")
         self._meta.setObjectName("bodyText")
-        self._refresh_btn = make_button("Refresh", "tertiary", compact=True)
+        self._refresh_btn = make_button("Sync with PoB2", "tertiary", compact=True)
+        self._refresh_btn.setToolTip("Refresh your linked local PoB2 file, including equipment, gems, tree and configuration.")
         self._refresh_btn.clicked.connect(self.controller.reload_evaluation_build)
         meta.addWidget(self._meta, 0)
         meta.addWidget(self._refresh_btn, 0)
@@ -99,6 +100,8 @@ class OverviewPage(ColumnPage):
         self._notice.setVisible(False)
         primary.addSpacing(6)
         primary.addWidget(self._notice)
+        self._sync_caption = make_label("", "helperText")
+        primary.addWidget(self._sync_caption)
 
         self._attention_host = QWidget()
         self._attention_layout = QVBoxLayout(self._attention_host)
@@ -191,6 +194,7 @@ class OverviewPage(ColumnPage):
         self.column.addStretch(1)
 
         controller.active_build_status_changed.connect(lambda _s: self.refresh())
+        controller.build_sync.changed.connect(self.refresh)
         controller.build_changed.connect(lambda _info: self.refresh())
         controller.baseline_state_changed.connect(lambda _state: self.refresh())
         controller.engine_ready.connect(self.refresh)
@@ -351,11 +355,11 @@ class OverviewPage(ColumnPage):
         if build.status == "warn":
             detail = (build.detail or "").strip()
             if "changed on disk" in detail.lower():
-                items.append(("The build file changed on disk", "Refresh so item checks use the version you just saved.", ("refresh", "Refresh")))
+                items.append(("The build file changed on disk", "Refresh so item checks use the version you just saved.", ("refresh", "Sync with PoB2")))
             elif detail:
-                items.append((detail.rstrip("."), "", ("refresh", "Refresh")))
+                items.append((detail.rstrip("."), "", ("refresh", "Sync with PoB2")))
             else:
-                items.append(("The build is not loaded", "", ("refresh", "Refresh")))
+                items.append(("The build is not loaded", "", ("refresh", "Sync with PoB2")))
         if hotkey.status in ("warn", "error"):
             items.append(("Item check is not active", hotkey.detail or "", ("diagnostics", "Open Diagnostics")))
         return items
@@ -425,7 +429,7 @@ class OverviewPage(ColumnPage):
             if health.build.detail:
                 self._lead.setText(health.build.detail)
                 self._lead.setVisible(True)
-            self._set_buttons(("choose_build", "Choose another build"), ("refresh", "Refresh"))
+            self._set_buttons(("choose_build", "Choose another build"), ("refresh", "Sync with PoB2"))
         elif key == status_model.ATTENTION:
             self._show_build(status, with_meta=True)
             items = self._attention_items(status)
@@ -476,6 +480,13 @@ class OverviewPage(ColumnPage):
             self._notice.set_value(build.detail, build.status)
             self._notice.setVisible(True)
         self._apply_freshness_notice(build)
+        import time
+
+        sync = self.controller.build_sync.status()
+        parts = [sync["message"]]
+        if sync["last_synced"]:
+            parts.append("Last synced: " + time.strftime("%H:%M:%S", time.localtime(sync["last_synced"])))
+        self._sync_caption.setText(" · ".join(part for part in parts if part))
 
     def _apply_freshness_notice(self, build) -> None:
         """Persistent home of build freshness. Quiet when CURRENT; never claims the character is stale."""

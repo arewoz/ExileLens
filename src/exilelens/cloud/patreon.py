@@ -31,7 +31,7 @@ from urllib.parse import quote, urlsplit
 
 from exilelens._version import __version__
 from exilelens.cloud import entitlement
-from exilelens.cloud.entitlement import CAP_SEAMLESS_UPDATES, LeaseStatus
+from exilelens.cloud.entitlement import CAP_AUTOMATIC_POB_SYNC, CAP_SEAMLESS_UPDATES, LeaseStatus
 from exilelens.cloud.transport import Backoff, CloudHttp, PostResult
 from exilelens.platform.windows import dpapi
 
@@ -240,6 +240,9 @@ class PatreonLink:
 
     def seamless_updates_allowed(self, now: float | None = None) -> bool:
         return CAP_SEAMLESS_UPDATES in self.capabilities(now)
+
+    def automatic_pob_sync_allowed(self, now: float | None = None) -> bool:
+        return CAP_AUTOMATIC_POB_SYNC in self.capabilities(now)
 
     def view(self, now: float | None = None) -> PatreonView:
         now = self._clock() if now is None else now

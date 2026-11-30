@@ -72,6 +72,13 @@ jobs:
           python -m pytest -o addopts= -q tests/test_application_startup_composition.py public_tests/test_m4_3_desktop_polish.py public_tests/test_unified_updates_diagnostics_ux.py public_tests/test_support_03_failure_support_flow.py public_tests/test_m4_4_diagnostics.py public_tests/test_m4_5_structured_error_codes.py
           if ($LASTEXITCODE -ne 0) { throw 'Application startup composition regressions failed.' }
 
+      - name: Run local PoB synchronization contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pytest -o addopts= -q tests/test_pob_build_sync.py tests/test_perf01_async_build_load.py tests/test_pob_import_load_reliability.py tests/test_stale_build_reload_controller.py tests/test_trust_01b_build_freshness.py
+          if ($LASTEXITCODE -ne 0) { throw 'Local PoB synchronization regressions failed.' }
+
       - name: Run Experimental filter and Analyze Build contracts
         shell: pwsh
         run: |

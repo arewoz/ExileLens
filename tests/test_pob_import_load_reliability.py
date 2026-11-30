@@ -93,6 +93,27 @@ def _write(path: Path, data: bytes) -> str:
     return str(path)
 
 
+def test_identical_sync_acknowledges_freshness_without_worker_reparse(tmp_path: Path) -> None:
+    import os
+    from exilelens.build_source import read_build_source
+
+    stub = _StubSession()
+    engine = _engine(tmp_path, stub)
+    path = tmp_path / "unchanged.xml"
+    _write(path, _VALID_XML)
+    engine.load_build(path)
+    token, generation = engine.loaded_revision.token, engine.source_generation
+    os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 100_000_000))
+    assert engine.acknowledge_unchanged_source(read_build_source(path))
+    engine.ensure_build_ready(path)
+    assert len(stub.load_calls()) == 1 and engine.source_generation == generation
+    assert engine.loaded_revision.token == token
+    _write(path, _VALID_XML.replace(b'level="1"', b'level="2"'))
+    assert not engine.acknowledge_unchanged_source(read_build_source(path))
+    engine.ensure_build_ready(path)
+    assert len(stub.load_calls()) == 2
+
+
 def test_valid_build_load_tracks_source_revision_and_generation(tmp_path: Path) -> None:
     stub = _StubSession()
     engine = _engine(tmp_path, stub)

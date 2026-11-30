@@ -95,7 +95,7 @@ def test_settings_has_no_duplicate_troubleshooting_controls_and_no_dedup_control
     # The folder and build are never edited by typing: the only line edit left on the page is Auto hide.
     edits = [edit.accessibleName() for edit in page.findChildren(QLineEdit)]
     assert edits == ["Auto hide (seconds)"]
-    for kept in ("Detect", "Change folder", "Reload", "Change build"):
+    for kept in ("Detect", "Change folder", "Sync with PoB2", "Change build"):
         assert kept in texts, kept
 
 
@@ -135,7 +135,7 @@ def test_pob_card_paths_are_read_only_selectable_and_copy_the_full_value(harness
         ("ready", "Ready", "ok", None, None),
         ("disconnected", "Not connected", "error", "install", "Reconnect"),
         ("setup", "Setup needed", "warn", "build", "Choose build"),
-        ("attention", "Needs attention", "warn", "build", "Reload"),
+        ("attention", "Needs attention", "warn", "build", "Sync with PoB2"),
     ],
 )
 def test_pob_card_state_header_row_lift_and_single_primary(harness, state, word, tone, problem_row, primary) -> None:

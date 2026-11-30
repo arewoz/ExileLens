@@ -64,6 +64,17 @@ IMPORTANT:
 ExileLens compares items against the gear saved in your selected PoB build.
 Keep that build updated if you change equipment, skills or passive tree.
 
+Use Sync with PoB2 in Overview, Settings, the tray or F5 to refresh the linked
+local build for free. Save the build in PoB2 first. Invalid saves retain the
+previous valid build; unchanged saves keep existing calculations.
+
+Automatic PoB Sync — Supporter is an optional Settings switch, off by default.
+Automatically refresh ExileLens whenever your linked PoB2 build is saved.
+It requires a valid signed entitlement granting this automation and pauses on
+expiry. Manual sync remains free. A saved local XML file must be linked first.
+This does not detect equipment changes made directly in the game or import a
+live character. Official GGG character sync remains blocked pending access.
+
 
 HOW TO USE
 ----------

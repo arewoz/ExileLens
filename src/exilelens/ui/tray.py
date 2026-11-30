@@ -87,7 +87,7 @@ class TrayManager(QSystemTrayIcon):
         self._build_action.triggered.connect(self._open_build_page)
         menu.addAction(self._build_action)
 
-        reload_build = QAction("Reload Build", self)
+        reload_build = QAction("Sync with PoB2", self)
         reload_build.triggered.connect(self._reload_build)
         menu.addAction(reload_build)
 

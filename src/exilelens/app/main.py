@@ -350,6 +350,7 @@ class ExileLensApp:
             self._cloud_wiring = attach_cloud(self.cloud, self.controller, self.dashboard.update_service)
             # Entitlement is only a yes/no gate on automating the existing signed update flow.
             self.dashboard.update_service.set_automation_gate(self.cloud.patreon.seamless_updates_allowed)
+            self.controller.build_sync.set_gate(self.cloud.patreon.automatic_pob_sync_allowed)
             self.cloud.start(pob_configured=bool(self.settings.pob_path))
             update_service = self.dashboard.update_service
             QTimer.singleShot(5000, lambda: self.cloud.report_startup(update_service))

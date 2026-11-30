@@ -393,7 +393,7 @@ def test_rapid_consecutive_item_checks_during_a_reload_resume_only_the_newest(co
     assert controller._deferred_evaluation is None
 
 
-def test_a_second_save_during_the_reload_is_picked_up_by_the_next_check(controller_and_engine) -> None:
+def test_a_second_save_during_reload_is_loaded_before_resuming_the_held_check(controller_and_engine) -> None:
     from tests.test_stale_build_reload_controller import _write_build
 
     controller, engine, tmp_path = controller_and_engine
@@ -406,11 +406,14 @@ def test_a_second_save_during_the_reload_is_picked_up_by_the_next_check(controll
     second_save = _write_build(build, "second-save-with-different-size")   # saved again mid-reload
     engine.hold.set()
     assert _pump(lambda: _settled(controller) and len(submitted) == 1)
-    assert controller.baseline_state.source_revision == first_save.revision
+    assert controller.baseline_state.source_revision == second_save.revision
+    assert submitted[0].context_identity == controller._current_evaluation_identity().token
 
     engine.hold = None
+    loads = len(engine.load_calls)
     controller.submit_clipboard_text(_item("Two"), copy_anchor_screen_px=(1, 1), clipboard_sequence=2)
     assert _pump(lambda: _settled(controller) and len(submitted) == 2)
+    assert len(engine.load_calls) == loads
     assert engine.load_calls[-2:] == [first_save.sha256, second_save.sha256]
     assert controller.baseline_state.source_revision == second_save.revision
 
@@ -431,7 +434,7 @@ def test_a_worker_failure_during_the_reload_fails_the_load_and_the_held_check(co
     assert controller._deferred_evaluation is None
 
 
-def test_an_unreadable_file_while_a_reload_is_in_flight_keeps_that_baseline(controller_and_engine, monkeypatch) -> None:
+def test_an_unreadable_direct_load_while_a_reload_is_in_flight_keeps_that_baseline(controller_and_engine, monkeypatch) -> None:
     import exilelens.app.controller as controller_module
     from tests.test_stale_build_reload_controller import _write_build
 
@@ -449,7 +452,8 @@ def test_an_unreadable_file_while_a_reload_is_in_flight_keeps_that_baseline(cont
         raise BuildParseFailed("The build file kept changing while it was read")
 
     monkeypatch.setattr(controller_module, "read_build_source", unreadable)
-    controller.reload_evaluation_build()                           # second request while the first is in flight
+    # Exercise the lower-level load boundary; user refresh requests are now coalesced by BuildSyncService.
+    controller.load_build_async(str(build), context=controller.build_info.context)
     assert controller.baseline_generation == generation            # no new transaction: the baseline is kept
     assert controller.build_info.state is BuildState.RELOADING
     assert controller._auto_reload_status == "FAILED_KEPT_PREVIOUS"
