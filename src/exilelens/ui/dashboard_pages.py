@@ -639,7 +639,8 @@ class SettingsPage(ColumnPage):
         detail = pob.detail or self._pob_folder_detail
         self._pob_status.setText(detail)
         self._pob_status.setStyleSheet(f"color: {theme.WARN};" if self._pob_folder_detail else "")
-        self._pob_status.setVisible(pob_problem and bool(detail))
+        # A healthy connection can still carry an informational note (an untested PoB version); show it plainly.
+        self._pob_status.setVisible(bool(detail) and (pob_problem or pob.ok))
         self._install_row.set_problem(pob_problem)
         reconnect = pob_problem and not not_found
         self._reconnect_btn.setVisible(reconnect)

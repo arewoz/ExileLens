@@ -750,7 +750,26 @@ def _unsupported_or_unmodeled(
         coverage = comparison.get("offense_coverage") or {}
         if not coverage.get("audit_skipped") and offense_secondary_mechanics_partial(coverage):
             rows.append(_reason("OFFENSE_MECHANICS_PARTIAL", _OFFENSE_MECHANICS_PARTIAL_DETAIL))
+    unparsed = _int_or_zero(comparison.get("candidate_unparsed_mod_lines"))
+    if unparsed:
+        # Informational only (never a quality reason, so the verdict is unchanged): after a game update a new mod
+        # can reach the item before Path of Building understands it, and its effect is then missing.
+        noun = "mod line" if unparsed == 1 else "mod lines"
+        rows.append(
+            _reason(
+                "POB_UNPARSED_MOD_LINES",
+                f"{unparsed} {noun} on this item not understood by your Path of Building; "
+                "their effect is not counted, so the value may be understated",
+            )
+        )
     return rows
+
+
+def _int_or_zero(value: Any) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def _critical_tradeoffs(metric_profile: dict[str, Any], guardrails: list[dict[str, Any]]) -> list[dict[str, Any]]:

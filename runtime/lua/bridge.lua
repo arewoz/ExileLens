@@ -508,6 +508,21 @@ local function resolve_compatible_jewel_sockets_for_item(item)
 	}
 end
 
+-- Mod lines on the item that this Path of Building could not parse (PoB's own `extra` marker, shown red in
+-- PoB). A new game version can add mods before PoB knows them; their effect is then missing from the
+-- comparison. Count only; informational, never part of the verdict.
+local function unparsed_mod_line_count(item)
+	local count = 0
+	for _, list in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
+		for _, modLine in ipairs(list or {}) do
+			if modLine.extra then
+				count = count + 1
+			end
+		end
+	end
+	return count
+end
+
 local function item_summary(item)
 	if not item or not item.base then
 		return nil
@@ -541,6 +556,7 @@ local function item_summary(item)
 		weapon = item.base.weapon and true or false,
 		one_hand = item.base.tags and item.base.tags.onehand or false,
 		two_hand = item.base.tags and item.base.tags.twohand or false,
+		unparsed_mod_lines = unparsed_mod_line_count(item),
 	}
 end
 

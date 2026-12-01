@@ -35,7 +35,7 @@ _ERROR_ENTRIES: tuple[StructuredErrorDefinition, ...] = (
         ErrorSeverity.ERROR,
         "Path of Building failed to start",
         "ExileLens could not start the Path of Building calculation engine.",
-        "Verify the PoB folder, then reconnect from Settings or the tray.",
+        "Verify the PoB folder, then reconnect from Settings or the tray. If you just updated PoB, check for an ExileLens update.",
         Retryability.USER_ACTION,
         ("engine_code",),
     ),

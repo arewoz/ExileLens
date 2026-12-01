@@ -57,6 +57,14 @@ from exilelens.items.value_layer import parse_profile
 logger = logging.getLogger(__name__)
 
 
+def _unparsed_mod_lines(item: Any) -> int:
+    """Count of the candidate's mod lines the installed PoB could not parse (bridge ``item_summary``)."""
+    try:
+        return max(0, int((item or {}).get("unparsed_mod_lines") or 0))
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 def weapon_layout_refusal_message(reason: str | None) -> str:
     """What the player reads (the engine message is shown as-is) when PoB says the item cannot be worn with the build's weapons.
 
@@ -713,6 +721,7 @@ def _evaluate_item_steps(
             pob_slot=pob_slot,
             raw_text=raw.raw_text,
         ).to_dict()
+        comparison["candidate_unparsed_mod_lines"] = _unparsed_mod_lines(pob_parse.item)
         comparison["item_transform"] = transform_report(pob_slot, candidate_transform, baseline_transform)
         if pob_slot != "Gloves" and baseline_transform is not None and not baseline_transform.ok:
             # Ordinary equipped gloves whose transformation is not exact stay untransformed

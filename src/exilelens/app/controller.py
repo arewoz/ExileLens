@@ -35,12 +35,13 @@ from exilelens._version import __version__, git_commit
 from exilelens.branding import APP_NAME
 from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import LocalPobBuildSource
-from exilelens.config import PobConfig, validate_pob_path
+from exilelens.config import PobConfig, pob_version_mismatch_note, validate_pob_path
 from exilelens.engine import Engine
-from exilelens.errors import EngineError, NotPoe2Item, UnsupportedGameLanguage, WorkerUnhealthy
+from exilelens.errors import EngineError, ItemUnsupported, NotPoe2Item, PobBootFailed, UnsupportedGameLanguage, WorkerUnhealthy
 from exilelens.items.cache import ItemPipelineCache
 from exilelens.items.evaluation import classify_localization_failure, evaluate_item
 from exilelens.items.language_detect import UNSUPPORTED_LANGUAGE_TITLE
+from exilelens.items.unknown_base import UNKNOWN_BASE_TITLE, is_unknown_base_error, unknown_base_message
 from exilelens.items.history import baseline_identity
 from exilelens.items.compare import STALE_BUILD_CHANGED, PinCompareState, build_compare_summary
 from exilelens.items.item_check_settings import ItemCheckProSettings
@@ -2037,6 +2038,12 @@ class EvaluationController(QObject):
         if error is not None or engine is None:
             detail = getattr(error, "message", None) or str(error or "unknown error")
             self._engine_error = f"Path of Building could not start: {detail}"
+            if isinstance(error, PobBootFailed):
+                # A newer PoB (e.g. a game-launch release) can change the internals the bridge relies on; say so
+                # instead of only pointing at the installation folder. Folder/revision errors keep their own text.
+                note = pob_version_mismatch_note(self.settings.pob_path)
+                if note:
+                    self._engine_error = f"{self._engine_error}\n\n{note}"
             logger.error("engine_failed reason=%s", detail)
             if self._recovery_reload is not None:
                 self._recovery_reload = None
@@ -5202,6 +5209,10 @@ class EvaluationController(QObject):
                             "detected_language": error.language_code or "unknown",
                             "confidence": error.confidence,
                         }
+                    elif isinstance(error, ItemUnsupported) and is_unknown_base_error(error):
+                        # Typically a base added by a game patch before PoB ships its data: tell the player what to do.
+                        error_title = UNKNOWN_BASE_TITLE
+                        message = unknown_base_message(error)
                     self._emit_item_check_error(
                         request_id,
                         message,

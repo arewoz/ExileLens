@@ -95,14 +95,18 @@ def _pob_item(controller, settings) -> HealthItem:
         status = ""
 
     if status == _ENGINE_READY:
+        note = ""
         try:
-            from exilelens.config import detect_pob_identity
+            from exilelens.config import detect_pob_identity, pob_version_mismatch_note
 
             version = detect_pob_identity(getattr(settings, "pob_path", "")).version
+            # A PoB that boots fine but is not the version this release was tested with (say, a 1.0 update) stays
+            # "Connected"; the note is informational and never blocks an item check.
+            note = pob_version_mismatch_note(getattr(settings, "pob_path", ""))
         except Exception:  # noqa: BLE001 - identity is informational only
             version = "unknown"
         value = f"Connected · v{version}" if version != "unknown" else "Connected"
-        return HealthItem("pob", "Path of Building", value, OK)
+        return HealthItem("pob", "Path of Building", value, OK, note)
     if status == _ENGINE_STARTING:
         return HealthItem("pob", "Path of Building", "Connecting…", WARN)
     if status.startswith("failed:"):
