@@ -8,7 +8,7 @@
   "pob": {
     "verified_commit": "97cb973f8a114d32010bc1a4195c170628771714",
     "status": "SUPPORTED",
-    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py — product refuses other revisions."
+    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py (PoB 0.23.1, TESTED_POB_VERSION). Only a git checkout of PoB is refused at another revision; installer and portable installs have no git revision and are accepted at any version, with an informational note when their version differs from TESTED_POB_VERSION."
   },
   "market": {
     "status": "VERIFIED",
