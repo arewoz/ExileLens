@@ -13,8 +13,16 @@ SORT_HINT = (
     "The trade site may list these results by price. Click the “Sum” column to see the best matches "
     "for your build first."
 )
+# Trade league (no silent default: links open only in a league the player has).
+NO_LEAGUE_LABEL = "League not chosen"
+NO_LEAGUE_HINT = "Choose a trade league at the top of the page to open this search."
+LEAGUE_TOOLTIP = (
+    "Trade league for the links. Auto-detect uses your saved or last known league. The list holds the leagues "
+    "ExileLens knows about plus Standard and Hardcore."
+)
 BEAT_CURRENT_HELPER = "Turn off if nothing shows: the search then asks for half your current item's score."
 FIX_MINIMUM_HELPER = "Fix gaps sets its own minimum from the gaps this slot can close."
+REDUCED_MINIMUM_HELPER = "A smaller search has no minimum. Full search brings the switch back."
 
 #: Page-level states (board F). Each is (tone, title, detail).
 STATES: dict[str, tuple[str, str, str]] = {
@@ -71,6 +79,9 @@ def state_text(state: str) -> tuple[str, str, str]:
 def minimum_text(view: Mapping[str, Any]) -> str:
     """One line on the minimum weighted sum and where it came from."""
     value = view.get("minimum")
+    if value is None and view.get("minimum_source") == "REDUCED_SEARCH":
+        return ("No minimum in a smaller search: your current item's score counts every stat of the full search, "
+                "so Item Check judges each item you copy.")
     if value is None:
         return "No minimum: the search lists every matching item, best match first."
     source = str(view.get("minimum_source") or "")
@@ -85,3 +96,112 @@ def minimum_text(view: Mapping[str, Any]) -> str:
 
 def weight_value_text(weight: float) -> str:
     return f"{weight:.2f}".rstrip("0").rstrip(".") if abs(weight) < 100 else f"{weight:.0f}"
+
+
+# --- UF-05 slot map (board A, board F 8-9) ---------------------------------------------------
+
+MAP_INTRO = (
+    "Path of Building compares what you have equipped with what each slot can roll. This tells you where to "
+    "search. It doesn't estimate an upgrade; Item Check judges each real item."
+)
+JEWEL_SECONDS = 4
+
+
+def jewel_caption(count: int) -> str:
+    """Decision 10: jewels are checked only on request; say how long that takes before the player asks."""
+    if count <= 0:
+        return "Socketed jewels are checked only when you ask."
+    total = count * JEWEL_SECONDS
+    every = "the jewel" if count == 1 else f"all {count}"
+    return (f"Checked only when you ask. Each jewel takes about {JEWEL_SECONDS} s, so about {total} s for {every}. "
+            "Items you check with Shift + C in the meantime go first.")
+
+
+def map_status_text(run: Mapping[str, Any]) -> tuple[str, str]:
+    """The slot check's one status line and its button label ("" hides the button)."""
+    status = str(run.get("status") or "IDLE")
+    total = int(run.get("total") or 0)
+    checked = int(run.get("checked") or 0)
+    if status == "RUNNING":
+        current = str(run.get("current_label") or "")
+        done = f"{checked} of {total} slots checked"
+        return (f"{done} · checking {current}…" if current else f"{done}…"), "Stop"
+    if status == "STOPPED":
+        return f"Stopped after {checked} of {total} slots.", "Resume"
+    if status == "FAILED":
+        _tone, title, _detail = state_text(str(run.get("failure_state") or "FAILED"))
+        return f"{title}.", "Check slots"
+    if status == "DONE":
+        if total == 0:
+            return "No equipped items to check.", ""
+        if not run.get("first"):
+            return "Nothing stands out in your equipped slots. You can still search any slot.", "Check again"
+        return f"{checked} of {total} slots checked.", "Check again"
+    return "Checks each equipped slot once, one at a time, while Item Check stays first in line.", "Check slots"
+
+
+# --- UF-02 results of the active search (boards D and E) ------------------------------------------
+
+
+def _pct(value: Any) -> str:
+    if value is None:
+        return "—"
+    number = float(value)
+    shown = f"{number:+.1f}".rstrip("0").rstrip(".")
+    return f"{'+0' if shown in {'+0', '-0'} else shown}%"
+
+
+def result_impact_text(row: Mapping[str, Any], *, mode: str = "") -> str:
+    """ "Offense +4.2% · Defense −1%": Item Check's own axes, "—" where it couldn't measure."""
+    parts = [f"Offense {_pct(row.get('offense_pct'))}", f"Defense {_pct(row.get('defense_pct'))}"]
+    if mode == "FIX_MY_BUILD":
+        gaps = int(row.get("gaps_closed") or 0)
+        parts.insert(0, f"Closes {gaps} gap{'s' if gaps != 1 else ''}" if gaps else "Closes no gaps")
+    return " · ".join(parts)
+
+
+def session_meta_text(session: Mapping[str, Any]) -> str:
+    current = str(session.get("current_item") or "") or "Empty slot"
+    checked = int(session.get("checked") or 0)
+    return f"{current} equipped · {checked} item{'s' if checked != 1 else ''} checked"
+
+
+def session_watch_text(session: Mapping[str, Any]) -> tuple[str, str]:
+    if int(session.get("rechecking") or 0):
+        return f"Checking {session['rechecking']} items again…", "neutral"
+    if session.get("watching"):
+        return "Watching for copied items", "ok"
+    if session.get("state") == "STALE":
+        return "Out of date", "warn"
+    return "Not watching", "neutral"
+
+
+def session_empty_text(session: Mapping[str, Any]) -> str:
+    label = str(session.get("slot_label") or "this slot")
+    current = str(session.get("current_item") or "") or f"your {label.lower()}"
+    if session.get("watching"):
+        return (f"Opened on the trade site. Click Copy Item on any listing; ExileLens checks it against {current} "
+                "and lists it here.")
+    return "No copied items were checked for this search."
+
+
+def misfit_text(item_class: str, slot_label: str) -> str:
+    article = "an" if item_class[:1].lower() in "aeiou" else "a"
+    return (f"Last copied item was {article} {item_class}. It doesn't fit {slot_label}, so it isn't in these results.")
+
+
+def best_elsewhere_text(slot_label: str, other_label: str) -> str:
+    return (f"Better in another slot. Every item checked so far does more in {other_label} than in {slot_label}.")
+
+
+# --- "too complex" fallback (smaller search) -------------------------------------------------------
+
+def smaller_search_text(size: Mapping[str, Any], next_step: int | None) -> str:
+    """One line under the link buttons. The trade site's answer never reaches ExileLens; the player steps down."""
+    used, full = int(size.get("weights") or 0), int(size.get("full") or 0)
+    if size.get("reduced"):
+        head = f"Smaller search: the {used} strongest of {full} stats."
+        return head + (" Still too complex? Try an even smaller one." if next_step else "")
+    if next_step:
+        return f"Trade site says the search is too complex? Try a smaller one with the {next_step} strongest stats."
+    return ""

@@ -126,8 +126,8 @@ def test_worker_job_measures_on_the_pob_lane_and_reports_the_fingerprint(monkeyp
     engine = FakeEngine()
     worker._engine = engine
     worker._build_path = ""
-    monkeypatch.setattr(controller_module, "primary_from_engine",
-                        lambda _engine: {**PRIMARY, "fingerprint_hash": "fp9"})
+    monkeypatch.setattr(controller_module, "measure_context",
+                        lambda _engine: ({**PRIMARY, "fingerprint_hash": "fp9"}, {}))
     seen: list = []
     worker.finished_upgrade_search.connect(lambda rid, payload, err: seen.append((rid, payload, err)))
     request = controller_module.UpgradeSearchRequest(request_id=7, slot="Ring 1", mode="BETTER_FOR_BUILD", baseline_generation=3)
@@ -136,7 +136,8 @@ def test_worker_job_measures_on_the_pob_lane_and_reports_the_fingerprint(monkeyp
     (rid, payload, err), (_, second, _) = seen
     assert rid == 7 and err is None and payload["fingerprint_hash"] == "fp9" and payload["from_cache"] is False
     assert second["from_cache"] is True and len(engine.calls) == 1
-    assert payload["request_meta"] == {"request_id": 7, "baseline_generation": 3, "kind": "upgrade_search"}
+    assert payload["request_meta"] == {"request_id": 7, "baseline_generation": 3, "kind": "upgrade_search", "purpose": "page"}
+    assert set(payload["slot_facts"]) == {"base_field", "blank_field"}
     assert "fingerprint_hash" not in payload["primary"]
 
 
@@ -149,7 +150,7 @@ def test_worker_job_reports_engine_errors_unchanged(monkeypatch) -> None:
 
     worker = controller_module._EvaluationWorker()
     worker._engine = Refusing()
-    monkeypatch.setattr(controller_module, "primary_from_engine", lambda _engine: dict(PRIMARY))
+    monkeypatch.setattr(controller_module, "measure_context", lambda _engine: (dict(PRIMARY), {}))
     seen: list = []
     worker.finished_upgrade_search.connect(lambda rid, payload, err: seen.append((rid, payload, err)))
     worker.run_upgrade_search(controller_module.UpgradeSearchRequest(request_id=2, slot="Ring 1", mode="BETTER_FOR_BUILD"))

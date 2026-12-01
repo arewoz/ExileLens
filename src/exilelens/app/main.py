@@ -369,6 +369,8 @@ class ExileLensApp:
         )
         self.overlay.set_retry_handler(self.controller.retry_last_item_check)
         self.controller.pin_compare_changed.connect(self._on_pin_compare_changed)
+        # UF-02 board H: "Open results" brings the window forward on the active Upgrades search.
+        self.overlay.open_upgrade_results.connect(self._open_upgrade_results)
         if quit_callback is None:
             quit_callback = self._user_quit
         self.tray = TrayManager(
@@ -609,6 +611,14 @@ class ExileLensApp:
         self._surface_dashboard("settings")
         if self._tray_visible():
             self.tray.showMessage(APP_NAME, message, QSystemTrayIcon.MessageIcon.Warning, 8000)
+
+    def _open_upgrade_results(self) -> None:
+        if self.dashboard is None:
+            return
+        self._surface_dashboard("upgrades")
+        page = getattr(self.dashboard, "upgrades_page", None)
+        if page is not None:
+            page.open_active_search()
 
     def _surface_dashboard(self, page: str) -> None:
         if self.dashboard is None:

@@ -25,7 +25,7 @@ from exilelens.upgrade.search_intent import (
     pob_damage_stat,
     stat_weights_for_mode,
 )
-from exilelens.upgrade.trade_link import DEFAULT_FORM, official_search_url, sort_hint_needed
+from exilelens.upgrade.trade_link import default_form, official_search_url, sort_hint_needed
 from exilelens.upgrade.trade_weights import parse_trade_weights
 
 #: Owner order: armour and jewellery first, weapons after. Flasks and charms are not searched.
@@ -35,7 +35,8 @@ WEAPON_SLOTS = ("Weapon 1", "Weapon 2")
 UPGRADE_SLOTS = ARMOUR_SLOTS + JEWELLERY_SLOTS + WEAPON_SLOTS
 SLOT_LABELS = {"Body Armour": "Body armour", "Weapon 1": "Main hand", "Weapon 2": "Off hand"}
 DEFAULT_MODE = "BETTER_FOR_BUILD"
-DEFAULT_LEAGUE = "Standard"
+# No default trade league: a link is built only for a league the player has (Auto-detect resolved or picked).
+DEFAULT_LEAGUE = ""
 
 
 def slot_label(slot: str) -> str:
@@ -106,8 +107,9 @@ def jewel_slot_rows(equipment: Any) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- primary metric
 
 
-def primary_from_engine(engine: Any) -> dict[str, Any]:
-    """ExileLens' primary metric for the loaded build, in the shape :func:`build_intent` records."""
+def measure_context(engine: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(primary metric, PoB build blob) for the loaded build. The blob lets the slot map resolve the primary metric
+    again on the generator's slot-empty snapshot ("depends on it")."""
     from exilelens.items.primary_metric import resolve_primary_metric
 
     metrics = engine.get_metrics() or {}
@@ -122,7 +124,12 @@ def primary_from_engine(engine: Any) -> dict[str, Any]:
         "damage_owner": owner,
         "confidence": getattr(primary.confidence, "value", str(primary.confidence)),
         "fingerprint_hash": str(metrics.get("fingerprint_hash") or ""),
-    }
+    }, dict(blob)
+
+
+def primary_from_engine(engine: Any) -> dict[str, Any]:
+    """ExileLens' primary metric for the loaded build, in the shape :func:`build_intent` records."""
+    return measure_context(engine)[0]
 
 
 # --------------------------------------------------------------------------- cache
@@ -237,24 +244,30 @@ def compose_search(
     priorities: Mapping[str, Any] | None = None,
     league: str = DEFAULT_LEAGUE,
     beat_current: bool = True,
-    form: str = DEFAULT_FORM,
+    form: str | None = None,
+    max_weights: int | None = None,
 ) -> dict[str, Any]:
     """Search intent, trade body and link for a measured slot. Pure: no engine, no network."""
+    form = form or default_form()
     intent = build_intent(
         mode=mode,
         build=build,
         primary=primary,
         generator=generator,
         priorities=priorities,
-        league=league or DEFAULT_LEAGUE,
+        league=str(league or "").strip(),
         beat_current=beat_current,
+        max_weights=max_weights,
     )
     body = compile_trade_query(intent, generator.get("query")) if intent["status"] == "READY" else None
-    url = official_search_url(league or DEFAULT_LEAGUE, body, form=form) if body is not None else None
+    league = str(league or "").strip()
+    url = official_search_url(league, body, form=form) if body is not None and league else None
     return {
         "intent": intent,
         "body": body,
         "url": url,
+        # The search is ready but no league is known: the page asks the player to choose one instead of guessing.
+        "needs_league": body is not None and not league,
         "form": form,
         "sort_hint": bool(url) and sort_hint_needed(form),
         "view": search_view(intent, generator),
@@ -319,6 +332,11 @@ def search_view(intent: Mapping[str, Any], generator: Mapping[str, Any]) -> dict
         "fix_targets": targets,
         "minimum": minimum.get("value"),
         "minimum_source": minimum.get("source"),
+        "search_size": {
+            "weights": int((retrieval.get("filter_budget") or {}).get("weights") or 0),
+            "full": int((retrieval.get("filter_budget") or {}).get("full_weights") or 0),
+            "reduced": bool((retrieval.get("filter_budget") or {}).get("reduced")),
+        },
         "beat_current": bool(minimum.get("beat_current")),
         "equipped_score": minimum.get("equipped_score"),
         "damage_stat": damage.get("stat"),

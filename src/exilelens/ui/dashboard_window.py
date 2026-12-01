@@ -297,6 +297,11 @@ class DashboardWindow(ManagedToolWindow):
         return PAGE_IDS[0]
 
     @property
+    def upgrades_page(self) -> "UpgradesPage | None":
+        """The Upgrades page, or None when Analyze Build's module is off."""
+        return self._upgrades
+
+    @property
     def _build(self) -> QWidget:
         """Back-compat alias for the pre-UIUX-01 attribute name."""
         return self._overview

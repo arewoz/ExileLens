@@ -23,6 +23,7 @@ CORPUS = ROOT / "fixtures" / "builds" / "public_corpus"
 LIFE01 = CORPUS / "life01_blood_mage_ember_fusillade.xml"
 MINION = CORPUS / "core04_minion_actor.xml"
 SWAP = CORPUS / "core04_weapon_swap.xml"
+MIXED = CORPUS / "core04_mixed_hit_ailment.xml"
 RING_WEIGHTS = [{"stat": "TotalDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}]
 
 
@@ -151,3 +152,25 @@ def test_missing_querymods_refuses_before_constructing_the_generator(pob_config)
         assert engine.ping()["healthy"] is True
         # With the file visible again the same session works: the refusal left nothing behind.
         assert parse_trade_weights(engine.trade_weights("Ring 1"))["weights"]
+
+
+@pytest.mark.parametrize("build, expect_depends", [(LIFE01, True), (MIXED, False)])
+def test_uf05_depends_on_it_is_a_change_of_measured_damage_type(real_pob_engine, build, expect_depends) -> None:
+    """UF-05 decision 7, on the real build: the slot map flags "depends on it" only when PoB measures a different
+    primary damage type with the slot empty. One generator pass; the build is left untouched."""
+    from exilelens.upgrade.service import measure_context, measure_slot
+    from exilelens.upgrade.slot_map import STAND_OUT_DEPENDS, primary_fields, slot_opportunity
+
+    engine = real_pob_engine
+    engine.load_build(build)
+    before = engine.get_metrics()
+    primary, blob = measure_context(engine)
+    primary.pop("fingerprint_hash")
+    generator, _cached = measure_slot(engine, slot="Ring 2", mode="BETTER_FOR_BUILD", primary=primary)
+    fields = primary_fields(blob, generator)
+    row = slot_opportunity(generator, slot_row={"slot": "Ring 2", "label": "Ring 2", "item_name": "Current ring"},
+                           fields=fields)
+    _assert_unchanged(before, engine.get_metrics())
+    assert fields["base_field"] == primary["pob_field"]
+    assert (row["kind"] == STAND_OUT_DEPENDS) is expect_depends
+    # Measured 2026-11-12: LIFE01 Ring 2 TotalDPS -> CombinedDPS with the ring removed; CORE04 mixed stays CombinedDPS.

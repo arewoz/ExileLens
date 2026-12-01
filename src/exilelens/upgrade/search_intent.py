@@ -276,12 +276,17 @@ def build_intent(
     primary: Mapping[str, Any],
     generator: Mapping[str, Any],
     priorities: Mapping[str, Any] | None = None,
-    league: str = "Standard",
+    league: str = "",
     status: str = "available",
     beat_current: bool = True,
     max_filters: int = MAX_FILTERS,
+    max_weights: int | None = None,
 ) -> dict[str, Any]:
-    """One Upgrade Search Intent v2 for one slot and mode. ``generator`` is a parsed ``trade_weights`` result."""
+    """One Upgrade Search Intent v2 for one slot and mode. ``generator`` is a parsed ``trade_weights`` result.
+
+    ``max_weights`` asks for a smaller search (the trade site said "too complex"): only the strongest weights are
+    kept and the minimum is dropped, because the current item's score counts every weight of the full search.
+    """
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}")
     if status not in STATUS_OPTIONS:
@@ -314,6 +319,14 @@ def build_intent(
         status_code = "READY" if weights else "NO_WEIGHTS"
     and_filters = [f["trade_filter"] for f in floors if f.get("trade_filter")]
     weight_budget = max(0, max_filters - EXTRA_FILTERS - len(and_filters))
+    full_count = min(len(weights), weight_budget)
+    reduced = max_weights is not None and 0 < int(max_weights) < full_count
+    if reduced:
+        weights = sorted(weights, key=lambda w: -abs(float(w.get("weight") or 0.0)))
+        weight_budget = int(max_weights)
+        min_sum = None
+        minimum = {**dict(minimum or {}), "value": None, "source": "REDUCED_SEARCH", "beat_current": False}
+        notes.append(f"smaller search: {weight_budget} of {full_count} weights, no minimum")
     if len(weights) > weight_budget:
         notes.append(f"weights truncated {len(weights)} -> {weight_budget} by the filter budget")
     current = generator.get("current_item") or {}
@@ -347,7 +360,8 @@ def build_intent(
             "weights": weights[:weight_budget],
             "min_weighted_sum": min_sum,
             "minimum": minimum,
-            "filter_budget": {"max_filters": max_filters, "and_filters": len(and_filters), "weights": min(len(weights), weight_budget)},
+            "filter_budget": {"max_filters": max_filters, "and_filters": len(and_filters), "weights": min(len(weights), weight_budget),
+                              "full_weights": full_count, "reduced": reduced},
             "heuristic": [
                 "single mod measured alone at a mid roll on a blank item of the current base",
                 "weight = measured gain / roll value (linear per unit, no interactions between mods)",
@@ -366,6 +380,19 @@ def build_intent(
         "notes": notes,
         "network": False,
     }
+
+
+#: Smaller searches for a "too complex" answer from the trade site, strongest weights first. The player steps down
+#: by hand; ExileLens never sees the trade site's answer.
+SMALLER_SEARCH_STEPS = (30, 15, 10, 7, 5, 3)
+#: A step must drop at least a tenth of the stats, so 31 or 32 stats go straight to 15 (owner decision 2026-12-01).
+SMALLER_SEARCH_MIN_CUT = 0.9
+
+
+def next_smaller_search(current_weights: int) -> int | None:
+    """The next ladder step that drops at least a tenth of ``current_weights``, or None at the bottom."""
+    limit = int(current_weights) * SMALLER_SEARCH_MIN_CUT
+    return next((step for step in SMALLER_SEARCH_STEPS if step <= limit), None)
 
 
 # --------------------------------------------------------------------------- compiler

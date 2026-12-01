@@ -1,4 +1,4 @@
-# Upgrade Search Intent v2 contract (UF-00, UF-01)
+# Upgrade Search Intent v2 contract (UF-00, UF-01, UF-02, UF-05)
 
 Upgrade Finder builds a trade search for one equipped slot from the player's own build and hands the player a link to
 the official trade site. It has three parts:
@@ -136,6 +136,25 @@ no "too complex" error, but lists results by price. Until M1b confirms a form th
 `sort_hint_needed()` is true and the slot page asks the player to sort by the "Sum" column. When M1b passes, set
 `FORM_KEEPS_SORT` and, if needed, `DEFAULT_FORM` in `trade_link.py`; nothing else changes.
 
+For the M1b hand check, `default_form()` reads the environment variable `EXILELENS_UF_LINK_FORM` (`gzip`,
+`gzip_sorted` or `q`; anything else falls back to `DEFAULT_FORM`), so a form can be tried in the real app without a code
+change. The sort hint follows the form actually used. Check sheet with real links: `docs/UPGRADE_FINDER_M1B_M2_CHECKS.md`.
+
+### Smaller search ("too complex")
+
+The trade site's answer never reaches ExileLens, so the player steps down by hand. `build_intent(max_weights=N)` keeps
+the N strongest weights by |weight| and drops the minimum (`minimum.source = "REDUCED_SEARCH"`, value `None`): the
+equipped item's score counts every weight of the full search, so a minimum on fewer weights would hide real upgrades.
+Item Check still judges each copied item. Steps: `SMALLER_SEARCH_STEPS = (30, 15, 10, 7, 5, 3)`;
+`next_smaller_search(current)` is the first step that drops at least a tenth of the current size
+(`SMALLER_SEARCH_MIN_CUT = 0.9`, so 31 or 32 stats go straight to 15), or `None`. A step at or above the full size
+changes nothing. `search_view()["search_size"] = {"weights", "full", "reduced"}`.
+
+On the slot page, under the open and copy buttons: one line in words, "Smaller search (N stats)" (recomposes locally,
+no PoB run, and opens it on the trade site, which starts watching) and "Full search" to go back. Opening another slot,
+changing mode or a new search resets it. Shown only when a smaller step exists. While a smaller search is shown, the
+"beat my current item" switch is locked (no minimum to change) and its helper says so.
+
 ## Service and Upgrades page (UF-01)
 
 - `upgrade/service.py` (no Qt): slot rows from the baseline equipment (owner order: armour, jewellery, weapons; jewels
@@ -158,6 +177,53 @@ no "too complex" error, but lists results by price. Until M1b confirms a form th
   Stronger build / Fix gaps; one active search; stale results greyed with "Check again"; neutral grey weight bars;
   "Open on trade site" opens the link in the browser, "Copy link" copies it; ExileLens never contacts the trade site.
 
+## Active search and copied items (UF-02)
+
+- `upgrade/session.py` (no Qt): one active search (`UpgradeSessionManager`). "Open on trade site" or "Copy link" on a
+  slot page starts it; opening another search, "Stop watching" or a build change ends it. Past results stay listed.
+- While a search is active, every Item Check (Shift + C or a copied item) that compares the item in the searched slot
+  adds a row. The row is built from Item Check's finished result only: verdict, `verdict_label`, the OFFENSE and
+  DEFENSE axes (shown as "—" when Item Check could not measure them), gaps closed, guardrails, best slot. Item Check's
+  verdict, result fields (other than the added `upgrade_search_line`) and latency are unchanged.
+- Groups, in order: Upgrades, Not viable (the shared guardrail reason said once), Can't judge reliably (UNCERTAIN,
+  UNSUPPORTED, NOT_EVALUATED, POTENTIAL_*, UNRESOLVED: never promoted), Not better. Stronger build orders by offense
+  then defense; Fix gaps by gaps closed, then defense. At most 200 rows.
+- An item that does not fit the slot is not listed; the page names it ("Last copied item was a Helmet..."). When every
+  item prefers another slot the page offers "Switch to <slot>".
+- Overlay (board H): `result["upgrade_search_line"] = {"text", "slot"}` is set after Item Check decided, then shown by
+  `ItemOverlayPanel.set_search_line` with "Open results" (opens the Upgrades page on the active search). Words only,
+  never a rank or score: "first upgrade so far", "best offense so far" / "closes the most gaps so far",
+  "N upgrades so far", "can't judge reliably".
+- A build change (fingerprint) greys the rows and stops watching with the reason in words. "Check again" runs Item
+  Check again for each listed item on the worker (`UpgradeRecheckRequest`, kind `upgrade_recheck`, priority 34), never
+  through the overlay.
+- Privacy: copied item texts are kept in memory only (for "Check again"), never logged, persisted or sent;
+  `SessionRow.to_dict()` and the session dict carry no item text.
+- Listing price note (M2): when the copied text has a `Note:` line, `SessionRow.price_note` keeps what follows, exactly
+  as written (at most 80 characters), and the results row shows "Note: <as written>". It is never converted, compared,
+  sorted or shown in the overlay, and it is never a modifier line. No note, nothing shown. Whether Copy Item on a trade
+  listing carries the note is the owner's M2 hand check.
+
+## Slot opportunity map (UF-05)
+
+- `upgrade/slot_map.py` (no Qt). Each equipped slot is measured once with the same generator pass the search uses (no
+  extra PoB call): equipped (`axes.base`), slot empty (`axes.blank_item`) and each tested modifier (`axes.per_mod`).
+- Kinds, in order: **Depends on it** (decision 7: the primary damage field resolved on the slot-empty snapshot differs
+  from the equipped one; a large drop of the same damage type does not count; action "Search anyway"), **Costs you**
+  (EHP rises more than 3% or a resistance gap closes with the slot empty; action "Stronger build"), **Can close gaps**
+  (action "Fix gaps"), **Nothing stands out**. No "worse than an empty slot" wording.
+- A gap counts only beyond what the current item already covers: the best single tested modifier minus what the current
+  item already closes, capped by the gap left with the current item equipped, and at least 5 points. With current Analyze Build priorities
+  only their `fix_first` gaps count; without them only Fire, Cold and Lightning (chaos is the build's own choice).
+- `SlotCheckRun` checks one slot per worker request (kind `upgrade_search`, purpose `slots`, priority 33; jewels
+  purpose `jewels`, priority 30) so Item Check always runs between two slots. It starts the first time the Upgrades
+  page is shown for a build, can be stopped and resumed, and resets on a build change. Jewel sockets are checked only on
+  "Check jewels" (about 4 s each, said before asking).
+- Analyze Build shows one line from the map ("3 slots worth a search. Ring 2 first: ...") with "Open Upgrades"; the
+  opportunity list no longer shows band words ("High opportunity").
+- Measured on real PoB (integration test): LIFE01 Ring 2 depends on it (TotalDPS equipped, CombinedDPS empty);
+  CORE04 mixed hit/ailment Ring 2 does not.
+
 ## Tests
 
 - `tests/test_uf00_trade_weights.py`: Lua module checked as text (no network calls, QueryMods guard before construction,
@@ -171,3 +237,10 @@ no "too complex" error, but lists results by price. Until M1b confirms a form th
   weapon set II, unknown slot, the same weights twice with the build unchanged, PoB's minimum equal to half the equipped
   score, and a hidden `QueryMods.lua` refusing before the generator is constructed.
   The service end to end on a real build: primary metric, weights, cache hit, link with the equipped-score minimum.
+- `tests/test_uf02_uf05_upgrade_session.py`: session grouping and ordering, overlay line wording, uncertain never an
+  upgrade, item texts out of every dict, misfit and best-elsewhere, build change and "Check again", slot map kinds and
+  gap headroom, the summary line, stop and resume, jewels only on request, the page's map and results, the overlay line.
+- Integration: "depends on it" on LIFE01 Ring 2 and not on CORE04 mixed Ring 2.
+- `tests/test_uf_smaller_search_price_note.py`: the smaller-search ladder, strongest weights kept and no minimum, the
+  page stepping down and back without a PoB run, reset on another slot, the link form override, the price note parsed
+  as written and shown only in the results row.

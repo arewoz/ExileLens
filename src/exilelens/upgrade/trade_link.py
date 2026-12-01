@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import gzip
 import json
+import os
 import urllib.parse
 from typing import Any, Mapping
 
@@ -31,6 +32,17 @@ DEFAULT_FORM = "gzip"
 
 #: True / False = checked by hand on the trade site; None = not checked yet (M1b pending).
 FORM_KEEPS_SORT: dict[str, bool | None] = {"gzip": False, "gzip_sorted": None, "q": None}
+
+
+#: Hand check M1b only: ``EXILELENS_UF_LINK_FORM=gzip_sorted`` (or ``q``) makes the app build that form, so the owner
+#: can try it on the trade site with a real build. Unknown values are ignored.
+LINK_FORM_ENV = "EXILELENS_UF_LINK_FORM"
+
+
+def default_form() -> str:
+    """The link form the app builds: :data:`DEFAULT_FORM`, unless the M1b hand-check override names another form."""
+    override = os.environ.get(LINK_FORM_ENV, "").strip()
+    return override if override in FORMS else DEFAULT_FORM
 
 
 def _compact(payload: Any) -> str:
