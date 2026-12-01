@@ -532,9 +532,9 @@ def test_slot_rows_drop_a_band_everyone_shares_and_keep_only_exceptional_qualifi
     rows = slot_row_texts(slots)
     assert rows == ["Gloves", "Belt", "Body Armour", "Boots", "Amulet", "Ring 2", "Helmet", "Ring 1", "Weapon 1 — Limited analysis"]
     assert not any(ch.isdigit() for row in rows for ch in row.replace("Ring 2", "").replace("Ring 1", "").replace("Weapon 1", ""))
-    # A high band only a minority has is a real difference and stays; one most slots share is noise again.
+    # UF-05: band words are gone even for a stand-out band; the Upgrades slot map says where to search.
     standout = slot_row_texts([_slot("AMULET", "HIGH"), _slot("BELT", "MEDIUM"), _slot("BOOTS", "LOW")])
-    assert standout == ["Amulet — High opportunity", "Belt", "Boots"]
+    assert standout == ["Amulet", "Belt", "Boots"]
     assert slot_row_texts([_slot("AMULET", "HIGH"), _slot("BELT", "HIGH"), _slot("BOOTS", "LOW")]) == ["Amulet", "Belt", "Boots"]
 
 

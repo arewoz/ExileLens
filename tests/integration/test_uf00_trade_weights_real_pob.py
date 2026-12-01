@@ -1,0 +1,176 @@
+"""UF-00: PoB's trade query generator, run headless through the trade_weights verb.
+
+Pinned to the locally installed PoB2. Checks the acceptance list of UF-00: the build is left exactly
+as it was, the same build gives the same weights, every archetype slot works (ring, minion helmet,
+weapon set II, jewel socket), and without Data/QueryMods.lua the generator is never constructed.
+No network: the module refuses to start the generator when it would download trade stats.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from exilelens.engine import Engine
+from exilelens.errors import SlotInvalid, TradeWeightsUnavailable
+from exilelens.upgrade.trade_weights import parse_trade_weights
+
+pytestmark = [pytest.mark.integration, pytest.mark.real_pob]
+
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "fixtures" / "builds" / "public_corpus"
+LIFE01 = CORPUS / "life01_blood_mage_ember_fusillade.xml"
+MINION = CORPUS / "core04_minion_actor.xml"
+SWAP = CORPUS / "core04_weapon_swap.xml"
+MIXED = CORPUS / "core04_mixed_hit_ailment.xml"
+RING_WEIGHTS = [{"stat": "TotalDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}]
+
+
+def _assert_unchanged(before, after) -> None:
+    assert after["raw"] == before["raw"]
+    assert after["fingerprint_hash"] == before["fingerprint_hash"]
+
+
+def _signature(result):
+    return [(w["trade_id"], round(w["weight"], 9)) for w in result["weights"]]
+
+
+def test_ring_weights_are_deterministic_and_leave_the_build_untouched(real_pob_engine) -> None:
+    engine = real_pob_engine
+    engine.load_build(LIFE01)
+    before = engine.get_metrics()
+
+    first = parse_trade_weights(engine.trade_weights("Ring 1", stat_weights=RING_WEIGHTS))
+    second = parse_trade_weights(engine.trade_weights("Ring 1", stat_weights=RING_WEIGHTS))
+
+    _assert_unchanged(before, engine.get_metrics())
+    assert first["item_category_query"] == "accessory.ring"
+    assert first["weights"] and _signature(first) == _signature(second)
+    assert first["diagnostics"]["restore"]["ok"] is True
+    assert second["diagnostics"]["generator_constructed"] is False  # cached per loaded build
+    group = first["query"]["query"]["stats"][0]
+    assert group["type"] == "weight" and group["filters"]
+    assert first["query"]["sort"] == {"statgroup.0": "desc"}
+    # PoB's default minimum is half the equipped item's PoB score; the stricter minimum is the score itself.
+    assert first["equipped_score"] > 0
+    assert first["pob_minimum"] == pytest.approx(first["equipped_score"] * 0.5, rel=1e-6)
+    assert engine.ping()["healthy"] is True
+
+
+def test_upgrades_service_builds_a_link_from_the_real_build(real_pob_engine) -> None:
+    """UF-01 service end to end: primary metric -> PoB weights -> intent -> link. The build is untouched."""
+    from exilelens.upgrade.service import UpgradeSearchCache, compose_search, measure_slot, primary_from_engine
+    from exilelens.upgrade.trade_link import decode_search_url
+
+    engine = real_pob_engine
+    engine.load_build(LIFE01)
+    before = engine.get_metrics()
+    primary = primary_from_engine(engine)
+    fingerprint = primary.pop("fingerprint_hash")
+    assert fingerprint == before["fingerprint_hash"] and primary["pob_field"]
+    cache = UpgradeSearchCache()
+    generator, cached = measure_slot(engine, slot="Ring 1", mode="BETTER_FOR_BUILD", primary=primary, cache=cache,
+                                     fingerprint=fingerprint, pob_version="test")
+    again, cached_again = measure_slot(engine, slot="Ring 1", mode="BETTER_FOR_BUILD", primary=primary, cache=cache,
+                                       fingerprint=fingerprint, pob_version="test")
+    assert cached is False and cached_again is True and again is generator
+    composed = compose_search(generator, mode="BETTER_FOR_BUILD", build={"fingerprint_hash": fingerprint},
+                              primary=primary, league="Standard")
+    assert composed["view"]["status"] == "READY" and composed["url"]
+    query = decode_search_url(composed["url"])
+    # The intent rounds the minimum to two decimals (search_intent: EQUIPPED_ITEM_SCORE).
+    assert query["stats"][0]["value"]["min"] == round(float(generator["equipped_score"]), 2)
+    _assert_unchanged(before, engine.get_metrics())
+
+
+def test_minion_helmet_and_jewel_socket(real_pob_engine) -> None:
+    engine = real_pob_engine
+    engine.load_build(MINION)
+    weights = [{"stat": "MinionCombinedDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}]
+
+    helmet = parse_trade_weights(engine.trade_weights("Helmet", stat_weights=weights))
+    jewel = parse_trade_weights(engine.trade_weights("Jewel 11184", stat_weights=weights))
+
+    assert helmet["item_category_query"] == "armour.helmet" and helmet["weights"]
+    assert helmet["stat_weights"][0]["stat"] == "MinionCombinedDPS"
+    assert jewel["item_category"] == "BaseJewel" and jewel["weights"]
+
+
+def test_weapon_set_two_resolves_the_physical_swap_slot(real_pob_engine) -> None:
+    engine = real_pob_engine
+    engine.load_build(SWAP)
+    before = engine.get_metrics()
+
+    weapon = parse_trade_weights(engine.trade_weights("Weapon 1", stat_weights=[{"stat": "PoisonDPS", "weight": 1.0}]))
+
+    assert weapon["slot"] == "Weapon 1"
+    assert weapon["physical_slot"] == "Weapon 1 Swap"
+    assert weapon["weights"]
+    _assert_unchanged(before, engine.get_metrics())
+
+
+def test_unknown_slot_is_a_typed_error_and_the_worker_stays_healthy(real_pob_engine) -> None:
+    engine = real_pob_engine
+    engine.load_build(LIFE01)
+    with pytest.raises(SlotInvalid):
+        engine.trade_weights("Ring 9")
+    assert engine.ping()["healthy"] is True
+
+
+_HIDE_QUERYMODS = """
+UF_TEST = { constructed = 0, io_open = io.open, new = new }
+io.open = function(path, ...)
+    if tostring(path):gsub("\\\\", "/"):match("Data/QueryMods%.lua$") then return nil, "hidden by test" end
+    return UF_TEST.io_open(path, ...)
+end
+new = function(name, ...)
+    if name == "TradeQueryGenerator" then UF_TEST.constructed = UF_TEST.constructed + 1 end
+    return UF_TEST.new(name, ...)
+end
+"""
+_UNHIDE_AND_ASSERT_NOT_CONSTRUCTED = """
+io.open = UF_TEST.io_open
+new = UF_TEST.new
+assert(UF_TEST.constructed == 0, "TradeQueryGenerator was constructed without QueryMods")
+"""
+
+
+def test_missing_querymods_refuses_before_constructing_the_generator(pob_config) -> None:
+    # A fresh in-process engine: its generator cache is empty, and its Lua state can be patched
+    # without touching the PoB folder.
+    with Engine(pob_config, use_subprocess=False) as engine:
+        engine.load_build(LIFE01)
+        host = engine._session.host
+        host._dostring(_HIDE_QUERYMODS, "hide QueryMods")
+        try:
+            with pytest.raises(TradeWeightsUnavailable) as raised:
+                engine.trade_weights("Ring 1")
+        finally:
+            host._dostring(_UNHIDE_AND_ASSERT_NOT_CONSTRUCTED, "unhide QueryMods")
+        assert raised.value.reason == "QUERYMODS_MISSING"
+        assert engine.ping()["healthy"] is True
+        # With the file visible again the same session works: the refusal left nothing behind.
+        assert parse_trade_weights(engine.trade_weights("Ring 1"))["weights"]
+
+
+@pytest.mark.parametrize("build, expect_depends", [(LIFE01, True), (MIXED, False)])
+def test_uf05_depends_on_it_is_a_change_of_measured_damage_type(real_pob_engine, build, expect_depends) -> None:
+    """UF-05 decision 7, on the real build: the slot map flags "depends on it" only when PoB measures a different
+    primary damage type with the slot empty. One generator pass; the build is left untouched."""
+    from exilelens.upgrade.service import measure_context, measure_slot
+    from exilelens.upgrade.slot_map import STAND_OUT_DEPENDS, primary_fields, slot_opportunity
+
+    engine = real_pob_engine
+    engine.load_build(build)
+    before = engine.get_metrics()
+    primary, blob = measure_context(engine)
+    primary.pop("fingerprint_hash")
+    generator, _cached = measure_slot(engine, slot="Ring 2", mode="BETTER_FOR_BUILD", primary=primary)
+    fields = primary_fields(blob, generator)
+    row = slot_opportunity(generator, slot_row={"slot": "Ring 2", "label": "Ring 2", "item_name": "Current ring"},
+                           fields=fields)
+    _assert_unchanged(before, engine.get_metrics())
+    assert fields["base_field"] == primary["pob_field"]
+    assert (row["kind"] == STAND_OUT_DEPENDS) is expect_depends
+    # Measured 2026-11-12: LIFE01 Ring 2 TotalDPS -> CombinedDPS with the ring removed; CORE04 mixed stays CombinedDPS.

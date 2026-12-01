@@ -60,7 +60,7 @@ class _NavButton(QPushButton):
         self._count_label.hide()
         self._compact = False
         self._count = 0
-        self._experimental = ExperimentalBadge(self) if page_id in {"build_analysis", "filters"} else None
+        self._experimental = ExperimentalBadge(self) if page_id in {"build_analysis", "upgrades", "filters"} else None
         if self._experimental:
             self.setAccessibleDescription("Experimental feature")
 

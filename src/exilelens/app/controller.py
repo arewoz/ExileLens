@@ -59,6 +59,9 @@ from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import recognize_input
 from exilelens.items.result_cache import EvaluationResultCache, evaluation_cache_key
 from exilelens.items.upgrade_path import attach_upgrade_path_presentation
+from exilelens.upgrade.service import UpgradeSearchCache, jewel_slot_rows, measure_context, measure_slot, upgrade_slot_rows
+from exilelens.upgrade.session import UpgradeSessionManager
+from exilelens.upgrade.slot_map import SlotCheckRun, primary_fields, slot_opportunity
 from exilelens.items.value_layer import rescore_evaluation
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
@@ -107,6 +110,7 @@ from exilelens.price_check.diagnostic_mode import (
 from exilelens.price_check.factory import build_default_price_check_providers, build_market_only_price_check_providers
 from exilelens.price_check.league_catalog import LeagueCatalog
 from exilelens.price_check.league_resolver import (
+    MODE_AUTO,
     MODE_PINNED,
     LeagueResolution,
     describe_resolution,
@@ -296,6 +300,34 @@ class BuildDecompRequest:
 
 
 @dataclass
+class UpgradeSearchRequest:
+    """UF-01: PoB's trade query generator for one slot. Explicit (the Search button); never runs on Item Check."""
+
+    request_id: int
+    slot: str
+    mode: str
+    weapon_set: int = 1
+    baseline_generation: int = 0
+    pob_version: str = ""
+    #: "page" (the Search button), "slots" (the slot map) or "jewels" ("Check jewels").
+    purpose: str = "page"
+    kind: str = "upgrade_search"
+    priority: int = 35
+
+
+@dataclass
+class UpgradeRecheckRequest:
+    """UF-02 "Check again": Item Check for one stored copied item, without the overlay. Text stays in memory only."""
+
+    request_id: int
+    content_hash: str
+    text: str = field(default="", repr=False)
+    baseline_generation: int = 0
+    kind: str = "upgrade_recheck"
+    priority: int = 34
+
+
+@dataclass
 class AnalysisRequest:
     request_id: int
     baseline_generation: int = 0
@@ -332,6 +364,8 @@ class _EvaluationWorker(QObject):
     finished_prewarm = Signal(int, object, object)
     upgrade_path = Signal(object)
     build_decomp = Signal(object)
+    upgrade_search = Signal(object)
+    upgrade_recheck = Signal(object)
     finished_eval = Signal(int, object, object)  # request_id, (result, timing)|None, error|None
     finished_analysis = Signal(int, object, object)
     finished_market = Signal(int, object, object)
@@ -340,6 +374,8 @@ class _EvaluationWorker(QObject):
     finished_baseline = Signal(int, object, object)
     finished_upgrade_path = Signal(int, object, object)
     finished_build_decomp = Signal(int, object, object)
+    finished_upgrade_search = Signal(int, object, object)
+    finished_upgrade_recheck = Signal(int, object, object)
     analysis_progress = Signal(object)
     market_progress = Signal(object)
     gear_progress = Signal(object)
@@ -367,6 +403,8 @@ class _EvaluationWorker(QObject):
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage: dict[str, Any] | None = None
         self._potential_analyzer: UpgradePotentialAnalyzer | None = None
+        #: UF-01: measured slots of the current build state (keyed by build fingerprint, slot, mode ...).
+        self._upgrade_search_cache = UpgradeSearchCache()
         #: PERF-01: asked by background Build Intelligence work between PoB probes. True when a
         #: higher-priority request (a new Item Check, a build load) is waiting for the single PoB lane.
         #: Set by the controller to read the scheduler's own flag, so there is no second flag to race.
@@ -380,6 +418,8 @@ class _EvaluationWorker(QObject):
         self.prewarm.connect(self.run_prewarm)
         self.upgrade_path.connect(self.run_upgrade_path)
         self.build_decomp.connect(self.run_build_decomp)
+        self.upgrade_search.connect(self.run_upgrade_search)
+        self.upgrade_recheck.connect(self.run_upgrade_recheck)
 
     def request_yield(self) -> None:
         self._yield_analysis = True
@@ -420,6 +460,7 @@ class _EvaluationWorker(QObject):
 
     def invalidate_baseline_caches(self) -> None:
         self._cache.invalidate()
+        self._upgrade_search_cache.clear()
         self._probe_cache.invalidate()
         self._market_cache.invalidate()
         if self._tree_cache is not None:
@@ -932,6 +973,86 @@ class _EvaluationWorker(QObject):
             self.finished_build_decomp.emit(request.request_id, None, exc)
 
 
+    def run_upgrade_search(self, request: UpgradeSearchRequest) -> None:
+        """UF-01: measure one slot with PoB's trade query generator. Composition happens on the UI thread."""
+        import copy
+
+        try:
+            assert self._engine is not None
+            if self._build_path and hasattr(self._engine, "ensure_build_ready"):
+                self._engine.ensure_build_ready(self._build_path, context=self._context)
+                from exilelens.baseline import apply_engine_identity
+
+                apply_engine_identity(self._engine, loadout=self._loadout, item_set=self._item_set)
+            primary, build_blob = measure_context(self._engine)
+            fingerprint = str(primary.pop("fingerprint_hash", "") or "")
+            generator, from_cache = measure_slot(
+                self._engine,
+                slot=request.slot,
+                mode=request.mode,
+                primary=primary,
+                cache=self._upgrade_search_cache,
+                fingerprint=fingerprint,
+                pob_version=request.pob_version,
+                weapon_set=request.weapon_set,
+            )
+            # UF-05: which damage type PoB measures with the item equipped and with the slot empty ("depends on it").
+            slot_facts = primary_fields(build_blob, generator)
+            self.finished_upgrade_search.emit(
+                request.request_id,
+                {
+                    "slot": request.slot,
+                    "mode": request.mode,
+                    "generator": copy.deepcopy(generator),
+                    "primary": primary,
+                    "fingerprint_hash": fingerprint,
+                    "from_cache": from_cache,
+                    "slot_facts": slot_facts,
+                    "purpose": request.purpose,
+                    "request_meta": {
+                        "request_id": request.request_id,
+                        "baseline_generation": request.baseline_generation,
+                        "kind": "upgrade_search",
+                        "purpose": request.purpose,
+                    },
+                },
+                None,
+            )
+        except Exception as exc:
+            self.finished_upgrade_search.emit(
+                request.request_id,
+                {"slot": request.slot, "mode": request.mode, "purpose": request.purpose,
+                 "request_meta": {"request_id": request.request_id, "purpose": request.purpose}},
+                exc,
+            )
+
+    def run_upgrade_recheck(self, request: UpgradeRecheckRequest) -> None:
+        """UF-02 "Check again": the ordinary Item Check on a stored copied item (restores the build inline)."""
+        try:
+            assert self._engine is not None
+            result = evaluate_item(
+                request.text,
+                self._engine,
+                build_path=self._build_path,
+                context=self._context,
+                source=ItemInputSource.CLIPBOARD,
+                cache=self._cache,
+                debug=False,
+                value_profile=self._value_profile,
+                loadout=self._loadout,
+                item_set=self._item_set,
+                item_check_pro=self._item_check_pro,
+                offense_coverage=self._offense_coverage,
+            )
+            self.finished_upgrade_recheck.emit(
+                request.request_id,
+                {"content_hash": request.content_hash, "result": result,
+                 "baseline_generation": request.baseline_generation},
+                None,
+            )
+        except Exception as exc:
+            self.finished_upgrade_recheck.emit(request.request_id, {"content_hash": request.content_hash}, exc)
+
 
 class EvaluationController(QObject):
     build_changed = Signal(object)
@@ -975,6 +1096,14 @@ class EvaluationController(QObject):
     active_build_status_changed = Signal(object)
     value_profile_changed = Signal(str)
     upgrade_path_updated = Signal(int, object)
+    #: UF-01 Upgrades page: (request_id, slot, mode), the measured slot payload, and a failure dict.
+    upgrade_search_started = Signal(int, str, str)
+    upgrade_search_finished = Signal(object)
+    upgrade_search_failed = Signal(object)
+    #: UF-02: the active search and its copied items changed (session dict, or None).
+    upgrade_session_changed = Signal(object)
+    #: UF-05: the slot map / jewel check changed ({"slots": ..., "jewels": ...}).
+    upgrade_slot_map_changed = Signal(object)
     #: R5-B: (parent request id, enriched result) after a market evidence lookup was applied to the CURRENT Item Check result.
     market_evidence_updated = Signal(int, object)
     #: Internal: market worker thread -> GUI thread hand-off.
@@ -1063,6 +1192,9 @@ class EvaluationController(QObject):
         self._worker.finished_prewarm.connect(self._on_prewarm_finished)
         self._worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
         self._worker.finished_build_decomp.connect(self._on_build_decomp_finished)
+        self._worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
+        self._worker.finished_upgrade_recheck.connect(self._on_upgrade_recheck_finished)
+        self._upgrade_state()
         self._worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
         self._worker.market_progress.connect(self._on_market_progress)
@@ -2636,6 +2768,11 @@ class EvaluationController(QObject):
 
             lx, ly = physical_to_logical(float(anchor[0]), float(anchor[1]))
             logical_cursor = QPoint(int(round(lx)), int(round(ly)))
+        if self._upgrade_state()["sessions"].active is not None:
+            texts = self._upgrade_state()["texts"]
+            texts[request_id] = text
+            while len(texts) > 16:
+                texts.pop(next(iter(texts)))
         request = EvaluationRequest(
             request_id=request_id,
             raw_text=text,
@@ -2872,6 +3009,12 @@ class EvaluationController(QObject):
             return
         if kind == "build_decomp":
             self._worker.build_decomp.emit(request)
+            return
+        if kind == "upgrade_search":
+            self._worker.upgrade_search.emit(request)
+            return
+        if kind == "upgrade_recheck":
+            self._worker.upgrade_recheck.emit(request)
             return
         if kind == "market":
             self._worker.market_search.emit(request)
@@ -3139,6 +3282,371 @@ class EvaluationController(QObject):
 
     def last_analysis(self) -> dict[str, Any] | None:
         return self._last_analysis
+
+    # --- UF-01 Upgrades ---------------------------------------------------------------------
+
+    def _upgrade_state(self) -> dict[str, Any]:
+        state = self.__dict__.get("_upgrade_runtime")
+        if state is None:
+            state = {
+                "sessions": UpgradeSessionManager(),
+                "texts": {},  # request_id -> copied text, only while a search is active; memory only
+                "rechecks": {},  # request_id -> content_hash
+                "slots": SlotCheckRun("slots"),
+                "jewels": SlotCheckRun("jewels"),
+            }
+            self.__dict__["_upgrade_runtime"] = state
+            self.baseline_state_changed.connect(self._on_upgrade_baseline_changed)
+        return state
+
+    def upgrade_equipment(self) -> Any:
+        """The equipment captured with the current baseline (slot rows, never re-read from PoB on the UI thread)."""
+        return (self.baseline_state.equipped_items or {}).get("raw") or {}
+
+    def upgrade_context(self) -> dict[str, Any]:
+        """What the Upgrades page needs to compose a search on the UI thread: build identity, priorities, league."""
+        priorities = None
+        analysis = self._last_analysis
+        if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
+            priorities = analysis.get("build_priorities")
+        league = ""
+        try:
+            resolution = self.resolve_price_check_league(allow_network=False)
+            context = getattr(resolution, "context", None)
+            if getattr(resolution, "resolved", False) and context is not None:
+                league = str(getattr(context, "league", "") or "")
+        except Exception:  # noqa: BLE001 - the league only names the search; never block it
+            league = ""
+        return {
+            "build": {
+                "build_name": self.baseline_state.build_name or self.build_info.name,
+                "fingerprint_hash": self.baseline_state.fingerprint,
+                "context": self.baseline_state.context,
+            },
+            "priorities": priorities,
+            "analysis_current": priorities is not None,
+            # No silent "Standard": an unresolved league stays empty and the page asks the player to choose one.
+            "league": league,
+            **self.upgrade_league_options(),
+            "baseline_generation": self._baseline_generation,
+        }
+
+    def upgrade_league_options(self) -> dict[str, Any]:
+        """The trade-league picker on the Upgrades page: Auto-detect (``""``) plus the currently known leagues.
+
+        The list is the cached league catalog plus the permanent leagues; while market prices are unavailable it is
+        never refreshed from the network, so a pinned league that is no longer listed is still offered as is.
+        """
+        try:
+            choices = list(self.league_catalog.selectable_leagues())
+        except Exception:  # noqa: BLE001 - the picker degrades to Auto-detect only
+            choices = []
+        pinned = str(self.settings.market_league_mode or "").upper() == MODE_PINNED
+        return {"league_choice": str(self.settings.market_league or "").strip() if pinned else "", "league_choices": choices}
+
+    def set_upgrade_league(self, league: str) -> None:
+        """Save the Upgrades page league choice: a league name pins it, ``""`` returns to Auto-detect."""
+        cleaned = str(league or "").strip()
+        if cleaned:
+            self.apply_league_selection(cleaned, pinned=True)
+            return
+        self.settings.market_league_mode = MODE_AUTO
+        self.league_catalog.write_to_settings(self.settings)
+        save_settings(self.settings)
+        self.market_league_changed.emit(str(self.settings.market_league or ""), self.settings.market_league_mode)
+
+    def submit_upgrade_search(self, slot: str, mode: str, *, weapon_set: int = 1) -> int | None:
+        """Queue one Upgrades search on the PoB lane, below Item Check and Analyze Build. Returns the request id."""
+        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
+            return None
+        if not self.build_info.is_ready or self._engine is None:
+            self.upgrade_search_failed.emit({"slot": slot, "mode": mode, "code": "NO_BUILD_LOADED", "reason": "",
+                                             "message": "No build loaded."})
+            return None
+        self._request_id += 1
+        request = UpgradeSearchRequest(
+            request_id=self._request_id,
+            slot=slot,
+            mode=mode,
+            weapon_set=weapon_set,
+            baseline_generation=self._baseline_generation,
+            pob_version=self._pob_head_hint(),
+        )
+        self.upgrade_search_started.emit(request.request_id, slot, mode)
+        self._scheduler.submit(request)
+        return request.request_id
+
+    # --- UF-02 active search ---------------------------------------------------------------
+
+    def upgrade_session(self) -> dict[str, Any] | None:
+        session = self._upgrade_state()["sessions"].session
+        if session is None:
+            return None
+        data = session.to_dict()
+        data["rechecking"] = len(self._upgrade_state()["rechecks"])
+        return data
+
+    def start_upgrade_watch(self, *, slot: str, slot_label: str, mode: str, mode_label: str, current_item: str,
+                            url: str = "", league: str = "") -> dict[str, Any] | None:
+        """The search was opened (on the trade site, or its link copied): it becomes the one active search."""
+        self._upgrade_state()["sessions"].start(
+            slot=slot,
+            slot_label=slot_label,
+            mode=mode,
+            mode_label=mode_label,
+            current_item=current_item,
+            fingerprint=str(self.baseline_state.fingerprint or ""),
+            baseline_generation=self._baseline_generation,
+            url=url,
+            league=league,
+        )
+        logger.info("upgrade_watch_started slot=%s mode=%s", slot, mode)
+        data = self.upgrade_session()
+        self.upgrade_session_changed.emit(data)
+        return data
+
+    def stop_upgrade_watch(self) -> None:
+        self._upgrade_state()["sessions"].stop()
+        self._upgrade_state()["texts"].clear()
+        logger.info("upgrade_watch_stopped")
+        self.upgrade_session_changed.emit(self.upgrade_session())
+
+    def _feed_upgrade_session(self, request_id: int, result: dict[str, Any]) -> None:
+        """Adds a finished Item Check to the active search when it fits the searched slot (board H overlay line).
+
+        Runs after Item Check decided; it never changes the verdict or the result, it only adds the line."""
+        state = self._upgrade_state()
+        text = state["texts"].pop(request_id, "")
+        manager = state["sessions"]
+        if manager.active is None or not text:
+            return
+        try:
+            row, line = manager.ingest(result, text=text)
+        except Exception:  # noqa: BLE001 - the search list must never break Item Check
+            logger.exception("upgrade_session_ingest_failed")
+            return
+        if row is not None and line:
+            result["upgrade_search_line"] = {"text": line, "slot": manager.active.slot}
+        self.upgrade_session_changed.emit(self.upgrade_session())
+
+    def _current_item_name(self, slot: str) -> str:
+        equipment = self.upgrade_equipment()
+        rows = upgrade_slot_rows(equipment) + jewel_slot_rows(equipment)
+        return next((str(row.get("item_name") or "") for row in rows if row.get("slot") == slot), "")
+
+    def _on_upgrade_baseline_changed(self, _state: object = None) -> None:
+        state = self._upgrade_state()
+        fingerprint = str(self.baseline_state.fingerprint or "")
+        session = state["sessions"].session
+        if session is not None and fingerprint and state["sessions"].build_changed(
+            fingerprint, current_item=self._current_item_name(session.slot)
+        ):
+            state["texts"].clear()
+            state["rechecks"].clear()
+            logger.info("upgrade_watch_stale slot=%s", session.slot)
+            self.upgrade_session_changed.emit(self.upgrade_session())
+        changed = False
+        for run in (state["slots"], state["jewels"]):
+            if run.status != "IDLE" and run.generation != self._baseline_generation:
+                run.reset()
+                changed = True
+        if changed:
+            self.upgrade_slot_map_changed.emit(self.slot_check_state())
+
+    def recheck_upgrade_session(self) -> int:
+        """ "Check again": Item Check for every stored copied item against the current build. Returns how many."""
+        state = self._upgrade_state()
+        session = state["sessions"].session
+        if session is None or self._engine is None or not self.build_info.is_ready:
+            return 0
+        state["rechecks"].clear()
+        for content_hash, text in session.texts():
+            self._request_id += 1
+            request = UpgradeRecheckRequest(
+                request_id=self._request_id,
+                content_hash=content_hash,
+                text=text,
+                baseline_generation=self._baseline_generation,
+            )
+            state["rechecks"][request.request_id] = content_hash
+            self._scheduler.submit(request)
+        if not state["rechecks"]:
+            self._finish_upgrade_recheck()
+        logger.info("upgrade_recheck_started items=%s", len(state["rechecks"]))
+        self.upgrade_session_changed.emit(self.upgrade_session())
+        return len(state["rechecks"])
+
+    def _finish_upgrade_recheck(self) -> None:
+        state = self._upgrade_state()
+        session = state["sessions"].session
+        if session is None:
+            return
+        state["sessions"].recheck_done(
+            str(self.baseline_state.fingerprint or ""),
+            self._current_item_name(session.slot),
+            self._baseline_generation,
+        )
+
+    def _on_upgrade_recheck_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        active = self._scheduler.active
+        if active is not None and getattr(active, "request_id", None) == request_id:
+            self._scheduler.complete(active)
+        else:
+            self._scheduler.complete_by_id(request_id)
+        state = self._upgrade_state()
+        content_hash = state["rechecks"].pop(request_id, None)
+        session = state["sessions"].session
+        if content_hash is None or session is None:
+            return
+        data = dict(payload) if isinstance(payload, dict) else {}
+        stored = session.rows.get(content_hash)
+        if error is not None:
+            logger.warning("upgrade_recheck_failed code=%s", getattr(error, "code", type(error).__name__))
+        elif data.get("baseline_generation") == self._baseline_generation and stored is not None:
+            state["sessions"].replace_row(data.get("result") or {}, text=stored.text)
+        if not state["rechecks"]:
+            self._finish_upgrade_recheck()
+        self.upgrade_session_changed.emit(self.upgrade_session())
+
+    # --- UF-05 slot map -----------------------------------------------------------------------
+
+    def slot_check_state(self) -> dict[str, Any]:
+        state = self._upgrade_state()
+        return {"slots": state["slots"].to_dict(), "jewels": state["jewels"].to_dict()}
+
+    def start_slot_check(self, *, jewels: bool = False) -> bool:
+        """Checks the equipped slots (or, on request, the jewel sockets) one at a time. Stoppable between slots."""
+        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
+            return False
+        state = self._upgrade_state()
+        run = state["jewels" if jewels else "slots"]
+        if not self.build_info.is_ready or self._engine is None:
+            run.abort("NO_BUILD")
+            self.upgrade_slot_map_changed.emit(self.slot_check_state())
+            return False
+        equipment = self.upgrade_equipment()
+        if run.status == "STOPPED" and run.generation == self._baseline_generation:
+            run.resume()
+        elif run.status != "RUNNING":
+            rows = jewel_slot_rows(equipment) if jewels else upgrade_slot_rows(equipment)
+            # Decision 10: jewel sockets never enter the background slot check. Empty slots have nothing to measure.
+            run.start([row for row in rows if row.get("equipped")], generation=self._baseline_generation)
+        self._submit_next_slot_check(run)
+        self.upgrade_slot_map_changed.emit(self.slot_check_state())
+        return True
+
+    def stop_slot_check(self, *, jewels: bool = False) -> None:
+        run = self._upgrade_state()["jewels" if jewels else "slots"]
+        request_id = run.request_id
+        run.stop()
+        active = self._scheduler.active
+        if request_id is not None and getattr(active, "request_id", None) != request_id:
+            # Still queued: drop it. A slot already running finishes and its result is ignored.
+            self._scheduler.complete_by_id(request_id)
+        self.upgrade_slot_map_changed.emit(self.slot_check_state())
+
+    def reset_slot_check(self, *, jewels: bool = False) -> None:
+        """Forget a finished check so "Check again" measures every slot afresh."""
+        run = self._upgrade_state()["jewels" if jewels else "slots"]
+        if run.status != "RUNNING":
+            run.reset()
+
+    def _submit_next_slot_check(self, run: SlotCheckRun) -> None:
+        if run.request_id is not None:
+            return
+        slot = run.next_slot()
+        if slot is None:
+            return
+        self._request_id += 1
+        request = UpgradeSearchRequest(
+            request_id=self._request_id,
+            slot=str(slot["slot"]),
+            mode="BETTER_FOR_BUILD",
+            weapon_set=int(slot.get("weapon_set") or 1),
+            baseline_generation=self._baseline_generation,
+            pob_version=self._pob_head_hint(),
+            purpose=run.kind,
+            priority=30 if run.kind == "jewels" else 33,
+        )
+        run.request_id = request.request_id
+        self._scheduler.submit(request)
+
+    def _on_slot_check_finished(self, purpose: str, request_id: int, data: dict[str, Any], error: Exception | None) -> None:
+        from exilelens.upgrade.view import failure_state
+
+        run = self._upgrade_state()[purpose]
+        if run.request_id != request_id:
+            return  # stopped or reset meanwhile
+        slot = str(data.get("slot") or run.current)
+        meta = data.get("request_meta") or {}
+        if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
+            run.reset()
+        elif error is not None:
+            code = str(getattr(error, "code", "") or type(error).__name__)
+            reason = str((getattr(error, "details", None) or {}).get("reason") or "")
+            words = failure_state({"code": code, "reason": reason})
+            logger.warning("slot_check_failed slot=%s code=%s reason=%s", slot, code, reason)
+            if words in {"POB_NOT_CONNECTED", "QUERYMODS_MISSING", "POB_INCOMPATIBLE", "NO_BUILD"}:
+                run.abort(words)
+            else:
+                run.fail(slot, "No trade search for this slot." if words == "UNSUPPORTED_SLOT" else "Couldn't check this slot.")
+        else:
+            context = self.upgrade_context()
+            try:
+                row = slot_opportunity(
+                    data.get("generator") or {},
+                    slot_row=run.slot_row(slot),
+                    fields=data.get("slot_facts") or {},
+                    priorities=context.get("priorities"),
+                )
+                run.record(slot, row)
+            except Exception:  # noqa: BLE001 - one slot never stops the map
+                logger.exception("slot_check_row_failed slot=%s", slot)
+                run.fail(slot, "Couldn't check this slot.")
+        self._submit_next_slot_check(run)
+        self.upgrade_slot_map_changed.emit(self.slot_check_state())
+
+    def _on_upgrade_search_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        active = self._scheduler.active
+        if active is not None and getattr(active, "request_id", None) == request_id:
+            self._scheduler.complete(active)
+        else:
+            self._scheduler.complete_by_id(request_id)
+        data = dict(payload) if isinstance(payload, dict) else {}
+        purpose = str(data.get("purpose") or (data.get("request_meta") or {}).get("purpose") or "page")
+        if purpose in {"slots", "jewels"}:
+            self._on_slot_check_finished(purpose, request_id, data, error)
+            return
+        if error is not None:
+            code = str(getattr(error, "code", "") or type(error).__name__)
+            reason = str((getattr(error, "details", None) or {}).get("reason") or "")
+            if isinstance(error, EngineError):
+                from exilelens.error_catalog.integration import record_engine_error
+
+                record_engine_error(self.error_context, error, subsystem="upgrades", stage="trade_weights")
+            else:
+                from exilelens.error_catalog.integration import record_exception
+
+                record_exception(self.error_context, error, subsystem="upgrades", stage="trade_weights")
+            logger.warning("upgrade_search_failed slot=%s code=%s reason=%s", data.get("slot"), code, reason)
+            self.upgrade_search_failed.emit({
+                "request_id": request_id,
+                "slot": data.get("slot"),
+                "mode": data.get("mode"),
+                "code": code,
+                "reason": reason,
+                "message": str(getattr(error, "message", "") or error),
+            })
+            return
+        meta = data.get("request_meta") or {}
+        data["stale"] = meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation
+        diagnostics = (data.get("generator") or {}).get("diagnostics") or {}
+        logger.info(
+            "upgrade_search slot=%s mode=%s cached=%s calc_calls=%s seconds=%s",
+            data.get("slot"), data.get("mode"), data.get("from_cache"),
+            diagnostics.get("calc_calls"), diagnostics.get("generator_seconds"),
+        )
+        self.upgrade_search_finished.emit(data)
 
     @property
     def last_market_result(self) -> dict[str, Any] | None:
@@ -4863,6 +5371,7 @@ class EvaluationController(QObject):
 
         record_evaluation_outcome(self.error_context, result)
         slot = str(((result.get("recommendation") or {}).get("pob_slot")) or "")
+        self._feed_upgrade_session(request_id, result)
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.PRESENTATION_BUILT, slot=slot)
         self.evaluation_finished.emit(request_id, result)
         # PERF-01: user-visible result first, persistence second. Recording history is

@@ -18,6 +18,7 @@ Stable product-facing API implemented by the persistent worker (`runtime/lua/bri
 | `get_build_info()` | class, ascendancy, main skill, passive counts |
 | `get_equipment()` | slot inventory with item raw text |
 | `get_metrics(context?)` | raw PoB metrics + normalized product metrics + fingerprint |
+| `trade_weights(slot, ...)` | UF-00, read-only: PoB's own TradeQueryGenerator for one equipped slot (ranked trade mods with measured weights, PoB's weighted-sum query as data, the equipped item's PoB score, per-mod measured outputs). Lives in `runtime/lua/upgrade_finder.lua`, loaded on first use. Never starts without PoB's `Data/QueryMods.lua`; any build change fails closed with `RESTORE_FAILED`. See `docs/UPGRADE_SEARCH_INTENT_V2_CONTRACT.md`. |
 
 ## Evaluation
 
@@ -68,7 +69,8 @@ Application `load_build` goes through `EvaluationController` so loadout, numeric
 
 ## Error codes
 
-`POB_PATH_INVALID`, `POB_BOOT_FAILED`, `UNSUPPORTED_POB_REVISION`, `BUILD_NOT_FOUND`, `BUILD_PARSE_FAILED`, `NO_BUILD_LOADED`, `ITEM_PARSE_FAILED`, `ITEM_INCOMPATIBLE`, `ITEM_UNSUPPORTED`, `SLOT_INVALID`, `SLOT_RESOLUTION_FAILED`, `SLOT_RESOLUTION_AMBIGUOUS`, `NO_COMPATIBLE_SLOT`, `NOT_POE2_ITEM`, `EVALUATION_INVALID_BUILD_STATE`, `PRIMARY_METRIC_UNRESOLVED`, `CALC_FAILED`, `RESTORE_FAILED`, `WORKER_UNHEALTHY`
+`POB_PATH_INVALID`, `POB_BOOT_FAILED`, `UNSUPPORTED_POB_REVISION`, `BUILD_NOT_FOUND`, `BUILD_PARSE_FAILED`, `NO_BUILD_LOADED`, `ITEM_PARSE_FAILED`, `ITEM_INCOMPATIBLE`, `ITEM_UNSUPPORTED`, `SLOT_INVALID`, `SLOT_RESOLUTION_FAILED`, `SLOT_RESOLUTION_AMBIGUOUS`, `NO_COMPATIBLE_SLOT`, `NOT_POE2_ITEM`, `EVALUATION_INVALID_BUILD_STATE`, `PRIMARY_METRIC_UNRESOLVED`, `CALC_FAILED`, `RESTORE_FAILED`, `WORKER_UNHEALTHY`,
+`TRADE_WEIGHTS_UNAVAILABLE`, `TRADE_WEIGHTS_FAILED` (UF-00; `details.reason` says why)
 
 ## Product slot mapping (Phase 2)
 

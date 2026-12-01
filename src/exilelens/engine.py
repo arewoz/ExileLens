@@ -743,6 +743,49 @@ class Engine:
         result = self._guard_restore(lambda: self._call("evaluate_slot_cleared", params))
         return decorate_slot_cleared(result)
 
+    def trade_weights(
+        self,
+        slot: str,
+        *,
+        stat_weights: list[dict[str, Any]] | None = None,
+        required_mods: list[dict[str, Any]] | None = None,
+        include_corrupted: bool = False,
+        include_runes: bool = False,
+        include_mirrored: bool = False,
+        jewel_type: str | None = None,
+        max_level: int | None = None,
+        axis_capture: bool = True,
+    ) -> dict[str, Any]:
+        """UF-00: PoB Trader's weighted search for one equipped slot, measured by PoB.
+
+        Runs PoB's own TradeQueryGenerator (``runtime/lua/upgrade_finder.lua``). Read-only: the
+        build is compared before and after, and a difference raises ``RestoreFailed`` (which
+        invalidates the loaded build, as for every other verb). Never touches the network: the
+        query is returned as data, and without PoB's ``Data/QueryMods.lua`` the generator is not
+        started at all (``TradeWeightsUnavailable``).
+
+        ``stat_weights`` entries are ``{"stat": <PoB power stat>, "weight": <float>}``; empty means
+        PoB Trader's default (FullDPS 1.0, TotalEHP 0.5). ``required_mods`` entries are
+        ``{"trade_id": ..., "min": ...}``. Parse the result with
+        :func:`exilelens.upgrade.trade_weights.parse_trade_weights`.
+        """
+        params: dict[str, Any] = {"slot": slot, "axis_capture": bool(axis_capture)}
+        if stat_weights:
+            params["stat_weights"] = [{"stat": str(w["stat"]), "weight": float(w["weight"])} for w in stat_weights]
+        if required_mods:
+            params["required_mods"] = [{"trade_id": str(m["trade_id"]), "min": m.get("min")} for m in required_mods]
+        if include_corrupted:
+            params["include_corrupted"] = True
+        if include_runes:
+            params["include_runes"] = True
+        if include_mirrored:
+            params["include_mirrored"] = True
+        if jewel_type:
+            params["jewel_type"] = jewel_type
+        if max_level is not None:
+            params["max_level"] = int(max_level)
+        return self._guard_restore(lambda: self._call("trade_weights", params))
+
     def evaluate_gear_plan(
         self,
         replacements: list[dict[str, Any]],

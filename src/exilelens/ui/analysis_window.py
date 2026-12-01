@@ -308,6 +308,21 @@ class AnalysisWindow(ColumnPage):
         self._upgrade_heading.setObjectName("sectionHeading")
         body.addWidget(self._upgrade_heading)
         body.addSpacing(8)
+        # UF-05 (board F 1): one line from the Upgrades slot map, and the way there.
+        self._upgrades_line = QLabel("")
+        self._upgrades_line.setObjectName("bodyText")
+        self._upgrades_line.setWordWrap(True)
+        self._open_upgrades_btn = make_button("Open Upgrades", "secondary", compact=True)
+        self._open_upgrades_btn.clicked.connect(lambda: self._navigate("upgrades") if self._navigate else None)
+        upgrades_row = QHBoxLayout()
+        upgrades_row.setContentsMargins(0, 0, 0, 0)
+        upgrades_row.setSpacing(theme.SPACE_SM)
+        upgrades_row.addWidget(self._upgrades_line, 1)
+        upgrades_row.addWidget(self._open_upgrades_btn, 0, Qt.AlignmentFlag.AlignTop)
+        self._upgrades_host = QWidget()
+        self._upgrades_host.setLayout(upgrades_row)
+        body.addWidget(self._upgrades_host)
+        body.addSpacing(8)
         body.addWidget(splitter)
         body.addSpacing(8)
         body.addLayout(footer)
@@ -327,6 +342,10 @@ class AnalysisWindow(ColumnPage):
             signal = getattr(controller, name, None)
             if signal is not None:
                 signal.connect(lambda *_args: self._refresh_chrome())
+        slot_map_changed = getattr(controller, "upgrade_slot_map_changed", None)
+        if slot_map_changed is not None:
+            slot_map_changed.connect(lambda *_args: self._render_upgrades_line())
+        self._render_upgrades_line()
         self._refresh_chrome()
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -452,6 +471,25 @@ class AnalysisWindow(ColumnPage):
         if self._rows:
             self._list.setCurrentRow(0 if self._has_priorities else 1)  # priorities first, else the first slot
         self._set_state(CURRENT)
+
+    def upgrades_line(self) -> str:
+        return self._upgrades_line.text()
+
+    def _render_upgrades_line(self) -> None:
+        getter = getattr(self.controller, "slot_check_state", None)
+        try:
+            run = dict((getter() or {}).get("slots") or {}) if callable(getter) else {}
+        except Exception:  # noqa: BLE001 - a test double without the Upgrades runtime
+            run = {}
+        status = str(run.get("status") or "")
+        if status == "DONE" and run.get("summary"):
+            text = str(run["summary"])
+        elif status == "RUNNING":
+            text = f"Upgrades is checking your slots ({run.get('checked', 0)} of {run.get('total', 0)})."
+        else:
+            text = "Upgrades shows which slots are worth a trade search."
+        self._upgrades_line.setText(text)
+        self._upgrades_host.setVisible(bool(getter) and self._navigate is not None)
 
     def _render_strongest(self) -> None:
         tiles = self._view.get("tiles") or []
