@@ -10,13 +10,14 @@ slot Ring 1, mode "Better for my build", league Standard (one local PoB run, no 
 
 ## M1b: does the link keep "sort by weighted sum"?
 
-M1 showed that form A loses the sort: results come by price. Check forms B and C.
+M1 showed that form A loses the sort: results come by price. Check forms B and C. Since 2026-12-06 the app
+builds form C by default; set `EXILELENS_UF_LINK_FORM=gzip` to get form A back.
 
 | Form | What it is | Length |
 | --- | --- | --- |
-| A `gzip` (current default) | query only, gzipped in the path | 748 |
+| A `gzip` | query only, gzipped in the path | 748 |
 | B `gzip_sorted` | query + sort, gzipped in the path | 780 |
-| C `q` | query + sort as `?q=` JSON | 3393 |
+| C `q` (default since 2026-12-06) | query + sort as `?q=` JSON | 3393 |
 
 For B and C, open the link and check:
 
@@ -45,7 +46,7 @@ https://www.pathofexile.com/trade2/search/poe2/Standard?q=%7B%22query%22%3A%7B%2
 - To make it permanent: in `src/exilelens/upgrade/trade_link.py` set `FORM_KEEPS_SORT[<form>] = True`
   and `DEFAULT_FORM = "<form>"`. With a form that keeps the sort, the slot page stops showing the
   "sort by weighted sum" hint.
-- If both B and C lose the sort, nothing changes: form A stays and the hint stays.
+- If C loses the sort or fails to load, set `DEFAULT_FORM = "gzip"` again; the hint stays.
 
 ## Smaller search ("too complex")
 

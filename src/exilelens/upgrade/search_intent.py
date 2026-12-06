@@ -49,6 +49,12 @@ MODE_STAT_RATIOS = {
 }
 FIX_MIN_FRACTION = 0.3  # HEURISTIC: a Fix gaps search wants items closing >= 30% of the open deficit ...
 FIX_MIN_CAP = 40.0      # ... but never asks one item for more than 40 deficit points.
+#: PoB's weights and the equipped score are 1000 x the weighted output ratio against a mod-less item of the same base
+#: (TradeQueryGenerator.WeightedRatioOutputs * 1000), so 10 points are about 1% of the weighted build output.
+MARGIN_POINTS_PER_PCT = 10.0
+#: "Better by at least" choices for Stronger build (percent of the weighted build output) and the page default.
+MARGIN_CHOICES = (0, 5, 10, 20)
+DEFAULT_MARGIN_PCT = 5
 #: Filters the compiler adds outside the stat groups: category + rarity, mirrored, the weight group itself.
 EXTRA_FILTERS = 3
 _EPS = 1e-9
@@ -158,6 +164,11 @@ def preserve_floors(generator: Mapping[str, Any]) -> list[dict[str, Any]]:
     return floors
 
 
+def in_trade_filter(floor: Mapping[str, Any]) -> bool:
+    """True when a floor becomes a pseudo filter in the trade search's ``and`` group."""
+    return bool(floor.get("trade_filter")) and floor.get("enforce", "TRADE_AND_FILTER") == "TRADE_AND_FILTER"
+
+
 _RES_TITLE = re.compile(r"^(Fire|Cold|Lightning|Chaos) Resistance$")
 _INCREMENT = re.compile(r"\+?([0-9]+(?:\.[0-9]+)?)")
 _ATTRIBUTE_TITLES = {"Strength": "Str", "Dexterity": "Dex", "Intelligence": "Int"}
@@ -246,22 +257,28 @@ def deficit_weights(generator: Mapping[str, Any], targets: Iterable[Mapping[str,
     return rows
 
 
-def better_minimum(generator: Mapping[str, Any], *, beat_current: bool) -> tuple[float | None, dict[str, Any], list[str]]:
+def better_minimum(
+    generator: Mapping[str, Any], *, beat_current: bool, margin_pct: float = 0.0
+) -> tuple[float | None, dict[str, Any], list[str]]:
     """Weighted-sum minimum for Stronger build (owner decision 6).
 
-    ``beat_current`` on: the equipped item's own PoB score, so only listings that PoB's linear
-    estimate puts above the current item show up. Off: PoB's default, half that score.
+    ``beat_current`` on: the equipped item's own PoB score plus ``margin_pct`` (10 points per percent, see
+    MARGIN_POINTS_PER_PCT), so only listings that PoB's linear estimate puts that far above the current item show up.
+    The trade site may list results by price, so without a margin the first listings are the cheapest items that only
+    just match the current one. Off: PoB's default, half the current item's score.
     """
     pob_min = generator.get("pob_minimum")
     score = generator.get("equipped_score")
+    margin = max(0.0, float(margin_pct or 0.0)) if beat_current else 0.0
     notes: list[str] = []
-    if beat_current and score is not None and score > _EPS:
-        value, source = round(float(score), 2), "EQUIPPED_ITEM_SCORE"
+    if beat_current and score is not None and (score > _EPS or margin > 0):
+        value = round(max(float(score), 0.0) + MARGIN_POINTS_PER_PCT * margin, 2)
+        source = "EQUIPPED_ITEM_SCORE_PLUS_MARGIN" if margin > 0 else "EQUIPPED_ITEM_SCORE"
     else:
         if beat_current:
             notes.append("the equipped item has no positive PoB score, so PoB's default minimum is used")
-        value, source = pob_min, "POB_DEFAULT"
-    detail = {"value": value, "source": source, "beat_current": bool(beat_current),
+        value, source, margin = pob_min, "POB_DEFAULT", 0.0
+    detail = {"value": value, "source": source, "beat_current": bool(beat_current), "margin_pct": margin,
               "equipped_score": score, "pob_default": pob_min}
     return value, detail, notes
 
@@ -279,6 +296,7 @@ def build_intent(
     league: str = "",
     status: str = "available",
     beat_current: bool = True,
+    margin_pct: float = 0.0,
     max_filters: int = MAX_FILTERS,
     max_weights: int | None = None,
 ) -> dict[str, Any]:
@@ -313,11 +331,11 @@ def build_intent(
             {"trade_id": f["id"], "text": texts.get(f["id"]), "weight": f["value"]["weight"], "provenance": "POB_TRADE_QUERY_GENERATOR"}
             for f in group.get("filters") or []
         ]
-        min_sum, minimum, min_notes = better_minimum(generator, beat_current=beat_current)
+        min_sum, minimum, min_notes = better_minimum(generator, beat_current=beat_current, margin_pct=margin_pct)
         notes += min_notes
         retrieval_source = "POB_TRADE_QUERY_GENERATOR"
         status_code = "READY" if weights else "NO_WEIGHTS"
-    and_filters = [f["trade_filter"] for f in floors if f.get("trade_filter")]
+    and_filters = [f["trade_filter"] for f in floors if in_trade_filter(f)]
     weight_budget = max(0, max_filters - EXTRA_FILTERS - len(and_filters))
     full_count = min(len(weights), weight_budget)
     reduced = max_weights is not None and 0 < int(max_weights) < full_count
@@ -421,7 +439,7 @@ def compile_trade_query(intent: Mapping[str, Any], generator_query: Mapping[str,
         "filters": [
             {"id": c["trade_filter"]["id"], "value": {"min": c["trade_filter"]["min"]}}
             for c in intent["hard_constraints"]
-            if c.get("trade_filter")
+            if in_trade_filter(c)
         ],
     }
     query["stats"] = [weight_group] + ([and_group] if and_group["filters"] else [])

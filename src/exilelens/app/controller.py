@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import logging
 import os
 import threading
@@ -61,7 +62,15 @@ from exilelens.items.recognition import recognize_input
 from exilelens.items.result_cache import EvaluationResultCache, evaluation_cache_key
 from exilelens.items.upgrade_path import attach_upgrade_path_presentation
 from exilelens.upgrade.service import UpgradeSearchCache, jewel_slot_rows, measure_context, measure_slot, upgrade_slot_rows
-from exilelens.upgrade.session import UpgradeSessionManager
+from exilelens.upgrade.listings import (
+    ListingsError,
+    find_listings,
+    item_class_for,
+    open_search,
+    upgrade_listings_access,
+    upgrade_listings_client,
+)
+from exilelens.upgrade.session import GROUP_UPGRADES, UpgradeSessionManager
 from exilelens.upgrade.slot_map import SlotCheckRun, primary_fields, slot_opportunity
 from exilelens.items.value_layer import rescore_evaluation
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
@@ -1106,6 +1115,13 @@ class EvaluationController(QObject):
     upgrade_session_changed = Signal(object)
     #: UF-05: the slot map / jewel check changed ({"slots": ..., "jewels": ...}).
     upgrade_slot_map_changed = Signal(object)
+    #: Upgrades "Find and check listings": the run's state dict (see upgrade_listings_state).
+    upgrade_listings_changed = Signal(object)
+    #: Internal: the network thread hands the fetched listings back to the UI thread (run id, outcome or error).
+    _upgrade_listings_fetched = Signal(int, object)
+    #: Upgrades "Open on trade site": {"slot", "url", "fallback", "message", "stats_kept", "floors_dropped"}.
+    #: Emitted from the network thread; Qt queues it to the page on the UI thread.
+    upgrade_search_opened = Signal(object)
     #: R5-B: (parent request id, enriched result) after a market evidence lookup was applied to the CURRENT Item Check result.
     market_evidence_updated = Signal(int, object)
     #: Internal: market worker thread -> GUI thread hand-off.
@@ -3300,11 +3316,14 @@ class EvaluationController(QObject):
                 "sessions": UpgradeSessionManager(),
                 "texts": {},  # request_id -> copied text, only while a search is active; memory only
                 "rechecks": {},  # request_id -> content_hash
+                "listings": {},  # request_id -> (run id, listing text); memory only
+                "listing_run": {},  # the last "Find and check listings" run
                 "slots": SlotCheckRun("slots"),
                 "jewels": SlotCheckRun("jewels"),
             }
             self.__dict__["_upgrade_runtime"] = state
             self.baseline_state_changed.connect(self._on_upgrade_baseline_changed)
+            self._upgrade_listings_fetched.connect(self._on_upgrade_listings_fetched)
         return state
 
     def upgrade_equipment(self) -> Any:
@@ -3422,6 +3441,135 @@ class EvaluationController(QObject):
         logger.info("upgrade_watch_stopped")
         self.upgrade_session_changed.emit(self.upgrade_session())
 
+    # --- Upgrades "Find and check listings" (owner decision 2026-12-06) -----------------------------
+
+    def upgrade_listings_state(self) -> dict[str, Any]:
+        return dict(self._upgrade_state()["listing_run"])
+
+    def _set_listing_run(self, run: dict[str, Any]) -> None:
+        self._upgrade_state()["listing_run"] = run
+        self.upgrade_listings_changed.emit(dict(run))
+
+    def open_upgrade_search(self, *, slot: str, league: str, body: dict[str, Any] | None, fallback_url: str) -> bool:
+        """One search request so the trade site opens the results sorted by Sum (a ?q= link loses the sort).
+
+        Answers on ``upgrade_search_opened``; on any problem the answer carries the ?q= link as ``fallback``.
+        Returns False (nothing sent) when fetching listings is off or there is no search."""
+        if not upgrade_listings_access().network_permitted or not league or not body:
+            return False
+        thread = threading.Thread(target=self._open_search_thread, name="upgrade-open-search", daemon=True,
+                                  args=(slot, league, copy.deepcopy(body), fallback_url))
+        thread.start()
+        return True
+
+    def _open_search_thread(self, slot: str, league: str, body: dict[str, Any], fallback_url: str) -> None:
+        answer: dict[str, Any] = {"slot": slot, "url": "", "fallback": fallback_url, "message": ""}
+        try:
+            opened = open_search(upgrade_listings_client(), league, body)
+            answer.update(url=opened.url, stats_kept=opened.stats_kept, floors_dropped=opened.floors_dropped)
+        except ListingsError as exc:
+            logger.info("upgrade_open_search_failed code=%s", exc.code)
+            answer["message"] = exc.message
+        except Exception as exc:  # noqa: BLE001 - the player still gets the plain link
+            logger.warning("upgrade_open_search_failed error=%s", type(exc).__name__)
+            answer["message"] = "The trade site couldn't sort this search."
+        self.upgrade_search_opened.emit(answer)
+
+    def fetch_upgrade_listings(self, *, slot: str, slot_label: str, mode: str, mode_label: str, current_item: str,
+                               url: str, league: str, body: dict[str, Any] | None) -> bool:
+        """One player click: search the trade site, fetch the best listings and Item Check each for the slot.
+
+        The network part runs on its own thread; each listing then goes through the ordinary Item Check on the PoB
+        lane and joins the active search like a copied item. Returns False when nothing was started."""
+        state = self._upgrade_state()
+        previous = state["listing_run"]
+        if previous.get("state") in {"SEARCHING", "CHECKING"}:
+            return False
+        run_id = int(previous.get("run_id") or 0) + 1
+        access = upgrade_listings_access()
+        problem = ""
+        if not access.network_permitted:
+            problem = access.reason
+        elif not league:
+            problem = "Choose a league first."
+        elif not body:
+            problem = "There is no search to send yet."
+        elif self._engine is None or not self.build_info.is_ready:
+            problem = "No build loaded."
+        if problem:
+            self._set_listing_run({"run_id": run_id, "slot": slot, "state": "FAILED", "message": problem})
+            return False
+        self.start_upgrade_watch(slot=slot, slot_label=slot_label, mode=mode, mode_label=mode_label,
+                                 current_item=current_item, url=url, league=league)
+        self._set_listing_run({"run_id": run_id, "slot": slot, "state": "SEARCHING", "found": 0, "checked": 0,
+                               "upgrades": 0, "total": 0, "message": ""})
+        thread = threading.Thread(target=self._fetch_listings_thread, name="upgrade-listings", daemon=True,
+                                  args=(run_id, league, copy.deepcopy(body), item_class_for(body)))
+        thread.start()
+        logger.info("upgrade_listings_started slot=%s mode=%s", slot, mode)
+        return True
+
+    def _fetch_listings_thread(self, run_id: int, league: str, body: dict[str, Any], item_class: str) -> None:
+        try:
+            outcome: object = find_listings(upgrade_listings_client(), league, body, item_class=item_class)
+        except ListingsError as exc:
+            outcome = exc
+        except Exception as exc:  # noqa: BLE001 - the thread must always report back
+            logger.warning("upgrade_listings_failed error=%s", type(exc).__name__)
+            outcome = ListingsError("FAILED", "Fetching listings failed.")
+        self._upgrade_listings_fetched.emit(run_id, outcome)
+
+    def _on_upgrade_listings_fetched(self, run_id: int, outcome: object) -> None:
+        state = self._upgrade_state()
+        run = dict(state["listing_run"])
+        if run.get("run_id") != run_id:
+            return
+        if isinstance(outcome, ListingsError):
+            logger.info("upgrade_listings_failed code=%s", outcome.code)
+            self._set_listing_run({**run, "state": "FAILED", "message": outcome.message})
+            return
+        session = state["sessions"].active
+        if session is None or session.slot != run.get("slot") or self._engine is None:
+            self._set_listing_run({**run, "state": "FAILED", "message": "The search ended before the listings arrived."})
+            return
+        listings = list(getattr(outcome, "listings", []) or [])
+        for listing in listings:
+            self._request_id += 1
+            request = UpgradeRecheckRequest(request_id=self._request_id, content_hash="", text=listing.text,
+                                            baseline_generation=self._baseline_generation)
+            state["listings"][request.request_id] = (run_id, listing.text)
+            self._scheduler.submit(request)
+        logger.info("upgrade_listings_fetched total=%s found=%s searches=%s fetches=%s stats_kept=%s",
+                    getattr(outcome, "total", 0), len(listings), getattr(outcome, "searches", 0),
+                    getattr(outcome, "fetches", 0), getattr(outcome, "stats_kept", None))
+        self._set_listing_run({**run, "state": "CHECKING" if listings else "DONE", "found": len(listings),
+                               "total": int(getattr(outcome, "total", 0) or 0), "skipped": getattr(outcome, "skipped", 0),
+                               "stats_kept": getattr(outcome, "stats_kept", None),
+                               "floors_dropped": bool(getattr(outcome, "floors_dropped", False))})
+
+    def _on_upgrade_listing_checked(self, listing: tuple[int, str], payload: object, error: Exception | None) -> None:
+        run_id, text = listing
+        state = self._upgrade_state()
+        run = dict(state["listing_run"])
+        data = dict(payload) if isinstance(payload, dict) else {}
+        upgrade = False
+        if error is not None:
+            logger.warning("upgrade_listing_check_failed code=%s", getattr(error, "code", type(error).__name__))
+        elif data.get("baseline_generation") == self._baseline_generation:
+            try:
+                row, _line = state["sessions"].ingest(data.get("result") or {}, text=text)
+            except Exception:  # noqa: BLE001 - one bad listing must not end the run
+                logger.exception("upgrade_listing_ingest_failed")
+                row = None
+            upgrade = row is not None and row.group == GROUP_UPGRADES
+        if run.get("run_id") == run_id:
+            run["checked"] = int(run.get("checked") or 0) + 1
+            run["upgrades"] = int(run.get("upgrades") or 0) + int(upgrade)
+            if not any(pending == run_id for pending, _text in state["listings"].values()):
+                run["state"] = "DONE"
+            self._set_listing_run(run)
+        self.upgrade_session_changed.emit(self.upgrade_session())
+
     def _feed_upgrade_session(self, request_id: int, result: dict[str, Any]) -> None:
         """Adds a finished Item Check to the active search when it fits the searched slot (board H overlay line).
 
@@ -3505,6 +3653,10 @@ class EvaluationController(QObject):
         else:
             self._scheduler.complete_by_id(request_id)
         state = self._upgrade_state()
+        listing = state["listings"].pop(request_id, None)
+        if listing is not None:
+            self._on_upgrade_listing_checked(listing, payload, error)
+            return
         content_hash = state["rechecks"].pop(request_id, None)
         session = state["sessions"].session
         if content_hash is None or session is None:

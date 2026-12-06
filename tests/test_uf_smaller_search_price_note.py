@@ -11,7 +11,7 @@ from exilelens.upgrade import trade_link
 from exilelens.upgrade.search_intent import SMALLER_SEARCH_STEPS, next_smaller_search
 from exilelens.upgrade.service import compose_search
 from exilelens.upgrade.session import mod_lines, price_note, row_from_result
-from exilelens.upgrade.trade_link import LINK_FORM_ENV, decode_search_url, default_form
+from exilelens.upgrade.trade_link import LINK_FORM_ENV, decode_search_query, default_form
 from exilelens.upgrade.view import minimum_text, smaller_search_text
 from tests.test_uf01_upgrades_page import BUILD, PRIMARY, _generator, _open_ring, _page
 from tests.test_uf02_uf05_upgrade_session import RING_TEXT, _result
@@ -35,7 +35,7 @@ def _wide_generator() -> dict:
 
 
 def _weight_ids(url: str) -> list[str]:
-    stats = decode_search_url(url)["stats"]
+    stats = decode_search_query(url)["stats"]
     return [f["id"] for group in stats if group.get("type") == "weight" for f in group.get("filters") or []]
 
 
@@ -60,14 +60,14 @@ def test_smaller_search_keeps_the_strongest_weights_and_drops_the_minimum() -> N
     generator = _wide_generator()
     full = compose_search(generator, mode="BETTER_FOR_BUILD", build=BUILD, primary=PRIMARY, league="Standard")
     assert full["view"]["search_size"] == {"weights": WIDE, "full": WIDE, "reduced": False}
-    assert decode_search_url(full["url"])["stats"][0]["value"].get("min") is not None
+    assert decode_search_query(full["url"])["stats"][0]["value"].get("min") is not None
 
     small = compose_search(generator, mode="BETTER_FOR_BUILD", build=BUILD, primary=PRIMARY, league="Standard", max_weights=7)
     assert small["view"]["search_size"] == {"weights": 7, "full": WIDE, "reduced": True}
     ids = _weight_ids(small["url"])
     # Strongest by |weight|: 20..14 plus the negative stat_05 (|−6|) is weaker than all of those.
     assert set(ids) == {f"explicit.stat_{i:02d}" for i in range(13, WIDE)}
-    assert "min" not in (decode_search_url(small["url"])["stats"][0].get("value") or {})
+    assert "min" not in (decode_search_query(small["url"])["stats"][0].get("value") or {})
     assert small["view"]["minimum"] is None and small["view"]["minimum_source"] == "REDUCED_SEARCH"
     assert "No minimum in a smaller search" in minimum_text(small["view"])
 

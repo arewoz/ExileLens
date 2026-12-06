@@ -5,9 +5,11 @@ transmits. It describes current behavior only — not planned features.
 See "Future features" at the end for how that's handled.
 
 **In short:** ExileLens works fully offline for item checks and build
-analysis. By default it contacts only GitHub, for updates. **ExileLens does
-not contact Grinding Gear Games' market (trade) service by default, and live
-market prices are not enabled in this build** — see "Market prices" below.
+analysis. By default it contacts only GitHub, for updates. **ExileLens
+contacts Grinding Gear Games' trade site only when you click "Open on trade
+site" or "Find and check 20 listings" on the Upgrades page, and live market
+prices are not enabled in
+this build** — see "Upgrades: Find and check listings" and "Market prices" below.
 Two *optional* settings — usage statistics and crash/error
 reports — are **off by default** and send nothing until you turn them on.
 
@@ -74,7 +76,7 @@ described below.
 | Destination | What is sent | When |
 |---|---|---|
 | `api.github.com`, `github.com` (ExileLens releases) | A request for the list of ExileLens releases and, if a newer one exists, its signed update manifest. The update package is downloaded when you choose Download & install, or automatically if you are a linked Patreon supporter (see "Update checks and downloads"). No account, no identifier. | Packaged builds check at startup and then at most about once every 24 hours (about every 6 hours for linked supporters). There is no setting to turn the check off. |
-| `www.pathofexile.com` (official Path of Exile site) | **Nothing, in this build.** Market prices are off by default and the live market provider is not enabled while its authorization is unresolved, so no request to the market service is made, not at startup and not on an item check. See "Market prices". | Never in this build. |
+| `www.pathofexile.com` (official Path of Exile trade site) | Only for "Open on trade site" (one search, so the page opens sorted by Sum) and "Find and check 20 listings" (the search, then requests for the best listings it found) on the Upgrades page: the trade search ExileLens built for that slot. No account, no session cookie. See "Upgrades: Find and check listings". Market prices stay off (see "Market prices"). | Only when you click one of those buttons: one bounded run per click, nothing in the background. Never at startup or on an item check. |
 | ExileLens cloud service (`api` host of the project; **only if this build has it configured**) | Opt-in usage statistics / error reports (items listed below), and, if you link Patreon, the device credential and lease refresh described below. | Only for what you switched on or linked. |
 
 **Your raw clipboard/item text is not sent over the network.**
@@ -89,6 +91,36 @@ described below.
 
 Opening the Patreon, GitHub or Discord pages from ExileLens is a browser action you trigger by clicking: your browser makes that request, not ExileLens, and ExileLens uploads nothing when it opens the page.
 
+## Upgrades: Find and check listings
+
+On a slot of the Upgrades page, **Find and check 20 listings** lets ExileLens
+run the slot's trade search itself and check the best listings with Item Check
+against your build. It runs only when you click the button. Each click is one
+run: at most three searches and the listings for the best 20 matches, paced by
+the trade site's own rate limits (if the site asks for a long wait, the run
+stops and says so). If the site calls the search too complex (its limit is
+lower without an account), up to four smaller forms of it are tried first.
+Nothing runs in the background.
+
+**Open on trade site** sends the same search once (smaller forms too, if
+needed) and opens the stored search in your browser, so the trade site lists
+it by the weighted Sum instead of by price. It sends what is listed below
+except listing ids; if it fails, the plain search link opens instead.
+
+- **Sent:** the trade search shown on the page (league, item category, the
+  weighted stat ids and their weights, the minimum weighted sum, the
+  resistance and attribute floors, the sort), and then the ids of the listings
+  the site returned. ExileLens identifies itself with
+  `ExileLens/<version> (upgrade-finder; +https://github.com/arewoz/ExileLens)`.
+- **Never sent:** your Path of Building file or XML, build or character name,
+  account, session cookie (`POESESSID`) or any credential, clipboard history,
+  your current item's text, usage-statistics or Patreon identity, local paths.
+- **Kept:** the listings are turned into item texts and checked on your PC.
+  The texts, prices and verdicts stay in memory for the active search only;
+  they are never saved or logged. Seller account names are not kept.
+- `no_network` builds never send these requests. Setting the environment
+  variable `EXILELENS_UPGRADE_LISTINGS=0` turns the button's requests off.
+
 ## Market prices
 
 Market prices are **off by default**, and turning them on needs an explicit
@@ -101,9 +133,10 @@ Concretely:
 
 - Settings shows no market control while the provider is unavailable, which is the case in this build. (If a provider is ever authorized, a "Market prices"
   switch appears, off by default, and turning it on asks you to confirm the data statement above.)
-- No request to `www.pathofexile.com` is made at startup, when you check an
+- No market request to `www.pathofexile.com` is made at startup, when you check an
   item, or from the settings or diagnostics screens. The league list is not
-  fetched either.
+  fetched either. (The Upgrades button above is separate and runs only when you
+  click it.)
 - No session cookie (`POESESSID`) or account credential is ever sent. An old
   `POE2VALUE_TRADE2_SESSION` environment variable, if you have one, is ignored.
 - A market request, if one is ever enabled, contains only the league, the item
@@ -235,7 +268,7 @@ automatically. You can copy a diagnostics report yourself from the app's
 
 | Destination | Purpose | Trigger |
 |---|---|---|
-| `www.pathofexile.com` (official PoE trade API) | None in this build: market prices are off by default and the live provider is not enabled (see "Market prices") | Never in this build |
+| `www.pathofexile.com` (official PoE trade API) | Upgrades "Find and check 20 listings" only (see that section); market prices stay off | Only when you click that button |
 | `api.github.com` / `github.com` | Update check, and update download (on your action; automatic for linked supporters unless turned off) | Packaged builds, about once per 24 h (about 6 h for linked supporters) |
 | ExileLens cloud service (Cloudflare Workers + D1) | Opt-in usage statistics and error reports; optional Patreon link and lease refresh | Only if configured in this build and you opted in / linked |
 | Patreon (through the ExileLens service, in your browser) | Optional supporter sign-in | Only when you click Link Patreon |

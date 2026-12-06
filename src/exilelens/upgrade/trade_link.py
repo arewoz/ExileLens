@@ -12,9 +12,10 @@ Forms:
 
 Manual check M1 (owner, 2026-11-12): the trade site accepts ``gzip`` links, applies the weighted
 group and its minimum, and reports no "too complex" error, but ignores the sort, so listings come by
-price. Check M1b decides whether ``gzip_sorted`` or ``q`` keeps the sort. Until it does,
-:data:`DEFAULT_FORM` stays ``gzip`` and :func:`sort_hint_needed` tells the UI to ask the player to
-sort by the "Sum" column.
+price. Owner request 2026-12-06 ("still no real upgrades"): :data:`DEFAULT_FORM` is ``q``, the form
+other PoB-based upgrade tools open in the browser, because it carries the sort next to the query.
+Check M1b still confirms that the site keeps that sort; until it does, :func:`sort_hint_needed` tells
+the UI to ask the player to sort by the "Sum" column.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from typing import Any, Mapping
 
 TRADE_SEARCH_BASE = "https://www.pathofexile.com/trade2/search/poe2/"
 FORMS = ("gzip", "gzip_sorted", "q")
-DEFAULT_FORM = "gzip"
+DEFAULT_FORM = "q"
 
 #: True / False = checked by hand on the trade site; None = not checked yet (M1b pending).
 FORM_KEEPS_SORT: dict[str, bool | None] = {"gzip": False, "gzip_sorted": None, "q": None}
@@ -74,6 +75,12 @@ def decode_search_url(url: str) -> dict[str, Any]:
         return json.loads(urllib.parse.unquote(parsed.query[2:]))
     token = parsed.path.rsplit("/", 1)[-1]
     return json.loads(gzip.decompress(base64.urlsafe_b64decode(token)).decode("utf-8"))
+
+
+def decode_search_query(url: str) -> dict[str, Any]:
+    """The trade query inside a link of any form (the ``query`` object, without the sort)."""
+    payload = decode_search_url(url)
+    return dict(payload["query"]) if isinstance(payload.get("query"), Mapping) else payload
 
 
 def sort_hint_needed(form: str = DEFAULT_FORM) -> bool:

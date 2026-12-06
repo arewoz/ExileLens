@@ -23,11 +23,13 @@ from exilelens.upgrade.search_intent import (
 from exilelens.upgrade.trade_link import (
     DEFAULT_FORM,
     FORM_KEEPS_SORT,
+    decode_search_query,
     decode_search_url,
     official_search_url,
     sort_hint_needed,
 )
 from exilelens.upgrade.trade_weights import parse_trade_weights
+from exilelens.upgrade.view import minimum_text
 
 pytestmark = pytest.mark.itemcheck
 
@@ -166,6 +168,8 @@ def test_compiler_adds_and_group_and_preserves_existing_filters() -> None:
     assert q["filters"]["trade_filters"]["filters"] == {"account": {"input": "keep-me"}}  # kept, nothing added
     assert q["stats"][0]["type"] == "weight"
     and_ids = {f["id"] for f in q["stats"][1]["filters"]}
+    # The resistance floor stays a hard filter: Item Check caps every item that loses a resistance cap at a downgrade
+    # (real build check 2026-12-06: 8 of 8 synthetic gloves without the floor were MINOR_DOWNGRADE).
     assert and_ids == {"pseudo.pseudo_total_fire_resistance", "pseudo.pseudo_total_strength"}
     assert body["sort"] == {"statgroup.0": "desc"}
     assert "engine" not in body
@@ -238,15 +242,37 @@ def test_stricter_minimum_falls_back_when_the_equipped_score_is_not_positive() -
     assert notes
 
 
+def test_better_by_a_margin_adds_ten_points_per_percent() -> None:
+    """PoB's weights are 1000 x the weighted output ratio, so +5% is 50 points above the current item's score."""
+    intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, margin_pct=5)
+    minimum = intent["retrieval"]["minimum"]
+    assert intent["retrieval"]["min_weighted_sum"] == 100.0  # 50 + 5 x 10
+    assert minimum["source"] == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN" and minimum["margin_pct"] == 5.0
+    assert minimum_text({"minimum": 100.0, "minimum_source": minimum["source"], "equipped_score": 50.0,
+                         "margin_pct": 5.0}) == (
+        "Minimum weighted sum 100: your current item's score in Path of Building (50.0) plus 5% (50).")
+    # The margin only applies on top of "beat my current item"; switched off, PoB's half-score default stays.
+    off = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, beat_current=False, margin_pct=5)
+    assert off["retrieval"]["min_weighted_sum"] == 25.0 and off["retrieval"]["minimum"]["margin_pct"] == 0.0
+    # An item that adds nothing still gets a real bar: the margin alone.
+    gen = copy.deepcopy(GEN)
+    gen["equipped_score"] = 0.0
+    assert better_minimum(gen, beat_current=True, margin_pct=10)[0] == 100.0
+
+
 def test_fix_gaps_minimum_ignores_the_switch() -> None:
     intent = build_intent(mode="FIX_MY_BUILD", build={}, primary={}, generator=GEN, priorities=PRIORITIES, beat_current=True)
     assert intent["retrieval"]["minimum"]["source"] == "HEURISTIC_DEFICIT_FRACTION"
 
 
-def test_default_link_form_is_the_one_m1_accepted_and_asks_for_the_sum_sort() -> None:
-    assert DEFAULT_FORM == "gzip"
+def test_default_link_form_carries_the_sort_and_still_asks_for_the_sum_sort() -> None:
+    assert DEFAULT_FORM == "q"  # carries {"query", "sort"}; M1 showed gzip drops the sort
     assert FORM_KEEPS_SORT["gzip"] is False
-    assert sort_hint_needed() is True
+    assert sort_hint_needed() is True  # until hand check M1b confirms the site keeps the sort
+    intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN)
+    body = compile_trade_query(intent, GEN["query"])
+    assert decode_search_url(official_search_url("Standard", body))["sort"] == {"statgroup.0": "desc"}
+    assert decode_search_query(official_search_url("Standard", body)) == body["query"]
 
 
 def test_sorted_gzip_form_carries_query_and_sort() -> None:

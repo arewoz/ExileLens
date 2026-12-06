@@ -28,9 +28,11 @@ from exilelens.upgrade.slot_map import (
     STAND_OUT_COST,
     STAND_OUT_DEPENDS,
     STAND_OUT_GAPS,
+    STAND_OUT_ROOM,
     SlotCheckRun,
     slot_map,
     slot_opportunity,
+    slot_potential,
     summary_line,
 )
 from exilelens.upgrade.view import jewel_caption, map_status_text, result_impact_text, session_empty_text
@@ -198,7 +200,9 @@ def test_depends_is_a_change_of_measured_damage_type_only() -> None:
     generator = _generator({"TotalEHP": 10_000}, {"TotalEHP": 10_000})
     row = slot_opportunity(generator, slot_row=RING2, fields={"base_field": "CombinedDPS", "blank_field": "TotalDot"})
     assert row["kind"] == STAND_OUT_DEPENDS and row["title"] == "Your build depends on Andvarius"
-    assert row["action"] == "Search anyway"
+    # The slot is searchable like any other: no "doesn't search this slot" / "Search anyway".
+    assert row["action"] == "Search" and "doesn't search" not in row["detail"]
+    assert row["detail"].endswith("Item Check compares each one with Andvarius.")
     same = slot_opportunity(generator, slot_row=RING2, fields={"base_field": "CombinedDPS", "blank_field": "CombinedDPS"})
     assert same["kind"] == NOTHING
 
@@ -235,6 +239,81 @@ def test_gaps_only_when_a_measured_mod_lowers_them() -> None:
     assert summary_line([gaps_first]) == "1 slot worth a search. Ring 2 first: a new ring here can close Cold 12%."
 
 
+def _dps_generator(base_dps: float, blank_dps: float, mods: list[tuple[str, float]], *, ehp: float = 10_000,
+                   blank_ehp: float | None = None) -> dict:
+    base = {"CombinedDPS": base_dps, "TotalEHP": ehp}
+    blank = {"CombinedDPS": blank_dps, "TotalEHP": ehp if blank_ehp is None else blank_ehp}
+    per_mod = [{"trade_id": f"explicit.{i}", "line": line, "axes": {**blank, "CombinedDPS": blank_dps + gain}}
+               for i, (line, gain) in enumerate(mods)]
+    return {"axes": {"base": base, "blank_item": blank, "per_mod": per_mod},
+            "damage_stat": {"stat": "CombinedDPS"}}
+
+
+GLOVES = {"slot": "Gloves", "label": "Gloves", "item_name": "Gale Grip", "weapon_set": 1}
+
+
+def test_room_names_the_best_stat_and_what_the_current_item_adds() -> None:
+    """Measured on a real build: one stat on gloves adds ~24%, the current gloves add ~0.5%."""
+    generator = _dps_generator(15_000, 14_928, [("+2 to Level of all Projectile Skills", 3_650),
+                                                 ("25% increased Critical Hit Chance", 830)])
+    potential = slot_potential(generator)
+    assert round(potential["best"]["damage"]) == 24 and round(potential["current_damage"], 1) == 0.5
+    row = slot_opportunity(generator, slot_row=GLOVES)
+    assert row["kind"] == STAND_OUT_ROOM and row["title"] == "Up to +24% damage from one stat"
+    assert row["detail"] == ("+2 to Level of all Projectile Skills alone adds about 24% damage. "
+                             "Your current item adds 0.5% damage now.")
+    assert row["action"] == "Search" and row["mode"] == "BETTER_FOR_BUILD"
+    assert summary_line([row]) == "1 slot worth a search. Gloves first: Up to +24% damage from one stat."
+
+
+def test_a_strong_current_item_has_no_room_and_says_what_it_adds() -> None:
+    """An amulet adding 36% while the best single stat adds 16%: nothing stands out, and the row says why."""
+    generator = _dps_generator(15_000, 9_600, [("+2 to Level of all Spell Skills", 2_350)])
+    row = slot_opportunity(generator, slot_row={"slot": "Amulet", "label": "Amulet", "item_name": "Rapture Beads"})
+    assert row["kind"] == NOTHING
+    assert row["detail"] == "Adds 36% damage now. No single stat beats it."
+
+
+def test_a_weapon_carrying_the_damage_never_shows_room_for_ehp() -> None:
+    """Measured on a real staff: it adds 83% of the damage and no EHP; a block stat alone adds 21% EHP. Damage counts
+    fully and EHP at half (the search's own ratios), so the block stat is no upgrade over the staff."""
+    generator = _dps_generator(15_000, 2_570, [("+4 to Level of all Spell Skills", 1_470)], ehp=11_860)
+    generator["axes"]["per_mod"].append({"trade_id": "block", "line": "+23% to Block chance",
+                                         "axes": {"CombinedDPS": 2_570, "TotalEHP": 14_350}})
+    row = slot_opportunity(generator, slot_row={"slot": "Weapon 1", "label": "Main hand", "item_name": "Staff"})
+    assert row["kind"] == NOTHING and row["detail"] == "Adds 83% damage now. No single stat beats it."
+
+
+def test_slots_with_more_room_come_first() -> None:
+    small = slot_opportunity(_dps_generator(15_000, 14_230, [("cast speed", 1_680)]),
+                             slot_row={"slot": "Ring 1", "label": "Ring 1", "item_name": "r1"})
+    large = slot_opportunity(_dps_generator(15_000, 14_928, [("+2 projectile", 3_650)]), slot_row=GLOVES)
+    belt = slot_opportunity(_dps_generator(15_000, 15_000, [("cast speed", 695)]),
+                            slot_row={"slot": "Belt", "label": "Belt", "item_name": "b"})
+    assert [r["kind"] for r in (small, large, belt)] == [STAND_OUT_ROOM] * 3
+    assert [r["slot"] for r in slot_map([small, belt, large])["first"]] == ["Gloves", "Ring 1", "Belt"]
+
+
+def test_the_same_gap_on_many_slots_is_one_row_starting_where_the_item_adds_least() -> None:
+    blank = {"CombinedDPS": 1_000, "TotalEHP": 10_000, "MissingColdResist": 12}
+    closes = [{"trade_id": "cold", "line": "+30% to Cold Resistance", "axes": {**blank, "MissingColdResist": 0}}]
+    rows = []
+    for slot, dps in (("Body Armour", 1_000), ("Boots", 1_050), ("Belt", 1_010)):
+        generator = {"axes": {"base": {**blank, "CombinedDPS": dps}, "blank_item": dict(blank), "per_mod": closes},
+                     "damage_stat": {"stat": "CombinedDPS"}}
+        rows.append(slot_opportunity(generator, slot_row={"slot": slot, "label": slot, "item_name": slot.lower()}))
+    assert all(r["kind"] == STAND_OUT_GAPS for r in rows)
+    grouped = slot_map(rows)
+    assert len(grouped["first"]) == 1
+    merged = grouped["first"][0]
+    assert merged["slot"] == "Body Armour" and merged["title"] == "Gaps to close: Cold resistance 12%"
+    assert merged["detail"] == ("3 slots can roll it: Body Armour, Boots and Belt. Your Body Armour adds the least "
+                                "now, so Fix gaps starts there.")
+    assert merged["action"] == "Fix gaps" and merged["shared"] == ["Body Armour", "Boots", "Belt"]
+    assert [(r["slot"], r["detail"]) for r in grouped["nothing"]] == [
+        ("Boots", "Can also close Cold resistance 12%."), ("Belt", "Can also close Cold resistance 12%.")]
+
+
 def test_map_orders_stand_outs_and_never_says_worse_than_empty() -> None:
     rows = [
         {"slot": "Belt", "label": "Belt", "item_name": "b", "kind": NOTHING, "title": "", "gap_total": 0},
@@ -246,7 +325,7 @@ def test_map_orders_stand_outs_and_never_says_worse_than_empty() -> None:
          "gap_total": 20},
     ]
     grouped = slot_map(rows)
-    assert [row["slot"] for row in grouped["first"]] == ["Ring 2", "Amulet", "Ring 1"]
+    assert [row["slot"] for row in grouped["first"]] == ["Ring 2", "Amulet", "Ring 1"]  # no gap_key: not merged
     assert [row["slot"] for row in grouped["nothing"]] == ["Belt"]
     line = summary_line(rows)
     assert line == "3 slots worth a search. Ring 2 first: Andvarius costs you resistances and EHP."

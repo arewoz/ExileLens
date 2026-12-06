@@ -138,6 +138,12 @@ def _repair_stats(stats: Any, repairs: list[str]) -> list[dict[str, Any]]:
         if group_type == "count":
             minimum = _count_minimum(entry, repairs)
             group["value"] = {"min": min(minimum, len(kept))}
+        elif group_type in {"weight", "weight2"} and isinstance(entry.get("value"), dict):
+            # The weighted-sum bound is the search's minimum (Upgrades): keep it, numbers only.
+            bounds = {key: entry["value"][key] for key in ("min", "max")
+                      if isinstance(entry["value"].get(key), (int, float)) and not isinstance(entry["value"].get(key), bool)}
+            if bounds:
+                group["value"] = bounds
         groups.append(group)
 
     return groups

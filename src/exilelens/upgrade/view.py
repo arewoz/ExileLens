@@ -5,10 +5,68 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 INTRO = (
-    "Builds a trade search for one slot from your build in Path of Building. You open it on the official "
-    "trade site in your browser; ExileLens never contacts the trade site. Item Check still decides whether "
-    "an item you find is an upgrade."
+    "1. Check slots to see where one good stat adds the most to your build. "
+    "2. Open that slot's search on the official trade site in your browser. "
+    "3. Click Copy Item on any listing, or let ExileLens find and check the best listings for you: "
+    "it checks them against your build and lists the upgrades here. "
+    "ExileLens contacts the trade site only when you click Open on trade site or Find and check listings."
 )
+# "Find and check listings" (owner decision 2026-12-06): one click = one bounded run, no background polling.
+LISTINGS_BUTTON = "Find and check 20 listings"
+LISTINGS_HELPER = (
+    "ExileLens searches the trade site for you, fetches the 20 best matches and checks each with Item Check against "
+    "your build. Each click sends a few requests to pathofexile.com, without your account."
+)
+# "Open on trade site" sends the search first, so the page opens sorted by Sum (owner request 2026-12-06).
+OPENING_SORTED = "Opening the search on the trade site, best matches for your build first…"
+
+
+def opened_search_text(answer: Mapping[str, Any] | None) -> str:
+    """What the page says after "Open on trade site" (sorted search, or the plain link as the fallback)."""
+    answer = answer or {}
+    if not answer.get("url"):
+        said = str(answer.get("message") or "").strip()
+        return ((said + " " if said else "") + "Opened the plain link instead: click the “Sum” column on the trade "
+                "site to see the best matches first.")
+    kept = answer.get("stats_kept")
+    if not kept:
+        return "Opened on the trade site, best matches for your build first."
+    text = (f"Opened on the trade site, best matches first. The trade site takes only smaller searches without an "
+            f"account, so the search has your {kept} strongest stats")
+    if answer.get("floors_dropped"):
+        return text + " and no resistance or attribute minimums."
+    return text + "."
+
+
+def listings_status_text(run: Mapping[str, Any] | None) -> tuple[str, str]:
+    """(text, tone) for the last "Find and check listings" run; ("", "neutral") before the first."""
+    run = run or {}
+    state = str(run.get("state") or "")
+    found = int(run.get("found") or 0)
+    if state == "SEARCHING":
+        return "Searching the trade site…", "neutral"
+    if state == "CHECKING":
+        checked = min(int(run.get("checked") or 0) + 1, max(found, 1))
+        return f"Checking listing {checked} of {found} with Item Check…", "neutral"
+    if state == "DONE":
+        kept = run.get("stats_kept")
+        reduced = (f" The trade site only takes smaller searches without an account, so ExileLens searched your "
+                   f"{kept} strongest stats") if kept else ""
+        if reduced:
+            reduced += (" without the resistance and attribute minimums; Item Check still flags any listing that "
+                        "loses them.") if run.get("floors_dropped") else "."
+        if not found:
+            return ("No listings above your minimum on the trade site right now. "
+                    "A lower “Better by at least” finds more." + reduced), "neutral"
+        upgrades = int(run.get("upgrades") or 0)
+        plural = "s" if found != 1 else ""
+        if upgrades:
+            return (f"Checked {found} listing{plural}: {upgrades} upgrade{'s' if upgrades != 1 else ''} for your build."
+                    + reduced), "ok"
+        return f"Checked {found} listing{plural}: none is an upgrade for your build." + reduced, "neutral"
+    if state == "FAILED":
+        return str(run.get("message") or "Fetching listings failed."), "warn"
+    return "", "neutral"
 SORT_HINT = (
     "The trade site may list these results by price. Click the “Sum” column to see the best matches "
     "for your build first."
@@ -29,6 +87,11 @@ def auto_league_label(resolved: str, source: str = "") -> str:
         return "Auto-detect"
     return f"Auto-detect ({resolved}, from your PoB build)" if source == "build" else f"Auto-detect ({resolved})"
 BEAT_CURRENT_HELPER = "Turn off if nothing shows: the search then asks for half your current item's score."
+MARGIN_LABEL = "Better by at least"
+MARGIN_HELPER = (
+    "The trade site may list results by price, so this keeps near-equal items out. +5% is about 5% more damage, "
+    "10% more EHP, or a mix, than your current item. Lower it if nothing shows."
+)
 FIX_MINIMUM_HELPER = "Fix gaps sets its own minimum from the gaps this slot can close."
 REDUCED_MINIMUM_HELPER = "A smaller search has no minimum. Full search brings the switch back."
 
@@ -95,10 +158,16 @@ def minimum_text(view: Mapping[str, Any]) -> str:
     source = str(view.get("minimum_source") or "")
     reason = {
         "EQUIPPED_ITEM_SCORE": "your current item's score in Path of Building",
+        "EQUIPPED_ITEM_SCORE_PLUS_MARGIN": "",
         "POB_DEFAULT": "half your current item's score, as Path of Building's Trader sets it",
         "HEURISTIC_DEFICIT_FRACTION": "part of the gaps this slot can close",
     }.get(source, "")
     shown = f"{float(value):.1f}".rstrip("0").rstrip(".")
+    if source == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN":
+        score = float(view.get("equipped_score") or 0.0)
+        margin = float(view.get("margin_pct") or 0.0)
+        return (f"Minimum weighted sum {shown}: your current item's score in Path of Building "
+                f"({score:.1f}) plus {margin:.0f}% ({margin * 10:.0f}).")
     return f"Minimum weighted sum {shown}" + (f" ({reason})." if reason else ".")
 
 
@@ -109,8 +178,9 @@ def weight_value_text(weight: float) -> str:
 # --- UF-05 slot map (board A, board F 8-9) ---------------------------------------------------
 
 MAP_INTRO = (
-    "Path of Building compares what you have equipped with what each slot can roll. This tells you where to "
-    "search. It doesn't estimate an upgrade; Item Check judges each real item."
+    "Path of Building measures, for each slot, what the best single stat would add next to what your whole "
+    "current item adds now. Slots with the most room come first. A real item holds several stats, so Item Check "
+    "still judges each item you copy."
 )
 JEWEL_SECONDS = 4
 

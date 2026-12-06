@@ -28,7 +28,7 @@ If Windows shows "Windows protected your PC", choose **More info → Run anyway*
 
 - **Item Check:** upgrade, downgrade, sidegrade or uncertain verdicts for the hovered item, with offensive, defensive and utility impact and a More Info breakdown. It also runs on items you copy from the trade site in your browser.
 - **Analyze Build (Experimental):** what your build responds to most, what to fix first and the next actions worth trying.
-- **Upgrades (Experimental):** pick a gear slot and get a search for the official trade site, weighted by what your build gains from each stat. The search opens in your browser; ExileLens itself does not contact the trade site and does not show prices.
+- **Upgrades (Experimental):** pick a gear slot and get a search for the official trade site, weighted by what your build gains from each stat. The search opens in your browser, or ExileLens can run it for you: **Find and check 20 listings** fetches the best matches from the trade site and checks each one with Item Check against your build. ExileLens contacts the trade site only when you click Open on trade site (one search, so the page opens sorted by best match) or that button, without your account.
 - **Loot Filters (Experimental):** five strictness profiles and eight themes, with a preview before you install. Works without Path of Building; a build analysis adds personalization. See the [feature guide](docs/EXPERIMENTAL-FEATURES.md).
 
 ## Keeping your build up to date
@@ -57,7 +57,7 @@ For security issues, see [`SECURITY.md`](SECURITY.md).
 
 ## Privacy
 
-ExileLens needs no account and evaluates items on your PC. By default the only network use is the update check. Usage statistics and error reports are optional and off until you turn them on. See [`PRIVACY.md`](PRIVACY.md).
+ExileLens needs no account and evaluates items on your PC. By default the only network use is the update check; the Upgrades page contacts the trade site only when you click Open on trade site or Find and check 20 listings. Usage statistics and error reports are optional and off until you turn them on. See [`PRIVACY.md`](PRIVACY.md).
 
 ## Support development
 

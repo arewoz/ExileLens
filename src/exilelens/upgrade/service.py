@@ -22,6 +22,7 @@ from exilelens.upgrade.search_intent import (
     MODES,
     build_intent,
     compile_trade_query,
+    in_trade_filter,
     pob_damage_stat,
     stat_weights_for_mode,
 )
@@ -34,6 +35,10 @@ JEWELLERY_SLOTS = ("Amulet", "Ring 1", "Ring 2")
 WEAPON_SLOTS = ("Weapon 1", "Weapon 2")
 UPGRADE_SLOTS = ARMOUR_SLOTS + JEWELLERY_SLOTS + WEAPON_SLOTS
 SLOT_LABELS = {"Body Armour": "Body armour", "Weapon 1": "Main hand", "Weapon 2": "Off hand"}
+#: PoB item types held in both hands with nothing in the off hand (a bow keeps its quiver there).
+TWO_HANDED_TYPES = frozenset(
+    {"Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Staff", "Crossbow", "Talisman", "TrapTool", "Fishing Rod"}
+)
 DEFAULT_MODE = "BETTER_FOR_BUILD"
 # No default trade league: a link is built only for a league the player has (Auto-detect resolved or picked).
 DEFAULT_LEAGUE = ""
@@ -86,15 +91,23 @@ def _slot_row(slot: str, row: Mapping[str, Any] | None) -> dict[str, Any]:
         "item_name": name if name and name != "?" else base,
         "base": base,
         "rarity": str(row.get("rarity") or "") if equipped else "",
+        "item_type": str(row.get("type") or "") if equipped else "",
         "physical_slot": physical,
         "weapon_set": 2 if physical.endswith(" Swap") else 1,
     }
 
 
 def upgrade_slot_rows(equipment: Any) -> list[dict[str, Any]]:
-    """The searchable equipped slots in owner order. Empty slots are listed too: a search can fill them."""
+    """The searchable equipped slots in owner order. Empty slots are listed too: a search can fill them.
+
+    An empty off hand next to a two-handed weapon (not a bow) is left out: nothing can go there.
+    """
     mapping = _equipment_map(equipment)
-    return [_slot_row(slot, mapping.get(slot)) for slot in UPGRADE_SLOTS]
+    rows = [_slot_row(slot, mapping.get(slot)) for slot in UPGRADE_SLOTS]
+    main = next((row for row in rows if row["slot"] == "Weapon 1"), {})
+    if main.get("item_type") in TWO_HANDED_TYPES:
+        rows = [row for row in rows if not (row["slot"] == "Weapon 2" and not row["equipped"])]
+    return rows
 
 
 def jewel_slot_rows(equipment: Any) -> list[dict[str, Any]]:
@@ -244,6 +257,7 @@ def compose_search(
     priorities: Mapping[str, Any] | None = None,
     league: str = DEFAULT_LEAGUE,
     beat_current: bool = True,
+    margin_pct: float = 0.0,
     form: str | None = None,
     max_weights: int | None = None,
 ) -> dict[str, Any]:
@@ -257,6 +271,7 @@ def compose_search(
         priorities=priorities,
         league=str(league or "").strip(),
         beat_current=beat_current,
+        margin_pct=margin_pct,
         max_weights=max_weights,
     )
     body = compile_trade_query(intent, generator.get("query")) if intent["status"] == "READY" else None
@@ -274,18 +289,89 @@ def compose_search(
     }
 
 
-def _weight_rows(intent: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _measured_gains(generator: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Per trade stat id: the largest measured damage and EHP gain of that stat alone, percent of the build's total.
+
+    MEASURED by PoB in the generator pass (one calc per tested modifier at the roll PoB tests, against a mod-less item
+    of the same base). Used only to order and label what the page shows; the search keeps PoB's own weights.
+    """
+    from exilelens.upgrade.search_intent import mod_deltas
+    from exilelens.upgrade.slot_map import damage_axis
+
+    axes = generator.get("axes") or {}
+    base = axes.get("base") or {}
+    damage = damage_axis(generator)
+    totals = {}
+    for key, axis in (("damage", damage), ("ehp", "TotalEHP")):
+        try:
+            totals[key] = (axis, float(base.get(axis) or 0.0))
+        except (TypeError, ValueError):
+            totals[key] = (axis, 0.0)
+    gains: dict[str, dict[str, Any]] = {}
+    for row in mod_deltas(generator):
+        trade_id = str(row.get("trade_id") or "")
+        if not trade_id:
+            continue
+        entry = gains.setdefault(trade_id, {"damage": 0.0, "ehp": 0.0, "line": ""})
+        for key, (axis, total) in totals.items():
+            if total <= 0:
+                continue
+            pct = 100.0 * float(row["delta"].get(axis, 0.0)) / total
+            if pct > entry[key]:
+                entry[key] = pct
+                if key == "damage" or not entry["line"]:
+                    entry["line"] = str(row.get("line") or "")
+    return gains
+
+
+def gain_text(damage_pct: float, ehp_pct: float, *, minion: bool = False) -> str:
+    """"+24% damage", "+6% EHP", "+3% damage · +2% EHP"; "" when neither is measurable (under 0.1%)."""
+    from exilelens.upgrade.slot_map import pct_text
+
+    parts = []
+    if damage_pct >= 0.05:
+        parts.append(f"+{pct_text(damage_pct)}% {'minion damage' if minion else 'damage'}")
+    if ehp_pct >= 0.05:
+        parts.append(f"+{pct_text(ehp_pct)}% EHP")
+    return " · ".join(parts)
+
+
+def _weight_rows(intent: Mapping[str, Any], generator: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """What the search asks for. With measured gains: strongest first, bar = share of the largest gain."""
+    from exilelens.upgrade.search_intent import MODE_STAT_RATIOS
+    from exilelens.upgrade.slot_map import damage_axis
+
     weights = list((intent.get("retrieval") or {}).get("weights") or [])
+    gains = _measured_gains(generator) if generator else {}
+    ratio = MODE_STAT_RATIOS.get(str(intent.get("mode")), (1.0, 0.5))
+    minion = bool(generator) and damage_axis(generator).startswith("Minion")
     top = max((abs(float(w.get("weight") or 0.0)) for w in weights), default=0.0)
     rows = []
-    for w in weights:
+    for index, w in enumerate(weights):
         value = float(w.get("weight") or 0.0)
+        gain = gains.get(str(w.get("trade_id") or ""), {})
+        damage, ehp = float(gain.get("damage") or 0.0), float(gain.get("ehp") or 0.0)
         rows.append({
             "trade_id": w.get("trade_id"),
             "text": str(w.get("text") or w.get("trade_id") or ""),
             "weight": value,
             "share": (abs(value) / top) if top > 0 else 0.0,
+            "gain_damage_pct": damage,
+            "gain_ehp_pct": ehp,
+            "gain_text": gain_text(damage, ehp, minion=minion),
+            "example": str(gain.get("line") or ""),
+            "_score": ratio[0] * damage + ratio[1] * ehp,
+            "_order": index,
         })
+    best = max((row["_score"] for row in rows), default=0.0)
+    if best > 0:
+        # Measured: strongest stat first; stats PoB could not measure alone (pseudo totals) keep their order after.
+        rows.sort(key=lambda r: (-r["_score"], r["_order"]))
+        for row in rows:
+            row["share"] = max(0.0, row["_score"]) / best
+    for row in rows:
+        row.pop("_score", None)
+        row.pop("_order", None)
     return rows
 
 
@@ -309,9 +395,12 @@ def search_view(intent: Mapping[str, Any], generator: Mapping[str, Any]) -> dict
     floors = []
     for floor in intent.get("hard_constraints") or []:
         template = _FLOOR_TEXT.get(str(floor.get("kind")), "{axis} at least {min}")
+        in_search = in_trade_filter(floor)
+        helper = "" if in_search else "Not in the trade search"
         floors.append({
             "text": template.format(axis=_AXIS_WORDS.get(str(floor.get("axis")), floor.get("axis")), min=floor.get("min")),
-            "in_search": bool(floor.get("trade_filter")),
+            "in_search": in_search,
+            "helper": helper,
         })
     targets = [
         {"text": f"{_AXIS_WORDS.get(str(t.get('axis')), t.get('axis'))}: {t.get('deficit')} missing",
@@ -327,7 +416,7 @@ def search_view(intent: Mapping[str, Any], generator: Mapping[str, Any]) -> dict
         "current_item": str(current.get("name") or current.get("base") or ""),
         "current_base": str(current.get("base") or ""),
         "trade_category": (intent.get("slot") or {}).get("trade_category"),
-        "weights": _weight_rows(intent),
+        "weights": _weight_rows(intent, generator),
         "floors": floors,
         "fix_targets": targets,
         "minimum": minimum.get("value"),
@@ -338,6 +427,7 @@ def search_view(intent: Mapping[str, Any], generator: Mapping[str, Any]) -> dict
             "reduced": bool((retrieval.get("filter_budget") or {}).get("reduced")),
         },
         "beat_current": bool(minimum.get("beat_current")),
+        "margin_pct": float(minimum.get("margin_pct") or 0.0),
         "equipped_score": minimum.get("equipped_score"),
         "damage_stat": damage.get("stat"),
         "damage_fallback": bool(damage.get("fallback")),

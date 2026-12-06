@@ -71,14 +71,14 @@ Measured on the reference machine in the research spike: 0.6–1.4 s per armour,
 
 ## Search intent
 
-`build_intent(mode, build, primary, generator, priorities, league, status, beat_current)` returns one
+`build_intent(mode, build, primary, generator, priorities, league, status, beat_current, margin_pct)` returns one
 `UpgradeSearchIntent` (contract version 2). `generator` is a parsed `trade_weights` result.
 
 Modes (owner decision 5):
 
 | Mode | Label | Weights | Minimum on the weighted sum |
 |---|---|---|---|
-| `BETTER_FOR_BUILD` | Stronger build | PoB's own, for the build's primary damage stat and TotalEHP (1.0 / 0.5) | `beat_current` on (default): the equipped item's PoB score. Off: PoB's default, half that score. |
+| `BETTER_FOR_BUILD` | Stronger build | PoB's own, for the build's primary damage stat and TotalEHP (1.0 / 0.5) | `beat_current` on (default): the equipped item's PoB score plus "Better by at least" (`margin_pct`, default 5). Off: PoB's default, half that score. |
 | `FIX_MY_BUILD` | Fix gaps | Deficit points a mod closes per roll unit, from Build Priorities `fix_first` | 30 % of the open deficit, at most 40 points (HEURISTIC). The switch does not apply. |
 
 "Best value" is not offered: it needs price evidence ExileLens does not have.
@@ -96,15 +96,28 @@ Key fields:
 | Field | Meaning |
 |---|---|
 | `status` | `READY`, `NO_WEIGHTS` (Stronger build found nothing to weigh), `NOTHING_TO_FIX` (Fix gaps: no mod in this slot moves a deficit). |
-| `hard_constraints` | Floors measured with the slot emptied: the resistance this slot provides, the attribute shortfall, Spirit. Resistances and attributes become an `and` group of pseudo filters; Spirit is checked by Item Check only. |
+| `hard_constraints` | Floors measured with the slot emptied: the resistance this slot provides, the attribute shortfall, Spirit. Resistances and attributes become an `and` group of pseudo filters in both modes (`in_trade_filter`); Spirit is checked by Item Check only. |
 | `fix_targets` | Deficits to close, measured with the slot emptied. A deficit that emptying the slot already closes, or that no mod here moves (a pinned resistance), is dropped with a note. |
 | `retrieval.weights` | The weights the search uses, cut to the filter budget. |
-| `retrieval.minimum` | `{value, source, beat_current, equipped_score, pob_default}`. `source` is `EQUIPPED_ITEM_SCORE`, `POB_DEFAULT` or `HEURISTIC_DEFICIT_FRACTION`. |
+| `retrieval.minimum` | `{value, source, beat_current, margin_pct, equipped_score, pob_default}`. `source` is `EQUIPPED_ITEM_SCORE`, `EQUIPPED_ITEM_SCORE_PLUS_MARGIN`, `POB_DEFAULT` or `HEURISTIC_DEFICIT_FRACTION`. |
 | `notes` | Every dropped target, fallback and truncation, in words. |
 | `network` | Always `false`. |
 
-When the equipped item has no positive PoB score (empty slot), the stricter minimum falls back to PoB's default and says so
-in `notes`.
+When the equipped item has no positive PoB score (empty slot) and the margin is 0, the stricter minimum falls back to
+PoB's default and says so in `notes`. With a margin, an empty slot's minimum is the margin alone.
+
+**Better by at least (owner report 2026-12-06, HEURISTIC).** With the minimum equal to the equipped item's score, the
+search returned near-equal items first, because the trade site may sort a `gzip` link by price (M1). The margin raises the
+minimum by `MARGIN_POINTS_PER_PCT` (10) points per percent: PoB scores are in 0.1 % units of the weighted output against
+the blank item, so +5 % is about 5 % more damage, 10 % more EHP, or a mix. Choices are Any (0), +5 % (default), +10 % and
++20 %. Changing it recomposes the link locally, without a new PoB run. It applies to Stronger build with the switch on; Fix
+gaps and the smaller search ignore it.
+
+**Resistances stay hard filters (tried and reverted 2026-12-06).** Another PoB-based upgrade tool drops the resistance
+floor and only weights resistance stats up. Tried here, it filled the results with items that are not upgrades: Item
+Check's `RES_CAP_LOST` guardrail limits every item that loses a resistance cap to MINOR DOWNGRADE. Real build check
+(Gloves, current item holds the cold cap): 8 of 8 synthetic gloves below the cold floor were MINOR DOWNGRADE (-3.0),
+5 of 6 that kept it were upgrades. The floor stays a hard `and` filter in Stronger build and Fix gaps.
 
 ## Compiler
 
@@ -125,16 +138,19 @@ set.
 
 | Form | Link | Sort kept? |
 |---|---|---|
-| `gzip` (default) | `trade2/search/poe2/<league>/<base64url(gzip(json(query)))>` | **No**, checked by hand (M1) |
+| `gzip` | `trade2/search/poe2/<league>/<base64url(gzip(json(query)))>` | **No**, checked by hand (M1) |
 | `gzip_sorted` | the same with `{query, sort}` compressed together | Not checked yet (M1b) |
-| `q` | `trade2/search/poe2/<league>?q=<json({query, sort})>` | Not checked yet (M1b) |
+| `q` (default since 2026-12-06) | `trade2/search/poe2/<league>?q=<json({query, sort})>` | Not checked yet (M1b) |
 
 JSON is compact with sorted keys and gzip uses `mtime=0`, so the same search always gives the same link.
 
 Manual check M1 (owner, 2026-11-12): the site accepts `gzip` links, applies the weighted group and its minimum, and shows
-no "too complex" error, but lists results by price. Until M1b confirms a form that keeps the order,
+no "too complex" error, but lists results by price. On 2026-12-06 (owner: "still no real upgrades") `DEFAULT_FORM`
+became `q`: it carries the sort next to the query, and another PoB-based upgrade tool opens searches in the browser in
+this form. A `q` link for a full Gloves search is about 3,000 characters. Until M1b confirms the site keeps the order,
 `sort_hint_needed()` is true and the slot page asks the player to sort by the "Sum" column. When M1b passes, set
-`FORM_KEEPS_SORT` and, if needed, `DEFAULT_FORM` in `trade_link.py`; nothing else changes.
+`FORM_KEEPS_SORT["q"] = True`; if `q` fails, set `DEFAULT_FORM` back to `gzip`. `decode_search_query(url)` returns
+the query of a link of any form.
 
 For the M1b hand check, `default_form()` reads the environment variable `EXILELENS_UF_LINK_FORM` (`gzip`,
 `gzip_sorted` or `q`; anything else falls back to `DEFAULT_FORM`), so a form can be tried in the real app without a code
@@ -208,10 +224,24 @@ changing mode or a new search resets it. Shown only when a smaller step exists. 
 
 - `upgrade/slot_map.py` (no Qt). Each equipped slot is measured once with the same generator pass the search uses (no
   extra PoB call): equipped (`axes.base`), slot empty (`axes.blank_item`) and each tested modifier (`axes.per_mod`).
-- Kinds, in order: **Depends on it** (decision 7: the primary damage field resolved on the slot-empty snapshot differs
-  from the equipped one; a large drop of the same damage type does not count; action "Search anyway"), **Costs you**
-  (EHP rises more than 3% or a resistance gap closes with the slot empty; action "Stronger build"), **Can close gaps**
-  (action "Fix gaps"), **Nothing stands out**. No "worse than an empty slot" wording.
+- Kinds, checked in this order: **Depends on it** (decision 7: the primary damage field resolved on the slot-empty
+  snapshot differs from the equipped one; a large drop of the same damage type does not count; the slot is searched
+  like any other, action "Search"), **Room** (one tested stat alone adds at least 3 points more than the whole current
+  item, scored as damage % + 0.5 x EHP %, the Stronger build ratios; title "Up to +24% damage from one stat", detail
+  names the stat and what the current item adds now; action "Search"), **Costs you** (EHP rises more than 3% or a
+  resistance gap closes with the slot empty; action "Stronger build"), **Can close gaps** (action "Fix gaps"),
+  **Nothing stands out** (detail: what the current item adds now). "Where to look first" lists Room (most room
+  first), Costs you, Can close gaps, then Depends on it. No "worse than an empty slot" wording.
+- Owner decision reversed (2026-12-06): the map now shows measured single-stat percentages. They are PoB's own
+  single-stat deltas at the roll PoB tests against a mod-less item of the same base, percent of the build's total with
+  the current item; never a promised item. Item Check still judges each real item.
+- The same gap on two or more slots is one row ("Gaps to close: Chaos resistance 16%"); Fix gaps starts in the slot
+  whose current item adds the least (measured). The other slots move to Nothing stands out ("Can also close ...").
+- An empty off hand next to a two-handed weapon (PoB types Two Hand Axe/Mace/Sword, Staff, Crossbow, Talisman,
+  TrapTool, Fishing Rod; not Bow) is not listed.
+- The slot page orders "What the search asks for" by the measured single-stat gain (damage + 0.5 x EHP in Stronger
+  build, 0.25 / 1.0 in Fix gaps) and shows it ("+24% damage"); stats PoB cannot measure alone (pseudo totals) follow in
+  PoB's order with their weight. The search body keeps PoB's own weights.
 - A gap counts only beyond what the current item already covers: the best single tested modifier minus what the current
   item already closes, capped by the gap left with the current item equipped, and at least 5 points. With current Analyze Build priorities
   only their `fix_first` gaps count; without them only Fire, Cold and Lightning (chaos is the build's own choice).

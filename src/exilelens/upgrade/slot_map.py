@@ -1,11 +1,12 @@
 """UF-05: the slot opportunity map (no Qt).
 
 Path of Building's trade query generator already measures each slot three ways in one pass: the build as it is, the
-slot empty, and every tested modifier on its own. This module turns that into words: where to look first, what the
+slot holding a mod-less item of the same base, and every tested modifier on its own. This module turns that into
+words: where to look first, how much one tested stat would add next to what the whole current item adds now, what the
 current item measurably costs, which gaps a new item could close, and when the build depends on the item.
 
-It never estimates an upgrade, never shows a score, percentage or headroom, and never says an item is "worse than an
-empty slot". Item Check judges each real item.
+The percentages are PoB's own measurements of single stats at the roll PoB tests, never a promised item: a real item
+holds several stats and Item Check judges each real item. It never says an item is "worse than an empty slot".
 """
 
 from __future__ import annotations
@@ -20,11 +21,17 @@ ELEMENTS = ("Fire", "Cold", "Lightning", "Chaos")
 EHP_COST_FRACTION = 0.03
 #: A resistance gap a slot can close stands out only from this many points beyond the current item.
 GAP_MIN_POINTS = 5.0
+#: A slot has room when one tested stat alone adds at least this much more than the whole current item does
+#: (percent of the build's total with the current item equipped; damage + EHP_RANK_WEIGHT x EHP).
+ROOM_MIN_SCORE = 3.0
+#: Ranking weight of EHP against damage: the Stronger build ratios (search_intent.MODE_STAT_RATIOS, 1.0 / 0.5).
+EHP_RANK_WEIGHT = 0.5
+STAND_OUT_ROOM = "ROOM"
 STAND_OUT_DEPENDS = "DEPENDS"
 STAND_OUT_COST = "COST"
 STAND_OUT_GAPS = "GAPS"
 NOTHING = "NOTHING"
-_KIND_ORDER = {STAND_OUT_DEPENDS: 0, STAND_OUT_COST: 1, STAND_OUT_GAPS: 2, NOTHING: 3}
+_KIND_ORDER = {STAND_OUT_ROOM: 0, STAND_OUT_COST: 1, STAND_OUT_GAPS: 2, STAND_OUT_DEPENDS: 3, NOTHING: 4}
 _FIELD_WORDS = {
     "CombinedDPS": "combined damage", "FullDPS": "full damage", "TotalDPS": "hit damage", "TotalDot": "damage over time",
     "FullDotDPS": "damage over time", "AverageDamage": "average hit", "PoisonDPS": "poison damage",
@@ -117,6 +124,96 @@ def _closable_gaps(generator: Mapping[str, Any], priorities: Mapping[str, Any] |
     return gaps
 
 
+def damage_axis(generator: Mapping[str, Any], fields: Mapping[str, str] | None = None) -> str:
+    """The axis key PoB measured damage on: the generator's own damage stat, else the resolved primary field."""
+    stat = str((generator.get("damage_stat") or {}).get("stat") or "")
+    if stat:
+        return stat
+    field = str((fields or {}).get("base_field") or "")
+    if field.startswith("Minion."):
+        return "Minion" + field[len("Minion."):]
+    return field or "CombinedDPS"
+
+
+def slot_potential(generator: Mapping[str, Any], fields: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """What the whole current item adds now and what the best single tested stat would add, per axis and combined.
+
+    MEASURED by PoB in the generator pass: ``current`` is the build with the item minus the build with a mod-less item
+    of the same base; a stat's gain is its single-stat delta against that mod-less item. All values are percent of the
+    build's total with the current item equipped. The combined score weighs damage 1.0 and EHP EHP_RANK_WEIGHT, the
+    Stronger build ratios the search itself uses, so a weapon carrying the build's damage never shows "room" for EHP.
+    """
+    axes = generator.get("axes") or {}
+    base, blank = axes.get("base") or {}, axes.get("blank_item") or {}
+    out: dict[str, Any] = {"damage_axis": damage_axis(generator, fields)}
+    totals: dict[str, tuple[str, float]] = {}
+    for key, axis in (("damage", out["damage_axis"]), ("ehp", "TotalEHP")):
+        total, empty = _f(base, axis), _f(blank, axis)
+        if total is None or empty is None or total <= _EPS:
+            continue
+        totals[key] = (axis, total)
+        out[f"current_{key}"] = 100.0 * (total - empty) / total
+    if not totals:
+        return out
+    best: dict[str, Any] | None = None
+    for row in mod_deltas(generator):
+        gains = {key: 100.0 * float(row["delta"].get(axis, 0.0)) / total for key, (axis, total) in totals.items()}
+        score = gains.get("damage", 0.0) + EHP_RANK_WEIGHT * gains.get("ehp", 0.0)
+        if score > _EPS and (best is None or score > best["score"]):
+            best = {"score": score, "line": str(row.get("line") or ""), "damage": gains.get("damage", 0.0),
+                    "ehp": gains.get("ehp", 0.0)}
+    out["current_score"] = _current_share(out)
+    if best and best["line"]:
+        out["best"] = best
+        out["room"] = best["score"] - out["current_score"]
+    return out
+
+
+def pct_text(value: float) -> str:
+    """24 -> "24", 4.63 -> "4.6", 0.48 -> "0.5"."""
+    value = abs(float(value))
+    return f"{value:.0f}" if value >= 10 else (f"{value:.1f}".rstrip("0").rstrip(".") or "0")
+
+
+def _damage_word(potential: Mapping[str, Any]) -> str:
+    return "minion damage" if str(potential.get("damage_axis") or "").startswith("Minion") else "damage"
+
+
+def _current_share(potential: Mapping[str, Any]) -> float:
+    damage = float(potential.get("current_damage") or 0.0)
+    ehp = float(potential.get("current_ehp") or 0.0)
+    return damage + EHP_RANK_WEIGHT * ehp
+
+
+def _amounts(potential: Mapping[str, Any], damage: float, ehp: float) -> str:
+    """"24% damage", "11% EHP", "3% damage and 12% EHP" (parts under 0.1% left out)."""
+    parts = []
+    if abs(damage) >= 0.05:
+        parts.append(f"{pct_text(damage)}% {_damage_word(potential)}")
+    if abs(ehp) >= 0.05:
+        parts.append(f"{pct_text(ehp)}% EHP")
+    return " and ".join(parts)
+
+
+def _now_text(potential: Mapping[str, Any], item: str) -> str:
+    if not item:
+        return "The slot is empty now."
+    damage, ehp = float(potential.get("current_damage") or 0.0), float(potential.get("current_ehp") or 0.0)
+    if damage <= -0.05 and ehp < 0.05:
+        return f"Your current item lowers {_damage_word(potential)} by {pct_text(damage)}% now."
+    added = _amounts(potential, max(damage, 0.0), max(ehp, 0.0))
+    return f"Your current item adds {added} now." if added else "Your current item adds almost nothing now."
+
+
+def _nothing_detail(potential: Mapping[str, Any], item: str) -> str:
+    """One line for a slot with no stand-out: what the current item adds."""
+    if not item or "best" not in potential:
+        return ""
+    damage, ehp = float(potential.get("current_damage") or 0.0), float(potential.get("current_ehp") or 0.0)
+    added = _amounts(potential, damage if damage >= 0.5 else 0.0, ehp if ehp >= 0.5 else 0.0)
+    return f"Adds {added} now. No single stat beats it." if added else ""
+
+
 def _gap_words(gaps: Iterable[Mapping[str, Any]]) -> list[str]:
     words = []
     for gap in gaps:
@@ -124,6 +221,18 @@ def _gap_words(gaps: Iterable[Mapping[str, Any]]) -> list[str]:
         amount = float(gap.get("deficit") or 0.0)
         if axis.endswith("Resist"):
             words.append(f"{axis[:-len('Resist')]} {amount:.0f}%")
+        else:
+            words.append(f"{_ATTRIBUTE_WORDS.get(axis, axis)} {amount:.0f}")
+    return words
+
+
+def _gap_long_words(gaps: Iterable[Mapping[str, Any]]) -> list[str]:
+    words = []
+    for gap in gaps:
+        axis = str(gap.get("axis") or "")
+        amount = float(gap.get("deficit") or 0.0)
+        if axis.endswith("Resist"):
+            words.append(f"{axis[:-len('Resist')]} resistance {amount:.0f}%")
         else:
             words.append(f"{_ATTRIBUTE_WORDS.get(axis, axis)} {amount:.0f}")
     return words
@@ -166,8 +275,16 @@ def slot_opportunity(
         "action": "Search",
         "mode": "BETTER_FOR_BUILD",
         "gap_total": 0.0,
+        "gap_key": "",
+        "rank": 0.0,
+        "current_share": 0.0,
     }
     fields = dict(fields or {})
+    potential = slot_potential(generator, fields)
+    row["current_share"] = float(potential.get("current_score") or 0.0)
+    gaps = _closable_gaps(generator, priorities)
+    row["gap_total"] = sum(float(g["deficit"]) for g in gaps)
+    row["gap_key"] = ", ".join(_gap_long_words(gaps))
     base_field, blank_field = fields.get("base_field", ""), fields.get("blank_field", "")
     if item and base_field and blank_field and base_field != blank_field:
         # Decision 7: only a change of the measured damage type counts, never a large drop of the same type.
@@ -175,15 +292,31 @@ def slot_opportunity(
             kind=STAND_OUT_DEPENDS,
             title=f"Your build depends on {item}",
             detail=(
-                f"With {label} empty, Path of Building measures {_FIELD_WORDS.get(blank_field.split('.')[-1], blank_field)} "
-                f"instead of {_FIELD_WORDS.get(base_field.split('.')[-1], base_field)}, so Item Check can compare only "
-                "defense in this slot. Upgrades doesn't search this slot."
+                f"Without it, Path of Building measures {_FIELD_WORDS.get(blank_field.split('.')[-1], blank_field)} "
+                f"instead of {_FIELD_WORDS.get(base_field.split('.')[-1], base_field)}. Search for a replacement of "
+                f"the same kind; Item Check compares each one with {item}."
             ),
-            action="Search anyway",
+            action="Search",
         )
         return row
-    gaps = _closable_gaps(generator, priorities)
-    row["gap_total"] = sum(float(g["deficit"]) for g in gaps)
+    room = float(potential.get("room") or 0.0)
+    if room >= ROOM_MIN_SCORE:
+        best = potential["best"]
+        lead = (f"+{pct_text(best['damage'])}% {_damage_word(potential)}"
+                if best["damage"] >= EHP_RANK_WEIGHT * best["ehp"] else f"+{pct_text(best['ehp'])}% EHP")
+        parts = [f"{best['line']} alone adds about {_amounts(potential, best['damage'], best['ehp'])}.",
+                 _now_text(potential, item)]
+        if gaps:
+            parts.append(f"It can also close {_join(_gap_words(gaps))}.")
+        row.update(
+            kind=STAND_OUT_ROOM,
+            title=f"Up to {lead} from one stat",
+            detail=" ".join(parts),
+            action="Search",
+            mode="BETTER_FOR_BUILD",
+            rank=room,
+        )
+        return row
     cost = _cost(generator) if item else {"ehp": None, "closing": []}
     if cost["ehp"] or cost["closing"]:
         parts = []
@@ -215,16 +348,49 @@ def slot_opportunity(
             mode="FIX_MY_BUILD",
         )
         return row
+    row["detail"] = _nothing_detail(potential, item)
     return row
 
 
+def _collapse_shared_gaps(first: list[dict[str, Any]], nothing: list[dict[str, Any]]) -> None:
+    """Slots whose only stand-out is the same gap become one row, not one identical row per slot.
+
+    Fix gaps starts in the slot whose current item adds the least (measured), so the search costs the least to try.
+    The other slots move to "Nothing stands out" and keep their own Search button.
+    """
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for entry in first:
+        if entry.get("kind") == STAND_OUT_GAPS and entry.get("gap_key"):
+            groups.setdefault(str(entry["gap_key"]), []).append(entry)
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            continue
+        rows.sort(key=lambda r: (float(r.get("current_share") or 0.0), r["_order"]))
+        pick = rows[0]
+        labels = [str(r.get("label") or r.get("slot")) for r in sorted(rows, key=lambda r: r["_order"])]
+        pick.update(
+            shared=labels,
+            title=f"Gaps to close: {key}",
+            detail=(f"{len(labels)} slots can roll it: {_join(labels)}. Your {pick['label']} adds the least now, "
+                    "so Fix gaps starts there."),
+        )
+        for other in rows[1:]:
+            first.remove(other)
+            other.update(kind=NOTHING, title="", detail=f"Can also close {key}.", action="Search",
+                         mode="BETTER_FOR_BUILD")
+            nothing.append(other)
+
+
 def slot_map(rows: Iterable[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """Group checked slots: "Where to look first" (ordered by kind, then gap size) and "Nothing stands out"."""
+    """Group checked slots: "Where to look first" (most room first, then kind and gap size) and "Nothing stands out"."""
     first, nothing = [], []
     for index, row in enumerate(rows):
         entry = {**dict(row), "_order": index}
         (nothing if entry.get("kind") == NOTHING else first).append(entry)
-    first.sort(key=lambda r: (_KIND_ORDER.get(str(r.get("kind")), 9), -float(r.get("gap_total") or 0.0), r["_order"]))
+    _collapse_shared_gaps(first, nothing)
+    first.sort(key=lambda r: (_KIND_ORDER.get(str(r.get("kind")), 9), -float(r.get("rank") or 0.0),
+                              -float(r.get("gap_total") or 0.0), r["_order"]))
+    nothing.sort(key=lambda r: r["_order"])
     for entry in first + nothing:
         entry.pop("_order", None)
     return {"first": first, "nothing": nothing}
@@ -242,9 +408,11 @@ def summary_line(rows: Iterable[Mapping[str, Any]]) -> str:
     top = worth[0]
     count = len(worth)
     what = str(top["title"])
-    if top.get("kind") == STAND_OUT_GAPS and top.get("detail"):
+    if top.get("kind") == STAND_OUT_GAPS and top.get("detail") and not top.get("shared"):
         detail = str(top["detail"]).rstrip(".")
         what = detail[:1].lower() + detail[1:]
+    elif what:
+        what = what[:1].lower() + what[1:] if top.get("shared") else what
     return f"{count} slot{'s' if count != 1 else ''} worth a search. {top['label']} first: {what}."
 
 

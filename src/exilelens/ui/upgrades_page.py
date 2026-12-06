@@ -28,7 +28,13 @@ from exilelens.ui.dashboard_widgets import (
     WrapLabel,
     set_property,
 )
-from exilelens.upgrade.search_intent import MODE_LABELS, MODES, next_smaller_search
+from exilelens.upgrade.search_intent import (
+    DEFAULT_MARGIN_PCT,
+    MARGIN_CHOICES,
+    MODE_LABELS,
+    MODES,
+    next_smaller_search,
+)
 from exilelens.upgrade.service import (
     DEFAULT_MODE,
     compose_search,
@@ -42,14 +48,21 @@ from exilelens.upgrade.view import (
     FIX_MINIMUM_HELPER,
     INTRO,
     LEAGUE_TOOLTIP,
+    LISTINGS_BUTTON,
+    LISTINGS_HELPER,
     MAP_INTRO,
+    MARGIN_HELPER,
+    MARGIN_LABEL,
     NO_LEAGUE_HINT,
     NO_LEAGUE_LABEL,
     REDUCED_MINIMUM_HELPER,
+    OPENING_SORTED,
     SORT_HINT,
     best_elsewhere_text,
     failure_state,
     jewel_caption,
+    listings_status_text,
+    opened_search_text,
     map_status_text,
     minimum_text,
     misfit_text,
@@ -68,7 +81,7 @@ _MAX_WEIGHT_ROWS = 12
 
 
 class WeightBar(QWidget):
-    """A neutral grey bar (owner decision 8): the share of the largest weight, never a colour judgement."""
+    """A neutral grey bar (owner decision 8): the share of the largest measured gain, never a colour judgement."""
 
     def __init__(self, share: float = 0.0, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -97,6 +110,11 @@ class WeightBar(QWidget):
 
 
 class _WeightRow(QWidget):
+    """One stat of the search: its trade text, a bar, and what PoB measured it adds alone ("+24% damage").
+
+    Rows PoB could not measure alone (pseudo totals) show their search weight instead.
+    """
+
     def __init__(self, row: dict[str, Any], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("settingsRow")
@@ -108,9 +126,13 @@ class _WeightRow(QWidget):
         self.text.setObjectName("bodyText")
         self.text.setWordWrap(True)
         self.bar = WeightBar(float(row.get("share") or 0.0))
-        self.value = QLabel(weight_value_text(float(row.get("weight") or 0.0)))
+        gain = str(row.get("gain_text") or "")
+        self.value = QLabel(gain or weight_value_text(float(row.get("weight") or 0.0)))
         self.value.setObjectName("measureValue")
-        self.value.setFixedWidth(theme.scaled_px(56))
+        self.value.setFixedWidth(theme.scaled_px(150 if gain else 56))
+        example = str(row.get("example") or "")
+        if example:
+            self.setToolTip(f"Measured in Path of Building with one stat alone: {example}")
         self.value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         set_property(self.value, "tone", "muted")
         layout.addWidget(self.text, 1)
@@ -156,6 +178,7 @@ class UpgradesPage(ColumnPage):
         self._view = LIST
         self._mode = DEFAULT_MODE
         self._beat_current = True
+        self._margin = DEFAULT_MARGIN_PCT
         self._slot: dict[str, Any] | None = None
         self._state = IDLE
         self._pending_id: int | None = None
@@ -327,10 +350,28 @@ class UpgradesPage(ColumnPage):
         self._copy_btn = make_button("Copy link", "secondary")
         self._copy_btn.clicked.connect(self.copy_link)
         actions.addLayout(self._button_line(self._open_btn, self._copy_btn))
+        # "Find and check listings": ExileLens runs the search itself and Item Checks the best listings.
+        self._fetch_btn = make_button(LISTINGS_BUTTON, "secondary")
+        self._fetch_btn.clicked.connect(self.find_listings)
+        self._fetch_status = StatusValue("", "neutral")
+        self._fetch_status.setVisible(False)
+        actions.addLayout(self._button_line(self._fetch_btn, self._fetch_status))
+        self._fetch_helper = QLabel(LISTINGS_HELPER)
+        self._fetch_helper.setObjectName("helperText")
+        self._fetch_helper.setWordWrap(True)
+        actions.addWidget(self._fetch_helper)
+        fetch_supported = callable(getattr(controller, "fetch_upgrade_listings", None))
+        self._fetch_btn.setVisible(fetch_supported)
+        self._fetch_helper.setVisible(fetch_supported)
+        self._listing_run: dict[str, Any] = {}
+        # "Open on trade site" sends the search first so the page keeps the Sum sort; the hint is for the plain link.
+        self._sorted_open = callable(getattr(controller, "open_upgrade_search", None))
+        self._opening: str | None = None
         self._sort_hint = Notice(SORT_HINT, "info")
         actions.addWidget(self._sort_hint)
         self._copied = QLabel("")
         self._copied.setObjectName("helperText")
+        self._copied.setWordWrap(True)
         actions.addWidget(self._copied)
         self._league_hint = Notice(NO_LEAGUE_HINT, "warn")
         self._league_hint.setVisible(False)
@@ -353,8 +394,16 @@ class UpgradesPage(ColumnPage):
         self._beat_switch.setChecked(True)
         self._beat_switch.toggled.connect(self._on_beat_toggled)
         self._beat_row.add_control(self._beat_switch)
+        # How much better a listing must be: the trade site may sort by price, so a margin keeps near-equal items out.
+        self._margin_row = SettingsRow(MARGIN_LABEL, MARGIN_HELPER)
+        self._margin_switch = SegmentedControl([(str(m), "Any" if m == 0 else f"+{m}%") for m in MARGIN_CHOICES])
+        self._margin_switch.set_current_value(str(self._margin))
+        self._margin_switch.setAccessibleName(MARGIN_LABEL)
+        self._margin_switch.changed.connect(self._on_margin_changed)
+        self._margin_row.add_control(self._margin_switch)
         minimum_group = SettingsGroup()
         minimum_group.add_row(self._beat_row)
+        minimum_group.add_row(self._margin_row)
         minimum_layout.addWidget(minimum_group)
         self._minimum_line = QLabel("")
         self._minimum_line.setObjectName("helperText")
@@ -365,7 +414,8 @@ class UpgradesPage(ColumnPage):
 
         self._weights_host, weights_layout = _section(
             "What the search asks for",
-            "Weights from Path of Building's own trade search for your build. Longer bar: more of your build per point.",
+            "Strongest first. Each number is what Path of Building measures that stat adds to your build on its own, "
+            "at a typical roll. The trade site adds the stats of each item up into its Sum.",
         )
         self._weights_group = SettingsGroup()
         weights_layout.addWidget(self._weights_group)
@@ -404,6 +454,8 @@ class UpgradesPage(ColumnPage):
             ("analysis_finished", self._on_analysis_finished),
             ("upgrade_session_changed", self._on_session_changed),
             ("upgrade_slot_map_changed", self._on_map_changed),
+            ("upgrade_listings_changed", self._on_listings_changed),
+            ("upgrade_search_opened", self._on_search_opened),
         ):
             signal = getattr(controller, name, None)
             if signal is not None:
@@ -521,7 +573,7 @@ class UpgradesPage(ColumnPage):
             if entry.get("slot") not in by_slot:
                 continue
             title = str(entry.get("title") or "")
-            if not title.startswith(str(entry["label"])):
+            if not entry.get("shared") and not title.startswith(str(entry["label"])):
                 title = f"{entry['label']} · {title}"
             self._add_slot_row(first_group, store, by_slot[entry["slot"]], title=title,
                                helper=str(entry.get("detail") or ""), action=str(entry.get("action") or "Search"),
@@ -532,7 +584,10 @@ class UpgradesPage(ColumnPage):
         for entry in run.get("nothing") or []:
             if entry.get("slot") not in by_slot:
                 continue
-            self._add_slot_row(nothing_group or other_group, store, by_slot[entry["slot"]])
+            slot = by_slot[entry["slot"]]
+            detail = str(entry.get("detail") or "")
+            helper = f"{slot.get('item_name') or 'Empty'} · {detail}" if detail else ""
+            self._add_slot_row(nothing_group or other_group, store, slot, helper=helper)
             done.add(entry["slot"])
             nothing += 1
         failed = {row["slot"]: row["words"] for row in run.get("failed") or []}
@@ -786,6 +841,22 @@ class UpgradesPage(ColumnPage):
         if self._measured is not None:
             self._compose()
 
+    def _on_margin_changed(self, value: str) -> None:
+        try:
+            self._margin = int(value)
+        except (TypeError, ValueError):
+            return
+        if self._measured is not None:
+            self._compose()
+
+    def set_margin(self, margin: int) -> None:
+        """Programmatic "Better by at least" choice (tests)."""
+        self._margin_switch.set_current_value(str(margin))
+        self._on_margin_changed(str(margin))
+
+    def margin(self) -> int:
+        return self._margin
+
     # --- trade league -----------------------------------------------------------------------------
 
     def _sync_league_combo(self, context: dict[str, Any]) -> None:
@@ -839,6 +910,7 @@ class UpgradesPage(ColumnPage):
                 priorities=context.get("priorities"),
                 league=str(context.get("league") or ""),
                 beat_current=self._beat_current,
+                margin_pct=self._margin,
                 max_weights=self._max_weights,
             )
         except Exception as exc:  # noqa: BLE001 - a malformed result must not take the page down
@@ -860,30 +932,34 @@ class UpgradesPage(ColumnPage):
         # A smaller search drops the minimum, so the switch would change nothing.
         reduced = bool((view.get("search_size") or {}).get("reduced"))
         self._beat_switch.setEnabled(not fix and not reduced)
+        margin_live = not fix and not reduced and self._beat_current
+        self._margin_switch.setEnabled(margin_live)
+        self._margin_row.set_disabled_look(not margin_live)
         if fix:
             self._beat_row.set_helper(FIX_MINIMUM_HELPER)
         else:
             self._beat_row.set_helper(REDUCED_MINIMUM_HELPER if reduced else BEAT_CURRENT_HELPER)
         self._beat_row.set_disabled_look(fix or reduced)
         self._minimum_line.setText(minimum_text(view))
-        self._sort_hint.setVisible(bool(composed.get("sort_hint")))
+        self._sort_hint.setVisible(bool(composed.get("sort_hint")) and not self._sorted_open)
         self._copied.setText("")
         self._league_hint.setVisible(bool(composed.get("needs_league")))
-        self._open_btn.setEnabled(bool(composed.get("url")))
+        self._open_btn.setEnabled(bool(composed.get("url")) and self._opening is None)
         self._copy_btn.setEnabled(bool(composed.get("url")))
+        self._sync_fetch()
 
         _clear(self._weights_group.layout())
         weights = list(view.get("weights") or [])
         for row in weights[:_MAX_WEIGHT_ROWS]:
             self._weights_group.add_row(_WeightRow(row))
         hidden = len(weights) - _MAX_WEIGHT_ROWS
-        self._weights_more.setText(f"{hidden} smaller weights are in the search too." if hidden > 0 else "")
+        self._weights_more.setText(f"{hidden} smaller stats are in the search too." if hidden > 0 else "")
         self._weights_more.setVisible(hidden > 0)
 
         _clear(self._floors_group.layout())
         floors = list(view.get("floors") or [])
         for floor in floors:
-            self._floors_group.add_row(SettingsRow(floor["text"], "" if floor.get("in_search") else "Not in the trade search"))
+            self._floors_group.add_row(SettingsRow(floor["text"], str(floor.get("helper") or "")))
         self._floors_host.setVisible(bool(floors))
 
         _clear(self._targets_group.layout())
@@ -913,10 +989,71 @@ class UpgradesPage(ColumnPage):
         return str((self._composed or {}).get("url") or "")
 
     def open_on_trade_site(self) -> None:
+        """Opens the slot's search. With the controller's help the search is sent first, so the trade site opens it
+        sorted by Sum; otherwise (or on any problem) the plain ?q= link opens."""
         url = self.trade_url()
-        if url:
-            QDesktopServices.openUrl(QUrl(url))
-            self._start_watching(url)
+        if not url:
+            return
+        opener = getattr(self.controller, "open_upgrade_search", None)
+        composed = self._composed or {}
+        slot = str((self._slot or {}).get("slot") or "")
+        if callable(opener) and slot and composed.get("body") and opener(
+                slot=slot, league=str(self._context().get("league") or ""), body=composed["body"], fallback_url=url):
+            self._opening = slot
+            self._open_btn.setEnabled(False)
+            self._copied.setText(OPENING_SORTED)
+            return
+        QDesktopServices.openUrl(QUrl(url))
+        self._start_watching(url)
+
+    def _on_search_opened(self, answer: object = None) -> None:
+        if not isinstance(answer, dict) or self._opening is None or answer.get("slot") != self._opening:
+            return
+        self._opening = None
+        self._open_btn.setEnabled(bool(self.trade_url()))
+        target = str(answer.get("url") or answer.get("fallback") or "")
+        if not target:
+            return
+        QDesktopServices.openUrl(QUrl(target))
+        if self._slot is not None and self._slot.get("slot") == answer.get("slot"):
+            self._start_watching(target)
+            self._copied.setText(opened_search_text(answer))
+
+    def find_listings(self) -> None:
+        """Search the trade site from ExileLens and Item Check the best listings (one bounded run per click)."""
+        fetcher = getattr(self.controller, "fetch_upgrade_listings", None)
+        composed = self._composed or {}
+        if not callable(fetcher) or self._slot is None or not composed.get("body"):
+            return
+        slot = self._slot
+        fetcher(
+            slot=str(slot.get("slot") or ""),
+            slot_label=str(slot.get("label") or slot_label(str(slot.get("slot") or ""))),
+            mode=self._mode,
+            mode_label=MODE_LABELS.get(self._mode, ""),
+            current_item=str(slot.get("item_name") or ""),
+            url=self.trade_url(),
+            league=str(self._context().get("league") or ""),
+            body=composed["body"],
+        )
+
+    def listing_run(self) -> dict[str, Any]:
+        return dict(self._listing_run)
+
+    def _on_listings_changed(self, run: object = None) -> None:
+        self._listing_run = dict(run) if isinstance(run, dict) else {}
+        self._sync_fetch()
+
+    def _sync_fetch(self) -> None:
+        run = self._listing_run
+        here = self._slot is not None and run.get("slot") == self._slot.get("slot")
+        busy = run.get("state") in {"SEARCHING", "CHECKING"}
+        self._fetch_btn.setEnabled(bool((self._composed or {}).get("url")) and not busy)
+        text, tone = listings_status_text(run) if here else ("", "neutral")
+        if busy and not here:
+            text, tone = "Checking listings for another slot…", "neutral"
+        self._fetch_status.set_value(text, tone)
+        self._fetch_status.setVisible(bool(text))
 
     def copy_link(self) -> None:
         url = self.trade_url()

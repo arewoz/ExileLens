@@ -70,7 +70,7 @@ def test_unresolved_league_disables_the_link_until_one_is_chosen(qapp) -> None:
 
     page._league_combo.setCurrentIndex(1)
     assert controller.saved == ["Conquerors of Wraeclast"]
-    assert "/Conquerors%20of%20Wraeclast/" in page.composed()["url"]
+    assert "/Conquerors%20of%20Wraeclast?q=" in page.composed()["url"]
     assert page._open_btn.isEnabled() and page._league_hint.isHidden()
 
 
