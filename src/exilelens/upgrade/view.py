@@ -17,9 +17,17 @@ SORT_HINT = (
 NO_LEAGUE_LABEL = "League not chosen"
 NO_LEAGUE_HINT = "Choose a trade league at the top of the page to open this search."
 LEAGUE_TOOLTIP = (
-    "Trade league for the links. Auto-detect uses your saved or last known league. The list holds the leagues "
-    "ExileLens knows about plus Standard and Hardcore."
+    "Trade league for the links. Auto-detect uses the league of the character you imported into Path of Building, "
+    "else your saved or last known league. The list holds the leagues ExileLens knows about, the leagues of your "
+    "PoB builds, plus Standard and Hardcore."
 )
+
+
+def auto_league_label(resolved: str, source: str = "") -> str:
+    """The Auto-detect entry of the league picker, saying where the league came from."""
+    if not resolved:
+        return "Auto-detect"
+    return f"Auto-detect ({resolved}, from your PoB build)" if source == "build" else f"Auto-detect ({resolved})"
 BEAT_CURRENT_HELPER = "Turn off if nothing shows: the search then asks for half your current item's score."
 FIX_MINIMUM_HELPER = "Fix gaps sets its own minimum from the gaps this slot can close."
 REDUCED_MINIMUM_HELPER = "A smaller search has no minimum. Full search brings the switch back."

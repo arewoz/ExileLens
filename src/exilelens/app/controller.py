@@ -109,6 +109,7 @@ from exilelens.price_check.diagnostic_mode import (
     load_market_fixture_text,
 )
 from exilelens.price_check.factory import build_default_price_check_providers, build_market_only_price_check_providers
+from exilelens.price_check.build_league import read_build_league
 from exilelens.price_check.league_catalog import LeagueCatalog
 from exilelens.price_check.league_resolver import (
     MODE_AUTO,
@@ -3317,11 +3318,13 @@ class EvaluationController(QObject):
         if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
             priorities = analysis.get("build_priorities")
         league = ""
+        league_source = ""
         try:
             resolution = self.resolve_price_check_league(allow_network=False)
             context = getattr(resolution, "context", None)
             if getattr(resolution, "resolved", False) and context is not None:
                 league = str(getattr(context, "league", "") or "")
+                league_source = str(getattr(resolution, "source", "") or "")
         except Exception:  # noqa: BLE001 - the league only names the search; never block it
             league = ""
         return {
@@ -3334,6 +3337,7 @@ class EvaluationController(QObject):
             "analysis_current": priorities is not None,
             # No silent "Standard": an unresolved league stays empty and the page asks the player to choose one.
             "league": league,
+            "league_source": league_source,
             **self.upgrade_league_options(),
             "baseline_generation": self._baseline_generation,
         }
@@ -3713,19 +3717,36 @@ class EvaluationController(QObject):
         return result
 
     def _build_league_for_price_check(self) -> str | None:
-        """League declared by the loaded build, when the build actually carries one.
+        """League of the character the loaded build was imported from, when PoB recorded one.
 
-        MARKET-01B10 audit: a PoB2 build file records no league, so `BuildInfo` has no
-        such field today and this returns None. It is read defensively so that if a
-        build or baseline ever does carry one it is used before prompting. The league is
-        never inferred from a character name or any other unsafe heuristic.
+        PoB writes it as ``<Import lastLeague>`` when the player imports a character (price_check/build_league.py);
+        a build made by hand, or from a share code, has none and this returns None. Solo Self-Found leagues have no
+        trade market and are ignored. A league missing from a fresh live league list has ended and is ignored too.
+        Each league seen is remembered in the picker list. The league is never inferred from a character name or any
+        other unsafe heuristic.
         """
         for holder in (getattr(self, "build_info", None), getattr(self, "_baseline", None)):
             league = getattr(holder, "league", None)
             cleaned = str(league or "").strip()
             if cleaned:
                 return cleaned
-        return None
+        build_info = getattr(self, "build_info", None)
+        try:
+            league = read_build_league(getattr(build_info, "path", None))
+        except Exception:  # noqa: BLE001 - a league hint must never break a price check or a search
+            league = None
+        if not league:
+            return None
+        catalog = self.league_catalog
+        if catalog.leagues and not catalog.is_stale and not catalog.is_live_listed(league):
+            return None
+        if catalog.observe(league):
+            catalog.write_to_settings(self.settings)
+            try:
+                save_settings(self.settings)
+            except Exception:  # noqa: BLE001 - remembering the league is a convenience
+                logger.warning("price_check_league could not save the observed league list")
+        return league
 
     def _get_market_only_service(self) -> PriceCheckService:
         """Create (once) the legacy market-only service. Central market access still applies: its production transport is the

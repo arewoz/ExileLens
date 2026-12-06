@@ -153,6 +153,8 @@ class AppSettings:
     market_league_mode: str = "AUTO"
     market_league_cache: list[str] = field(default_factory=list)
     market_league_cache_at: float = 0.0
+    # Leagues learned from the player's own PoB builds (<Import lastLeague>), newest first. Local only.
+    market_league_observed: list[str] = field(default_factory=list)
     # Legacy, IGNORED since R5-A: market networking is decided only by `market_prices_enabled` + consent via
     # price_check.market_policy.resolve_market_access. Kept so old settings files still load.
     live_market_mode: str = "disabled"
@@ -287,6 +289,7 @@ class AppSettings:
             market_league_mode=_normalize_league_mode(data.get("market_league_mode")),
             market_league_cache=_as_str_list(data.get("market_league_cache")),
             market_league_cache_at=_as_float(data.get("market_league_cache_at"), 0.0, minimum=0.0),
+            market_league_observed=_as_str_list(data.get("market_league_observed")),
             live_market_mode=_as_str(data.get("live_market_mode"), "disabled") or "disabled",
             market_prices_enabled=data.get("market_prices_enabled") is True,
             market_consent_version=_as_int(data.get("market_consent_version"), 0, minimum=0),
