@@ -151,6 +151,8 @@ class Trade2Client:
 
     base_url: str = TRADE2_BASE_URL
     timeout_seconds: float = 30.0
+    # The Upgrades tab identifies itself separately (upgrade.listings); the market provider keeps USER_AGENT.
+    user_agent: str = USER_AGENT
     fetch_batch_size: int = FETCH_BATCH_SIZE
     rate_limit_state: RateLimitState | None = None
     query_cache: TimedResponseCache | None = None
@@ -367,7 +369,7 @@ class Trade2Client:
 
     def _headers(self) -> dict[str, str]:
         return {
-            "User-Agent": USER_AGENT,
+            "User-Agent": self.user_agent,
             "Accept": "application/json",
         }
 

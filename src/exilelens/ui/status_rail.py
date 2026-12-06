@@ -1,8 +1,9 @@
 """The Status Rail: global status, navigation, community links and version.
 
 Replaces the header bar, the left sidebar and the version footer with one fixed rail.
-Full width is 208px; below :data:`theme.COMPACT_BREAKPOINT` it collapses to a 64px icon
-rail. The text/icon axis is x = 24 for the status block, navigation, community links and
+Full width is :data:`theme.RAIL_WIDTH` (232px at 100% text size, scaled with the text size up
+to 1.5x); below :data:`theme.COMPACT_BREAKPOINT` it narrows to a 136px rail that keeps the
+feature names and maturity badges readable (see ``set_compact``). The text/icon axis is x = 24 for the status block, navigation, community links and
 version (rail padding 12 + item border/padding 12), and is checked by the QA harness.
 """
 
@@ -60,7 +61,7 @@ class _NavButton(QPushButton):
         self._count_label.hide()
         self._compact = False
         self._count = 0
-        self._experimental = ExperimentalBadge(self) if page_id in {"build_analysis", "filters"} else None
+        self._experimental = ExperimentalBadge(self) if page_id in {"build_analysis", "upgrades", "filters"} else None
         if self._experimental:
             self.setAccessibleDescription("Experimental feature")
 

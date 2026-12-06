@@ -318,7 +318,6 @@ def build_analysis_view(result: Mapping[str, Any]) -> dict[str, Any]:
 # keeps the number, Build Value, reason codes and the Search Intent tiers for the measurement details.
 
 _ELEMENTS = {"fire": "Fire", "cold": "Cold", "lightning": "Lightning", "chaos": "Chaos"}
-_BAND_WORDS = {"VERY HIGH": "Very high opportunity", "HIGH": "High opportunity", "MEDIUM": "Medium opportunity", "LOW": "Low opportunity"}
 _LIMITED = "Weapon analysis is currently limited."
 _MAX_SLOT_STATS = 6
 _REPAIR = re.compile(r"missing (\w+) res(?: \+([\d.]+) to cap)?")
@@ -329,29 +328,19 @@ def slot_label(product_slot: Any) -> str:
     return str(product_slot or "").replace("_", " ").title()
 
 
-_STANDOUT_BANDS = ("VERY HIGH", "HIGH")
-
-
 def slot_row_texts(slots: list[Mapping[str, Any]]) -> list[str]:
     """Rows of the UPGRADE OPPORTUNITIES list, in the given (existing) order. Never the internal number.
 
-    A row is just the slot name. A qualifier appears only when it says something exceptional: the slot could not be
-    analysed properly, or it stands out with a high band that most analysed slots do not share. A band every slot has
-    ("Medium opportunity" nine times) carries no information and is not shown."""
-    def band(slot: Mapping[str, Any]) -> str:
-        return str((slot.get("opportunity") or {}).get("band") or "").upper()
-
+    A row is just the slot name, plus "Limited analysis" when the slot could not be analysed properly. Band words
+    ("High opportunity") are gone (UF-05): the Upgrades slot map says which slots are worth a search, in words."""
     def limited(slot: Mapping[str, Any]) -> bool:
         return bool(slot.get("analysis_limited") or (slot.get("opportunity") or {}).get("analysis_limited"))
 
-    analysed = [slot for slot in slots if not limited(slot)]
     rows: list[str] = []
     for slot in slots:
         label = slot_label(slot.get("product_slot"))
         if limited(slot):
             rows.append(f"{label} — Limited analysis")
-        elif band(slot) in _STANDOUT_BANDS and 2 * sum(band(other) == band(slot) for other in analysed) < len(analysed):
-            rows.append(f"{label} — {_BAND_WORDS[band(slot)]}")
         else:
             rows.append(label)
     return rows

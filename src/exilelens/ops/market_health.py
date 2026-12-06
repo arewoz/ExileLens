@@ -10,8 +10,9 @@ from typing import Any
 from exilelens.items.metadata import parse_lightweight_metadata
 from exilelens.items.raw_input import RawItemInput
 from exilelens.items.recognition import is_probable_poe2_item
+from exilelens.ops.fixture_audit import load_fixture_corpus
 from exilelens.ops.models import StageStatus
-from exilelens.ops.paths import fixture_corpus_path, repo_root
+from exilelens.ops.paths import repo_root
 from exilelens.price_check.comparable_pricing import build_band_estimate
 from exilelens.price_check.comparable_query import (
     build_search_query,
@@ -71,7 +72,7 @@ def _stage_map() -> dict[str, str]:
 
 def load_default_fixtures(root: Path | None = None) -> tuple[str, list[dict[str, Any]]]:
     base = root or repo_root()
-    corpus = json.loads(fixture_corpus_path(base).read_text(encoding="utf-8"))
+    corpus = load_fixture_corpus(base)
     item_path = base / corpus["market"]["query_item"]
     listings_path = base / corpus["market"]["healthy_comparables"]
     item_raw = item_path.read_text(encoding="utf-8")

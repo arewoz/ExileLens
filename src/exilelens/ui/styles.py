@@ -212,6 +212,26 @@ QLabel#slotVerdictLine {
 QWidget#overlayFooter {
     background: transparent;
 }
+QWidget#overlaySearchLine {
+    background: transparent;
+    border-top: 1px solid rgba(255,255,255,14);
+}
+QLabel#overlaySearchLineText {
+    color: #e3e1dc;
+    font-size: 11px;
+    font-weight: 600;
+}
+QPushButton#overlaySearchLineOpen {
+    color: #b2b0ab;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 0;
+    border: none;
+    text-align: right;
+}
+QPushButton#overlaySearchLineOpen:hover {
+    color: #f5f3ee;
+}
 QPushButton#footerPinButton {
     color: #b2b0ab;
     font-size: 11px;

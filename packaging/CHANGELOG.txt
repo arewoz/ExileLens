@@ -1,6 +1,17 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.0
+-------
+
+- **Upgrades (Experimental):** pick a gear slot and ExileLens builds a search for the official trade site, weighted by what your Path of Building build gains from each stat. Choose between a stronger build and fixing gaps such as uncapped resistances, see which slots are worth upgrading, and narrow the search with a smaller version when the full one finds nothing. The search opens in your browser; ExileLens itself never contacts the trade site.
+- **Copied trade items are checked for you:** while an Upgrades search is active, items you copy from the trade site are checked against your build and grouped by the Item Check verdict.
+- **Trade league from your PoB build:** Upgrades uses the league of the character you imported into Path of Building, and remembers it in the league list. Ready for a new league without any setup; you can still pick another league from the list. Solo Self-Found leagues are skipped.
+- **Sync with PoB2:** Overview, Settings and the tray reload your saved PoB2 build for free; if a save is incomplete, the previous valid build stays. Supporters can turn on Automatic PoB Sync (off by default) to reload whenever the build is saved.
+- **Copy Item from the browser:** Item Check also runs on items copied with the trade site's Copy Item button; Path of Exile 2 no longer has to be in front.
+- **Ready for game and PoB updates:** a different Path of Building version is named in Diagnostics, an item base ExileLens does not know yet gets a plain explanation, and More Info shows how many mod lines Path of Building could not read. Verdicts are unchanged.
+- **Fix:** trade searches never fall back to the Standard league silently.
+
 1.0.0
 -------
 

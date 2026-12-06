@@ -114,6 +114,8 @@ def evaluate_project_health(
 
     fixture = audit_fixture_corpus(root=base)
     facts["fixtures"] = fixture.summary()
+    if fixture.error:
+        warnings.append(HealthItem(Severity.P2.value, "fixtures", fixture.error))
     if fixture.missing:
         warnings.append(HealthItem(Severity.P1.value, "fixtures", "missing: " + ", ".join(fixture.missing)))
 

@@ -51,8 +51,8 @@ def test_destinations_include_both_experimental_features(harness) -> None:
     from exilelens.ui import dashboard_window
 
     window = harness.window
-    assert dashboard_window.PAGE_IDS == ("overview", "build_analysis", "filters", "settings", "diagnostics")
-    for page_id in ("build_analysis", "filters"):
+    assert dashboard_window.PAGE_IDS == ("overview", "build_analysis", "upgrades", "filters", "settings", "diagnostics")
+    for page_id in ("build_analysis", "upgrades", "filters"):
         assert window._rail.nav_buttons()[page_id]._experimental.text() == "Experimental"
     for alias, page in (("build", "overview"), ("items", "overview"), ("analyze", "build_analysis"), ("analysis", "build_analysis")):
         window.navigate(alias)
