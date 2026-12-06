@@ -62,7 +62,7 @@ RESOLVED: dict[str, str] = {
     "cryptography": "50.0.0",
     "packaging": "26.3",
     "pefile": "2024.8.26",
-    "pillow": "12.3.0",
+    "pillow": "13.0.0",
     "pycparser": "3.0",
     "pyinstaller": "6.22.2",
     "pyinstaller-hooks-contrib": "2026.7",
