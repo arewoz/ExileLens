@@ -38,6 +38,7 @@ from exilelens.upgrade.service import (
 )
 from exilelens.upgrade.view import (
     BEAT_CURRENT_HELPER,
+    auto_league_label,
     FIX_MINIMUM_HELPER,
     INTRO,
     LEAGUE_TOOLTIP,
@@ -795,7 +796,8 @@ class UpgradesPage(ColumnPage):
         self._league_combo.blockSignals(True)
         try:
             self._league_combo.clear()
-            self._league_combo.addItem(f"Auto-detect ({resolved})" if resolved and not chosen else "Auto-detect", "")
+            self._league_combo.addItem(
+                auto_league_label("" if chosen else resolved, str(context.get("league_source") or "")), "")
             for name in choices:
                 self._league_combo.addItem(name, name)
             index = 0

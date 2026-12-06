@@ -242,9 +242,14 @@ write into the installed PoB.
 
 ### Proposed (need an owner decision or a real-PoB check)
 
-* **P2 — Let the player enter a league name (MEDIUM; needed before R5-B, and for P3 at 1.0).** Make the league picker
-  accept free text, or add an "Other…" entry. Store it as PINNED. Treat a cached challenge league older than N days as
-  unknown, so AUTO stops trusting a frozen cache. Do not hard-code "Conquerors of Wraeclast", because names change
-  every league.
+* **P2 — League from the player's PoB builds (done 2026-12-05, owner: chosen from a list, no free text, auto).**
+  PoB writes the league of an imported character into the build file (`<Import lastLeague>`, `Classes/ImportTab.lua`).
+  `price_check/build_league.py` reads it from the loaded build (local file only, cached per file revision); SSF leagues
+  and malformed names are ignored. Auto-detect resolves to it (`resolve_market_league` source `build`, after a PINNED
+  choice and before the saved league), and every league seen joins the picker list (`LeagueCatalog.observed`, newest
+  first, at most 6, saved as `market_league_observed`). A league missing from a fresh live list has ended and is
+  ignored; an old cache cannot hide the new league. The Upgrades picker shows "Auto-detect (<league>, from your PoB
+  build)". Launch day: the player imports their 1.0 character into PoB once, and the league is there. A build without
+  an import (share code, hand-made) still needs a choice from the list. Tests: `tests/test_p2_build_league.py`.
 * **P6 — Socketable suffix list (LOW).** When 1.0 Copy Item samples exist, extend `_RUNE_TAG_RE` in
   `socket_normalize.py` and `market_mod.py` with any new socketable suffix, backed by a captured fixture.
