@@ -62,14 +62,6 @@ from exilelens.items.recognition import recognize_input
 from exilelens.items.result_cache import EvaluationResultCache, evaluation_cache_key
 from exilelens.items.upgrade_path import attach_upgrade_path_presentation
 from exilelens.upgrade.service import UpgradeSearchCache, jewel_slot_rows, measure_context, measure_slot, upgrade_slot_rows
-from exilelens.upgrade.listings import (
-    ListingsError,
-    find_listings,
-    item_class_for,
-    open_search,
-    upgrade_listings_access,
-    upgrade_listings_client,
-)
 from exilelens.upgrade.session import GROUP_UPGRADES, UpgradeSessionManager
 from exilelens.upgrade.slot_map import SlotCheckRun, primary_fields, slot_opportunity
 from exilelens.items.value_layer import rescore_evaluation
@@ -3455,6 +3447,9 @@ class EvaluationController(QObject):
 
         Answers on ``upgrade_search_opened``; on any problem the answer carries the ?q= link as ``fallback``.
         Returns False (nothing sent) when fetching listings is off or there is no search."""
+        # Imported here: the trade2 stack must not load at startup (R5-A).
+        from exilelens.upgrade.listings import upgrade_listings_access
+
         if not upgrade_listings_access().network_permitted or not league or not body:
             return False
         thread = threading.Thread(target=self._open_search_thread, name="upgrade-open-search", daemon=True,
@@ -3463,6 +3458,8 @@ class EvaluationController(QObject):
         return True
 
     def _open_search_thread(self, slot: str, league: str, body: dict[str, Any], fallback_url: str) -> None:
+        from exilelens.upgrade.listings import ListingsError, open_search, upgrade_listings_client
+
         answer: dict[str, Any] = {"slot": slot, "url": "", "fallback": fallback_url, "message": ""}
         try:
             opened = open_search(upgrade_listings_client(), league, body)
@@ -3481,6 +3478,8 @@ class EvaluationController(QObject):
 
         The network part runs on its own thread; each listing then goes through the ordinary Item Check on the PoB
         lane and joins the active search like a copied item. Returns False when nothing was started."""
+        from exilelens.upgrade.listings import item_class_for, upgrade_listings_access
+
         state = self._upgrade_state()
         previous = state["listing_run"]
         if previous.get("state") in {"SEARCHING", "CHECKING"}:
@@ -3510,6 +3509,8 @@ class EvaluationController(QObject):
         return True
 
     def _fetch_listings_thread(self, run_id: int, league: str, body: dict[str, Any], item_class: str) -> None:
+        from exilelens.upgrade.listings import ListingsError, find_listings, upgrade_listings_client
+
         try:
             outcome: object = find_listings(upgrade_listings_client(), league, body, item_class=item_class)
         except ListingsError as exc:
@@ -3520,6 +3521,8 @@ class EvaluationController(QObject):
         self._upgrade_listings_fetched.emit(run_id, outcome)
 
     def _on_upgrade_listings_fetched(self, run_id: int, outcome: object) -> None:
+        from exilelens.upgrade.listings import ListingsError
+
         state = self._upgrade_state()
         run = dict(state["listing_run"])
         if run.get("run_id") != run_id:
