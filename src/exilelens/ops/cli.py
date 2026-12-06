@@ -45,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
 
     ra = sub.add_parser("regression-audit", help="known failure modes + suggested tests")
     ra.add_argument("--changed", nargs="*", default=())
-    ra.add_argument("--subsystem", action="append", default=())
+    # action="append" appends to the default in place, so the default must be None, not a tuple.
+    ra.add_argument("--subsystem", action="append", default=None)
 
     mh = sub.add_parser("market-health", help="offline market funnel diagnosis")
     mh.add_argument("--item", type=Path)
@@ -133,16 +134,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "game-update":
         from exilelens.ops.game_update import run_game_update
+        from exilelens.ops.regression import RegressionRegistryError
 
         if not args.notes:
             print("game-update requires --notes <file>", file=sys.stderr)
             return 2
-        payload = run_game_update(
-            notes_path=args.notes,
-            game_version=args.game_version,
-            run_tests=args.run_tests,
-            root=root,
-        )
+        if not args.notes.is_file():
+            print(f"game-update: notes file not found: {args.notes}", file=sys.stderr)
+            return 2
+        try:
+            payload = run_game_update(
+                notes_path=args.notes,
+                game_version=args.game_version,
+                run_tests=args.run_tests,
+                root=root,
+            )
+        except RegressionRegistryError as exc:
+            print(f"game-update: cannot select tests: {exc}", file=sys.stderr)
+            return 2
         _print(payload, as_json=as_json)
         return 0
 
@@ -169,11 +178,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "market-health":
+        from exilelens.ops.fixture_audit import FixtureCorpusMissing
         from exilelens.ops.market_health import diagnose_offline
 
         item_raw = args.item.read_text(encoding="utf-8") if args.item else None
         listings = json.loads(args.listings.read_text(encoding="utf-8")).get("listings") if args.listings else None
-        report = diagnose_offline(item_raw, listings, root=root)
+        try:
+            report = diagnose_offline(item_raw, listings, root=root)
+        except FixtureCorpusMissing as exc:
+            print(f"market-health: {exc}; pass --item and --listings", file=sys.stderr)
+            return 2
         _print(report.to_dict(), as_json=as_json)
         return 0 if report.overall != "FAIL" else 2
 
@@ -192,8 +206,10 @@ def main(argv: list[str] | None = None) -> int:
         from exilelens.ops.fixture_audit import audit_fixture_corpus
 
         report = audit_fixture_corpus(root=root)
+        if report.error:
+            print(f"fixture-audit: {report.error}", file=sys.stderr)
         _print(report.to_dict(), as_json=as_json)
-        return 0 if report.to_dict()["ok"] else 2
+        return 0 if report.ok else 2
 
     if args.command == "release-notes":
         from exilelens.ops.release_notes import collect_release_notes

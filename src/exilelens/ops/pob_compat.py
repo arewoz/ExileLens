@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from exilelens import SUPPORTED_POB_HEAD
 from exilelens.ops.compatibility import load_manifest
@@ -21,12 +21,22 @@ RELEVANT_PATHS = (
     "src/Classes/ItemsTab.lua",
     "src/Classes/ImportTab.lua",
     "src/Classes/PassiveTree.lua",
-    "src/Classes/CalcPerform.lua",
-    "src/Classes/CalcOffence.lua",
-    "src/Classes/CalcDefence.lua",
+    # PoB2 keeps the calc engine in src/Modules (Calcs.lua, CalcPerform/Offence/Defence/Setup/...),
+    # not src/Classes; this prefix covers every calc module.
+    "src/Modules/Calc",
     "src/Modules/Build.lua",
     "src/Data/",
 )
+
+
+def filter_relevant_paths(changed: Iterable[str]) -> list[str]:
+    """Keep the `git diff --name-only` lines that touch paths ExileLens depends on."""
+    relevant: list[str] = []
+    for line in changed:
+        normalized = line.strip().replace("\\", "/")
+        if normalized and any(normalized.startswith(prefix) for prefix in RELEVANT_PATHS):
+            relevant.append(line.strip())
+    return relevant
 
 DEFAULT_LOCAL_POB = Path("PathOfBuilding-PoE2")
 
@@ -99,7 +109,7 @@ def inspect_pob_compatibility(
         source = "local_git"
         if observed and observed != verified:
             diff = _git(local, "diff", "--name-only", verified, observed)
-            relevant = [line for line in diff.splitlines() if any(line.replace("\\", "/").startswith(prefix) or prefix in line.replace("\\", "/") for prefix in RELEVANT_PATHS)]
+            relevant = filter_relevant_paths(diff.splitlines())
 
     if observed is None:
         notes.append(f"No PoB checkout at {local}; pass --pob-path or set POB2_PATH")

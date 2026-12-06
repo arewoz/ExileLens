@@ -2,6 +2,93 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.0",
+      "released": "2026-12-10",
+      "previous": "1.0.0",
+      "highlights": [
+        {
+          "id": "upgrades-trade-search",
+          "title": "Upgrades (Experimental)",
+          "text": "Pick a gear slot and ExileLens builds a search for the official trade site, weighted by what your build gains from each stat. The search opens in your browser; ExileLens itself sends nothing.",
+          "introduced": "1.1.0",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "upgrades-copied-items",
+          "title": "Copied trade items are checked for you",
+          "text": "While an Upgrades search is active, items you copy from the trade site are checked against your build and grouped by the Item Check verdict.",
+          "introduced": "1.1.0",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "league-from-pob-build",
+          "title": "Trade league from your PoB build",
+          "text": "Upgrades uses the league of the character you imported into Path of Building, so a new league is ready without any setup. You can still pick another league from the list.",
+          "introduced": "1.1.0",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "sync-with-pob",
+          "title": "Sync with PoB2",
+          "text": "Sync with PoB2 in Overview, Settings or the tray reloads your saved build for free. Supporters can turn on Automatic PoB Sync to reload whenever the build is saved.",
+          "introduced": "1.1.0",
+          "priority": 4,
+          "link": {
+            "label": "Open Settings",
+            "destination": "settings"
+          }
+        }
+      ],
+      "minor": [
+        {
+          "id": "copy-item-from-browser",
+          "text": "Item Check also runs on items copied with the trade site's Copy Item button in your browser; Path of Exile 2 no longer has to be in front.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "pob-version-note",
+          "text": "When your Path of Building version differs from the one ExileLens was tested with, Diagnostics says so. ExileLens keeps working as long as PoB loads.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "unknown-item-base",
+          "text": "An item base ExileLens does not know yet, for example right after a game patch, gets a plain explanation instead of a generic error.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "unread-mod-lines",
+          "text": "More Info shows how many mod lines Path of Building could not read. The verdict itself is unchanged.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "no-silent-standard",
+          "text": "Trade searches never fall back to the Standard league silently; Upgrades asks for a league first.",
+          "introduced": "1.1.0"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "experimental-filter-acceptance",
+          "text": "Loot Filters is Experimental. Live PoE2 client acceptance is unverified. Select or reload the installed filter in PoE2 yourself.",
+          "introduced": "1.0.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.0.0",
       "released": "2026-10-13",
       "previous": "0.6.0",

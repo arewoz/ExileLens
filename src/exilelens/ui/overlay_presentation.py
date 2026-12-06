@@ -29,6 +29,8 @@ class ItemOverlayPanel(QWidget):
     hint_dismissed = Signal()
     close_clicked = Signal()
     ring_choice_changed = Signal(int)
+    #: UF-02 board H: "Open results" on the search line.
+    search_results_clicked = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -421,6 +423,27 @@ class ItemOverlayPanel(QWidget):
         root.addLayout(hint_row)
         root.addWidget(self._footer)
 
+        # UF-02 board H: one line for the active Upgrades search, under everything else. It never repeats or
+        # changes Item Check's verdict above it.
+        self._search_line = QWidget()
+        self._search_line.setObjectName("overlaySearchLine")
+        search_layout = QHBoxLayout(self._search_line)
+        search_layout.setContentsMargins(0, 4, 0, 0)
+        search_layout.setSpacing(8)
+        self._search_line_text = QLabel("")
+        self._search_line_text.setObjectName("overlaySearchLineText")
+        self._search_line_text.setWordWrap(True)
+        self._search_line_open = QPushButton("Open results")
+        self._search_line_open.setObjectName("overlaySearchLineOpen")
+        self._search_line_open.setFlat(True)
+        self._search_line_open.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._search_line_open.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._search_line_open.clicked.connect(self.search_results_clicked.emit)
+        search_layout.addWidget(self._search_line_text, 1)
+        search_layout.addWidget(self._search_line_open, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+        self._search_line.hide()
+        root.addWidget(self._search_line)
+
         self._drawer_divider = QFrame()
         self._drawer_divider.setObjectName("detailDrawerDivider")
         self._drawer_divider.setFrameShape(QFrame.Shape.VLine)
@@ -575,6 +598,7 @@ class ItemOverlayPanel(QWidget):
         self._analyzing.show()
         self._name.setText("Analyzing item…")
         self._footer.hide()
+        self._search_line.hide()
 
     def show_warming(self) -> None:
         self.reset_detail_drawer()
@@ -588,6 +612,7 @@ class ItemOverlayPanel(QWidget):
         self._analyzing.show()
         self._name.setText("Warming Path of Building…")
         self._footer.hide()
+        self._search_line.hide()
 
     def show_error(self, message: str, *, retry: bool = False, title: str = "", structured_hint: str = "") -> None:
         self.reset_detail_drawer()
@@ -604,6 +629,7 @@ class ItemOverlayPanel(QWidget):
         self._error.show()
         self._retry.setVisible(retry)
         self._footer.hide()
+        self._search_line.hide()
 
     def show_timeout(self) -> None:
         """Non-terminal slow feedback; a late worker result still replaces this.
@@ -627,6 +653,7 @@ class ItemOverlayPanel(QWidget):
         self._error.show()
         self._retry.hide()
         self._footer.hide()
+        self._search_line.hide()
 
     def render_presentation(
         self,
@@ -639,6 +666,7 @@ class ItemOverlayPanel(QWidget):
     ) -> None:
         self._surface_mode = str(surface_mode or SurfaceMode.PASSIVE_COMPACT.value)
         pinned_extended = self._surface_mode == SurfaceMode.PINNED_EXTENDED.value
+        self.set_search_line(model.get("upgrade_search_line") if not pinned_extended else None)
         self._analyzing.hide()
         self._error.hide()
         self._retry.hide()
@@ -912,6 +940,16 @@ class ItemOverlayPanel(QWidget):
             self._more_info.hide()
             if not compact_surface:
                 self._footer.hide()
+
+    def set_search_line(self, line: Any) -> None:
+        """Board H: "Added to Ring 1 results · best offense so far" + "Open results", or nothing."""
+        text = str((line or {}).get("text") or "") if isinstance(line, dict) else ""
+        self._search_line_text.setText(text)
+        self._search_line.setVisible(bool(text))
+
+    @property
+    def search_line_text(self) -> str:
+        return self._search_line_text.text() if self._search_line.isVisibleTo(self) else ""
 
     def _render_score_header(self, model: dict[str, Any], *, compact_surface: bool) -> None:
         """Verdict immediately under the item identity. Compact never shows a score."""

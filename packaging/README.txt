@@ -1,4 +1,4 @@
-EXILELENS 1.0.0
+EXILELENS 1.1.0
 =================
 
 Build-aware item analysis for Path of Exile 2.
@@ -23,10 +23,8 @@ REQUIREMENTS
 
 Path of Building is NOT included with ExileLens and must be installed separately.
 
-Tested PoB source revision:
-
-    branch: dev
-    commit: 97cb973f8a114d32010bc1a4195c170628771714
+Tested with Path of Building for Path of Exile 2 version 0.23.1. Newer PoB
+versions usually work too; Diagnostics tells you when your version differs.
 
 The PoB desktop app does NOT need to stay open while using ExileLens.
 
@@ -143,6 +141,8 @@ WHAT IT DOES
 - Balanced / Mapping / Bossing / Defensive profiles
 - Loadout / Gear Set selection
 - Analyze Build: what your loaded build responds to, with the measured change
+- Upgrades (Experimental): per-slot searches for the official trade site,
+  weighted by what your build gains from each stat; they open in your browser
 - Diagnostics
 
 Supported equipment:
@@ -154,7 +154,7 @@ A small number of special jewels that alter passive-tree connectivity
 cannot be evaluated.
 
 ExileLens does not show prices. It does not contact the Path of Exile
-trade service, and it has no market price feature in this build.
+trade service itself: an Upgrades search is a link that your browser opens.
 
 
 UPDATES
@@ -167,9 +167,8 @@ flow, and a failed update is rolled back.
 
 Everyone can update manually: Settings -> Updates -> Check for updates, then
 Download & install and Restart & update. If that ever fails, download the new
-ZIP from the official GitHub Releases page, check it against SHA256SUMS.txt
-and extract it over the old folder (your settings are kept in
-%LOCALAPPDATA%\ExileLens).
+ZIP from the official GitHub Releases page and extract it over the old folder
+(your settings are kept in %LOCALAPPDATA%\ExileLens).
 
 Supporters who link Patreon in Settings -> Updates get convenience only:
 ExileLens checks more often (about every 6 hours), downloads a verified
@@ -231,11 +230,6 @@ certificate. Windows may show:
 If you downloaded ExileLens from the official GitHub Releases page:
 
     More info -> Run anyway
-
-Before you run it, check the ZIP against SHA256SUMS.txt from the same
-release (PowerShell: Get-FileHash <zip> -Algorithm SHA256). A matching hash
-shows the file is the one that was published; it is not a safety guarantee
-beyond that.
 
 
 BUG REPORTS

@@ -22,8 +22,5 @@ def regression_registry_path(root: Path | None = None) -> Path:
 
 
 def fixture_corpus_path(root: Path | None = None) -> Path:
+    # Optional manifest: not checked in; fixture_audit/market_health report its absence cleanly.
     return ops_dir(root) / "fixture_corpus.json"
-
-
-def patch_test_map_path(root: Path | None = None) -> Path:
-    return ops_dir(root) / "patch_test_map.json"

@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from exilelens import SUPPORTED_POB_HEAD
+from exilelens import SUPPORTED_POB_HEAD, TESTED_POB_VERSION
 from exilelens._version import build_identity
 from exilelens.app.build_state import BuildState
 from exilelens.app.setup_status import check_pob_folder
@@ -109,6 +109,7 @@ class GlobalDiagnostics:
     pob_version_status: str
     pob_version_reason: str
     supported_pob_revision: str
+    tested_pob_version: str
     build_state: str
     worker: str
     hotkey: str
@@ -139,6 +140,7 @@ class GlobalDiagnostics:
                 f"Version reason: {self.pob_version_reason or 'none'}",
                 f"Layout: {self.pob_layout}",
                 f"Supported revision: {self.supported_pob_revision}",
+                f"Tested version: {self.tested_pob_version}",
                 f"Build state: {self.build_state}",
                 "",
                 "Health",
@@ -180,6 +182,7 @@ def build_global_diagnostics(controller: Any) -> GlobalDiagnostics:
         pob_version_status=pob_identity.status if pob_identity else "unknown",
         pob_version_reason=pob_identity.reason if pob_identity else "",
         supported_pob_revision=SUPPORTED_POB_HEAD[:12] if SUPPORTED_POB_HEAD else "unknown",
+        tested_pob_version=TESTED_POB_VERSION or "unknown",
         build_state=build,
         worker=engine,
         hotkey=_hotkey_state(controller),

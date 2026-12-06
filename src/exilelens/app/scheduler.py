@@ -18,6 +18,8 @@ KIND_PRIORITY = {
     "market": 38,
     "market_capture_ideal": 37,
     "gear": 36,
+    "upgrade_search": 35,
+    "upgrade_recheck": 34,
     "prewarm": 25,
     "upgrade_path": 22,
     "build_decomp": 20,

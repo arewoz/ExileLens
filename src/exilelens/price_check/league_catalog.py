@@ -23,6 +23,8 @@ DEFAULT_CACHE_TTL_SECONDS = 6 * 60 * 60  # leagues change on GGG's schedule, not
 # Permanent leagues always exist. They are offered as choices, but the resolver never
 # selects one on the user's behalf.
 PERMANENT_LEAGUES: tuple[str, ...] = ("Standard", "Hardcore")
+# Leagues remembered from the player's PoB builds.
+MAX_OBSERVED = 6
 
 
 # Plain string constants: these travel into log payloads and presentation models, so
@@ -57,6 +59,10 @@ class LeagueCatalog:
     fetched_at: float = 0.0
     ttl_seconds: float = DEFAULT_CACHE_TTL_SECONDS
     clock: Callable[[], float] = time.time
+    # Leagues seen in the player's own PoB builds (price_check/build_league.py), newest first. They are offered in the
+    # picker so a new league (PoE2 1.0) can be chosen from the list while the trade league list cannot be fetched. They
+    # never feed `active_league()`: only the live list does.
+    observed: list[str] = field(default_factory=list)
 
     @classmethod
     def from_settings(cls, settings, *, ttl_seconds: float = DEFAULT_CACHE_TTL_SECONDS) -> LeagueCatalog:
@@ -64,11 +70,30 @@ class LeagueCatalog:
             leagues=[str(row) for row in (getattr(settings, "market_league_cache", None) or [])],
             fetched_at=float(getattr(settings, "market_league_cache_at", 0.0) or 0.0),
             ttl_seconds=ttl_seconds,
+            observed=[str(row) for row in (getattr(settings, "market_league_observed", None) or [])][:MAX_OBSERVED],
         )
 
     def write_to_settings(self, settings) -> None:
         settings.market_league_cache = list(self.leagues)
         settings.market_league_cache_at = float(self.fetched_at)
+        settings.market_league_observed = list(self.observed)
+
+    def observe(self, league: str) -> bool:
+        """Remember a league seen in a PoB build, newest first. True when the list changed."""
+        cleaned = str(league or "").strip()
+        if not cleaned:
+            return False
+        rest = [row for row in self.observed if row.strip().lower() != cleaned.lower()]
+        updated = ([cleaned] + rest)[:MAX_OBSERVED]
+        if updated == self.observed:
+            return False
+        self.observed = updated
+        return True
+
+    def is_live_listed(self, league: str) -> bool:
+        """True when the league is on the live (fetched) list. False with no live list."""
+        cleaned = str(league or "").strip().lower()
+        return bool(cleaned) and any(cleaned == str(row).strip().lower() for row in self.leagues)
 
     @property
     def is_stale(self) -> bool:
@@ -121,10 +146,13 @@ class LeagueCatalog:
         return LeagueListResult(tuple(self.leagues), LOOKUP_OK, from_cache=False)
 
     def selectable_leagues(self) -> tuple[str, ...]:
-        """Leagues to offer in the picker: live list first, permanents always present."""
+        """Leagues to offer in the picker: live list first, then leagues seen in PoB builds, permanents always present."""
         ordered: list[str] = []
-        for name in list(self.leagues) + list(PERMANENT_LEAGUES):
-            if name and name not in ordered:
+        seen: set[str] = set()
+        for name in list(self.leagues) + list(self.observed) + list(PERMANENT_LEAGUES):
+            key = str(name or "").strip().lower()
+            if key and key not in seen:
+                seen.add(key)
                 ordered.append(name)
         return tuple(ordered)
 

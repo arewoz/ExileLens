@@ -162,6 +162,36 @@ class BaselineItemUnresolved(EngineError):
         super().__init__("BASELINE_ITEM_UNRESOLVED", message, details)
 
 
+class TradeWeightsUnavailable(EngineError):
+    """UF-00: PoB's trade query generator cannot run with this PoB installation.
+
+    ``details["reason"]``: ``QUERYMODS_MISSING`` (the generator would download trade stats, so it is
+    never started), ``TRADE_QUERY_MISSING``, ``GENERATOR_INCOMPATIBLE`` (a PoB update renamed what the
+    module relies on) or ``MODULE_LOAD_FAILED``. Item Check is unaffected by any of them.
+    """
+
+    def __init__(self, message: str, details: dict | None = None):
+        super().__init__("TRADE_WEIGHTS_UNAVAILABLE", message, details)
+
+    @property
+    def reason(self) -> str:
+        return str((self.details or {}).get("reason") or "")
+
+
+class TradeWeightsFailed(EngineError):
+    """UF-00: the generator ran but could not weigh this slot.
+
+    ``details["reason"]``: ``UNSUPPORTED_SLOT``, ``BAD_STAT``, ``BAD_REQUEST`` or ``GENERATOR_FAILED``.
+    """
+
+    def __init__(self, message: str, details: dict | None = None):
+        super().__init__("TRADE_WEIGHTS_FAILED", message, details)
+
+    @property
+    def reason(self) -> str:
+        return str((self.details or {}).get("reason") or "")
+
+
 ERROR_MAP = {
     "POB_PATH_INVALID": PobPathInvalid,
     "POB_BOOT_FAILED": PobBootFailed,
@@ -187,6 +217,8 @@ ERROR_MAP = {
     "EVALUATION_INVALID_BUILD_STATE": EvaluationInvalidBuildState,
     "PRIMARY_METRIC_UNRESOLVED": PrimaryMetricUnresolved,
     "BASELINE_ITEM_UNRESOLVED": BaselineItemUnresolved,
+    "TRADE_WEIGHTS_UNAVAILABLE": TradeWeightsUnavailable,
+    "TRADE_WEIGHTS_FAILED": TradeWeightsFailed,
 }
 
 

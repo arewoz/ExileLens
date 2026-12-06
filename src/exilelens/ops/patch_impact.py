@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
 from exilelens.ops.models import ImpactLevel
-from exilelens.ops.paths import patch_test_map_path, repo_root
+from exilelens.ops.paths import regression_registry_path, repo_root
+from exilelens.ops.regression import load_registry
+
+# Registry evidence under this prefix needs a real PoB2 runtime (integration/real_pob markers).
+# game-update stays offline: such tests are reported, never run.
+REAL_POB_TEST_PREFIX = "tests/integration/"
 
 CATEGORIES = (
     "items_modifiers",
@@ -148,6 +152,7 @@ class PatchImpactReport:
     patch_source: str
     entries: list[ClassifiedEntry] = field(default_factory=list)
     selected_tests: list[str] = field(default_factory=list)
+    real_pob_tests: list[str] = field(default_factory=list)
     test_results: dict[str, Any] | None = None
     manual_verification_required: list[str] = field(default_factory=list)
     compatibility_decision: str = "UNVERIFIED"
@@ -188,6 +193,7 @@ class PatchImpactReport:
             "HIGH": counts["HIGH"],
             "affected_systems": self.affected_systems(),
             "selected_tests": self.selected_tests,
+            "real_pob_tests_not_run": self.real_pob_tests,
             "test_results": self.test_results,
             "manual_verification_required": self.manual_verification_required,
             "compatibility_decision": self.compatibility_decision,
@@ -236,9 +242,19 @@ def classify_entry(text: str) -> ClassifiedEntry:
 
 
 def load_test_map(root: Path | None = None) -> dict[str, list[str]]:
-    path = patch_test_map_path(root or repo_root())
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return {key: list(value) for key, value in data.items() if isinstance(value, list)}
+    """Category -> regression test node ids, derived from ``ops/regression_registry.json``.
+
+    Registry ``subsystem`` values use the CATEGORIES names, so the registry is the single source of
+    truth (there is no separate patch-test map). Raises RegressionRegistryError if it is invalid.
+    """
+    base = root or repo_root()
+    mapping: dict[str, list[str]] = {}
+    for entry in load_registry(regression_registry_path(base), root=base):
+        bucket = mapping.setdefault(entry.subsystem, [])
+        for test in entry.tests:
+            if test.nodeid not in bucket:
+                bucket.append(test.nodeid)
+    return mapping
 
 
 def select_tests(categories: Iterable[str], root: Path | None = None) -> list[str]:
@@ -266,7 +282,19 @@ def classify_notes(
         patch_source=patch_source,
         entries=classified,
     )
-    report.selected_tests = select_tests(report.affected_systems(), root)
+    mapping = load_test_map(root)
+    for category in report.affected_systems():
+        tests = mapping.get(category, [])
+        if not tests:
+            report.notes.append(f"No regression-registry tests for '{category}'; it needs manual verification.")
+        for test in tests:
+            bucket = report.real_pob_tests if test.startswith(REAL_POB_TEST_PREFIX) else report.selected_tests
+            if test not in bucket:
+                bucket.append(test)
+    if report.real_pob_tests:
+        report.manual_verification_required.append(
+            "Real-PoB regression tests listed in real_pob_tests_not_run need a separate real-PoB run"
+        )
     if report.counts()["HIGH"]:
         report.manual_verification_required.append("HIGH-impact entries present; in-game capture/eval required")
     if "game_client_input_ui" in report.affected_systems():

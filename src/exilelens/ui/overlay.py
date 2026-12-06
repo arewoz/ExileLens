@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QColor, QGuiApplication, QKeySequence, QLinearGradient, QMoveEvent, QPainter, QPainterPath, QPen, QShortcut
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
@@ -47,6 +47,9 @@ logger = logging.getLogger(__name__)
 
 
 class OverlayWindow(QWidget):
+    #: UF-02: "Open results" on the Upgrades search line.
+    open_upgrade_results = Signal()
+
     def __init__(self, settings: AppSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
@@ -107,6 +110,7 @@ class OverlayWindow(QWidget):
         self._panel.retry_clicked.connect(self._on_retry_clicked)
         self._panel.hint_dismissed.connect(self._on_hint_dismissed)
         self._panel.close_clicked.connect(self.dismiss)
+        self._panel.search_results_clicked.connect(self.open_upgrade_results.emit)
         # WindowShortcut only: ApplicationShortcut steals P/Esc from other ExileLens
         # widgets, and neither fires while Path of Exile is the foreground app.
         self._esc_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
@@ -509,6 +513,9 @@ class OverlayWindow(QWidget):
 
     def _render_presentation(self, model: dict[str, Any], *, result: dict[str, Any] | None = None) -> None:
         model = dict(model)
+        if result is not None:
+            # UF-02: the active Upgrades search's line (set by the controller only when the item fits its slot).
+            model["upgrade_search_line"] = result.get("upgrade_search_line")
         if result is not None and (model.get("more_info") or {}).get("sections"):
             # Internal-only source for the allowlisted CP-07 serializer. It is
             # never copied wholesale and never becomes part of presentation.

@@ -354,6 +354,29 @@ def validate_pob_path(config: PobConfig) -> dict:
     }
 
 
+def pob_version_mismatch_note(pob_path: Path | str | None, *, tested_version: str | None = None) -> str:
+    """One sentence for a failed PoB start when the installed PoB is not the release ExileLens was tested with.
+
+    Returns "" when the installed version is unknown or equals the tested one, so an unrelated boot failure keeps
+    its plain message. Never raises: this only enriches an error that is already being reported.
+    """
+    from exilelens import TESTED_POB_VERSION
+
+    tested = str(tested_version or TESTED_POB_VERSION or "").strip()
+    if not pob_path or not tested:
+        return ""
+    try:
+        installed = detect_pob_identity(pob_path).version
+    except Exception:  # noqa: BLE001 - informational enrichment only
+        return ""
+    if not installed or installed == "unknown" or installed == tested:
+        return ""
+    return (
+        f"Your Path of Building is version {installed}; this ExileLens release was tested with {tested}. "
+        "If you updated Path of Building recently, check for an ExileLens update."
+    )
+
+
 def fingerprint_hash(components: dict) -> str:
     payload = json.dumps(components, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()

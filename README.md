@@ -4,164 +4,69 @@
 
 Free and open-source, build-aware item analysis for Path of Exile 2.
 
-[Download releases](https://github.com/arewoz/ExileLens/releases) · [Report an issue](https://github.com/arewoz/ExileLens/issues) · [Discord](https://discord.gg/4jrhBbSwEn) · [Patreon](https://www.patreon.com/ExileLens)
+[Download](https://github.com/arewoz/ExileLens/releases/latest) · [Report an issue](https://github.com/arewoz/ExileLens/issues) · [Discord](https://discord.gg/4jrhBbSwEn) · [Patreon](https://www.patreon.com/ExileLens)
 
 ![ExileLens demo](docs/media/exilelens-demo.jpg)
 
-ExileLens evaluates the item you are hovering against your actual Path of Building 2 build and shows an upgrade, downgrade, sidegrade or uncertain verdict in an overlay.
+Hover an item in Path of Exile 2, press `Shift+C`, and ExileLens tells you whether it is an upgrade, downgrade or sidegrade for **your** Path of Building 2 build. It compares the item against your gear, skills, passive tree and configuration, not against a generic item score.
 
-Instead of using a generic item score, ExileLens compares the candidate item against the equipment, skills, passive tree and other active context in your selected PoB2 build.
+When a mechanic is not modeled well enough, ExileLens says the result is partial or `UNCERTAIN` instead of guessing.
 
-> Some Path of Exile 2 mechanics are not modeled by Path of Building or ExileLens. When that matters, ExileLens says the result is partial or `UNCERTAIN` instead of guessing.
+## Install
 
-ExileLens is an unofficial, fan-made project and is not affiliated with or endorsed by Grinding Gear Games or the Path of Building project. Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
+1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) and save your build in it.
+2. Download the latest ExileLens ZIP from **[GitHub Releases](https://github.com/arewoz/ExileLens/releases/latest)**.
+3. Extract the whole folder and run `ExileLens.exe`.
+4. Pick your Path of Building installation and your saved build.
+5. In Path of Exile 2, hover an item and press `Shift+C`.
 
-## Download
+If Windows shows "Windows protected your PC", choose **More info → Run anyway**. ExileLens is not signed with a paid code-signing certificate. Download it only from this GitHub page.
 
-Download the latest Windows build from:
+**Requirements:** Windows 10 or 11 (64-bit), Path of Exile 2, Path of Building Community for PoE2 with a saved build. Path of Building is not bundled with ExileLens.
 
-**[GitHub Releases](https://github.com/arewoz/ExileLens/releases)**
+## What it does
 
-Official ExileLens Windows builds are distributed only through GitHub Releases in this repository. Each release provides a ZIP package and `SHA256SUMS.txt` for verifying that ZIP.
+- **Item Check:** upgrade, downgrade, sidegrade or uncertain verdicts for the hovered item, with offensive, defensive and utility impact and a More Info breakdown. It also runs on items you copy from the trade site in your browser.
+- **Analyze Build (Experimental):** what your build responds to most, what to fix first and the next actions worth trying.
+- **Upgrades (Experimental):** pick a gear slot and get a search for the official trade site, weighted by what your build gains from each stat. The search opens in your browser, or ExileLens can run it for you: **Find and check 20 listings** fetches the best matches from the trade site and checks each one with Item Check against your build. ExileLens contacts the trade site only when you click Open on trade site (one search, so the page opens sorted by best match) or that button, without your account.
+- **Loot Filters (Experimental):** five strictness profiles and eight themes, with a preview before you install. Works without Path of Building; a build analysis adds personalization. See the [feature guide](docs/EXPERIMENTAL-FEATURES.md).
 
-ExileLens is not signed with a paid Windows code-signing certificate. Windows SmartScreen or antivirus software may warn about the executable, especially on first run. Check the download against `SHA256SUMS.txt` before running it; a matching hash shows the file is the one that was published, nothing more.
+## Keeping your build up to date
 
-To check the ZIP in PowerShell (replace the file name with the one you downloaded), compare the output with the matching line in `SHA256SUMS.txt`:
+ExileLens reads the build you saved in Path of Building. After you change it in PoB, save it there and press **Sync with PoB2** (Overview, Settings or the tray). Supporters can turn on **Automatic PoB Sync** in Settings to do this on every save.
 
-```powershell
-Get-FileHash .\ExileLens-<version>-win64.zip -Algorithm SHA256
-```
-
-See [`SECURITY.md`](SECURITY.md) for details about the application's security model, Windows warnings and release integrity.
-
-## Install and use
-
-1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) separately.
-2. Download the latest ExileLens Windows ZIP package and its `SHA256SUMS.txt` from [GitHub Releases](https://github.com/arewoz/ExileLens/releases).
-3. Verify the ZIP against `SHA256SUMS.txt` (see above), then extract the ZIP.
-4. Start `ExileLens.exe`. The ZIP also contains `README.txt` with setup, controls, and troubleshooting.
-5. During setup, select your Path of Building 2 installation and saved build.
-6. Start Path of Exile 2.
-7. Hover an item and press `Shift+C`.
-
-ExileLens copies the hovered item's text using Path of Exile 2's normal copy-item functionality, evaluates it against your selected PoB2 build and displays the result in the overlay. The hotkey can be changed under Dashboard → Settings → Hotkey.
-
-## Synchronizing your PoB2 build
-
-**Sync with PoB2** in Overview, Settings or the tray refreshes your linked local build for free. Save your changes in PoB2 first. Equipment, gems, passive tree, configuration and loadouts are read from that file; valid selected loadouts and evaluation context are preserved. Unchanged content keeps the existing calculations. If a save is incomplete or invalid, ExileLens keeps the previous valid build.
-
-**Automatic PoB Sync — Supporter** is an optional switch under Settings → Path of Building, off by default. Automatically refresh ExileLens whenever your linked PoB2 build is saved. It requires a currently valid signed Supporter entitlement granting this automation; it pauses if that entitlement expires. Manual synchronization remains free. Builds without a linked local XML file must first be imported/saved and selected through the existing build workflow.
-
-This synchronizes a local PoB2 file. It does not detect equipment changes made directly in the game or import your live PoE2 character. Official GGG account/character synchronization remains externally blocked pending legitimate application access; see the [roadmap](docs/ROADMAP.md).
-
-## Experimental features in the 1.0 scope
-
-Analyze Build and Loot Filters carry an Experimental badge in the dashboard. Loot Filters works offline without PoB; a current Build Intelligence analysis adds optional personalization. Choose one of five profiles and eight themes, preview the same sample, then Generate & Install. See the [feature guide](docs/EXPERIMENTAL-FEATURES.md) for installation, patch updates and limitations.
-
-## Requirements
-
-- Windows 10 or Windows 11, 64-bit
-- Path of Exile 2
-- Path of Building Community for Path of Exile 2
-- A saved Path of Building 2 build
-
-> **Path of Building 2 is required for item comparison and Analyze Build; general Loot Filters works without it. PoB2 is not bundled with ExileLens.**
-
-ExileLens uses your selected PoB2 build as the comparison baseline.
-
-## What ExileLens does
-
-ExileLens is designed to answer one question:
-
-> **Is this item actually better for my build?**
-
-It currently provides:
-
-- Build-aware item comparison using Path of Building 2 calculations
-- Upgrade, downgrade, sidegrade and uncertain evaluations
-- Offensive, defensive and utility impact analysis
-- Comparison against your currently selected PoB2 equipment and build context
-- Overlay results without manually moving every candidate item into PoB
-- Analyze Build: what your loaded build responds to, with the measured change
-- Detailed reasoning for supported evaluations
-- Local operation without an ExileLens account; optional, off-by-default usage statistics and error reports (see [PRIVACY.md](PRIVACY.md))
-
-## Current limitations
-
-Current limitations include:
-
-- Windows only
-- Path of Building 2 is required
-- Jewels are supported, except a small number of special jewels that alter passive-tree connectivity
-- Some Path of Exile 2 mechanics may be partial or unsupported in PoB2 or ExileLens
-- Some minion, proxy, triggered or otherwise complex damage setups may not produce a definitive evaluation
-- Some items may return an `UNCERTAIN` result rather than an upgrade or downgrade
-- The selected PoB2 build is the comparison baseline; ExileLens does not automatically treat your live equipped character state as authoritative
-- ExileLens does not show prices. Live market pricing is not a feature of this build, and ExileLens makes no request to the Path of Exile trade service
-
-ExileLens is intentionally designed to surface uncertainty instead of presenting an unsupported calculation as definitive.
-
-## Known issues
-
-Known bugs and current investigation items are tracked through GitHub Issues:
-
-**[View open issues](https://github.com/arewoz/ExileLens/issues)**
-
-If you find an incorrect item evaluation, please report it. Real build and item examples are particularly useful.
+ExileLens does not read your live in-game character: your saved PoB build is the comparison baseline.
 
 ## Updates
 
-Packaged builds check GitHub Releases shortly after start and then about once a day; every update is verified against a signed manifest before it is installed, and a failed update is rolled back. There is no setting to turn the update check off. Nothing else is sent: the check carries no identifier.
+ExileLens checks for updates on its own. To update, open **Settings → Updates → Check for updates**, then **Download & install** and **Restart & update**. Your settings are kept.
 
-- **Everyone:** Settings -> Updates -> Check for updates, then Download & install and Restart & update.
-- **Manual fallback:** download the new ZIP from [GitHub Releases](https://github.com/arewoz/ExileLens/releases), verify it against `SHA256SUMS.txt`, and extract it over the old folder. Your settings stay in `%LOCALAPPDATA%\ExileLens`.
-- **Patreon supporters** who link their account get seamless updates as a convenience: more frequent checks (about every 6 hours), verified background download, and install on a clean exit or via Restart & update. Both supporter switches can be turned off. It is the same update, from the same signed release, as everyone else gets: no paid build, no DRM, no separate channel.
+## Limitations
+
+- Windows only, and Path of Building 2 is required for Item Check, Analyze Build and Upgrades.
+- Some mechanics (some minion, triggered or other complex setups) may give a partial or `UNCERTAIN` result.
+- A few special jewels that change passive-tree connectivity cannot be evaluated.
+
+## Help and feedback
+
+Report bugs, wrong evaluations and ideas on **[GitHub Issues](https://github.com/arewoz/ExileLens/issues)** or on **[Discord](https://discord.gg/4jrhBbSwEn)**. Real build and item examples help most.
+
+When asking for help, attach the output of **Copy diagnostic report** (Diagnostics page), what you expected and what happened. Diagnostics are created on your PC and copied only when you click the button; nothing is submitted automatically. Logs stay local unless you share them; do not post passwords, session tokens or unreviewed logs publicly.
+
+For security issues, see [`SECURITY.md`](SECURITY.md).
 
 ## Privacy
 
-Item evaluation runs locally and ExileLens needs no account. By default the only network use is the update check above. Usage statistics and error reports are optional, off by default, and independent of each other and of Patreon. See [PRIVACY.md](PRIVACY.md).
+ExileLens needs no account and evaluates items on your PC. By default the only network use is the update check; the Upgrades page contacts the trade site only when you click Open on trade site or Find and check 20 listings. Usage statistics and error reports are optional and off until you turn them on. See [`PRIVACY.md`](PRIVACY.md).
 
-## Reporting issues
+## Support development
 
-Use the public GitHub issue tracker for bugs, incorrect evaluations and feature requests:
-
-**[GitHub Issues](https://github.com/arewoz/ExileLens/issues)**
-
-You can also discuss ExileLens and provide feedback on Discord:
-
-**[Join the ExileLens Discord](https://discord.gg/4jrhBbSwEn)**
-
-When asking for help, include as much of the following as possible:
-
-- the **Copy diagnostic report** output from Diagnostics
-- what you expected and what happened instead
-- short reproduction steps
-- a screenshot when it helps explain the problem
-
-Diagnostics are generated locally and copied only when you choose **Copy diagnostic report**. Nothing is submitted automatically. **Open logs** is for deeper troubleshooting: logs stay local unless you explicitly choose to share them, and should be reviewed before sharing.
-
-Do not include credentials, session tokens, private keys or unredacted sensitive logs in a public issue.
-
-For security vulnerabilities, follow [`SECURITY.md`](SECURITY.md).
-
-## Support Development
-
-ExileLens is free, open source, and independently maintained. If you would like to support its ongoing development and maintenance, you can [support ExileLens on Patreon](https://www.patreon.com/ExileLens). Support is entirely voluntary. Item evaluation, build analysis and manual synchronization remain free. Eligible linked supporters can use seamless updates and opt into Automatic PoB Sync when their signed entitlement includes those automations.
+ExileLens is free and open source. If you want to support it, you can do so on [Patreon](https://www.patreon.com/ExileLens). Everything above stays free; supporters get convenience extras such as background updates and Automatic PoB Sync.
 
 ## Build from source
 
-Windows and the Python version pinned in `.python-version` are required.
+See [`docs/PACKAGING.md`](docs/PACKAGING.md).
 
-The release build creates an isolated `.release-venv` from:
+---
 
-```text
-packaging/requirements-release.txt
-```
-
-then builds the executable with:
-
-```powershell
-.\scripts\build_exe.ps1
-```
-
-See [`docs/PACKAGING.md`](docs/PACKAGING.md) for prerequisites (pinned Python 3.12) and output layout.
+ExileLens is an unofficial fan project, not affiliated with or endorsed by Grinding Gear Games or the Path of Building project. Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
