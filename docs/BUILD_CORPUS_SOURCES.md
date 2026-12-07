@@ -260,6 +260,29 @@ worker tests are reported as **SKIPPED** with a message explaining how to config
 `POB2_PATH`; they do not become passing tests. A configured but invalid or unsupported
 runtime is a test error.
 
+### In CI
+
+`.github/workflows/real-pob.yml` (**Real PoB integration**) runs every real-PoB suite
+(`pytest -o addopts= -m "integration or real_pob or build_corpus"`, i.e. `tests/integration/`)
+on `windows-latest` against the PathOfBuilding-PoE2 release ExileLens is tested with:
+`TESTED_POB_VERSION` (`src/exilelens/__init__.py`), fetched as its tag `v<version>` and kept as
+plain files without git metadata, the way players install it. The workflow reads that constant,
+checks that the release's `manifest.xml` reports the same version, and caches the release per tag.
+PoB's own `runtime/` (LuaJIT `lua51.dll` and its DLLs) comes with the release, so the runner needs
+only Python and the test dependencies. It runs nightly, on demand (`workflow_dispatch`), and on
+pull requests that touch the bridge, engine, item, analysis or upgrade code, the integration
+tests or the fixtures. It is not a required check.
+`PR validation` (`pr-validation.yml`) still runs no real PoB.
+The workflow sets `EXILELENS_CI_RUNNER=1`; tests marked `@pytest.mark.ci_skip(reason=...)` are
+then skipped with that reason (`tests/conftest.py`) and still run locally. Use it only for tests
+the hosted runner cannot finish meaningfully (for example a single PoB call slower than the
+worker timeout there), never to hide a wrong result.
+
+Once a week (Mondays) and on demand (`workflow_dispatch` with `pob: latest`) the same suites
+also run against the newest PathOfBuilding-PoE2 release. That run is an early warning, not a
+gate: its summary says whether the newest release differs from `TESTED_POB_VERSION`, and its
+failures show what a PoB update would change for players before they report it.
+
 ## Updating the corpus
 
 Corpus generation is intentionally not part of the regular test command. A future
