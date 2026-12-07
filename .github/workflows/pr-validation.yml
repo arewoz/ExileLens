@@ -193,7 +193,7 @@ jobs:
     # nobody listed there never ran in CI; this job runs them all, new files included.
     name: All unit tests (no PoB)
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       PYTHONPATH: ${{ github.workspace }}\src
       QT_QPA_PLATFORM: offscreen

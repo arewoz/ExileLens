@@ -484,6 +484,8 @@ def test_sentinel_window_reports_a_windows_session_end_even_in_a_tray_only_app()
     from exilelens.platform.windows import session_end
 
     app = QApplication.instance() or QApplication([])
+    if app.platformName().lower() != "windows":
+        pytest.skip("session messages reach only a native Windows Qt window (the P0 job runs this natively)")
     fired: list[int] = []
     sentinel = session_end.SessionEndSentinel(app, lambda: fired.append(1))
     user32 = ctypes.windll.user32
