@@ -49,11 +49,17 @@ UTC day, batch and event-count caps). IP is only an optional coarse outer guard 
 
 ## Local development
 
-`package.json` overrides Miniflare's transitive `sharp` and `undici` dependencies to
-patched versions (`0.35.5` and `7.29.1`). Both Wrangler and the Workers test pool
-use Miniflare. Keep these overrides until both dependency paths resolve patched
-versions without them; validate any change with `npm audit`, `npm run typecheck`,
-and `npm test`.
+`package.json` overrides transitive dependencies that Wrangler 4.124.0 and the Workers test
+pool pin to vulnerable versions: Miniflare's `sharp`, `undici` and `ws`, and the test pool's
+`zod`. Each override is a caret range whose floor is the first patched version, so newer
+patch/minor releases (and Dependabot lockfile updates) stay possible without a major bump.
+Keep these overrides until both dependency paths resolve patched versions without them;
+validate any change with `npm audit`, `npm run typecheck`, and `npm test`.
+
+Use npm 11.11.0 or newer (`engines` + `engine-strict` in `.npmrc` enforce it; CI runs npm
+11.19.1, recorded in `packageManager`). Older npm 11 releases rewrite `package-lock.json`
+without the `libc` fields of the Linux optional binaries. With an older bundled npm, run
+`npx npm@11.19.1 install` (or `ci`) instead of `npm install`.
 
 ```
 cd cloud
