@@ -132,11 +132,11 @@ def test_changing_the_setting_obsoletes_pending_evidence_and_drops_attached_evid
     _authorize()
     emitted = []
     controller.market_evidence_updated.connect(lambda rid, result: emitted.append(result))
-    controller._market_active = {"job_id": 7, "parent_request_id": 1}
-    controller._market_accepted = {"last_status": "AVAILABLE"}
+    controller.enrichment._market_active = {"job_id": 7, "parent_request_id": 1}
+    controller.enrichment._market_accepted = {"last_status": "AVAILABLE"}
     controller._last_result = {"raw_input": {"content_hash": "h"}, "request_meta": {"request_id": 1}, "market_evidence": {"status": "AVAILABLE"}}
     assert controller.set_market_prices_enabled(True) is True
-    assert controller._market_active is None and controller._market_accepted == {}
+    assert controller.enrichment._market_active is None and controller.enrichment._market_accepted == {}
     assert "market_evidence" not in controller._last_result and len(emitted) == 1 and "market_evidence" not in emitted[0]
     assert controller.settings.market_consent_version == mp.MARKET_CONSENT_VERSION
 
@@ -144,7 +144,7 @@ def test_changing_the_setting_obsoletes_pending_evidence_and_drops_attached_evid
 def test_opening_settings_state_starts_no_network_and_builds_no_service(controller):
     assert controller.market_capability().provider_available is False
     controller.market_evidence_diagnostics()
-    assert controller._market_service is None
+    assert controller.enrichment._market_service is None
 
 
 # ------------------------------------------------------------------------------------------------- Settings page UI

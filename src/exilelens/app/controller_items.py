@@ -43,8 +43,9 @@ logger = logging.getLogger("exilelens.app.controller")
 class ItemCheckMixin:
     """EvaluationController methods: ItemCheck (controller_items).
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    Mixin: Item Check state lives on the EvaluationController instance and its Qt signals are declared there.
+    Collaborators (History, Market, Price Check, Enrichment) reach Item Check only through the public methods and
+    properties of this mixin (last_result / set_last_result, claim_clipboard_sequence, request anchors, ...).
     """
 
     def _evaluation_cache_key(self, content_hash: str) -> str:
@@ -173,8 +174,8 @@ class ItemCheckMixin:
                 break
         self._item_check_lifecycle.begin(request_id, content_hash=raw.content_hash, item_class=item_class)
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.RECOGNIZED, item_class=item_class)
-        self._cancel_upgrade_path_work()
-        self._cancel_market_evidence_work()
+        self.enrichment.cancel_upgrade_path_work()
+        self.enrichment.cancel_market_evidence_work()
         self._presentation_generation += 1
         presentation_generation = self._presentation_generation
         received_ms = time.perf_counter() * 1000
@@ -805,7 +806,7 @@ class ItemCheckMixin:
         result["build_freshness"] = self._item_check_build_freshness()
         # R1: explanation context only, from an already cached analysis; never starts one and never touches the outcome.
         result["build_context"] = self._item_check_build_context(result)
-        result = self._apply_optional_presentation_enrichment(result, pro, request_id=request_id)
+        result = self.enrichment.apply_optional_presentation_enrichment(result, pro, request_id=request_id)
         self._last_result = result
         from exilelens.error_catalog.integration import record_evaluation_outcome
 
@@ -828,9 +829,9 @@ class ItemCheckMixin:
         self._pob_warm = True
         self._note_successful_item_check()
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.TERMINAL_PAINT, slot=slot)
-        self._maybe_schedule_upgrade_path(request_id, result, pro)
-        self._maybe_schedule_build_decomp(request_id, result)
-        self._maybe_schedule_market_evidence(request_id, result)
+        self.enrichment.maybe_schedule_upgrade_path(request_id, result, pro)
+        self.enrichment.maybe_schedule_build_decomp(request_id, result)
+        self.enrichment.maybe_schedule_market_evidence(request_id, result)
         self.analysis.resubmit_interrupted()
 
     def set_value_profile(self, profile: str) -> dict[str, Any] | None:
@@ -900,7 +901,8 @@ class ItemCheckMixin:
         self.last_result_rescored.emit(rescored)
         return rescored
 
-    def _patch_presentation_price(self, result: dict[str, Any]) -> dict[str, Any]:
+    def patch_presentation_price(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Add the manual price block to the result's presentation (an optional enrichment layer)."""
         from exilelens.items.presentation import _build_price_block
 
         presentation = dict(result.get("presentation") or {})

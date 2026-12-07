@@ -40,8 +40,9 @@ from exilelens.tree.calibration_session import CalibrationSession
 from exilelens.tree.tracked_loader import TrackedTreeLoader
 from exilelens.tree.tracked_source import TrackedTreeSource
 
-# Re-exported: request dataclasses and the worker moved to controller_worker.py; feature methods live in
-# the controller_* mixin modules. `from exilelens.app.controller import X` keeps working for these.
+# Re-exported: request dataclasses and the worker moved to controller_worker.py; feature areas are collaborator
+# objects in the controller_* modules (Build and Item Check stay facade mixins). `from exilelens.app.controller
+# import X` keeps working for these.
 from exilelens.app.controller_worker import (
     EvaluationRequest,
     BaselineLoadRequest,
@@ -63,7 +64,7 @@ from exilelens.app.controller_worker import (
 from exilelens.app.controller_lane import PobLane, ProgressTracker, forward, forward_property, pob_head_hint
 from exilelens.app.controller_build import BuildMixin
 from exilelens.app.controller_items import ItemCheckMixin
-from exilelens.app.controller_enrichment import EnrichmentMixin
+from exilelens.app.controller_enrichment import EnrichmentFeature
 from exilelens.app.controller_history import HistoryFeature
 from exilelens.app.controller_analysis import AnalysisFeature
 from exilelens.app.controller_upgrades import UpgradesFeature
@@ -82,7 +83,6 @@ def _feature_signal_names(cls: type) -> list[str]:
 class EvaluationController(
     BuildMixin,
     ItemCheckMixin,
-    EnrichmentMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -141,8 +141,6 @@ class EvaluationController(
     upgrade_search_opened = Signal(object)
     #: R5-B: (parent request id, enriched result) after a market evidence lookup was applied to the CURRENT Item Check result.
     market_evidence_updated = Signal(int, object)
-    #: Internal: market worker thread -> GUI thread hand-off.
-    _market_evidence_ready = Signal(object)
     tree_overlay_invalidated = Signal()
     tree_overlay_show_requested = Signal(bool)
     tree_overlay_calibrate_requested = Signal()
@@ -217,9 +215,6 @@ class EvaluationController(
         worker.finished_eval.connect(self._on_worker_finished)
         worker.finished_baseline.connect(self._on_baseline_finished)
         worker.finished_prewarm.connect(self._on_prewarm_finished)
-        worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
-        worker.finished_build_decomp.connect(self._on_build_decomp_finished)
-        self._market_evidence_ready.connect(self._on_market_evidence_ready)
         self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
         self._last_timing: EvaluationTiming | None = None
@@ -256,21 +251,10 @@ class EvaluationController(
             parent=self,
         )
         self._chain_signals(self.history)
-        self._potential_analyzer: UpgradePotentialAnalyzer | None = None
-        self._upgrade_path_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage: dict[str, Any] | None = None
         #: The get_build_info payload captured with the current baseline (read by _ensure_offense_coverage).
         self._baseline_build_info: dict[str, Any] | None = None
-        self._upgrade_path_jobs: dict[int, UpgradePathRequest] = {}
-        self._active_upgrade_parent_id: int | None = None
-        # R5-B: post-paint market enrichment. Created lazily; never part of the PoB worker queue.
-        self._market_service: Any = None
-        self._market_job_seq = 0
-        self._market_active: dict[str, Any] | None = None
-        #: Operational snapshot of the last market evidence the controller ACCEPTED (after every stale guard). Status fields only.
-        self._market_accepted: dict[str, Any] = {}
-        self._market_spawn: Callable[[Callable[[], None]], None] = _spawn_market_thread
         self._prices: dict[tuple[str, str], ManualPrice] = {}
         self._market_capture_cancelled = False
         self._baseline_wait_loop = None
@@ -348,6 +332,22 @@ class EvaluationController(
         self.price_check_capture.capture_started.connect(self.price.on_capture_started)
         self.price_check_capture.capture_ready.connect(self.price.on_capture_ready)
         self.price_check_capture.capture_failed.connect(self.price.on_capture_failed)
+        #: Optional post-paint enrichment: upgrade path, build decomposition and market evidence.
+        self.enrichment = EnrichmentFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress_hub=self.progress_hub,
+            items=self,
+            build=self,
+            history=self.history,
+            market=self.market,
+            price=self.price,
+            analysis=self.analysis,
+            parent=self,
+        )
+        self._chain_signals(self.enrichment)
+        worker.finished_upgrade_path.connect(self.enrichment.on_upgrade_path_finished)
+        worker.finished_build_decomp.connect(self.enrichment.on_build_decomp_finished)
         #: Upgrade Finder: upgrade searches, the active search, live listings and the slot checks.
         self.upgrades = UpgradesFeature(
             settings=self.settings,
@@ -403,6 +403,12 @@ class EvaluationController(
     market_capture_next_search_clipboard = forward("market", MarketFeature.market_capture_next_search_clipboard)
     analyze_market_ideal_target = forward("market", MarketFeature.analyze_market_ideal_target)
     handoff_market_capture_to_gear = forward("market", MarketFeature.handoff_market_capture_to_gear)
+
+    # --- Enrichment (controller_enrichment.EnrichmentFeature) ---
+    run_upgrade_potential = forward("enrichment", EnrichmentFeature.run_upgrade_potential)
+    market_capability = forward("enrichment", EnrichmentFeature.market_capability)
+    set_market_prices_enabled = forward("enrichment", EnrichmentFeature.set_market_prices_enabled)
+    market_evidence_diagnostics = forward("enrichment", EnrichmentFeature.market_evidence_diagnostics)
 
     # --- Price check (controller_price.PriceCheckFeature) ---
     league_catalog = forward_property("price", "league_catalog")
@@ -528,7 +534,7 @@ class EvaluationController(
             gear_registry=self.market.pool_registry,
             gear_baseline_fingerprint=self.gear_baseline_fingerprint(),
             item_check_pro=self.settings.item_check_pro,
-            upgrade_path_cache=self._upgrade_path_cache,
+            upgrade_path_cache=self.enrichment.upgrade_path_cache,
             offense_coverage=self._offense_coverage,
             offense_coverage_cache=self._offense_coverage_cache,
         )

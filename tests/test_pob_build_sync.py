@@ -67,7 +67,7 @@ def test_every_saved_build_component_invalidates_dependent_caches(ready, compone
     _enable(sync)
     c.analysis._build_intelligence = {"old": True}
     c._result_cache.put("old", {"value": 1})
-    c._upgrade_path_cache["old"] = {"value": 1}
+    c.enrichment.upgrade_path_cache["old"] = {"value": 1}
     c._offense_coverage_cache["old"] = {"value": 1}
     generation = c.baseline_generation
     source = path.read_text().replace("</PathOfBuilding>", f'<{component} changed="yes"/></PathOfBuilding>')
@@ -76,7 +76,7 @@ def test_every_saved_build_component_invalidates_dependent_caches(ready, compone
     assert engine.loaded_source.sha256 == read_build_source(path).sha256
     assert c.analysis._build_intelligence is None and c.analysis._last_analysis is None
     assert c._result_cache.get("old") is None
-    assert not c._upgrade_path_cache and not c._offense_coverage_cache
+    assert not c.enrichment.upgrade_path_cache and not c._offense_coverage_cache
 
 
 def test_burst_writes_are_debounced_and_atomic_replacement_rearms_watch(ready):

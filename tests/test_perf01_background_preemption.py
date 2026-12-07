@@ -249,12 +249,12 @@ def test_enabling_the_gate_restores_the_pending_status_and_the_scheduling(monkey
         monkeypatch.setattr(controller.lane.scheduler, "submit", lambda request: submitted.append(request) or True)
 
         off = _intel_result(monkeypatch, auto_run=False)
-        controller._maybe_schedule_build_decomp(5, off)
+        controller.enrichment.maybe_schedule_build_decomp(5, off)
         assert submitted == []                                      # nothing queued behind the user's next check
 
         on = _intel_result(monkeypatch, auto_run=True)
         assert on["build_comparison"]["decomposition_status"] == "PENDING"
-        controller._maybe_schedule_build_decomp(5, on)
+        controller.enrichment.maybe_schedule_build_decomp(5, on)
         assert len(submitted) == 1 and getattr(submitted[0], "kind", "") == "build_decomp"
     finally:
         controller.lane.engine = None

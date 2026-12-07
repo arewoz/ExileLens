@@ -47,8 +47,9 @@ logger = logging.getLogger("exilelens.app.controller")
 class BuildMixin:
     """EvaluationController methods: Build (controller_build).
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    Mixin: build and baseline state live on the EvaluationController instance and its Qt signals are declared
+    there. Collaborators reach Build only through public properties and methods (build_info, baseline_state,
+    baseline_generation, active loadout / item set, gear_baseline_fingerprint, note_analysis_tree_set).
     """
 
     def note_analysis_tree_set(self, tree_set: Any, baseline_tree_set: Any) -> None:
@@ -153,7 +154,7 @@ class BuildMixin:
         # PERF-01: drop queued upgrade-path work for the build that is being replaced and flag the controller-side
         # analyzer (its result is dropped by generation anyway). A job already running on the worker uses the
         # worker's own analyzer and finishes within its probe budget: a known remaining wait, see docs/PERF-01.md.
-        self._cancel_upgrade_path_work()
+        self.enrichment.cancel_upgrade_path_work()
         self._pending_identity_switch = None
         self._baseline_generation += 1
         self.analysis.bump_tree_analysis_generation()
@@ -172,7 +173,7 @@ class BuildMixin:
         self._offense_coverage = None
         self._baseline_build_info = None
         self._offense_coverage_cache.clear()
-        self._upgrade_path_cache.clear()
+        self.enrichment.clear_upgrade_path_cache()
         trace("baseline_reload_begin", generation=self._baseline_generation, dropped=dropped, path=path)
         state = BuildState.RELOADING if reloading else BuildState.LOADING
         self.build_info = BuildInfo(path=path, source_ref=LocalPobBuildSource(path).ref, context=context, state=state, name=Path(path).stem)
@@ -263,7 +264,7 @@ class BuildMixin:
         self.lane.invalidate_baseline_caches()
         self._offense_coverage = None
         self._offense_coverage_cache.clear()
-        self._upgrade_path_cache.clear()
+        self.enrichment.clear_upgrade_path_cache()
         self.analysis.drop_results_for_new_baseline()
         self.tree_view_model.reset_for_baseline()
         self.tree_overlay_invalidated.emit()
