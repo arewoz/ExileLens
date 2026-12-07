@@ -208,7 +208,6 @@ def test_energy_shield_gain_that_costs_a_resistance_cap_is_a_flagged_tradeoff(re
     assert outcome["verdict"] != "MEANINGFUL_UPGRADE"
 
 
-@pytest.mark.ci_skip(reason="its load_build exceeded the 120 s worker request timeout on the hosted runner (seconds on a developer machine); the worker is killed and the next test in the module fails with it")
 def test_swapping_energy_shield_for_life_costs_damage_and_effective_hp(real_pob_engine, tmp_path: Path) -> None:
     """Life is not Energy Shield here: the measured offense and effective HP both fall."""
     row, outcome, reference = _evaluate(real_pob_engine, tmp_path, "life", "Helmet", HELMETS["life_instead_of_es"])
