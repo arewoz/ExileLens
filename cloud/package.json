@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "ExileLens Cloudflare Worker (Package A: opt-in usage statistics and error reports; Package B: Patreon OAuth + entitlement leases)",
+  "packageManager": "npm@11.19.1",
+  "engines": {
+    "npm": ">=11.11.0"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -14,8 +18,12 @@
   },
   "overrides": {
     "miniflare": {
-      "sharp": "0.35.5",
-      "undici": "7.30.5"
+      "sharp": "^0.35.5",
+      "undici": "^7.30.5",
+      "ws": "^8.23.0"
+    },
+    "@cloudflare/vitest-pool-workers": {
+      "zod": "^4.6.6"
     }
   },
   "devDependencies": {
