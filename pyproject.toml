@@ -60,5 +60,6 @@ markers = [
     "smoke: fast deterministic offline production-ops smoke (no live APIs, no PoB worker)",
     "ops: operational infrastructure unit tests",
     "live_market: opt-in live trade2 canary; excluded from the default suite",
+    "ci_skip(reason): real-PoB test skipped on the hosted CI runner (EXILELENS_CI_RUNNER=1, .github/workflows/real-pob.yml); reason= says why",
     "slow: one test of 45 s or more; PR validation skips it, every push to main runs it",
 ]
