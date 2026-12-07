@@ -1,2 +1,9 @@
+# Line endings: the repository stores LF, and every checkout gets LF too, whatever core.autocrlf says. Before this,
+# Windows checkouts mixed CRLF (from git) with LF (from scripts and editors) in the same tree.
+* text=auto eol=lf
+# cmd.exe needs CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
 # Third-party license texts are shipped byte-for-byte as upstream distributed them: never normalise their line endings.
 packaging/third_party_licenses/** -text
