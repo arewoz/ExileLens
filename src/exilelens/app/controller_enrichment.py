@@ -131,7 +131,7 @@ class EnrichmentMixin:
             deep=pro.upgrade_path_deep(),
             style=pro.recommendation_style,
             market_capture_active=self.market_capture_active,
-            loot_review_active=self._loot_review.active and pro.loot_review_enabled,
+            loot_review_active=self.history.loot_review_active and pro.loot_review_enabled,
         )
         if immediate.status == "COMPLETE":
             result = dict(result)
@@ -171,7 +171,7 @@ class EnrichmentMixin:
             deep=pro.upgrade_path_deep(),
             style=pro.recommendation_style,
             market_capture_active=self.market_capture_active,
-            loot_review_active=self._loot_review.active and pro.loot_review_enabled,
+            loot_review_active=self.history.loot_review_active and pro.loot_review_enabled,
         ):
             return
         recommendation = result.get("recommendation") or {}
@@ -232,8 +232,8 @@ class EnrichmentMixin:
             generation=self._baseline_generation,
         )
         if pro.history_enabled:
-            self._history.record(updated, identity=identity, current=True)
-        self.refresh_pinned_results(updated)
+            self.history.record_history(updated, identity=identity)
+        self.history.refresh_pinned_results(updated)
         self.upgrade_path_updated.emit(parent_id, updated)
         if self.lane.scheduler.active is None and self._analysis_resume is not None:
             resume = self._analysis_resume
@@ -475,7 +475,7 @@ class EnrichmentMixin:
         updated["request_meta"] = dict(self._last_result.get("request_meta") or {})
         self._last_result = updated
         parent_id = int(payload.get("parent_request_id") or 0)
-        self.refresh_pinned_results(updated)
+        self.history.refresh_pinned_results(updated)
         self.upgrade_path_updated.emit(parent_id, updated)
 
     def _schedule_potential_analysis(self, result: dict[str, Any]) -> None:

@@ -260,6 +260,15 @@ class ItemCheckMixin:
             self._item_check_lifecycle.advance(previous.request_id, ItemCheckPhase.SUPERSEDED)
         self._deferred_evaluation = request
 
+    @property
+    def last_copy_anchor_physical(self) -> tuple[int, int] | None:
+        """Screen position of the last copied item (pinned windows open next to it)."""
+        return self._last_copy_anchor_physical
+
+    def set_last_result(self, result: dict[str, Any] | None) -> None:
+        """Make ``result`` the current Item Check result (a re-opened history entry)."""
+        self._last_result = result
+
     def copy_anchor_for_request(self, request_id: int) -> tuple[int, int] | None:
         return self._request_anchors.get(request_id)
 
@@ -792,9 +801,9 @@ class ItemCheckMixin:
         # Exceptions are deliberately not swallowed here: the caller still turns a
         # failure into a terminal item-check error, it just no longer costs the paint.
         if pro.history_enabled:
-            self._history.record(result, identity=identity, current=True)
-        if self._loot_review.active and pro.loot_review_enabled:
-            self._loot_review.record(result, baseline_identity=identity)
+            self.history.record_history(result, identity=identity)
+        if self.history.loot_review_active and pro.loot_review_enabled:
+            self.history.record_loot_review(result, baseline_identity=identity)
         self._pob_warm = True
         self._note_successful_item_check()
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.TERMINAL_PAINT, slot=slot)

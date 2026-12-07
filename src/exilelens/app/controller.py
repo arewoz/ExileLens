@@ -21,10 +21,7 @@ from exilelens.config import PobConfig, pob_version_mismatch_note, validate_pob_
 from exilelens.engine import Engine
 from exilelens.errors import PobBootFailed
 from exilelens.items.history import baseline_identity
-from exilelens.items.compare import PinCompareState
 from exilelens.items.item_check_settings import ItemCheckProSettings
-from exilelens.items.loot_review import LootReviewSession
-from exilelens.items.persistent_history import PersistentItemHistory
 from exilelens.items.potential import UpgradePotentialAnalyzer
 from exilelens.items.price import ManualPrice
 from exilelens.items.result_cache import EvaluationResultCache
@@ -73,11 +70,11 @@ from exilelens.app.controller_worker import (
     EvaluationTiming,
     _EvaluationWorker,
 )
-from exilelens.app.controller_lane import PobLane, ProgressTracker, pob_head_hint
+from exilelens.app.controller_lane import PobLane, ProgressTracker, forward, forward_property, pob_head_hint
 from exilelens.app.controller_build import BuildMixin
 from exilelens.app.controller_items import ItemCheckMixin
 from exilelens.app.controller_enrichment import EnrichmentMixin
-from exilelens.app.controller_history import HistoryMixin
+from exilelens.app.controller_history import HistoryFeature
 from exilelens.app.controller_analysis import AnalysisMixin
 from exilelens.app.controller_upgrades import UpgradesMixin
 from exilelens.app.controller_price import PriceCheckMixin
@@ -91,7 +88,6 @@ class EvaluationController(
     BuildMixin,
     ItemCheckMixin,
     EnrichmentMixin,
-    HistoryMixin,
     AnalysisMixin,
     UpgradesMixin,
     PriceCheckMixin,
@@ -280,11 +276,15 @@ class EvaluationController(
         self._heartbeat_timer = QTimer(self)
         self._heartbeat_timer.timeout.connect(self._on_heartbeat)
         self._heartbeat_timer.start(1000)
-        pro = ItemCheckProSettings.from_dict(self.settings.item_check_pro)
-        self._history = PersistentItemHistory(limit=pro.clamp_history_size())
-        self._pin_compare = PinCompareState()
-        self._pinned_windows: dict[str, Any] = {}
-        self._loot_review = LootReviewSession()
+        #: History, pinned results / windows, compare and loot review.
+        self.history = HistoryFeature(
+            settings=self.settings,
+            items=self,
+            baseline_identity=self._baseline_identity,
+            update_item_check_settings=self.update_item_check_settings,
+            parent=self,
+        )
+        self.history.pin_compare_changed.connect(self.pin_compare_changed)
         self._potential_analyzer: UpgradePotentialAnalyzer | None = None
         self._upgrade_path_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
@@ -391,6 +391,25 @@ class EvaluationController(
 
         self.build_sync = BuildSyncService(self)
 
+    # --- History (controller_history.HistoryFeature) ---
+    pin_last_result = forward("history", HistoryFeature.pin_last_result)
+    unpin_entry = forward("history", HistoryFeature.unpin_entry)
+    can_pin_more = forward("history", HistoryFeature.can_pin_more)
+    pin_from_overlay = forward("history", HistoryFeature.pin_from_overlay)
+    compare_entries = forward("history", HistoryFeature.compare_entries)
+    refresh_pinned_results = forward("history", HistoryFeature.refresh_pinned_results)
+    history_result = forward("history", HistoryFeature.history_result)
+    is_entry_pinned = forward("history", HistoryFeature.is_entry_pinned)
+    pin_history_entry = forward("history", HistoryFeature.pin_history_entry)
+    unpin_history_entry = forward("history", HistoryFeature.unpin_history_entry)
+    activate_history_entry = forward("history", HistoryFeature.activate_history_entry)
+    build_item_summary = forward("history", HistoryFeature.build_item_summary)
+    start_loot_review = forward("history", HistoryFeature.start_loot_review)
+    stop_loot_review = forward("history", HistoryFeature.stop_loot_review)
+    loot_review_entries = forward("history", HistoryFeature.loot_review_entries)
+    loot_review_by_category = forward("history", HistoryFeature.loot_review_by_category)
+    history_entries = forward_property("history", "history_entries")
+
     @property
     def _last_support_error_code(self) -> str:
         last = self.error_context.last_error
@@ -458,7 +477,7 @@ class EvaluationController(
         current.update({key: value for key, value in kwargs.items() if value is not None})
         self.settings.item_check_pro = current
         pro = ItemCheckProSettings.from_dict(current)
-        self._history.limit = pro.clamp_history_size()
+        self.history.set_history_limit(pro.clamp_history_size())
         self._configure_worker()
         return pro
 
@@ -730,8 +749,7 @@ class EvaluationController(
         self.item_dismiss.stop()
         self.price_check_capture.shutdown()
         self.price_check_hotkey.stop()
-        for entry_id in list(self._pinned_windows):
-            self._close_pinned_window(entry_id)
+        self.history.close_all_pinned_windows()
         self._heartbeat_timer.stop()
         self.lane.thread.quit()
         thread_done = self.lane.thread.wait(5000)

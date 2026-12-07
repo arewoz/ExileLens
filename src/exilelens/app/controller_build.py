@@ -145,10 +145,7 @@ class BuildMixin:
         self._pending_identity_switch = None
         self._baseline_generation += 1
         self._tree_analysis_generation += 1
-        self._history.mark_historical()
-        self._pin_compare.mark_stale()
-        self._refresh_pinned_overlay_stale(STALE_BUILD_CHANGED)
-        self._loot_review.stop()
+        self.history.mark_baseline_replaced(STALE_BUILD_CHANGED)
         self._last_analysis = None
         self._build_intelligence = None
         self._last_result = None
@@ -250,9 +247,7 @@ class BuildMixin:
         self._equipment_fingerprint = ""
         self._last_clipboard_sequence = None
         self._last_clipboard_hash = ""
-        self._history.mark_historical()
-        self._pin_compare.mark_stale()
-        self._loot_review.stop()
+        self.history.mark_baseline_replaced()
         self._result_cache.invalidate()
         self.lane.invalidate_baseline_caches()
         self._offense_coverage = None

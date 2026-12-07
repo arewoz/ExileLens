@@ -1,25 +1,112 @@
-"""Item history, pinned results / pinned overlay windows, compare and loot review of EvaluationController."""
+"""Item history, pinned results / pinned overlay windows, compare and loot review (an EvaluationController collaborator)."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable, Protocol
 
-from exilelens.items.compare import build_compare_summary
+from PySide6.QtCore import QObject, Signal
+
+from exilelens.app.settings import AppSettings
+from exilelens.items.compare import PinCompareState, build_compare_summary
+from exilelens.items.item_check_settings import ItemCheckProSettings
+from exilelens.items.loot_review import LootReviewSession
+from exilelens.items.persistent_history import PersistentItemHistory
 
 
-class HistoryMixin:
-    """EvaluationController methods: History (controller_history).
+class LastResultSource(Protocol):
+    """What History needs from Item Check: the current result and where the last item was copied."""
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    @property
+    def last_result(self) -> dict[str, Any] | None: ...
+
+    def set_last_result(self, result: dict[str, Any] | None) -> None: ...
+
+    @property
+    def last_copy_anchor_physical(self) -> tuple[int, int] | None: ...
+
+
+class HistoryFeature(QObject):
+    """History, pinned results (and their overlay windows), compare and loot review.
+
+    Owns: the persistent item history, the pin/compare state, the pinned overlay windows and the loot review session.
+    Reads the current Item Check result through ``items``; never touches another feature's state.
     """
 
+    pin_compare_changed = Signal()
+
+    def __init__(
+        self,
+        *,
+        settings: AppSettings,
+        items: LastResultSource,
+        baseline_identity: Callable[[], str],
+        update_item_check_settings: Callable[..., ItemCheckProSettings],
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.settings = settings
+        self._items = items
+        self._baseline_identity = baseline_identity
+        self._update_item_check_settings = update_item_check_settings
+        pro = ItemCheckProSettings.from_dict(settings.item_check_pro)
+        self._history = PersistentItemHistory(limit=pro.clamp_history_size())
+        self._pin_compare = PinCompareState()
+        self._pinned_windows: dict[str, Any] = {}
+        self._loot_review = LootReviewSession()
+
+    def bind_items(self, items: LastResultSource) -> None:
+        """Item Check is created after History; the facade hands it over once it exists."""
+        self._items = items
+
+    # --- read-only views (diagnostics and tests) ------------------------------------------------------------
+
+    @property
+    def pin_compare(self) -> PinCompareState:
+        return self._pin_compare
+
+    @property
+    def pinned_windows(self) -> dict[str, Any]:
+        return dict(self._pinned_windows)
+
+    @property
+    def loot_review_active(self) -> bool:
+        return self._loot_review.active
+
+    # --- calls from the other features ----------------------------------------------------------------------
+
+    def set_history_limit(self, limit: int) -> None:
+        self._history.limit = limit
+
+    def record_history(self, result: dict[str, Any], *, identity: str) -> None:
+        self._history.record(result, identity=identity, current=True)
+
+    def record_loot_review(self, result: dict[str, Any], *, baseline_identity: str) -> None:
+        self._loot_review.record(result, baseline_identity=baseline_identity)
+
+    def mark_baseline_replaced(self, stale_reason: str = "") -> None:
+        """The build changed: history entries become historical, pins stale, loot review stops.
+
+        With ``stale_reason`` the open pinned overlay windows show it.
+        """
+        self._history.mark_historical()
+        self._pin_compare.mark_stale()
+        if stale_reason:
+            self._refresh_pinned_overlay_stale(stale_reason)
+        self._loot_review.stop()
+
+    def close_all_pinned_windows(self) -> None:
+        for entry_id in list(self._pinned_windows):
+            self._close_pinned_window(entry_id)
+
+    # --- public API (forwarded by EvaluationController) -----------------------------------------------------
+
     def pin_last_result(self) -> dict[str, Any] | None:
-        if not self._last_result:
+        last_result = self._items.last_result
+        if not last_result:
             return None
         entry = self._pin_compare.pin(
-            str((self._last_result.get("raw_input") or {}).get("content_hash") or "item"),
-            self._last_result,
+            str((last_result.get("raw_input") or {}).get("content_hash") or "item"),
+            last_result,
             baseline_identity=self._baseline_identity(),
         )
         if entry is None:
@@ -69,7 +156,7 @@ class HistoryMixin:
         if saved:
             window.restore_saved_geometry(saved)
         else:
-            anchor = self._last_copy_anchor_physical
+            anchor = self._items.last_copy_anchor_physical
             if anchor:
                 from exilelens.ui.overlay_positioning import compute_overlay_placement
 
@@ -117,8 +204,9 @@ class HistoryMixin:
 
     def _sync_compare_summary(self) -> dict[str, Any]:
         summary = build_compare_summary(self._pin_compare, profile=self.settings.value_profile)
-        if self._last_result:
-            self._last_result["compare_summary"] = summary
+        last_result = self._items.last_result
+        if last_result:
+            last_result["compare_summary"] = summary
         for entry in self._pin_compare.entries:
             if entry.is_current:
                 continue
@@ -169,7 +257,7 @@ class HistoryMixin:
     def activate_history_entry(self, entry_id: str) -> dict[str, Any] | None:
         result = self.history_result(entry_id)
         if result:
-            self._last_result = result
+            self._items.set_last_result(result)
         return result
 
     def build_item_summary(self, result: dict[str, Any]) -> str:
@@ -188,12 +276,12 @@ class HistoryMixin:
         return "\n".join(lines)
 
     def start_loot_review(self) -> None:
-        self.update_item_check_settings(loot_review_enabled=True)
+        self._update_item_check_settings(loot_review_enabled=True)
         self._loot_review.start(baseline_identity=self._baseline_identity())
 
     def stop_loot_review(self) -> None:
         self._loot_review.stop()
-        self.update_item_check_settings(loot_review_enabled=False)
+        self._update_item_check_settings(loot_review_enabled=False)
 
     def loot_review_entries(self) -> list[dict[str, Any]]:
         return [entry.to_dict() for entry in self._loot_review.ranked()]
