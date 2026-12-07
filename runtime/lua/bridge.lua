@@ -86,18 +86,40 @@ local EFFECT_INVARIANT_FIELDS = {
 	"ActiveMineLimit", "TotemsSummoned", "GroupCount",
 }
 
+-- Enemy presets. `level` and `resists` describe the endgame enemy; a character below it meets enemies of its own
+-- level (PoB's default: enemy level = min(85, character level)) and PoB's default resistances, so a level-16 build
+-- is no longer measured against level-82 armour and evasion.
+local ENDGAME_CHARACTER_LEVEL = 65 -- first waystone tier (area level 65)
+local RESIST_KEYS = { "enemyFireResist", "enemyColdResist", "enemyLightningResist", "enemyChaosResist" }
 local CONTEXTS = {
 	MAP = {
 		enemyIsBoss = "None",
-		enemyLevel = 82,
-		enemyFireResist = 40, enemyColdResist = 40, enemyLightningResist = 40, enemyChaosResist = 20,
+		level = 82,
+		resists = { enemyFireResist = 40, enemyColdResist = 40, enemyLightningResist = 40, enemyChaosResist = 20 },
 	},
 	BOSS = {
 		enemyIsBoss = "Boss",
-		enemyLevel = 84,
-		enemyFireResist = 50, enemyColdResist = 50, enemyLightningResist = 50, enemyChaosResist = 30,
+		level = 84,
+		resists = { enemyFireResist = 50, enemyColdResist = 50, enemyLightningResist = 50, enemyChaosResist = 30 },
 	},
 }
+
+-- PoB config inputs for a context at a character level. nil = leave the input unset so PoB's own default applies
+-- (it follows the character level on every calculation).
+function M.context_overrides(context_name, character_level)
+	local preset = CONTEXTS[context_name] or CONTEXTS.MAP
+	local level = tonumber(character_level) or 0
+	local out = { enemyIsBoss = preset.enemyIsBoss }
+	if level >= preset.level then
+		out.enemyLevel = preset.level
+	end
+	if level >= ENDGAME_CHARACTER_LEVEL then
+		for _, k in ipairs(RESIST_KEYS) do
+			out[k] = preset.resists[k]
+		end
+	end
+	return out
+end
 
 local function num(v)
 	return type(v) == "number" and v or 0
@@ -113,12 +135,22 @@ local function read_file(path)
 	return s
 end
 
-local function apply_context(context_name)
-	local overrides = CONTEXTS[context_name or STATE.context] or CONTEXTS.MAP
-	for k, v in pairs(overrides) do
-		build.configTab.input[k] = v
+local CONTEXT_INPUT_KEYS = { "enemyIsBoss", "enemyLevel", "enemyFireResist", "enemyColdResist", "enemyLightningResist",
+	"enemyChaosResist" }
+
+-- Writes the context's config inputs for the current character level (no frame). recalc() calls it again when PoB's
+-- auto level moves the character across a preset threshold.
+local function set_context_inputs(context_name)
+	local overrides = M.context_overrides(context_name or STATE.context, build.characterLevel)
+	for _, k in ipairs(CONTEXT_INPUT_KEYS) do
+		build.configTab.input[k] = overrides[k]
 	end
+	STATE.context_level = build.characterLevel
 	build.configTab:BuildModList()
+end
+
+local function apply_context(context_name)
+	set_context_inputs(context_name)
 	build.buildFlag = true
 	runCallback("OnFrame")
 end
@@ -154,6 +186,9 @@ end
 local function recalc()
 	for _ = 1, SETTLE_MAX_FRAMES do
 		local level = build.characterLevel
+		if STATE.context_level ~= nil and level ~= STATE.context_level then
+			set_context_inputs(STATE.context)
+		end
 		build.buildFlag = true
 		local t_frame = PERF.on and perf_now() or 0
 		if PERF.on then PERF.frames = PERF.frames + 1 end
@@ -2297,7 +2332,7 @@ end
 function M.fingerprint_components()
 	local equipment = equipment_snapshot()
 	local config = {}
-	for k, v in pairs(CONTEXTS[STATE.context] or CONTEXTS.MAP) do
+	for _, k in ipairs(CONTEXT_INPUT_KEYS) do
 		config[k] = build.configTab.input[k]
 	end
 	local main_group = build.skillsTab.socketGroupList[build.mainSocketGroup]
