@@ -17,9 +17,37 @@ from exilelens.ui import styles
 # These digests were taken from origin/main before the redesign. The overlay must not pick up dashboard tokens:
 # if one of these fails, a dashboard change leaked into the overlay (or the overlay was changed on purpose and the
 # digest needs a deliberate update in the same PR).
-OVERLAY_STYLESHEET_SHA256 = "5155b59ad3c3f6c9db25e398b0a1085f51c0f1b75c56dbb06821828292beeda1"
-OVERLAY_STYLESHEET_1X_SHA256 = "9fc81307f43bdc6b32733509c2bd84dfc9b83d425008b0f8b86940fef65f6077"
+PRE_REDESIGN_OVERLAY_STYLESHEET_SHA256 = "5155b59ad3c3f6c9db25e398b0a1085f51c0f1b75c56dbb06821828292beeda1"
+PRE_REDESIGN_OVERLAY_STYLESHEET_1X_SHA256 = "9fc81307f43bdc6b32733509c2bd84dfc9b83d425008b0f8b86940fef65f6077"
 OVERLAY_INDEPENDENCE_SHA256 = "77702bc6aef7f26774c1d94ea32f7aded8901342a40312bf1d03561580a5da7e"
+
+# The one approved overlay addition since the redesign: the Upgrades search-context line (Upgrade Finder UF-02,
+# design board H, owner-approved exception to "overlay unchanged"; shipped in 668b9fd / PR #95, described in
+# docs/UPGRADE_SEARCH_INTENT_V2_CONTRACT.md). Its rules only style its own `overlaySearchLine*` widgets; with them
+# removed the overlay must still be byte-identical to the pre-redesign overlay.
+OVERLAY_SEARCH_LINE_RULES = """QWidget#overlaySearchLine {
+    background: transparent;
+    border-top: 1px solid rgba(255,255,255,14);
+}
+QLabel#overlaySearchLineText {
+    color: #e3e1dc;
+    font-size: 11px;
+    font-weight: 600;
+}
+QPushButton#overlaySearchLineOpen {
+    color: #b2b0ab;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 0;
+    border: none;
+    text-align: right;
+}
+QPushButton#overlaySearchLineOpen:hover {
+    color: #f5f3ee;
+}
+"""
+OVERLAY_STYLESHEET_SHA256 = "859fe4aeb70f53a2cb55884b3e56b5b1335123d84a30ed4709ef8ab0e2bcadd0"
+OVERLAY_STYLESHEET_1X_SHA256 = "58cc00a96dd70c50fa855327a5553a2fc5f24374ea26ba5ac751bff88813c88c"
 
 
 def _sha(text: str) -> str:
@@ -27,9 +55,15 @@ def _sha(text: str) -> str:
 
 
 def test_overlay_stylesheets_are_byte_identical_to_the_pre_redesign_overlay() -> None:
-    assert _sha(styles.OVERLAY_STYLESHEET) == OVERLAY_STYLESHEET_SHA256
-    assert _sha(styles.overlay_stylesheet(1.0)) == OVERLAY_STYLESHEET_1X_SHA256
+    sheet = styles.OVERLAY_STYLESHEET
+    assert sheet.count(OVERLAY_SEARCH_LINE_RULES) == 1
+    pre_redesign = sheet.replace(OVERLAY_SEARCH_LINE_RULES, "")
+    assert _sha(pre_redesign) == PRE_REDESIGN_OVERLAY_STYLESHEET_SHA256
+    assert _sha(pre_redesign + styles.OVERLAY_THEME_INDEPENDENCE_STYLESHEET) == PRE_REDESIGN_OVERLAY_STYLESHEET_1X_SHA256
     assert _sha(styles.OVERLAY_THEME_INDEPENDENCE_STYLESHEET) == OVERLAY_INDEPENDENCE_SHA256
+    # The shipped overlay = pre-redesign overlay + the search line rules at their place, nothing else.
+    assert _sha(sheet) == OVERLAY_STYLESHEET_SHA256
+    assert _sha(styles.overlay_stylesheet(1.0)) == OVERLAY_STYLESHEET_1X_SHA256
 
 
 def test_dashboard_redesign_rules_stay_scoped_to_the_dashboard_root() -> None:
