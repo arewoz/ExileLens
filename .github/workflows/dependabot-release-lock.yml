@@ -11,11 +11,11 @@ name: Dependabot release lock
 # * With the optional Dependabot secret RELEASE_LOCK_PUSH_TOKEN (a fine-grained
 #   token limited to this repository, Contents: read and write) the push is a
 #   normal push and starts the pull_request workflows by itself.
-# * Without it the push uses GITHUB_TOKEN, which starts no workflows (and
-#   workflow_dispatch runs do not count as PR checks), so the PR is turned into
-#   a draft and the owner clicks "Ready for review", which runs
-#   public-source-smoke.yml and pr-validation.yml (they listen for
-#   ready_for_review) on the new head.
+# * Without it the push uses GITHUB_TOKEN, whose events start no runs (at most
+#   approval-required ones; and workflow_dispatch runs do not count as PR
+#   checks), so the PR is turned into a draft and the owner clicks "Ready for
+#   review", which runs public-source-smoke.yml and pr-validation.yml (they
+#   listen for ready_for_review) on the new head.
 
 on:
   pull_request:
@@ -150,7 +150,7 @@ jobs:
           # owner-triggered pull_request event on the new head.
           gh pr ready $env:PR_NUMBER --undo --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -eq 0) {
-            $action = 'This PR is now a **draft**. After reviewing the lock commit, click **Ready for review**: that runs `Public source smoke` (required) and `PR validation` on the new head.'
+            $action = 'This PR is now a **draft**. After reviewing the lock commit, click **Ready for review**: that runs `Public source smoke` (required) and `PR validation` on the new head. (If the merge box also offers **Approve workflows to run** for the bot push, approving them runs the same checks; the PR still has to be marked ready before merging.)'
           } else {
             $action = "Converting this PR to a draft failed. Start the checks with ``gh pr ready $($env:PR_NUMBER) --undo; gh pr ready $($env:PR_NUMBER)`` (or Convert to draft, then Ready for review)."
           }
