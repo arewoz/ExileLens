@@ -61,7 +61,7 @@ def test_ring_weights_are_deterministic_and_leave_the_build_untouched(real_pob_e
 def test_upgrades_service_builds_a_link_from_the_real_build(real_pob_engine) -> None:
     """UF-01 service end to end: primary metric -> PoB weights -> intent -> link. The build is untouched."""
     from exilelens.upgrade.service import UpgradeSearchCache, compose_search, measure_slot, primary_from_engine
-    from exilelens.upgrade.trade_link import decode_search_url
+    from exilelens.upgrade.trade_link import decode_search_query
 
     engine = real_pob_engine
     engine.load_build(LIFE01)
@@ -78,7 +78,7 @@ def test_upgrades_service_builds_a_link_from_the_real_build(real_pob_engine) -> 
     composed = compose_search(generator, mode="BETTER_FOR_BUILD", build={"fingerprint_hash": fingerprint},
                               primary=primary, league="Standard")
     assert composed["view"]["status"] == "READY" and composed["url"]
-    query = decode_search_url(composed["url"])
+    query = decode_search_query(composed["url"])  # the link also carries the sort
     # The intent rounds the minimum to two decimals (search_intent: EQUIPPED_ITEM_SCORE).
     assert query["stats"][0]["value"]["min"] == round(float(generator["equipped_score"]), 2)
     _assert_unchanged(before, engine.get_metrics())

@@ -12,6 +12,11 @@ Exported/fixture text additionally counts rune-granted lines inside the
 leading ``Implicits: N`` header alongside real implicits, so removing one
 requires decrementing that header by the number removed -- real implicits
 immediately after are otherwise miscounted as missing.
+
+The ``Rune: <name>`` headers are emptied to ``Rune: None`` -- PoB's own text for
+an empty socket -- because later PoB (after 0.23.1) rebuilds every rune line from
+those headers whenever it parses an item: a removed line would come straight
+back. The socket count (``Sockets:`` and one ``Rune:`` line per socket) stays.
 """
 
 from __future__ import annotations
@@ -24,6 +29,8 @@ _RUNE_MARKUP_RE = re.compile(r"\{(?:rune|soulcore)\}", re.I)
 _RUNE_TAG_RE = re.compile(r"\((?:rune|soul\s*core)\)\s*$", re.I)
 _BONDED_PREFIX_RE = re.compile(r"^(?:\{[a-z]+\})*\s*bonded\s*:", re.I)
 _BONDED_TAG_RE = re.compile(r"\(bonded\)\s*$", re.I)
+_RUNE_HEADER_RE = re.compile(r"^(\s*Rune:\s*)(.*?)\s*$")
+_EMPTY_SOCKET = "None"
 
 
 def _is_socketed_line(stripped_line: str) -> bool:
@@ -47,10 +54,11 @@ class SocketNormalizationResult:
 def strip_socketed_modifiers(raw_text: str) -> SocketNormalizationResult:
     """Remove modifier lines a socketed rune/soul core contributed.
 
-    Leaves the ``Sockets:``/``Rune:`` header lines (socket count and identity)
-    untouched, and never removes an implicit, explicit, crafted, fractured or
-    desecrated modifier, quality, or any base stat line -- only lines PoB's
-    own markup identifies as coming from a socketable.
+    Keeps the socket count (``Sockets:`` and one ``Rune:`` header per socket) but
+    empties every ``Rune:`` header to ``Rune: None``, and never removes an
+    implicit, explicit, crafted, fractured or desecrated modifier, quality, or
+    any base stat line -- only lines PoB's own markup identifies as coming from
+    a socketable.
     """
     text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
     lines = text.split("\n")
@@ -71,8 +79,14 @@ def strip_socketed_modifiers(raw_text: str) -> SocketNormalizationResult:
             f"Implicits: {new_count}", implicits_original_line, count=1,
         )
 
+    emptied_sockets = 0
     for line in lines:
         stripped = line.strip()
+        rune_header = _RUNE_HEADER_RE.match(line) if implicit_remaining == 0 else None
+        if rune_header and rune_header.group(2) and rune_header.group(2) != _EMPTY_SOCKET:
+            out.append(rune_header.group(1) + _EMPTY_SOCKET)
+            emptied_sockets += 1
+            continue
         implicits_match = _IMPLICITS_RE.match(stripped) if stripped else None
         if implicits_match:
             implicit_remaining = int(implicits_match.group(1))
@@ -96,6 +110,6 @@ def strip_socketed_modifiers(raw_text: str) -> SocketNormalizationResult:
             implicit_remaining -= 1
         out.append(line)
 
-    if not removed:
+    if not removed and not emptied_sockets:
         return SocketNormalizationResult(text=raw_text, changed=False, removed_lines=())
     return SocketNormalizationResult(text="\n".join(out), changed=True, removed_lines=tuple(removed))
