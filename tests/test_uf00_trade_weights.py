@@ -50,7 +50,7 @@ def test_querymods_guard_runs_before_the_generator_is_constructed() -> None:
     code = _lua_code(LUA_DIR / "upgrade_finder.lua")
     body = code[code.index("local function get_generator()"):code.index("local function power_stats()")]
     guard = body.index("file_exists(QUERYMODS_PATH)")
-    construct = body.index('new, "TradeQueryGenerator"')
+    construct = body.index('construct, "TradeQueryGenerator"')  # construct(): PoB's old- or new-style class
     assert guard < construct
     assert 'QUERYMODS_PATH = "Data/QueryMods.lua"' in code
 
