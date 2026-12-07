@@ -23,6 +23,12 @@ The `ProbeCatalog` default magnitude is the canonical local intervention (e.g. C
 Skill Levels +1, Energy Shield +50, resistance +20). It is stored in every signal (`probe.magnitude`, `unit`, `line`).
 Increments are not economically equivalent; nothing here compares them.
 
+Below character level 65 the flat probes (life, energy shield, mana, armour, evasion, the four resistances, the three
+attributes) are sized for the character: each shrinks by the ratio of the best affix tier the character can roll to
+the endgame tier, read from PoB's `Data/ModItem.lua` (`analysis/level_scaling.py`, `ProbeCatalog.for_character_level`).
+A level-16 character is probed with about +11 life and +49 armour instead of +50 and +200. The stored magnitude and
+`line` are the sized ones, and the probe notes name the level. Percentage probes are not scaled.
+
 ## Signal
 
 `probe_id`, `family` (the intervention family, not a statement about what it affects), `label`, `probe`, `status`, `confidence`,
