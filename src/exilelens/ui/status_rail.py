@@ -2,7 +2,7 @@
 
 Replaces the header bar, the left sidebar and the version footer with one fixed rail.
 Full width is :data:`theme.RAIL_WIDTH` (232px at 100% text size, scaled with the text size up
-to 1.5x); below :data:`theme.COMPACT_BREAKPOINT` it narrows to a 136px rail that keeps the
+to 1.5x); below :data:`theme.COMPACT_BREAKPOINT` it narrows to :data:`theme.COMPACT_RAIL_WIDTH` (136px), a rail that keeps the
 feature names and maturity badges readable (see ``set_compact``). The text/icon axis is x = 24 for the status block, navigation, community links and
 version (rail padding 12 + item border/padding 12), and is checked by the QA harness.
 """
@@ -448,7 +448,7 @@ class StatusRail(QWidget):
     def set_compact(self, compact: bool) -> None:
         self._compact = compact
         # Retain readable feature names and maturity badges in the narrower rail.
-        self.setFixedWidth(136 if compact else theme.RAIL_WIDTH)
+        self.setFixedWidth(theme.COMPACT_RAIL_WIDTH if compact else theme.RAIL_WIDTH)
         layout = self.layout()
         if compact:
             layout.setContentsMargins(10, 10, 10, 12)

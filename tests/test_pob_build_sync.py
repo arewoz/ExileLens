@@ -25,6 +25,19 @@ def _wait(seconds=0.12):
     assert _pump(lambda: time.monotonic() >= end)
 
 
+def _replace(source, target, timeout=5.0):
+    """os.replace, retried while the sync's read thread still holds the target open (Windows denies it then)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            _wait(0.02)
+
+
 @pytest.fixture
 def ready(controller_and_engine):
     controller, engine, directory = controller_and_engine
@@ -93,7 +106,7 @@ def test_burst_writes_are_debounced_and_atomic_replacement_rearms_watch(ready):
     for number in range(2):
         temporary = path.with_suffix(".tmp")
         changed = _write_build(temporary, f"atomic-save-{number}")
-        os.replace(temporary, path)
+        _replace(temporary, path)
         assert _pump(lambda: engine.loaded_source.sha256 == changed.sha256 and c.build_info.is_ready)
         assert str(path) in sync._watcher.files()
         assert str(path.parent) in sync._watcher.directories()
@@ -232,7 +245,7 @@ def test_atomic_replacement_is_detected_by_polling_when_native_watch_is_unavaila
     temporary = path.with_suffix(".tmp")
     changed = _write_build(temporary, "changed-in-atomic-file")
     os.utime(temporary, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
-    os.replace(temporary, path)
+    _replace(temporary, path)
     assert _pump(lambda: c.build_info.is_ready and engine.loaded_source.sha256 == changed.sha256)
 
 

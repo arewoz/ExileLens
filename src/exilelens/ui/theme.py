@@ -98,7 +98,7 @@ SPACE_XL = 24
 SPACE_XXL = 32
 
 PAGE_GUTTER = SPACE_XXL          # content side padding at full width
-PAGE_GUTTER_COMPACT = SPACE_XL   # ... beside the 64px rail
+PAGE_GUTTER_COMPACT = SPACE_XL   # ... beside the compact rail
 PAGE_TOP = SPACE_XL
 PAGE_BOTTOM = 28
 SECTION_GAP = 28
@@ -122,7 +122,7 @@ SEGMENT_HEIGHT = 30
 NAV_ITEM_HEIGHT = 34
 HEADER_HEIGHT = 56  # legacy; the header bar no longer exists
 RAIL_WIDTH = 232  # room for feature names plus restrained Experimental badges
-COMPACT_RAIL_WIDTH = 64
+COMPACT_RAIL_WIDTH = 136  # keeps feature names and maturity badges readable; not scaled with text size
 SIDEBAR_WIDTH = RAIL_WIDTH
 COMPACT_BREAKPOINT = 840   # window widths below this use the icon rail
 STATUS_DOT_SIZE = 8
