@@ -15,6 +15,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from exilelens.app import controller as controller_module
+from exilelens.app import controller_build
 from exilelens.app.build_cache import BuildCache
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.controller import EvaluationController, EvaluationRequest
@@ -274,7 +275,7 @@ def test_stable_read_failure_keeps_active_baseline_and_cannot_submit_stale_evalu
     def unstable_read(_path: str) -> BuildSource:
         raise BuildParseFailed("The build file kept changing while it was read")
 
-    monkeypatch.setattr(controller_module, "read_build_source", unstable_read)
+    monkeypatch.setattr(controller_build, "read_build_source", unstable_read)
     try:
         request_id = controller.submit_clipboard_text(_item(), copy_anchor_screen_px=(100, 200))
         _settle(controller)

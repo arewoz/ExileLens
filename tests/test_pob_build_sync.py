@@ -158,7 +158,7 @@ def test_transactional_rejection_restores_last_good_bytes_and_baseline(ready, mo
 
 
 def test_sync_waits_for_actual_evaluation_and_restore_before_invalidating(ready, monkeypatch):
-    import exilelens.app.controller as module
+    import exilelens.app.controller_worker as module
     from tests.test_stale_build_reload_controller import _item
 
     c, engine, path, sync = ready
@@ -193,7 +193,7 @@ def test_sync_waits_for_actual_evaluation_and_restore_before_invalidating(ready,
 
 
 def test_a_new_item_check_after_a_save_waits_for_the_running_evaluation(ready, monkeypatch):
-    import exilelens.app.controller as module
+    import exilelens.app.controller_worker as module
     from tests.test_stale_build_reload_controller import _item
 
     c, engine, path, sync = ready

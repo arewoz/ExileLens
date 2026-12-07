@@ -89,10 +89,11 @@ class _Settings(SimpleNamespace):
 
 
 def _controller(monkeypatch, *, league: str = "", mode: str = "AUTO"):
-    from exilelens.app import controller as controller_module
+    from exilelens.app import controller_price, controller_upgrades
     from exilelens.app.controller import EvaluationController
 
-    monkeypatch.setattr(controller_module, "save_settings", lambda settings: None)
+    for module in (controller_price, controller_upgrades):
+        monkeypatch.setattr(module, "save_settings", lambda settings: None)
     emitted: list[tuple[str, str]] = []
     settings = _Settings(market_league=league, market_league_mode=mode, market_league_cache=None)
     harness = SimpleNamespace(

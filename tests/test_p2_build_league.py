@@ -108,10 +108,11 @@ def test_observed_leagues_survive_a_restart() -> None:
 
 def _controller(monkeypatch, tmp_path, *, league: str | None, cache: list[str] | None = None, cache_age: float = 0.0,
                 saved: str = "", mode: str = "AUTO"):
-    from exilelens.app import controller as controller_module
+    from exilelens.app import controller_price, controller_upgrades
     from exilelens.app.controller import EvaluationController as cls
 
-    monkeypatch.setattr(controller_module, "save_settings", lambda settings: None)
+    for module in (controller_price, controller_upgrades):
+        monkeypatch.setattr(module, "save_settings", lambda settings: None)
     path = tmp_path / "imported.xml"
     path.write_text(_build_xml(league), encoding="utf-8")
     settings = SimpleNamespace(market_league=saved, market_league_mode=mode, market_league_cache=list(cache or []),

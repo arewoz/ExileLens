@@ -435,7 +435,7 @@ def test_a_worker_failure_during_the_reload_fails_the_load_and_the_held_check(co
 
 
 def test_an_unreadable_direct_load_while_a_reload_is_in_flight_keeps_that_baseline(controller_and_engine, monkeypatch) -> None:
-    import exilelens.app.controller as controller_module
+    import exilelens.app.controller_build as controller_build
     from tests.test_stale_build_reload_controller import _write_build
 
     controller, engine, tmp_path = controller_and_engine
@@ -451,7 +451,7 @@ def test_an_unreadable_direct_load_while_a_reload_is_in_flight_keeps_that_baseli
     def unreadable(_path: str):
         raise BuildParseFailed("The build file kept changing while it was read")
 
-    monkeypatch.setattr(controller_module, "read_build_source", unreadable)
+    monkeypatch.setattr(controller_build, "read_build_source", unreadable)
     # Exercise the lower-level load boundary; user refresh requests are now coalesced by BuildSyncService.
     controller.load_build_async(str(build), context=controller.build_info.context)
     assert controller.baseline_generation == generation            # no new transaction: the baseline is kept
@@ -602,7 +602,7 @@ def test_a_boot_failure_during_recovery_is_terminal_for_the_baseline_and_the_hel
 
 
 def test_an_unreadable_file_after_a_crash_fails_instead_of_waiting_forever(controller_and_engine, monkeypatch) -> None:
-    import exilelens.app.controller as controller_module
+    import exilelens.app.controller_build as controller_build
 
     controller, engine, tmp_path = controller_and_engine
     _build, submitted, errors = _ready_with_capture(controller, engine, tmp_path)
@@ -611,7 +611,7 @@ def test_an_unreadable_file_after_a_crash_fails_instead_of_waiting_forever(contr
     def unreadable(_path: str):
         raise BuildParseFailed("The build file is incomplete")
 
-    monkeypatch.setattr(controller_module, "read_build_source", unreadable)
+    monkeypatch.setattr(controller_build, "read_build_source", unreadable)
     controller._attempt_recovery(WorkerUnhealthy("worker exited", {}))
     assert _pump(lambda: controller.build_info.state is BuildState.FAILED)
     assert "incomplete" in controller.build_info.error_message

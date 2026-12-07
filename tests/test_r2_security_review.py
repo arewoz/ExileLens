@@ -81,7 +81,9 @@ def test_cloud_package_uses_only_the_standard_library_for_http() -> None:
 def test_item_check_hot_path_has_no_cloud_dependency() -> None:
     """The evaluation pipeline and hotkey code never import the cloud package."""
     offenders = []
-    for rel in ("app/controller.py", "app/price_check_hotkey.py", "app/price_check_capture.py", "items", "analysis", "pob"):
+    controller_modules = tuple(f"app/{p.name}" for p in (ROOT / "src" / "exilelens" / "app").glob("controller*.py"))
+    assert "app/controller.py" in controller_modules and len(controller_modules) > 1
+    for rel in (*controller_modules, "app/price_check_hotkey.py", "app/price_check_capture.py", "items", "analysis", "pob"):
         target = ROOT / "src" / "exilelens" / rel
         files = [target] if target.is_file() else list(target.rglob("*.py"))
         for path in files:

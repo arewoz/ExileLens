@@ -122,13 +122,13 @@ def controller(monkeypatch, tmp_path):
 
 def test_controller_refuses_enable_while_blocked_and_saves_nothing(controller, monkeypatch):
     saved = []
-    monkeypatch.setattr("exilelens.app.controller.save_settings", lambda s: saved.append(True))
+    monkeypatch.setattr("exilelens.app.controller_enrichment.save_settings", lambda s: saved.append(True))
     assert controller.set_market_prices_enabled(True) is False
     assert controller.settings.market_prices_enabled is False and saved == []
 
 
 def test_changing_the_setting_obsoletes_pending_evidence_and_drops_attached_evidence(controller, monkeypatch):
-    monkeypatch.setattr("exilelens.app.controller.save_settings", lambda s: None)
+    monkeypatch.setattr("exilelens.app.controller_enrichment.save_settings", lambda s: None)
     _authorize()
     emitted = []
     controller.market_evidence_updated.connect(lambda rid, result: emitted.append(result))
@@ -182,7 +182,7 @@ def available_harness(tmp_path, monkeypatch):
     _authorize()  # before the page is built: row visibility is decided from capability at build time
     h = _make_harness(tmp_path, monkeypatch)
     h.states["settings-top"](h)
-    monkeypatch.setattr("exilelens.app.controller.save_settings", lambda s: None)
+    monkeypatch.setattr("exilelens.app.controller_enrichment.save_settings", lambda s: None)
     yield h
     h.controller.shutdown()
     h.window.close()
