@@ -150,9 +150,12 @@ def test_unavailable_build_shows_the_agreed_neutral_hierarchy(harness) -> None:
 
 
 # --------------------------------------------------------------------------------------------- no visible channel note
-def test_the_beta_channel_helper_is_gone_but_the_prerelease_line_stays(harness) -> None:
+def test_the_beta_channel_helper_is_gone_but_the_prerelease_line_stays(harness, monkeypatch) -> None:
     from PySide6.QtWidgets import QLabel
 
+    # The line is only for a pre-release install. Pin one here instead of relying on the shipped version: the test was
+    # written while ``__version__`` was 0.7.0b1 and broke when release 1.0.0 (72a5929, #85) made it final.
+    monkeypatch.setattr("exilelens.app.updates.service.__version__", "0.7.0b1")
     harness.update("ahead", "0.6.0")
     harness.window.navigate("settings")
     _settle(harness)
@@ -163,6 +166,19 @@ def test_the_beta_channel_helper_is_gone_but_the_prerelease_line_stays(harness) 
     from exilelens.ui import updates_panel
 
     assert not hasattr(updates_panel, "PRERELEASE_NOTE")
+
+
+def test_a_final_install_ahead_of_the_latest_release_gets_no_prerelease_line(harness, monkeypatch) -> None:
+    from PySide6.QtWidgets import QLabel
+
+    monkeypatch.setattr("exilelens.app.updates.service.__version__", "1.1.0")
+    harness.update("ahead", "1.0.0")
+    harness.window.navigate("settings")
+    _settle(harness)
+    page = harness.window._settings_page
+    texts = [l.text() for l in page.findChildren(QLabel) if l.isVisibleTo(page)]
+    assert "Newer than the latest release (1.0.0)" in texts
+    assert not any(t.startswith("Pre-release") for t in texts)
 
 
 def test_update_channel_logic_is_untouched() -> None:
