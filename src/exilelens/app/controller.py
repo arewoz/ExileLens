@@ -581,6 +581,15 @@ class EvaluationController(
     def last_timing(self) -> EvaluationTiming | None:
         return self._last_timing
 
+    def enemy_configuration(self) -> dict[str, Any]:
+        """The loaded baseline's enemy inputs: context, values in use, their sources and the build's own values."""
+        components = self._evaluation_fingerprint_components or {}
+        return {
+            key: components.get(key)
+            for key in ("context", "config", "config_sources", "build_config")
+            if components.get(key) is not None
+        }
+
     @property
     def baseline_generation(self) -> int:
         return self._baseline_generation
