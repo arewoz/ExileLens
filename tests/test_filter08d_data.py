@@ -43,6 +43,17 @@ def test_checked_in_data_is_current_and_consistent():
     assert not status.widen and not status.blocks
 
 
+def test_line_endings_are_not_drift(tmp_path):
+    """A checkout made before .gitattributes pinned LF keeps the datasets with CRLF: same data, so still CURRENT."""
+    base = _data_copy(tmp_path / "d")
+    for name in st.FILES:
+        path = base / name
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert drift.check(base).state == drift.DataState.CURRENT
+    assert st.manifest_for_dir(base)["files"] == st.manifest_for_dir(st.DATA_DIR)["files"]
+    assert all(b"\r" not in (st.DATA_DIR / name).read_bytes() for name in st.FILES)  # the repository ships LF
+
+
 def test_drift_states_and_their_safe_behaviour(tmp_path):
     base = _data_copy(tmp_path / "d")
     assert drift.check(base).state == drift.DataState.CURRENT

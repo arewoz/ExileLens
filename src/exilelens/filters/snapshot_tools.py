@@ -40,8 +40,15 @@ _BASE_ENTRY = re.compile(r'itemBases\["([^"\n]+)"\]\s*=\s*\{\s*\n(.*?)^\}', re.M
 _COMPILED = [(fid, probe, relation, [re.compile(p) for p in patterns]) for fid, probe, relation, patterns in FAMILIES]
 
 
+def _lf_bytes(path: Path) -> bytes:
+    """The dataset bytes with LF line ends. A checkout made before the repository pinned LF (or by a tool that writes
+    CRLF) holds the same data with CRLF; the manifest must not call that drift."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """SHA-256 of a dataset as LF text (see ``_lf_bytes``): the same value on every checkout of the same data."""
+    return hashlib.sha256(_lf_bytes(path)).hexdigest()
 
 
 # -- parsing --------------------------------------------------------------------------------------------------------------------
@@ -207,9 +214,9 @@ def game_version_hint(pob_root: Path) -> str:
 
 
 def manifest_for_dir(directory: Path = DATA_DIR, base: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """Manifest describing the datasets exactly as checked in (hashes of the real bytes)."""
+    """Manifest describing the datasets exactly as checked in (hashes and sizes of their LF bytes)."""
     manifest = dict(base or json.loads((directory / MANIFEST).read_text(encoding="utf-8")))
-    manifest["files"] = {name: {"sha256": sha256_file(directory / name), "bytes": (directory / name).stat().st_size} for name in FILES}
+    manifest["files"] = {name: {"sha256": sha256_file(directory / name), "bytes": len(_lf_bytes(directory / name))} for name in FILES}
     return manifest
 
 
