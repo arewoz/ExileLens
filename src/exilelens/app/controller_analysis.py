@@ -26,6 +26,13 @@ class AnalysisMixin:
     all Qt signals are declared on EvaluationController itself.
     """
 
+    def current_build_priorities(self) -> Any:
+        """Build priorities of the last Analyze Build, only while it still matches the current baseline."""
+        analysis = self._last_analysis
+        if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
+            return analysis.get("build_priorities")
+        return None
+
     def tracked_snapshot(self):
         if self.tracked_tree_source is not None:
             return self.tracked_tree_source.passive_tree_snapshot

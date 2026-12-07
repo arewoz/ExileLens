@@ -66,7 +66,7 @@ from exilelens.app.controller_items import ItemCheckMixin
 from exilelens.app.controller_enrichment import EnrichmentMixin
 from exilelens.app.controller_history import HistoryFeature
 from exilelens.app.controller_analysis import AnalysisMixin
-from exilelens.app.controller_upgrades import UpgradesMixin
+from exilelens.app.controller_upgrades import UpgradesFeature
 from exilelens.app.controller_price import PriceCheckFeature
 from exilelens.app.controller_market import MarketFeature
 
@@ -84,7 +84,6 @@ class EvaluationController(
     ItemCheckMixin,
     EnrichmentMixin,
     AnalysisMixin,
-    UpgradesMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -138,8 +137,6 @@ class EvaluationController(
     upgrade_slot_map_changed = Signal(object)
     #: Upgrades "Find and check listings": the run's state dict (see upgrade_listings_state).
     upgrade_listings_changed = Signal(object)
-    #: Internal: the network thread hands the fetched listings back to the UI thread (run id, outcome or error).
-    _upgrade_listings_fetched = Signal(int, object)
     #: Upgrades "Open on trade site": {"slot", "url", "fallback", "message", "stats_kept", "floors_dropped"}.
     #: Emitted from the network thread; Qt queues it to the page on the UI thread.
     upgrade_search_opened = Signal(object)
@@ -224,9 +221,6 @@ class EvaluationController(
         worker.finished_prewarm.connect(self._on_prewarm_finished)
         worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
         worker.finished_build_decomp.connect(self._on_build_decomp_finished)
-        worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
-        worker.finished_upgrade_recheck.connect(self._on_upgrade_recheck_finished)
-        self._upgrade_state()
         worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
         self.lane.thread.start()
@@ -361,6 +355,20 @@ class EvaluationController(
         self.price_check_capture.capture_started.connect(self.price.on_capture_started)
         self.price_check_capture.capture_ready.connect(self.price.on_capture_ready)
         self.price_check_capture.capture_failed.connect(self.price.on_capture_failed)
+        #: Upgrade Finder: upgrade searches, the active search, live listings and the slot checks.
+        self.upgrades = UpgradesFeature(
+            settings=self.settings,
+            lane=self.lane,
+            error_context=self.error_context,
+            build=self,
+            analysis=self,
+            price=self.price,
+            parent=self,
+        )
+        self._chain_signals(self.upgrades)
+        self.baseline_state_changed.connect(self.upgrades.on_baseline_changed)
+        worker.finished_upgrade_search.connect(self.upgrades.on_upgrade_search_finished)
+        worker.finished_upgrade_recheck.connect(self.upgrades.on_upgrade_recheck_finished)
         from exilelens.app.build_sync import BuildSyncService
 
         self.build_sync = BuildSyncService(self)
@@ -428,6 +436,24 @@ class EvaluationController(
     last_price_check_presentation = forward("price", PriceCheckFeature.last_price_check_presentation)
     request_refine_last_price_check = forward("price", PriceCheckFeature.request_refine_last_price_check)
     submit_refined_price_check = forward("price", PriceCheckFeature.submit_refined_price_check)
+
+    # --- Upgrades (controller_upgrades.UpgradesFeature) ---
+    upgrade_equipment = forward("upgrades", UpgradesFeature.upgrade_equipment)
+    upgrade_context = forward("upgrades", UpgradesFeature.upgrade_context)
+    upgrade_league_options = forward("upgrades", UpgradesFeature.upgrade_league_options)
+    set_upgrade_league = forward("upgrades", UpgradesFeature.set_upgrade_league)
+    submit_upgrade_search = forward("upgrades", UpgradesFeature.submit_upgrade_search)
+    upgrade_session = forward("upgrades", UpgradesFeature.upgrade_session)
+    start_upgrade_watch = forward("upgrades", UpgradesFeature.start_upgrade_watch)
+    stop_upgrade_watch = forward("upgrades", UpgradesFeature.stop_upgrade_watch)
+    upgrade_listings_state = forward("upgrades", UpgradesFeature.upgrade_listings_state)
+    open_upgrade_search = forward("upgrades", UpgradesFeature.open_upgrade_search)
+    fetch_upgrade_listings = forward("upgrades", UpgradesFeature.fetch_upgrade_listings)
+    recheck_upgrade_session = forward("upgrades", UpgradesFeature.recheck_upgrade_session)
+    slot_check_state = forward("upgrades", UpgradesFeature.slot_check_state)
+    start_slot_check = forward("upgrades", UpgradesFeature.start_slot_check)
+    stop_slot_check = forward("upgrades", UpgradesFeature.stop_slot_check)
+    reset_slot_check = forward("upgrades", UpgradesFeature.reset_slot_check)
 
     def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
         """An owned Shift+C capture failed before Item Check could start (also called by the app shell)."""

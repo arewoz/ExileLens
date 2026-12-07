@@ -185,11 +185,7 @@ class ItemCheckMixin:
 
             lx, ly = physical_to_logical(float(anchor[0]), float(anchor[1]))
             logical_cursor = QPoint(int(round(lx)), int(round(ly)))
-        if self._upgrade_state()["sessions"].active is not None:
-            texts = self._upgrade_state()["texts"]
-            texts[request_id] = text
-            while len(texts) > 16:
-                texts.pop(next(iter(texts)))
+        self.upgrades.remember_copied_text(request_id, text)
         request = EvaluationRequest(
             request_id=request_id,
             raw_text=text,
@@ -816,7 +812,7 @@ class ItemCheckMixin:
 
         record_evaluation_outcome(self.error_context, result)
         slot = str(((result.get("recommendation") or {}).get("pob_slot")) or "")
-        self._feed_upgrade_session(request_id, result)
+        self.upgrades.feed_session(request_id, result)
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.PRESENTATION_BUILT, slot=slot)
         self.evaluation_finished.emit(request_id, result)
         # PERF-01: user-visible result first, persistence second. Recording history is

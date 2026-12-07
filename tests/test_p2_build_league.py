@@ -127,9 +127,9 @@ def _controller(monkeypatch, tmp_path, *, league: str | None, cache: list[str] |
 
 
 def _upgrade_league_options(harness):
-    from exilelens.app.controller import EvaluationController
+    from exilelens.app.controller_upgrades import UpgradesFeature
 
-    return EvaluationController.upgrade_league_options(harness)
+    return UpgradesFeature.upgrade_league_options(SimpleNamespace(settings=harness.settings, _price=harness))
 
 
 def test_auto_detect_uses_the_imported_character_league_and_lists_it(monkeypatch, tmp_path) -> None:
