@@ -107,11 +107,6 @@ class UpgradesFeature(QObject):
         }
         self._upgrade_listings_fetched.connect(self._on_upgrade_listings_fetched)
 
-    def bind_peers(self, *, build: BaselineView, analysis: PrioritiesSource) -> None:
-        """Replace the peers given at construction (features created later hand themselves over here)."""
-        self._build = build
-        self._analysis = analysis
-
     # --- UF-01 Upgrades ---------------------------------------------------------------------
 
     def _upgrade_state(self) -> dict[str, Any]:

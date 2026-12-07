@@ -54,10 +54,6 @@ class HistoryFeature(QObject):
         self._pinned_windows: dict[str, Any] = {}
         self._loot_review = LootReviewSession()
 
-    def bind_items(self, items: LastResultSource) -> None:
-        """Item Check is created after History; the facade hands it over once it exists."""
-        self._items = items
-
     # --- read-only views (diagnostics and tests) ------------------------------------------------------------
 
     @property

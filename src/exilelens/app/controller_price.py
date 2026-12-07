@@ -149,12 +149,6 @@ class PriceCheckFeature(QObject):
         self._queued_refreshes: dict[str, tuple[str, int, tuple[int, int] | None, Any, Any]] = {}
         self._queued_timers: dict[str, QTimer] = {}
 
-    def bind_peers(self, *, items: ItemCheckEntry, market: CaptureSessionSource, build: BuildInfoSource) -> None:
-        """Replace the peers given at construction (features created later hand themselves over here)."""
-        self._items = items
-        self._market = market
-        self._build = build
-
     def _price_check_observations(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         session = self._market.active_capture_session

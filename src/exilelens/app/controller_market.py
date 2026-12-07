@@ -100,12 +100,6 @@ class MarketFeature(QObject):
         self._market_cancelled = False
         self._gear_cancelled = False
 
-    def bind_peers(self, *, build: BaselineView, items: ClipboardSequenceGate, analysis: SearchIntentSource) -> None:
-        """Replace the peers given at construction (features created later hand themselves over here)."""
-        self._build = build
-        self._items = items
-        self._analysis = analysis
-
     @property
     def active_capture_session(self) -> Any:
         """The running market capture session, or None (read by Price Check for its observations)."""

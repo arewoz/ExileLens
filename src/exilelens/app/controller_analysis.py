@@ -97,10 +97,6 @@ class AnalysisFeature(QObject):
         self._analysis_generation = -1
         self._analysis_cancelled = False
 
-    def bind_build(self, build: BuildView) -> None:
-        """Build is created after Analysis; the facade hands it over once it exists."""
-        self._build = build
-
     # --- read-only state ------------------------------------------------------------------------------------
 
     @property

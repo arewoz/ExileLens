@@ -121,11 +121,6 @@ class EnrichmentFeature(QObject):
         self._market_spawn: Callable[[Callable[[], None]], None] = _spawn_market_thread
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
 
-    def bind_peers(self, *, items: ItemResultSlot, build: BuildView) -> None:
-        """Item Check and Build are created after Enrichment; the facade hands them over once they exist."""
-        self._items = items
-        self._build = build
-
     @property
     def upgrade_path_cache(self) -> dict[str, dict[str, Any]]:
         """The upgrade path cache, shared by reference with the PoB worker."""
