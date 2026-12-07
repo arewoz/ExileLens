@@ -51,6 +51,10 @@ class BuildMixin:
     all Qt signals are declared on EvaluationController itself.
     """
 
+    def gear_baseline_fingerprint(self) -> str:
+        """Fingerprint of the equipment the gear / market features compare against."""
+        return self.baseline_state.fingerprint or self._equipment_fingerprint
+
     @property
     def loadouts(self) -> list[dict[str, Any]]:
         return self._loadouts

@@ -54,7 +54,7 @@ class PriceCheckMixin:
 
     def _price_check_observations(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
-        session = self._market_capture_store.active_session
+        session = self.market.active_capture_session
         if session is None:
             return rows
         for obs in session.observations:

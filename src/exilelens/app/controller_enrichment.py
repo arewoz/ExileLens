@@ -94,7 +94,7 @@ class EnrichmentMixin:
         enriched = dict(result)
         for step, fn in (
             ("upgrade_path", lambda payload: self._prime_upgrade_path(payload, pro)),
-            ("market_context", self._attach_market_context),
+            ("market_context", self.market.attach_market_context),
             ("manual_price", self._patch_presentation_price),
         ):
             try:
@@ -130,7 +130,7 @@ class EnrichmentMixin:
             mode=pro.upgrade_potential,
             deep=pro.upgrade_path_deep(),
             style=pro.recommendation_style,
-            market_capture_active=self.market_capture_active,
+            market_capture_active=self.market.market_capture_active,
             loot_review_active=self.history.loot_review_active and pro.loot_review_enabled,
         )
         if immediate.status == "COMPLETE":
@@ -170,7 +170,7 @@ class EnrichmentMixin:
             mode=pro.upgrade_potential,
             deep=pro.upgrade_path_deep(),
             style=pro.recommendation_style,
-            market_capture_active=self.market_capture_active,
+            market_capture_active=self.market.market_capture_active,
             loot_review_active=self.history.loot_review_active and pro.loot_review_enabled,
         ):
             return

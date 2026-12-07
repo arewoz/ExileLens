@@ -260,6 +260,14 @@ class ItemCheckMixin:
             self._item_check_lifecycle.advance(previous.request_id, ItemCheckPhase.SUPERSEDED)
         self._deferred_evaluation = request
 
+    def claim_clipboard_sequence(self, clipboard_sequence: int | None) -> bool:
+        """Record ``clipboard_sequence`` as handled; False when that clipboard event was already handled."""
+        if is_duplicate_clipboard_event(self._last_clipboard_sequence, clipboard_sequence):
+            return False
+        if clipboard_sequence is not None:
+            self._last_clipboard_sequence = clipboard_sequence
+        return True
+
     @property
     def last_copy_anchor_physical(self) -> tuple[int, int] | None:
         """Screen position of the last copied item (pinned windows open next to it)."""

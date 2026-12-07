@@ -36,10 +36,6 @@ from exilelens.app.refine_price_hotkey import RefinePriceHotkeyController
 from exilelens.app.settings import DEFAULT_PRICE_CHECK_HOTKEY
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.progress import OperationProgressHub, OperationStatus
-from exilelens.gear.registry import CandidatePoolRegistry
-from exilelens.market_assist.guidance import AdaptiveMarketGuidance
-from exilelens.market_assist.ideal_target import IdealTargetAnalyzer
-from exilelens.market_assist.session_store import MarketCaptureSessionStore
 from exilelens.price_check.cache import PriceCheckCache
 from exilelens.price_check.diagnostic_mode import is_market_only_mode
 from exilelens.price_check.factory import build_default_price_check_providers
@@ -78,10 +74,15 @@ from exilelens.app.controller_history import HistoryFeature
 from exilelens.app.controller_analysis import AnalysisMixin
 from exilelens.app.controller_upgrades import UpgradesMixin
 from exilelens.app.controller_price import PriceCheckMixin
-from exilelens.app.controller_market import MarketMixin
+from exilelens.app.controller_market import MarketFeature
 
 logger = logging.getLogger(__name__)
 from exilelens.tree.view_model import TreeCoachViewModel
+
+
+def _feature_signal_names(cls: type) -> list[str]:
+    """Names of the public Qt signals ``cls`` declares itself, in declaration order."""
+    return [name for name, value in vars(cls).items() if isinstance(value, Signal) and not name.startswith("_")]
 
 
 class EvaluationController(
@@ -91,7 +92,6 @@ class EvaluationController(
     AnalysisMixin,
     UpgradesMixin,
     PriceCheckMixin,
-    MarketMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -227,9 +227,6 @@ class EvaluationController(
         worker = self.lane.worker
         worker.finished_eval.connect(self._on_worker_finished)
         worker.finished_analysis.connect(self._on_analysis_finished)
-        worker.finished_market.connect(self._on_market_finished)
-        worker.finished_gear.connect(self._on_gear_finished)
-        worker.finished_market_capture.connect(self._on_market_capture_finished)
         worker.finished_baseline.connect(self._on_baseline_finished)
         worker.finished_prewarm.connect(self._on_prewarm_finished)
         worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
@@ -239,8 +236,6 @@ class EvaluationController(
         self._upgrade_state()
         worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
-        worker.market_progress.connect(self._on_market_progress)
-        worker.gear_progress.connect(self._on_gear_progress)
         self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
         self._last_timing: EvaluationTiming | None = None
@@ -284,7 +279,7 @@ class EvaluationController(
             update_item_check_settings=self.update_item_check_settings,
             parent=self,
         )
-        self.history.pin_compare_changed.connect(self.pin_compare_changed)
+        self._chain_signals(self.history)
         self._potential_analyzer: UpgradePotentialAnalyzer | None = None
         self._upgrade_path_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
@@ -307,16 +302,7 @@ class EvaluationController(
         # R1.5: the last successful actionable analysis, kept across baseline changes only to describe what changed.
         # Item Check never reads it.
         self._previous_actionable: dict[str, Any] | None = None
-        self._last_market_result: dict[str, Any] | None = None
-        self._last_gear_result: dict[str, Any] | None = None
-        self.pool_registry = CandidatePoolRegistry()
-        self._market_capture_store = MarketCaptureSessionStore()
-        self._market_capture_guidance = AdaptiveMarketGuidance()
-        self._market_capture_ideal = IdealTargetAnalyzer()
         self._market_capture_cancelled = False
-        self._market_capture_new_best_id: str | None = None
-        self._market_cancelled = False
-        self._gear_cancelled = False
         self._analysis_resume: AnalysisRequest | None = None
         self._analysis_generation = -1
         self._analysis_cancelled = False
@@ -335,6 +321,22 @@ class EvaluationController(
         self._request_anchors: dict[int, tuple[int, int]] = {}
         self.progress_hub = OperationProgressHub(self)
         self.progress = ProgressTracker(self.progress_hub)
+        #: Market search, gear optimization and the market capture assistant.
+        self.market = MarketFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress=self.progress,
+            build=self,
+            items=self,
+            analysis=self,
+            parent=self,
+        )
+        self._chain_signals(self.market)
+        worker.finished_market.connect(self.market.on_market_finished)
+        worker.finished_gear.connect(self.market.on_gear_finished)
+        worker.finished_market_capture.connect(self.market.on_market_capture_finished)
+        worker.market_progress.connect(self.market.on_market_progress)
+        worker.gear_progress.connect(self.market.on_gear_progress)
         self.item_dismiss = ItemDismissController(self)
         self.price_check_hotkey = PriceCheckHotkeyController(
             self,
@@ -410,6 +412,30 @@ class EvaluationController(
     loot_review_by_category = forward("history", HistoryFeature.loot_review_by_category)
     history_entries = forward_property("history", "history_entries")
 
+    # --- Market (controller_market.MarketFeature) ---
+    last_market_result = forward_property("market", "last_market_result")
+    last_gear_result = forward_property("market", "last_gear_result")
+    pool_registry = forward_property("market", "pool_registry")
+    market_capture_active = forward_property("market", "market_capture_active")
+    submit_market_search = forward("market", MarketFeature.submit_market_search)
+    cancel_market_search = forward("market", MarketFeature.cancel_market_search)
+    submit_gear_optimization = forward("market", MarketFeature.submit_gear_optimization)
+    cancel_gear_optimization = forward("market", MarketFeature.cancel_gear_optimization)
+    market_assist_runtime_settings = forward("market", MarketFeature.market_assist_runtime_settings)
+    market_assist_suppress_popup = forward("market", MarketFeature.market_assist_suppress_popup)
+    market_capture_snapshot = forward("market", MarketFeature.market_capture_snapshot)
+    start_market_capture_session = forward("market", MarketFeature.start_market_capture_session)
+    stop_market_capture_session = forward("market", MarketFeature.stop_market_capture_session)
+    try_market_capture_clipboard = forward("market", MarketFeature.try_market_capture_clipboard)
+    market_capture_next_search_clipboard = forward("market", MarketFeature.market_capture_next_search_clipboard)
+    analyze_market_ideal_target = forward("market", MarketFeature.analyze_market_ideal_target)
+    handoff_market_capture_to_gear = forward("market", MarketFeature.handoff_market_capture_to_gear)
+
+    def _chain_signals(self, feature: QObject) -> None:
+        """Re-emit every signal a feature declares on the facade signal of the same name."""
+        for name in _feature_signal_names(type(feature)):
+            getattr(feature, name).connect(getattr(self, name))
+
     @property
     def _last_support_error_code(self) -> str:
         last = self.error_context.last_error
@@ -437,13 +463,13 @@ class EvaluationController(
             self.cancel_tree_analysis()
             self.progress.finish("tree", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET:
-            self.cancel_market_search()
+            self.market.cancel_market_search()
             self.progress.finish("market", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET_ASSISTANT:
-            self.stop_market_capture_session(finalize=False)
+            self.market.stop_market_capture_session(finalize=False)
             self.progress.finish("market_capture", status=OperationStatus.CANCELLED)
         if module is FeatureModule.GEAR_OPTIMIZER:
-            self.cancel_gear_optimization()
+            self.market.cancel_gear_optimization()
             self.progress.finish("gear", status=OperationStatus.CANCELLED)
         if module is FeatureModule.LIVE_TREE_OVERLAY:
             self.settings.tree_overlay_enabled = False
@@ -461,8 +487,8 @@ class EvaluationController(
             loadout=self._active_loadout,
             item_set=self._active_item_set_id,
             pob_path=self.settings.pob_path,
-            gear_registry=self.pool_registry,
-            gear_baseline_fingerprint=self.baseline_state.fingerprint or self._equipment_fingerprint,
+            gear_registry=self.market.pool_registry,
+            gear_baseline_fingerprint=self.gear_baseline_fingerprint(),
             item_check_pro=self.settings.item_check_pro,
             upgrade_path_cache=self._upgrade_path_cache,
             offense_coverage=self._offense_coverage,
