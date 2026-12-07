@@ -37,9 +37,17 @@ The release venv is `.release-venv` in the checkout, created and verified by `sc
 Refresh the lock only when you intentionally change a direct pin (this is the only networked step):
 
 ```powershell
-py -3.12 scripts\lock_release_deps.py          # rewrite packaging\requirements-release.lock from requirements-release.txt
-py -3.12 scripts\lock_release_deps.py --check  # offline drift + hash check; runs in PR validation and in release.yml
+py -3.12 scripts\lock_release_deps.py --resolve  # re-resolve the closure (RESOLVED) with pip --dry-run, then rewrite the lock
+py -3.12 scripts\lock_release_deps.py            # rewrite packaging\requirements-release.lock from RESOLVED as it stands
+py -3.12 scripts\lock_release_deps.py --check    # offline drift + hash check; runs in PR validation and in release.yml
 ```
+
+`--resolve` keeps the current transitive versions while they still resolve and only falls back to an unconstrained resolve when they
+do not; it refuses to run on anything but the `.python-version` Python on Windows x64. Dependabot pip PRs (which only bump
+`requirements-release.txt`) are handled by `.github/workflows/dependabot-release-lock.yml`: it runs `--resolve` on `windows-latest`,
+pushes one `github-actions[bot]` commit with both files to the Dependabot branch and dispatches `public-source-smoke.yml` and
+`pr-validation.yml` for that commit. A bump of PyInstaller, PySide6/shiboken6, cryptography or cffi still needs the licensing
+documents updated by hand (the release gate compares them with the lock).
 
 ## Build
 
