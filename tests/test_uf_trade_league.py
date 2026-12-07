@@ -91,6 +91,7 @@ class _Settings(SimpleNamespace):
 def _controller(monkeypatch, *, league: str = "", mode: str = "AUTO"):
     from exilelens.app import controller_price, controller_upgrades
     from exilelens.app.controller import EvaluationController
+    from exilelens.app.controller_price import PriceCheckFeature
 
     for module in (controller_price, controller_upgrades):
         monkeypatch.setattr(module, "save_settings", lambda settings: None)
@@ -101,7 +102,7 @@ def _controller(monkeypatch, *, league: str = "", mode: str = "AUTO"):
         league_catalog=LeagueCatalog.from_settings(settings),
         market_league_changed=SimpleNamespace(emit=lambda *args: emitted.append(args)),
     )
-    harness.apply_league_selection = lambda name, pinned=True: EvaluationController.apply_league_selection(
+    harness.apply_league_selection = lambda name, pinned=True: PriceCheckFeature.apply_league_selection(
         harness, name, pinned=pinned)
     harness._resume_pending_price_check = lambda: False
     return EvaluationController, harness, emitted

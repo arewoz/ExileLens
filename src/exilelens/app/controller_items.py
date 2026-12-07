@@ -260,6 +260,24 @@ class ItemCheckMixin:
             self._item_check_lifecycle.advance(previous.request_id, ItemCheckPhase.SUPERSEDED)
         self._deferred_evaluation = request
 
+    @property
+    def last_clipboard_sequence(self) -> int | None:
+        return self._last_clipboard_sequence
+
+    def remember_request_anchor(self, request_id: int, anchor: tuple[int, int]) -> None:
+        """Screen position the overlay of ``request_id`` opens next to."""
+        self._request_anchors[request_id] = anchor
+
+    def note_copy_anchor(self, anchor: tuple[int, int]) -> None:
+        self._last_copy_anchor_physical = anchor
+
+    def fail_owned_capture(self, request_id: int, message: str) -> None:
+        """An owned Shift+C capture failed: show it as this Item Check's error."""
+        self.lane.raise_request_id(request_id)
+        self._latest_request_id = max(self._latest_request_id, request_id)
+        self._begin_eval_feedback(request_id)
+        self._emit_item_check_error(request_id, message)
+
     def claim_clipboard_sequence(self, clipboard_sequence: int | None) -> bool:
         """Record ``clipboard_sequence`` as handled; False when that clipboard event was already handled."""
         if is_duplicate_clipboard_event(self._last_clipboard_sequence, clipboard_sequence):

@@ -27,21 +27,15 @@ from exilelens.items.price import ManualPrice
 from exilelens.items.result_cache import EvaluationResultCache
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
-from exilelens.app.external_clipboard_capture import ExternalClipboardRouter
 from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
-from exilelens.app.price_check_session import PriceCheckSession
 from exilelens.price_check.panel_edits import apply_panel_edits
 from exilelens.app.price_check_hotkey import PriceCheckHotkeyController
 from exilelens.app.refine_price_hotkey import RefinePriceHotkeyController
 from exilelens.app.settings import DEFAULT_PRICE_CHECK_HOTKEY
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.progress import OperationProgressHub, OperationStatus
-from exilelens.price_check.cache import PriceCheckCache
 from exilelens.price_check.diagnostic_mode import is_market_only_mode
-from exilelens.price_check.factory import build_default_price_check_providers
-from exilelens.price_check.league_catalog import LeagueCatalog
 from exilelens.price_check.models import LeagueContext
-from exilelens.price_check.service import PriceCheckService
 from exilelens.tree.calibration_session import CalibrationSession
 from exilelens.tree.tracked_loader import TrackedTreeLoader
 from exilelens.tree.tracked_source import TrackedTreeSource
@@ -73,7 +67,7 @@ from exilelens.app.controller_enrichment import EnrichmentMixin
 from exilelens.app.controller_history import HistoryFeature
 from exilelens.app.controller_analysis import AnalysisMixin
 from exilelens.app.controller_upgrades import UpgradesMixin
-from exilelens.app.controller_price import PriceCheckMixin
+from exilelens.app.controller_price import PriceCheckFeature
 from exilelens.app.controller_market import MarketFeature
 
 logger = logging.getLogger(__name__)
@@ -91,7 +85,6 @@ class EvaluationController(
     EnrichmentMixin,
     AnalysisMixin,
     UpgradesMixin,
-    PriceCheckMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -348,47 +341,26 @@ class EvaluationController(
             hotkey=str(getattr(settings, "price_check_refine_hotkey", "ctrl+shift+r") or "ctrl+shift+r"),
             price_check_hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
         )
-        self._last_price_check_item_raw = ""
-        self._last_price_check_result = None
-        self._last_price_check_presentation: dict[str, Any] = {}
         timeout_ms = int(getattr(settings, "price_check_capture_timeout_ms", 600) or 600)
         self.price_check_capture = PriceCheckCaptureCoordinator(self, timeout_ms=timeout_ms)
-        self.price_check_capture.capture_started.connect(self._on_price_check_capture_started)
-        self.price_check_capture.capture_ready.connect(self._on_price_check_capture_ready)
-        self.price_check_capture.capture_failed.connect(self._on_price_check_capture_failed)
-        self._external_clipboard_router = ExternalClipboardRouter()
-        self._external_clipboard_counts: dict[str, int] = {}
-        self._last_external_clipboard_decision = "(none)"
-        self._price_check_cache = PriceCheckCache()
-        # R5-A: one central market-access decision. The legacy `live_market_mode` setting is ignored; the provider chain and the
-        # production transport both follow `market_policy.resolve_market_access` (off by default; the live provider is unauthorized).
-        from exilelens.price_check.market_policy import live_market_mode_for_settings, register_settings_reader
+        from exilelens.price_check.market_policy import register_settings_reader
 
         register_settings_reader(lambda: self.settings)
-        _market_mode = live_market_mode_for_settings(settings)
-        self._price_check_service = PriceCheckService(
-            providers=build_default_price_check_providers(
-                observations_fn=self._price_check_observations,
-                league=settings.market_league,
-                cache=self._price_check_cache,
-                live_market_mode=_market_mode,
-                diagnostic_mode=settings.price_check_diagnostic_mode,
-            ),
-            cache=self._price_check_cache,
-            live_market_mode=_market_mode,
-            settings_strict_live=settings.strict_live,
-            diagnostic_mode=settings.price_check_diagnostic_mode,
+        #: Price check, league resolution and the Shift+C capture routing.
+        self.price = PriceCheckFeature(
+            settings=self.settings,
+            lane=self.lane,
+            price_check_capture=self.price_check_capture,
+            price_check_hotkey=self.price_check_hotkey,
+            items=self,
+            market=self.market,
+            build=self,
+            parent=self,
         )
-        # R5-A: the legacy market-only service builds the live trade provider stack, so it is created on first use, never at startup.
-        self._market_only_service: PriceCheckService | None = None
-        self._price_check_inflight = False
-        self._active_price_check_id: int | None = None
-        self._latest_price_check_id = 0
-        self._price_check_session = PriceCheckSession()
-        self._league_catalog: LeagueCatalog | None = None
-        self._pending_league_request: tuple[str, int, tuple[int, int] | None] | None = None
-        self._queued_refreshes: dict[str, tuple[str, int, tuple[int, int] | None, Any, Any]] = {}
-        self._queued_timers: dict[str, QTimer] = {}
+        self._chain_signals(self.price)
+        self.price_check_capture.capture_started.connect(self.price.on_capture_started)
+        self.price_check_capture.capture_ready.connect(self.price.on_capture_ready)
+        self.price_check_capture.capture_failed.connect(self.price.on_capture_failed)
         from exilelens.app.build_sync import BuildSyncService
 
         self.build_sync = BuildSyncService(self)
@@ -430,6 +402,36 @@ class EvaluationController(
     market_capture_next_search_clipboard = forward("market", MarketFeature.market_capture_next_search_clipboard)
     analyze_market_ideal_target = forward("market", MarketFeature.analyze_market_ideal_target)
     handoff_market_capture_to_gear = forward("market", MarketFeature.handoff_market_capture_to_gear)
+
+    # --- Price check (controller_price.PriceCheckFeature) ---
+    league_catalog = forward_property("price", "league_catalog")
+    refresh_league_catalog = forward("price", PriceCheckFeature.refresh_league_catalog)
+    resolve_price_check_league = forward("price", PriceCheckFeature.resolve_price_check_league)
+    apply_league_selection = forward("price", PriceCheckFeature.apply_league_selection)
+    begin_price_check_request = forward("price", PriceCheckFeature.begin_price_check_request)
+    active_price_check_id = forward_property("price", "active_price_check_id")
+    begin_price_check_capture = forward("price", PriceCheckFeature.begin_price_check_capture)
+    notify_app_deactivated = forward("price", PriceCheckFeature.notify_app_deactivated)
+    route_price_check_clipboard = forward("price", PriceCheckFeature.route_price_check_clipboard)
+    should_suppress_gameplay_for_price_capture = forward(
+        "price", PriceCheckFeature.should_suppress_gameplay_for_price_capture
+    )
+    try_external_clipboard_item_check = forward("price", PriceCheckFeature.try_external_clipboard_item_check)
+    submit_price_check_failure = forward("price", PriceCheckFeature.submit_price_check_failure)
+    submit_capture_test_result = forward("price", PriceCheckFeature.submit_capture_test_result)
+    submit_market_only_diagnostic = forward("price", PriceCheckFeature.submit_market_only_diagnostic)
+    submit_price_check = forward("price", PriceCheckFeature.submit_price_check)
+    price_check_session = forward_property("price", "price_check_session")
+    submit_panel_refresh = forward("price", PriceCheckFeature.submit_panel_refresh)
+    has_last_price_check = forward("price", PriceCheckFeature.has_last_price_check)
+    last_price_check_hypothesis = forward("price", PriceCheckFeature.last_price_check_hypothesis)
+    last_price_check_presentation = forward("price", PriceCheckFeature.last_price_check_presentation)
+    request_refine_last_price_check = forward("price", PriceCheckFeature.request_refine_last_price_check)
+    submit_refined_price_check = forward("price", PriceCheckFeature.submit_refined_price_check)
+
+    def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
+        """An owned Shift+C capture failed before Item Check could start (also called by the app shell)."""
+        self.price.on_capture_failed(request_id, message)
 
     def _chain_signals(self, feature: QObject) -> None:
         """Re-emit every signal a feature declares on the facade signal of the same name."""
