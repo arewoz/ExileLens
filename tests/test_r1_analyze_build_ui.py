@@ -355,14 +355,14 @@ def test_item_check_reads_the_cache_and_never_schedules_an_analysis(tmp_path: Pa
         # Journey A: no Analyze Build yet.
         context = controller._item_check_build_context(_item_check_result())
         assert context["status"] == NOT_ANALYZED and context["uses_build_intelligence"] is False
-        assert scheduled == [] and controller._analysis_resume is None and controller._build_intelligence is None
+        assert scheduled == [] and controller.analysis._analysis_resume is None and controller.analysis._build_intelligence is None
 
         # Journey B: an explicit Analyze Build finished for this exact baseline.
-        controller._on_analysis_finished(41, _matching_analysis(controller), None)
+        controller.analysis.on_analysis_finished(41, _matching_analysis(controller), None)
         assert controller.build_intelligence_status("item-check-fp") == AVAILABLE
         for _ in range(3):
             assert controller._item_check_build_context(_item_check_result())["status"] == AVAILABLE
-        assert scheduled == [] and controller._analysis_resume is None  # reading it never queues PoB work
+        assert scheduled == [] and controller.analysis._analysis_resume is None  # reading it never queues PoB work
 
         # Another baseline fingerprint (the item was evaluated against a different PoB state) is stale.
         other = {"recommendation": {"baseline": {"fingerprint_hash": "changed"}}, "slot_comparisons": []}
@@ -374,19 +374,19 @@ def test_item_check_reads_the_cache_and_never_schedules_an_analysis(tmp_path: Pa
 def test_build_change_drops_the_cached_intelligence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     controller, _scheduled = _controller(tmp_path, monkeypatch)
     try:
-        controller._on_analysis_finished(41, _matching_analysis(controller), None)
-        assert controller._build_intelligence is not None
+        controller.analysis.on_analysis_finished(41, _matching_analysis(controller), None)
+        assert controller.analysis._build_intelligence is not None
         # A tree or single-slot analysis replaces `last_analysis` but not the Build Intelligence.
-        controller._on_analysis_finished(42, {"kind": "tree_snapshot", "graph": {}, "request_meta": {"baseline_generation": controller._baseline_generation}}, None)
+        controller.analysis.on_analysis_finished(42, {"kind": "tree_snapshot", "graph": {}, "request_meta": {"baseline_generation": controller._baseline_generation}}, None)
         assert controller.build_intelligence_status("item-check-fp") == AVAILABLE
         stale: list[bool] = []
         controller.analysis_stale.connect(lambda: stale.append(True))
         controller._bump_baseline_generation()
-        assert controller._build_intelligence is None and stale
+        assert controller.analysis._build_intelligence is None and stale
         assert controller._item_check_build_context(_item_check_result())["status"] == NOT_ANALYZED
         # A result produced for the previous generation is rejected, not cached.
-        controller._on_analysis_finished(43, _matching_analysis(controller) | {"request_meta": {"baseline_generation": 1}}, None)
-        assert controller._build_intelligence is None
+        controller.analysis.on_analysis_finished(43, _matching_analysis(controller) | {"request_meta": {"baseline_generation": 1}}, None)
+        assert controller.analysis._build_intelligence is None
     finally:
         controller.shutdown()
 
@@ -398,13 +398,13 @@ def test_explicit_analyze_build_is_the_only_entry_and_survives_a_gameplay_yield(
     controller.build_analysis_started.connect(started.append)
     controller.analysis_error.connect(errors.append)
     try:
-        controller._analysis_cancelled = True  # left set by the build load that preceded this run
+        controller.analysis._analysis_cancelled = True  # left set by the build load that preceded this run
         request_id = controller.submit_analyze_build()
         assert request_id is not None and started == [request_id] and len(scheduled) == 1
         assert getattr(scheduled[0], "kind", "") == "analysis"
         # Item Check pre-empts it: the analysis yields and stays queued for resume instead of failing.
-        controller._on_analysis_finished(request_id, {"status": "yielded", "request_meta": {"request_id": request_id}}, None)
-        assert errors == [] and controller._analysis_resume is not None
+        controller.analysis.on_analysis_finished(request_id, {"status": "yielded", "request_meta": {"request_id": request_id}}, None)
+        assert errors == [] and controller.analysis._analysis_resume is not None
     finally:
         controller.shutdown()
 

@@ -235,10 +235,7 @@ class EnrichmentMixin:
             self.history.record_history(updated, identity=identity)
         self.history.refresh_pinned_results(updated)
         self.upgrade_path_updated.emit(parent_id, updated)
-        if self.lane.scheduler.active is None and self._analysis_resume is not None:
-            resume = self._analysis_resume
-            if resume.baseline_generation == self._baseline_generation:
-                self.lane.scheduler.submit(resume)
+        self.analysis.resubmit_interrupted()
 
     # --- R5-B: market evidence enrichment (post-paint, off the PoB queue, identity-guarded) ---
 

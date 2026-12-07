@@ -5,33 +5,185 @@ overlay mode and calibration generation, build / slot / tree analysis requests a
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
+from PySide6.QtCore import QObject, Signal
+
+from exilelens.app.build_state import BuildInfo
+from exilelens.app.controller_lane import PobLane, ProgressTracker, require_module
+from exilelens.app.settings import AppSettings
 from exilelens.config import PobConfig
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.progress import OperationStatus
 from exilelens.analysis.actionable import diff_actionable
+from exilelens.analysis.pipeline import rescore_analysis
 from exilelens.items.build_context import snapshot_intelligence
+from exilelens.tree.calibration_session import CalibrationSession
 from exilelens.tree.tracked_loader import TrackedTreeLoader
+from exilelens.tree.tracked_source import TrackedTreeSource
+from exilelens.tree.view_model import TreeCoachViewModel
 
 from exilelens.app.controller_worker import (
     AnalysisRequest,
 )
 
 
-class AnalysisMixin:
-    """EvaluationController methods: Analysis (controller_analysis).
+class BuildView(Protocol):
+    """What Analysis needs from Build: the loaded build, its baseline generation and the active tree set."""
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    build_info: BuildInfo
+
+    @property
+    def baseline_generation(self) -> int: ...
+
+    def note_analysis_tree_set(self, tree_set: Any, baseline_tree_set: Any) -> None: ...
+
+
+class AnalysisFeature(QObject):
+    """Build Analysis and the tree tools: Analyze Build / slot / tree analysis requests and results, the tracked
+    tree (loader, source, tree sets), the tree overlay mode and the calibration generation.
+
+    Owns: the last analysis and its baseline generation, the interrupted analysis to resume, the cancel flag, the
+    previous actionable plan, the Build Intelligence snapshot, the tree analysis and overlay calibration generations
+    and the tracked tree loader / source / sets / generation / loading flag / error. PoB work goes through ``lane``.
     """
+
+    state_message = Signal(str)
+    analysis_started = Signal(int)
+    build_analysis_started = Signal(int)
+    analysis_progress = Signal(object)
+    analysis_finished = Signal(object)
+    analysis_error = Signal(str)
+    analysis_stale = Signal()
+    tree_overlay_invalidated = Signal()
+    tree_overlay_mode_requested = Signal(str)
+    tracked_tree_changed = Signal(object)
+    tracked_tree_sets_changed = Signal(object)
+    tracked_tree_error = Signal(str)
+
+    def __init__(
+        self,
+        *,
+        settings: AppSettings,
+        lane: PobLane,
+        progress: ProgressTracker,
+        tree_view_model: TreeCoachViewModel,
+        calibration_session: CalibrationSession,
+        build: BuildView,
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.settings = settings
+        self.lane = lane
+        self.progress = progress
+        self.tree_view_model = tree_view_model
+        self.calibration_session = calibration_session
+        self._build = build
+        self._tree_analysis_generation = 0
+        self._overlay_calibration_generation = 0
+        self._tracked_loader: TrackedTreeLoader | None = None
+        self.tracked_tree_source: TrackedTreeSource | None = None
+        self.tracked_tree_sets: list[dict[str, Any]] = []
+        self._tracked_tree_generation = 0
+        self._tracked_tree_loading = False
+        self._tracked_tree_error = ""
+        self._last_analysis: dict[str, Any] | None = None
+        # R1: Build Intelligence from the last explicit Analyze Build, read (never produced) by Item Check.
+        self._build_intelligence: dict[str, Any] | None = None
+        # R1.5: the last successful actionable analysis, kept across baseline changes only to describe what changed.
+        # Item Check never reads it.
+        self._previous_actionable: dict[str, Any] | None = None
+        self._analysis_resume: AnalysisRequest | None = None
+        self._analysis_generation = -1
+        self._analysis_cancelled = False
+
+    def bind_build(self, build: BuildView) -> None:
+        """Build is created after Analysis; the facade hands it over once it exists."""
+        self._build = build
+
+    # --- read-only state ------------------------------------------------------------------------------------
+
+    @property
+    def build_intelligence(self) -> dict[str, Any] | None:
+        return self._build_intelligence
+
+    @property
+    def tree_analysis_generation(self) -> int:
+        return self._tree_analysis_generation
+
+    @property
+    def overlay_calibration_generation(self) -> int:
+        return self._overlay_calibration_generation
+
+    @property
+    def tracked_tree_generation(self) -> int:
+        return self._tracked_tree_generation
+
+    @property
+    def tracked_tree_loading(self) -> bool:
+        return self._tracked_tree_loading
 
     def current_build_priorities(self) -> Any:
         """Build priorities of the last Analyze Build, only while it still matches the current baseline."""
         analysis = self._last_analysis
-        if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
+        if analysis and self._analysis_generation == self._build.baseline_generation and analysis.get("build_priorities"):
             return analysis.get("build_priorities")
         return None
+
+    # --- calls from Build, Item Check and Enrichment ------------------------------------------------------
+
+    def interrupt_for_reload(self) -> None:
+        """A build reload starts: the analysis waiting to resume is dropped and a running one is cancelled."""
+        self._analysis_resume = None
+        self._analysis_cancelled = True
+
+    def bump_tree_analysis_generation(self) -> None:
+        self._tree_analysis_generation += 1
+
+    def forget_results(self) -> None:
+        """The build is being replaced: its analysis and Build Intelligence no longer apply."""
+        self._last_analysis = None
+        self._build_intelligence = None
+
+    def drop_results_for_new_baseline(self) -> None:
+        """A new baseline was applied: drop the analysis of the old one (announced as stale) and the pending resume."""
+        self._build_intelligence = None
+        if self._last_analysis is not None:
+            self._last_analysis = None
+            self.analysis_stale.emit()
+        self._analysis_resume = None
+
+    def resubmit_interrupted(self) -> None:
+        """Queue the analysis an Item Check interrupted again, once the lane is free and the baseline unchanged."""
+        if self._analysis_resume is not None and self.lane.scheduler.active is None:
+            resume = self._analysis_resume
+            if resume.baseline_generation == self._build.baseline_generation:
+                self.lane.scheduler.submit(resume)
+
+    def rescore_for_profile(self, profile: str) -> None:
+        """Re-rank the current analysis for a new value profile (no PoB work) and publish it."""
+        if self._last_analysis and self._analysis_generation == self._build.baseline_generation:
+            if self._last_analysis.get("kind") == "tree":
+                from exilelens.tree.ranking import rescore_tree_results
+
+                self._last_analysis = rescore_tree_results(self._last_analysis, profile)
+            else:
+                self._last_analysis = rescore_analysis(self._last_analysis, profile)
+            self.analysis_finished.emit(self._last_analysis)
+
+    def cancel_build_analysis(self) -> None:
+        """Module switched off: drop queued and resumable analysis work and cancel the running one."""
+        self.lane.scheduler.discard_queued_analysis()
+        self._analysis_resume = None
+        self._analysis_cancelled = True
+        self.lane.request_yield()
+
+    def shutdown_tracked_loader(self) -> None:
+        if self._tracked_loader is not None:
+            self._tracked_loader.shutdown()
+            self._tracked_loader = None
+
+    # --- public API (forwarded by EvaluationController) -----------------------------------------------------
 
     def tracked_snapshot(self):
         if self.tracked_tree_source is not None:
@@ -44,7 +196,7 @@ class AnalysisMixin:
             self._tracked_loader = TrackedTreeLoader(config)
         return self._tracked_loader
 
-    def _on_analysis_progress(self, payload: object) -> None:
+    def on_analysis_progress(self, payload: object) -> None:
         if isinstance(payload, dict):
             kind = str(payload.get("kind") or "analysis")
             title = "Tree Analysis" if kind.startswith("tree") else "Analyze Build"
@@ -61,7 +213,7 @@ class AnalysisMixin:
     ) -> None:
         if not is_enabled(FeatureModule.TREE_TOOLS):
             return
-        path = (build_path or self.settings.tracked_build_path or self.build_info.path or "").strip()
+        path = (build_path or self.settings.tracked_build_path or self._build.build_info.path or "").strip()
         if not path:
             self._tracked_tree_error = "Select a tracked build first."
             self.tracked_tree_error.emit(self._tracked_tree_error)
@@ -70,7 +222,7 @@ class AnalysisMixin:
         self._tracked_tree_error = ""
         try:
             loader = self._ensure_tracked_loader()
-            context = self.build_info.context or self.settings.context
+            context = self._build.build_info.context or self.settings.context
             sets = loader.list_tree_sets(path, context=context)
             self.tracked_tree_sets = sets
             self.tracked_tree_sets_changed.emit({"tree_sets": sets, "build_path": path})
@@ -148,15 +300,15 @@ class AnalysisMixin:
         return "tree_frontier"
 
     def submit_analyze_build(self, *, slot: str | None = None, defence_probes: bool = False) -> int | None:
-        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Build Analysis is disabled in current module preset."):
+        if not require_module(FeatureModule.BUILD_ANALYSIS, message="Build Analysis is disabled in current module preset.", state_message=self.state_message):
             return None
-        if not self.build_info.is_ready:
+        if not self._build.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
         request_id = self.lane.next_request_id()
         request = AnalysisRequest(
             request_id=request_id,
-            baseline_generation=self._baseline_generation,
+            baseline_generation=self._build.baseline_generation,
             profile=self.settings.value_profile,
             slot=slot,
             defence_probes=defence_probes,
@@ -178,9 +330,9 @@ class AnalysisMixin:
         node_ids: list[int] | None = None,
         task: str = "tree",
     ) -> int | None:
-        if not self._require_module(FeatureModule.TREE_TOOLS, message="Tree Tools are disabled in current module preset."):
+        if not require_module(FeatureModule.TREE_TOOLS, message="Tree Tools are disabled in current module preset.", state_message=self.state_message):
             return None
-        if not self.build_info.is_ready:
+        if not self._build.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
         request_id = self.lane.next_request_id()
@@ -188,7 +340,7 @@ class AnalysisMixin:
         kind = self._tree_request_kind(task=task, scope=scope, node_ids=node_ids)
         request = AnalysisRequest(
             request_id=request_id,
-            baseline_generation=self._baseline_generation,
+            baseline_generation=self._build.baseline_generation,
             profile=self.settings.value_profile,
             kind=kind,
             task=task,
@@ -216,7 +368,7 @@ class AnalysisMixin:
         self._analysis_resume = None
         self.lane.request_yield()
 
-    def _on_analysis_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+    def on_analysis_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
         self.lane.complete_request(request_id)
 
         if error is not None:
@@ -235,19 +387,13 @@ class AnalysisMixin:
                 self.progress.finish("analysis", status=OperationStatus.CANCELLED)
             return
         meta = payload.get("request_meta") or {}
-        if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
+        if meta.get("baseline_generation", self._build.baseline_generation) != self._build.baseline_generation:
             self.analysis_stale.emit()
             return
-        tree_set = payload.get("tree_set") or {}
-        if isinstance(tree_set, dict) and tree_set:
-            index = tree_set.get("index")
-            self._active_tree_set_id = "" if index is None else str(index)
-            self._active_tree_set_name = str(tree_set.get("title") or tree_set.get("name") or "")
         baseline = payload.get("baseline") or {}
-        if not self._active_tree_set_name and baseline.get("tree_set"):
-            self._active_tree_set_name = str(baseline.get("tree_set"))
+        self._build.note_analysis_tree_set(payload.get("tree_set") or {}, baseline.get("tree_set"))
         self._last_analysis = payload
-        self._analysis_generation = self._baseline_generation
+        self._analysis_generation = self._build.baseline_generation
         self._analysis_resume = None
         if payload.get("actionable"):
             # R1.5 What Changed: compare with the previous successful analysis of the same build (session-local).

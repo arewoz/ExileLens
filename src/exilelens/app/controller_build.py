@@ -51,6 +51,15 @@ class BuildMixin:
     all Qt signals are declared on EvaluationController itself.
     """
 
+    def note_analysis_tree_set(self, tree_set: Any, baseline_tree_set: Any) -> None:
+        """An analysis reported the tree set PoB has active (and the baseline's tree set name)."""
+        if isinstance(tree_set, dict) and tree_set:
+            index = tree_set.get("index")
+            self._active_tree_set_id = "" if index is None else str(index)
+            self._active_tree_set_name = str(tree_set.get("title") or tree_set.get("name") or "")
+        if not self._active_tree_set_name and baseline_tree_set:
+            self._active_tree_set_name = str(baseline_tree_set)
+
     def gear_baseline_fingerprint(self) -> str:
         """Fingerprint of the equipment the gear / market features compare against."""
         return self.baseline_state.fingerprint or self._equipment_fingerprint
@@ -139,8 +148,7 @@ class BuildMixin:
     def _begin_reload_transaction(self, path: str, context: str, *, reloading: bool) -> None:
         self._accept_tree = False
         dropped = self.lane.scheduler.discard_queued_analysis()
-        self._analysis_resume = None
-        self._analysis_cancelled = True
+        self.analysis.interrupt_for_reload()
         self.lane.request_yield()
         # PERF-01: drop queued upgrade-path work for the build that is being replaced and flag the controller-side
         # analyzer (its result is dropped by generation anyway). A job already running on the worker uses the
@@ -148,10 +156,9 @@ class BuildMixin:
         self._cancel_upgrade_path_work()
         self._pending_identity_switch = None
         self._baseline_generation += 1
-        self._tree_analysis_generation += 1
+        self.analysis.bump_tree_analysis_generation()
         self.history.mark_baseline_replaced(STALE_BUILD_CHANGED)
-        self._last_analysis = None
-        self._build_intelligence = None
+        self.analysis.forget_results()
         self._last_result = None
         self.tree_view_model.reset_for_baseline()
         self.analysis_stale.emit()
@@ -247,7 +254,7 @@ class BuildMixin:
 
     def _bump_baseline_generation(self) -> None:
         self._baseline_generation += 1
-        self._tree_analysis_generation += 1
+        self.analysis.bump_tree_analysis_generation()
         self._equipment_fingerprint = ""
         self._last_clipboard_sequence = None
         self._last_clipboard_hash = ""
@@ -257,11 +264,7 @@ class BuildMixin:
         self._offense_coverage = None
         self._offense_coverage_cache.clear()
         self._upgrade_path_cache.clear()
-        self._build_intelligence = None
-        if self._last_analysis is not None:
-            self._last_analysis = None
-            self.analysis_stale.emit()
-        self._analysis_resume = None
+        self.analysis.drop_results_for_new_baseline()
         self.tree_view_model.reset_for_baseline()
         self.tree_overlay_invalidated.emit()
 
@@ -314,14 +317,14 @@ class BuildMixin:
 
     def build_intelligence_status(self, fingerprint: str = "") -> str:
         """AVAILABLE / NOT_ANALYZED / STALE / NO_SIGNAL for the cached Analyze Build result. Runs nothing."""
-        return intelligence_status(self._build_intelligence, self._analysis_baseline(fingerprint))
+        return intelligence_status(self.analysis.build_intelligence, self._analysis_baseline(fingerprint))
 
     def _item_check_build_context(self, result: dict[str, Any]) -> dict:
         """Build-aware explanation context for one Item Check result. Reads the cache only: no PoB, no analysis."""
         try:
             baseline = (result.get("recommendation") or {}).get("baseline") or {}
             status = self.build_intelligence_status(str(baseline.get("fingerprint_hash") or ""))
-            return build_item_context(result, self._build_intelligence, status=status)
+            return build_item_context(result, self.analysis.build_intelligence, status=status)
         except Exception:  # noqa: BLE001 - explanation context must never break Item Check
             logger.exception("item_check build context failed")
             return {}

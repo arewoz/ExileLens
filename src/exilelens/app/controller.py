@@ -65,7 +65,7 @@ from exilelens.app.controller_build import BuildMixin
 from exilelens.app.controller_items import ItemCheckMixin
 from exilelens.app.controller_enrichment import EnrichmentMixin
 from exilelens.app.controller_history import HistoryFeature
-from exilelens.app.controller_analysis import AnalysisMixin
+from exilelens.app.controller_analysis import AnalysisFeature
 from exilelens.app.controller_upgrades import UpgradesFeature
 from exilelens.app.controller_price import PriceCheckFeature
 from exilelens.app.controller_market import MarketFeature
@@ -83,7 +83,6 @@ class EvaluationController(
     BuildMixin,
     ItemCheckMixin,
     EnrichmentMixin,
-    AnalysisMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -216,12 +215,10 @@ class EvaluationController(
         self._result_cache = EvaluationResultCache()
         worker = self.lane.worker
         worker.finished_eval.connect(self._on_worker_finished)
-        worker.finished_analysis.connect(self._on_analysis_finished)
         worker.finished_baseline.connect(self._on_baseline_finished)
         worker.finished_prewarm.connect(self._on_prewarm_finished)
         worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
         worker.finished_build_decomp.connect(self._on_build_decomp_finished)
-        worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
         self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
@@ -236,8 +233,6 @@ class EvaluationController(
         self._evaluation_fingerprint_components: dict[str, Any] = {}
         self._equipment_fingerprint = ""
         self._presentation_generation = 0
-        self._tree_analysis_generation = 0
-        self._overlay_calibration_generation = 0
         self._accept_tree = True
         self._clipboard_listening = True
         self._last_clipboard: dict[str, Any] = {}
@@ -249,12 +244,6 @@ class EvaluationController(
         self._active_item_set_name = ""
         self._active_tree_set_id = ""
         self._active_tree_set_name = ""
-        self._tracked_loader: TrackedTreeLoader | None = None
-        self.tracked_tree_source: TrackedTreeSource | None = None
-        self.tracked_tree_sets: list[dict[str, Any]] = []
-        self._tracked_tree_generation = 0
-        self._tracked_tree_loading = False
-        self._tracked_tree_error = ""
         self._heartbeat_timer = QTimer(self)
         self._heartbeat_timer.timeout.connect(self._on_heartbeat)
         self._heartbeat_timer.start(1000)
@@ -283,16 +272,7 @@ class EvaluationController(
         self._market_accepted: dict[str, Any] = {}
         self._market_spawn: Callable[[Callable[[], None]], None] = _spawn_market_thread
         self._prices: dict[tuple[str, str], ManualPrice] = {}
-        self._last_analysis: dict[str, Any] | None = None
-        # R1: Build Intelligence from the last explicit Analyze Build, read (never produced) by Item Check.
-        self._build_intelligence: dict[str, Any] | None = None
-        # R1.5: the last successful actionable analysis, kept across baseline changes only to describe what changed.
-        # Item Check never reads it.
-        self._previous_actionable: dict[str, Any] | None = None
         self._market_capture_cancelled = False
-        self._analysis_resume: AnalysisRequest | None = None
-        self._analysis_generation = -1
-        self._analysis_cancelled = False
         self._baseline_wait_loop = None
         self._baseline_jobs: dict[int, _BaselineLoadJob] = {}
         #: (path, context) to reload once the replacement worker of a crash recovery is up.
@@ -308,6 +288,19 @@ class EvaluationController(
         self._request_anchors: dict[int, tuple[int, int]] = {}
         self.progress_hub = OperationProgressHub(self)
         self.progress = ProgressTracker(self.progress_hub)
+        #: Build Analysis and the tree tools.
+        self.analysis = AnalysisFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress=self.progress,
+            tree_view_model=self.tree_view_model,
+            calibration_session=self.calibration_session,
+            build=self,
+            parent=self,
+        )
+        self._chain_signals(self.analysis)
+        worker.finished_analysis.connect(self.analysis.on_analysis_finished)
+        worker.analysis_progress.connect(self.analysis.on_analysis_progress)
         #: Market search, gear optimization and the market capture assistant.
         self.market = MarketFeature(
             settings=self.settings,
@@ -315,7 +308,7 @@ class EvaluationController(
             progress=self.progress,
             build=self,
             items=self,
-            analysis=self,
+            analysis=self.analysis,
             parent=self,
         )
         self._chain_signals(self.market)
@@ -361,7 +354,7 @@ class EvaluationController(
             lane=self.lane,
             error_context=self.error_context,
             build=self,
-            analysis=self,
+            analysis=self.analysis,
             price=self.price,
             parent=self,
         )
@@ -437,6 +430,26 @@ class EvaluationController(
     request_refine_last_price_check = forward("price", PriceCheckFeature.request_refine_last_price_check)
     submit_refined_price_check = forward("price", PriceCheckFeature.submit_refined_price_check)
 
+    # --- Analysis and tree tools (controller_analysis.AnalysisFeature) ---
+    tree_analysis_generation = forward_property("analysis", "tree_analysis_generation")
+    overlay_calibration_generation = forward_property("analysis", "overlay_calibration_generation")
+    tracked_tree_generation = forward_property("analysis", "tracked_tree_generation")
+    tracked_tree_loading = forward_property("analysis", "tracked_tree_loading")
+    tracked_tree_source = forward_property("analysis", "tracked_tree_source")
+    tracked_tree_sets = forward_property("analysis", "tracked_tree_sets")
+    tracked_snapshot = forward("analysis", AnalysisFeature.tracked_snapshot)
+    reload_tracked_tree = forward("analysis", AnalysisFeature.reload_tracked_tree)
+    set_tracked_tree_set = forward("analysis", AnalysisFeature.set_tracked_tree_set)
+    step_tracked_tree_set = forward("analysis", AnalysisFeature.step_tracked_tree_set)
+    bump_calibration_generation = forward("analysis", AnalysisFeature.bump_calibration_generation)
+    set_tree_overlay_mode = forward("analysis", AnalysisFeature.set_tree_overlay_mode)
+    submit_analyze_build = forward("analysis", AnalysisFeature.submit_analyze_build)
+    submit_tree_analysis = forward("analysis", AnalysisFeature.submit_tree_analysis)
+    submit_tree_snapshot = forward("analysis", AnalysisFeature.submit_tree_snapshot)
+    cancel_tree_analysis = forward("analysis", AnalysisFeature.cancel_tree_analysis)
+    last_analysis = forward("analysis", AnalysisFeature.last_analysis)
+    search_intent_for_slot = forward("analysis", AnalysisFeature.search_intent_for_slot)
+
     # --- Upgrades (controller_upgrades.UpgradesFeature) ---
     upgrade_equipment = forward("upgrades", UpgradesFeature.upgrade_equipment)
     upgrade_context = forward("upgrades", UpgradesFeature.upgrade_context)
@@ -482,13 +495,10 @@ class EvaluationController(
 
     def cancel_module_work(self, module: FeatureModule) -> None:
         if module is FeatureModule.BUILD_ANALYSIS:
-            self.lane.scheduler.discard_queued_analysis()
-            self._analysis_resume = None
-            self._analysis_cancelled = True
-            self.lane.request_yield()
+            self.analysis.cancel_build_analysis()
             self.progress.finish("analysis", status=OperationStatus.CANCELLED)
         if module is FeatureModule.TREE_TOOLS:
-            self.cancel_tree_analysis()
+            self.analysis.cancel_tree_analysis()
             self.progress.finish("tree", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET:
             self.market.cancel_market_search()
@@ -603,18 +613,6 @@ class EvaluationController(
     def item_presentation_generation(self) -> int:
         return self._presentation_generation
 
-    @property
-    def tree_analysis_generation(self) -> int:
-        return self._tree_analysis_generation
-
-    @property
-    def overlay_calibration_generation(self) -> int:
-        return self._overlay_calibration_generation
-
-    @property
-    def tracked_tree_generation(self) -> int:
-        return self._tracked_tree_generation
-
     def invalidate_presentation(self) -> None:
         self._presentation_generation += 1
         self.presentation_invalidated.emit()
@@ -642,9 +640,7 @@ class EvaluationController(
         """
         logger.info("engine_restart_requested pob_path=%s", self.settings.pob_path)
         self._wait_for_pob_idle()
-        if self._tracked_loader is not None:
-            self._tracked_loader.shutdown()
-            self._tracked_loader = None
+        self.analysis.shutdown_tracked_loader()
         try:
             self.shutdown_engine()
         except Exception:  # noqa: BLE001 - a dead worker must not block the restart
@@ -807,9 +803,7 @@ class EvaluationController(
         self._heartbeat_timer.stop()
         self.lane.thread.quit()
         thread_done = self.lane.thread.wait(5000)
-        if self._tracked_loader is not None:
-            self._tracked_loader.shutdown()
-            self._tracked_loader = None
+        self.analysis.shutdown_tracked_loader()
         self.shutdown_engine()
         if not thread_done:
             # A PoB call was still in flight (a load can take several seconds): stopping the worker process ends it,

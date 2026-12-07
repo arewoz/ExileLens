@@ -30,7 +30,6 @@ from exilelens.app.build_state import BuildState
 from exilelens.app.modules.registry import FeatureModule
 from exilelens.platform.windows.clipboard_identity import is_duplicate_clipboard_event
 from exilelens.platform.windows.cursor import get_cursor_pos_physical
-from exilelens.analysis.pipeline import rescore_analysis
 
 from exilelens.app.controller_worker import (
     EvaluationRequest,
@@ -832,23 +831,13 @@ class ItemCheckMixin:
         self._maybe_schedule_upgrade_path(request_id, result, pro)
         self._maybe_schedule_build_decomp(request_id, result)
         self._maybe_schedule_market_evidence(request_id, result)
-        if self._analysis_resume is not None and self.lane.scheduler.active is None:
-            resume = self._analysis_resume
-            if resume.baseline_generation == self._baseline_generation:
-                self.lane.scheduler.submit(resume)
+        self.analysis.resubmit_interrupted()
 
     def set_value_profile(self, profile: str) -> dict[str, Any] | None:
         self.settings.value_profile = profile
         self._configure_worker()
         self.tree_view_model.rescore_profile(profile)
-        if self._last_analysis and self._analysis_generation == self._baseline_generation:
-            if self._last_analysis.get("kind") == "tree":
-                from exilelens.tree.ranking import rescore_tree_results
-
-                self._last_analysis = rescore_tree_results(self._last_analysis, profile)
-            else:
-                self._last_analysis = rescore_analysis(self._last_analysis, profile)
-            self.analysis_finished.emit(self._last_analysis)
+        self.analysis.rescore_for_profile(profile)
         if not self._last_result:
             return None
         content_hash = str((self._last_result.get("raw_input") or {}).get("content_hash") or "")
