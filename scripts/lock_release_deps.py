@@ -7,8 +7,10 @@ hash-pinned lock to `packaging/requirements-release.lock`, which is what
 official release builds install with `pip install --require-hashes`.
 
 Usage:
-    py -3.12 scripts/lock_release_deps.py          # refresh the lock (network)
-    py -3.12 scripts/lock_release_deps.py --check  # offline drift/hash check
+    py -3.12 scripts/lock_release_deps.py            # refresh the lock (network)
+    py -3.12 scripts/lock_release_deps.py --check    # offline drift/hash check
+    py -3.12 scripts/lock_release_deps.py --resolve  # re-resolve RESOLVED, then
+                                                     # refresh the lock (network)
 
 Design:
     * `packaging/requirements-release.txt` stays the readable set of direct
@@ -26,14 +28,18 @@ Design:
 
 Refreshing after a dependency change:
     1. Edit the direct pin(s) in `packaging/requirements-release.txt`.
-    2. Resolve the new transitive closure on Windows with the pinned
-       release Python, e.g.:
-           py -3.12 -m pip install --dry-run --ignore-installed ^
-               --requirement packaging/requirements-release.txt ^
-               --report report.json
-       (read the `install` list in report.json for exact versions)
-    3. Update `RESOLVED` below to those exact versions.
-    4. Run `py -3.12 scripts/lock_release_deps.py` and commit both files.
+    2. Run `py -3.12 scripts/lock_release_deps.py --resolve` on Windows with
+       the pinned release Python (it refuses any other interpreter). It runs
+           python -m pip install --dry-run --ignore-installed ^
+               --only-binary=:all: --requirement packaging/requirements-release.txt ^
+               --constraint <current transitive RESOLVED pins> --report report.json
+       so transitive versions stay where they are while still valid; only if
+       that cannot resolve does it retry without the constraints (which may
+       move transitive packages to their newest compatible versions). It
+       then rewrites `RESOLVED` below and regenerates the lock.
+    3. Review the printed RESOLVED diff and commit both files.
+    For Dependabot pip PRs `.github/workflows/dependabot-release-lock.yml`
+    runs step 2 and pushes the result to the PR branch (see docs/PACKAGING.md).
 
 Only the standard library is used, so refreshing needs no extra tooling.
 Do not bump direct versions unless the release itself requires it.
@@ -42,12 +48,17 @@ Do not bump direct versions unless the release itself requires it.
 from __future__ import annotations
 
 import json
+import platform
 import re
+import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
+from typing import Callable
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_FILE = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_FILE.parent.parent
 DIRECT_REQUIREMENTS = REPO_ROOT / "packaging" / "requirements-release.txt"
 LOCK_FILE = REPO_ROOT / "packaging" / "requirements-release.lock"
 PYTHON_VERSION_FILE = REPO_ROOT / ".python-version"
@@ -201,11 +212,189 @@ def render_lock(python_version: str,
     return "\n".join(lines)
 
 
+# --- --resolve: recompute RESOLVED from `pip install --dry-run --report` ------------------
+
+_EXACT_VERSION_RE = re.compile(r"^[A-Za-z0-9_.\-+!]+$")
+_RESOLVED_BLOCK_RE = re.compile(r"(?ms)^RESOLVED: dict\[str, str\] = \{\n.*?^\}\n")
+
+# A pip runner takes (direct requirements file, optional constraints text) and
+# returns the parsed `--report` JSON, or None when pip could not resolve.
+PipRunner = Callable[[Path, "str | None"], "dict | None"]
+
+
+def canonical(name: str) -> str:
+    """PEP 503 name normalisation (pip reports e.g. `PySide6_Addons`)."""
+    return re.sub(r"[-_.]+", "-", name.strip()).lower()
+
+
+def assert_release_interpreter(python_version: str) -> None:
+    """--resolve is only meaningful for the exact release environment: the
+    closure depends on environment markers (Windows-only dependencies)."""
+    running = "{}.{}.{}".format(*sys.version_info[:3])
+    problems = []
+    if running != python_version:
+        problems.append(f"Python {running} != .python-version {python_version}")
+    if sys.platform != "win32":
+        problems.append(f"platform {sys.platform} is not win32")
+    if sys.maxsize <= 2**32 or platform.machine().upper() not in ("AMD64", "X86_64"):
+        problems.append(f"interpreter is not 64-bit x86 ({platform.machine()})")
+    if problems:
+        raise SystemExit("--resolve must run with the pinned release Python on Windows x64: "
+                         + "; ".join(problems))
+
+
+def check_report_environment(report: dict, python_version: str) -> None:
+    """Fail closed if the report was produced for another environment."""
+    env = report.get("environment") or {}
+    found = (env.get("python_full_version"), env.get("sys_platform"),
+             str(env.get("platform_machine", "")).upper())
+    if found[0] != python_version or found[1] != "win32" or found[2] not in ("AMD64", "X86_64"):
+        raise SystemExit(f"pip report environment {found} is not "
+                         f"({python_version!r}, 'win32', 'AMD64')")
+
+
+def parse_pip_report(report: dict) -> dict[str, str]:
+    """{canonical name: exact version} from a `pip install --report` document."""
+    if str(report.get("version")) != "1":
+        raise SystemExit(f"unsupported pip report version: {report.get('version')!r}")
+    install = report.get("install")
+    if not isinstance(install, list) or not install:
+        raise SystemExit("pip report has no `install` entries")
+    closure: dict[str, str] = {}
+    for item in install:
+        meta = item.get("metadata") or {}
+        name, version = meta.get("name"), meta.get("version")
+        if not isinstance(name, str) or not isinstance(version, str) \
+                or not _EXACT_VERSION_RE.match(version):
+            raise SystemExit(f"pip report entry without a usable name/version: {meta!r}")
+        key = canonical(name)
+        if key in closure and closure[key] != version:
+            raise SystemExit(f"pip report lists {key} twice ({closure[key]}, {version})")
+        closure[key] = version
+    return closure
+
+
+def transitive_constraints(resolved: dict[str, str], direct: dict[str, str]) -> dict[str, str]:
+    """Current RESOLVED pins that are NOT direct pins. Direct pins come from
+    requirements-release.txt itself (a changed one would conflict), so only the
+    transitive versions are held in place."""
+    direct_keys = {canonical(n) for n in direct}
+    return {canonical(n): v for n, v in sorted(resolved.items()) if canonical(n) not in direct_keys}
+
+
+def render_constraints(constraints: dict[str, str]) -> str:
+    return "".join(f"{n}=={v}\n" for n, v in sorted(constraints.items()))
+
+
+def resolve_closure(direct: dict[str, str], current: dict[str, str],
+                    runner: PipRunner, requirements: Path) -> tuple[dict[str, str], str]:
+    """Resolve the new closure. Returns (closure, mode) where mode is
+    `constrained` (transitive versions kept) or `unconstrained` (fallback)."""
+    constraints = transitive_constraints(current, direct)
+    attempts: list[tuple[str, str | None]] = []
+    if constraints:
+        attempts.append(("constrained", render_constraints(constraints)))
+    attempts.append(("unconstrained", None))
+    for mode, text in attempts:
+        report = runner(requirements, text)
+        if report is None:
+            print(f"pip could not resolve ({mode})", file=sys.stderr)
+            continue
+        closure = parse_pip_report(report)
+        missing = [f"{n}=={v} (got {closure.get(canonical(n), 'missing')})"
+                   for n, v in sorted(direct.items()) if closure.get(canonical(n)) != v]
+        if missing:
+            raise SystemExit("pip report does not honour the direct pins: " + ", ".join(missing))
+        return closure, mode
+    raise SystemExit("pip could not resolve packaging/requirements-release.txt "
+                     "(with or without the current transitive pins)")
+
+
+def diff_resolved(old: dict[str, str], new: dict[str, str]) -> list[str]:
+    lines: list[str] = []
+    for name in sorted(set(old) | set(new)):
+        before, after = old.get(name), new.get(name)
+        if before == after:
+            continue
+        if before is None:
+            lines.append(f"+ {name}=={after}")
+        elif after is None:
+            lines.append(f"- {name}=={before}")
+        else:
+            lines.append(f"~ {name}: {before} -> {after}")
+    return lines
+
+
+def render_resolved_block(resolved: dict[str, str]) -> str:
+    body = "".join(f'    "{n}": "{v}",\n' for n, v in sorted(resolved.items()))
+    return "RESOLVED: dict[str, str] = {\n" + body + "}\n"
+
+
+def replace_resolved_block(source: str, resolved: dict[str, str]) -> str:
+    """Rewrite the RESOLVED literal in this script's source, keeping its line endings."""
+    newline = "\r\n" if "\r\n" in source else "\n"
+    text = source.replace("\r\n", "\n")
+    matches = _RESOLVED_BLOCK_RE.findall(text)
+    if len(matches) != 1:
+        raise SystemExit(f"expected exactly one RESOLVED block in the script, found {len(matches)}")
+    text = _RESOLVED_BLOCK_RE.sub(lambda _m: render_resolved_block(resolved), text, count=1)
+    return text.replace("\n", newline)
+
+
+def run_pip_report(requirements: Path, constraints: str | None) -> dict | None:
+    """`pip install --dry-run --report` with the running (release) Python. Wheels
+    only, so no third-party build code runs while resolving; isolated from
+    user/env pip configuration."""
+    with tempfile.TemporaryDirectory(prefix="exilelens-lock-") as tmp:
+        report_path = Path(tmp) / "report.json"
+        cmd = [sys.executable, "-m", "pip", "install", "--isolated", "--disable-pip-version-check",
+               "--quiet", "--dry-run", "--ignore-installed", "--only-binary=:all:",
+               "--report", str(report_path), "--requirement", str(requirements)]
+        if constraints is not None:
+            constraints_path = Path(tmp) / "constraints.txt"
+            constraints_path.write_text(constraints, encoding="utf-8")
+            cmd += ["--constraint", str(constraints_path)]
+        result = subprocess.run(cmd, check=False)
+        if result.returncode != 0 or not report_path.is_file():
+            return None
+        return json.loads(report_path.read_text(encoding="utf-8"))
+
+
+def resolve(release_python: str, direct: dict[str, str], current: dict[str, str],
+            runner: PipRunner = run_pip_report) -> dict[str, str]:
+    """Recompute RESOLVED and rewrite it in this script when it changed."""
+    assert_release_interpreter(release_python)
+
+    def checked_runner(requirements: Path, constraints: str | None) -> dict | None:
+        report = runner(requirements, constraints)
+        if report is not None:
+            check_report_environment(report, release_python)
+        return report
+
+    closure, mode = resolve_closure(direct, current, checked_runner, DIRECT_REQUIREMENTS)
+    changes = diff_resolved(current, closure)
+    print(f"resolved {len(closure)} packages ({mode}); RESOLVED changes:")
+    for line in changes or ["(none)"]:
+        print(f"  {line}")
+    if changes:
+        source = SCRIPT_FILE.read_bytes().decode("utf-8")
+        SCRIPT_FILE.write_bytes(replace_resolved_block(source, closure).encode("utf-8"))
+        print(f"rewrote RESOLVED in {SCRIPT_FILE.name}")
+    return closure
+
+
 def main(argv: list[str]) -> int:
     check_only = "--check" in argv
+    resolve_first = "--resolve" in argv
+    unknown = [a for a in argv if a not in ("--check", "--resolve")]
+    if unknown or (check_only and resolve_first):
+        print("usage: lock_release_deps.py [--check | --resolve]", file=sys.stderr)
+        return 2
     release_python = read_release_python()
     direct = parse_direct_pins(DIRECT_REQUIREMENTS)
     resolved = {normalize(k): v for k, v in RESOLVED.items()}
+    if resolve_first:
+        resolved = resolve(release_python, direct, resolved)
 
     drift = [
         f"direct pin {n}=={v} not reflected in RESOLVED ({resolved.get(n, 'missing')})"

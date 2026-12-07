@@ -1,0 +1,170 @@
+name: Dependabot release lock
+
+# Dependabot pip PRs only bump the readable direct pins in
+# packaging/requirements-release.txt. Release builds install from the
+# hash-locked packaging/requirements-release.lock, whose closure (RESOLVED in
+# scripts/lock_release_deps.py) used to be refreshed by hand. This job
+# re-resolves it with the pinned release Python on Windows, regenerates the
+# lock and pushes one commit to the Dependabot branch.
+#
+# The required `smoke` check must then run on the pushed commit:
+# * With the optional Dependabot secret RELEASE_LOCK_PUSH_TOKEN (a fine-grained
+#   token limited to this repository, Contents: read and write) the push is a
+#   normal push and starts the pull_request workflows by itself.
+# * Without it the push uses GITHUB_TOKEN, whose events start no runs (at most
+#   approval-required ones; and workflow_dispatch runs do not count as PR
+#   checks), so the PR is turned into a draft and the owner clicks "Ready for
+#   review", which runs public-source-smoke.yml and pr-validation.yml (they
+#   listen for ready_for_review) on the new head.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - packaging/requirements-release.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-release-lock-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  refresh-lock:
+    name: Refresh release lock for Dependabot
+    # Only Dependabot's own pip PRs from this repository, and only events
+    # Dependabot itself triggered (a human push to the branch never makes this
+    # job write).
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'dependabot/pip/')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the lock commit to the Dependabot branch
+      pull-requests: write # draft + comment when the checks need the owner's click
+    steps:
+      - name: Check out the Dependabot head commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Check whether the lock already matches the direct pins
+        id: precheck
+        shell: pwsh
+        run: |
+          python scripts/lock_release_deps.py --check
+          if ($LASTEXITCODE -eq 0) {
+            "stale=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            "Release lock already matches packaging/requirements-release.txt; nothing to do." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            "stale=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+          exit 0
+
+      - name: Re-resolve RESOLVED and regenerate the hash lock
+        if: steps.precheck.outputs.stale == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:RUNNER_TEMP 'lock-resolve.log'
+          python scripts/lock_release_deps.py --resolve 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw 'lock_release_deps.py --resolve failed.' }
+          python scripts/lock_release_deps.py --check
+          if ($LASTEXITCODE -ne 0) { throw 'The regenerated lock does not pass --check.' }
+          $changed = @(git diff --name-only)
+          $allowed = @('packaging/requirements-release.lock', 'scripts/lock_release_deps.py')
+          $unexpected = @($changed | Where-Object { $allowed -notcontains $_ })
+          if ($unexpected.Count -gt 0) { throw ("Unexpected files changed: " + ($unexpected -join ', ')) }
+          if ($changed.Count -eq 0) { throw 'The lock was stale but --resolve changed nothing.' }
+
+      - name: Commit and push the refreshed lock to the Dependabot branch
+        id: push
+        if: steps.precheck.outputs.stale == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.RELEASE_LOCK_PUSH_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:RUNNER_TEMP 'lock-resolve.log'
+          $changes = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^  [~+-] ' } | ForEach-Object { $_.Trim() })
+          if ($changes.Count -eq 0) { $changes = @('(RESOLVED unchanged; hashes regenerated)') }
+          $message = @(
+            'build(deps): refresh the release lock for the Dependabot pin update'
+            ''
+            'Re-resolved with scripts/lock_release_deps.py --resolve on the pinned'
+            'release Python (windows-latest) by dependabot-release-lock.yml.'
+            'RESOLVED changes:'
+            $changes
+            ''
+            '[dependabot skip]'
+          ) -join "`n"
+          $msgFile = Join-Path $env:RUNNER_TEMP 'lock-commit-message.txt'
+          [System.IO.File]::WriteAllText($msgFile, $message + "`n")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- packaging/requirements-release.lock scripts/lock_release_deps.py
+          git commit --file $msgFile
+          if ($LASTEXITCODE -ne 0) { throw 'git commit failed.' }
+          if ($env:PUSH_TOKEN) { $token = $env:PUSH_TOKEN; $via = 'push-token' } else { $token = $env:GH_TOKEN; $via = 'github-token' }
+          # Not a force push: if Dependabot moved the branch meanwhile this fails
+          # and the run for the new Dependabot commit does the work instead.
+          git push "https://x-access-token:$token@github.com/$($env:GITHUB_REPOSITORY).git" "HEAD:refs/heads/$($env:HEAD_REF)"
+          if ($LASTEXITCODE -ne 0) { throw 'git push to the Dependabot branch failed.' }
+          $sha = (git rev-parse HEAD).Trim()
+          "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "via=$via" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $changeLines = @($changes | ForEach-Object { "- ``$_``" })
+          [System.IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'lock-changes.md'), (($changeLines -join "`n") + "`n"))
+          @(
+            '## Release lock refreshed'
+            ''
+            "Pushed $sha to ``$($env:HEAD_REF)`` (credential: $via)."
+            ''
+            $changeLines
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Ask the owner to start the PR checks on the new commit
+        if: steps.push.outputs.via == 'github-token'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LOCK_SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A GITHUB_TOKEN push starts no workflows, and workflow_dispatch runs
+          # are not counted as PR checks, so the required `smoke` check needs one
+          # owner-triggered pull_request event on the new head.
+          gh pr ready $env:PR_NUMBER --undo --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -eq 0) {
+            $action = 'This PR is now a **draft**. After reviewing the lock commit, click **Ready for review**: that runs `Public source smoke` (required) and `PR validation` on the new head. (If the merge box also offers **Approve workflows to run** for the bot push, approving them runs the same checks; the PR still has to be marked ready before merging.)'
+          } else {
+            $action = "Converting this PR to a draft failed. Start the checks with ``gh pr ready $($env:PR_NUMBER) --undo; gh pr ready $($env:PR_NUMBER)`` (or Convert to draft, then Ready for review)."
+          }
+          $changes = Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'lock-changes.md') -Raw
+          $body = @(
+            "dependabot-release-lock.yml refreshed ``RESOLVED`` and ``packaging/requirements-release.lock`` in $($env:LOCK_SHA):"
+            ''
+            $changes
+            'A push made with the workflow token does not start the PR checks.'
+            $action
+            ''
+            'To make this fully automatic, add the Dependabot secret `RELEASE_LOCK_PUSH_TOKEN` (see docs/PACKAGING.md).'
+          ) -join "`n"
+          $bodyFile = Join-Path $env:RUNNER_TEMP 'lock-comment.md'
+          [System.IO.File]::WriteAllText($bodyFile, $body + "`n")
+          gh pr comment $env:PR_NUMBER --repo $env:GITHUB_REPOSITORY --body-file $bodyFile
+          if ($LASTEXITCODE -ne 0) { throw 'Could not comment on the pull request.' }

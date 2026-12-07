@@ -37,9 +37,26 @@ The release venv is `.release-venv` in the checkout, created and verified by `sc
 Refresh the lock only when you intentionally change a direct pin (this is the only networked step):
 
 ```powershell
-py -3.12 scripts\lock_release_deps.py          # rewrite packaging\requirements-release.lock from requirements-release.txt
-py -3.12 scripts\lock_release_deps.py --check  # offline drift + hash check; runs in PR validation and in release.yml
+py -3.12 scripts\lock_release_deps.py --resolve  # re-resolve the closure (RESOLVED) with pip --dry-run, then rewrite the lock
+py -3.12 scripts\lock_release_deps.py            # rewrite packaging\requirements-release.lock from RESOLVED as it stands
+py -3.12 scripts\lock_release_deps.py --check    # offline drift + hash check; runs in PR validation and in release.yml
 ```
+
+`--resolve` keeps the current transitive versions while they still resolve and only falls back to an unconstrained resolve when they
+do not; it refuses to run on anything but the `.python-version` Python on Windows x64. Dependabot pip PRs (which only bump
+`requirements-release.txt`) are handled by `.github/workflows/dependabot-release-lock.yml`: it runs `--resolve` on `windows-latest`
+and pushes one `github-actions[bot]` commit with both files to the Dependabot branch. The required `smoke` check must then run on
+that commit:
+
+- By default the push uses the workflow's `GITHUB_TOKEN`. GitHub does not start the PR checks for such a push (at most it creates
+  approval-required runs), and `workflow_dispatch` runs do not count as pull request checks, so the job converts the PR to a draft
+  and comments; click **Ready for review** to run `public-source-smoke.yml` and `pr-validation.yml` on the new commit.
+- Fully automatic: create a fine-grained personal access token limited to this repository with *Contents: Read and write*, and
+  store it as the **Dependabot** secret `RELEASE_LOCK_PUSH_TOKEN` (`gh secret set RELEASE_LOCK_PUSH_TOKEN --app dependabot`). The
+  job then pushes with it, which starts the pull request checks like any other push.
+
+A bump of PyInstaller, PySide6/shiboken6, cryptography or cffi still needs the licensing documents updated by hand (the release
+gate compares them with the lock).
 
 ## Build
 
