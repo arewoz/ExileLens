@@ -6,12 +6,14 @@ Every test runs against an injected fake transport; conftest refuses real connec
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QApplication
 
-from exilelens.app.controller import EvaluationController, UpgradeRecheckRequest
+from exilelens.app.controller import UpgradeRecheckRequest
+from exilelens.app.controller_upgrades import UpgradesFeature
 from exilelens.price_check import market_policy
 from exilelens.price_check.transport import TransportRequest, TransportResponse
 from exilelens.upgrade import listings as L
@@ -353,22 +355,36 @@ class _Scheduler:
         pass
 
 
+class _Lane:
+    """Stand-in for the shared PoB lane: records submissions, never runs PoB."""
+
+    def __init__(self) -> None:
+        self.scheduler = _Scheduler()
+        self.engine = object()
+        self._request_id = 0
+
+    def next_request_id(self) -> int:
+        self._request_id += 1
+        return self._request_id
+
+    def complete_request(self, request_id) -> None:
+        self.scheduler.complete_by_id(request_id)
+
+
 class _Controller:
     """Borrows the real controller methods on a minimal object (no PoB, no Qt worker)."""
 
-    _set_listing_run = EvaluationController._set_listing_run
-    _on_upgrade_listings_fetched = EvaluationController._on_upgrade_listings_fetched
-    _on_upgrade_listing_checked = EvaluationController._on_upgrade_listing_checked
-    _on_upgrade_recheck_finished = EvaluationController._on_upgrade_recheck_finished
-    upgrade_listings_state = EvaluationController.upgrade_listings_state
+    _set_listing_run = UpgradesFeature._set_listing_run
+    _on_upgrade_listings_fetched = UpgradesFeature._on_upgrade_listings_fetched
+    _on_upgrade_listing_checked = UpgradesFeature._on_upgrade_listing_checked
+    on_upgrade_recheck_finished = UpgradesFeature.on_upgrade_recheck_finished
+    upgrade_listings_state = UpgradesFeature.upgrade_listings_state
 
     def __init__(self) -> None:
         self.upgrade_listings_changed = _Signal()
         self.upgrade_session_changed = _Signal()
-        self._scheduler = _Scheduler()
-        self._engine = object()
-        self._request_id = 0
-        self._baseline_generation = 3
+        self.lane = _Lane()
+        self._build = SimpleNamespace(baseline_generation=3)
         self._state = {"sessions": UpgradeSessionManager(), "listings": {}, "rechecks": {}, "listing_run": {}}
         self._state["sessions"].start(slot="Ring 1", slot_label="Ring 1", mode="BETTER_FOR_BUILD",
                                       mode_label="Stronger build", current_item="Old Band", fingerprint="fp",
@@ -387,13 +403,13 @@ def test_fetched_listings_go_through_item_check_and_join_the_active_search() -> 
     outcome = L.ListingsOutcome([L.Listing("a", "Rarity: Rare\nA\nSapphire Ring\n", 120.0),
                                  L.Listing("b", "Rarity: Rare\nB\nSapphire Ring\n", 110.0)], 2, 1, 1, 100.0)
     controller._on_upgrade_listings_fetched(1, outcome)
-    requests = controller._scheduler.submitted
+    requests = controller.lane.scheduler.submitted
     assert [type(request) for request in requests] == [UpgradeRecheckRequest, UpgradeRecheckRequest]
     assert controller.upgrade_listings_state()["state"] == "CHECKING"
-    controller._on_upgrade_recheck_finished(requests[0].request_id, {"result": _result("a", "MINOR_UPGRADE", 2.0, 1.0),
+    controller.on_upgrade_recheck_finished(requests[0].request_id, {"result": _result("a", "MINOR_UPGRADE", 2.0, 1.0),
                                                                     "baseline_generation": 3}, None)
     assert controller.upgrade_listings_state()["checked"] == 1
-    controller._on_upgrade_recheck_finished(requests[1].request_id, {"result": _result("b", "SIDEGRADE", 0.0, 0.0),
+    controller.on_upgrade_recheck_finished(requests[1].request_id, {"result": _result("b", "SIDEGRADE", 0.0, 0.0),
                                                                     "baseline_generation": 3}, None)
     state = controller.upgrade_listings_state()
     assert state["state"] == "DONE" and state["upgrades"] == 1 and state["found"] == 2
@@ -408,7 +424,7 @@ def test_a_failed_fetch_reports_the_message_and_checks_nothing() -> None:
     controller._on_upgrade_listings_fetched(3, L.ListingsError("RATE_LIMITED", "old run"))  # stale run: ignored
     assert controller.upgrade_listings_state()["state"] == "SEARCHING"
     controller._on_upgrade_listings_fetched(4, L.ListingsError("RATE_LIMITED", "The trade site asks to wait 60 s."))
-    assert controller.upgrade_listings_state()["state"] == "FAILED" and not controller._scheduler.submitted
+    assert controller.upgrade_listings_state()["state"] == "FAILED" and not controller.lane.scheduler.submitted
     assert listings_status_text(controller.upgrade_listings_state()) == ("The trade site asks to wait 60 s.", "warn")
 
 
@@ -547,8 +563,8 @@ def test_open_on_trade_site_opens_the_plain_link_when_nothing_was_sent(qapp, mon
 
 def test_the_real_controller_sends_nothing_from_tests() -> None:
     controller = _Controller.__new__(_Controller)
-    assert EvaluationController.open_upgrade_search(controller, slot="Ring 1", league=LEAGUE, body=_body(),
-                                                    fallback_url="x") is False
+    assert UpgradesFeature.open_upgrade_search(controller, slot="Ring 1", league=LEAGUE, body=_body(),
+                                               fallback_url="x") is False
 
 
 def test_the_local_body_check_keeps_the_weighted_sum_minimum() -> None:

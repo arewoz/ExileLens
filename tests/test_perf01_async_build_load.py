@@ -140,7 +140,7 @@ def controller_and_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         AppSettings(context="MAP", pob_path=str(tmp_path / "pob")), build_cache=BuildCache(tmp_path / "cache")
     )
     engine = _HeldEngine()
-    controller._engine = engine  # type: ignore[assignment]
+    controller.lane.engine = engine  # type: ignore[assignment]
     finished: list[tuple[bool, str, str]] = []
     controller.build_load_finished.connect(lambda ok, path, reason: finished.append((ok, path, reason)))
     controller.finished_log = finished  # type: ignore[attr-defined]
@@ -190,7 +190,7 @@ def test_a_superseded_load_is_never_applied_and_never_fails_the_newer_one(contro
     engine.hold.set()
 
     assert _pump(lambda: any(path == str(second.resolve()) for _ok, path, _r in controller.finished_log))  # type: ignore[attr-defined]
-    assert _pump(lambda: controller._scheduler.active is None)
+    assert _pump(lambda: controller.lane.scheduler.active is None)
     assert engine.load_calls == [first_source.sha256, second_source.sha256]
     assert controller.build_info.state is BuildState.READY
     assert controller.build_info.path == str(second.resolve())
@@ -336,7 +336,7 @@ def _ready_with_capture(controller, engine, tmp_path: Path):
 
 
 def _settled(controller) -> bool:
-    return not controller._baseline_jobs and controller._scheduler.active is None
+    return not controller._baseline_jobs and controller.lane.scheduler.active is None
 
 
 def test_shift_c_after_a_save_reloads_on_the_lane_and_resumes_once(controller_and_engine) -> None:
@@ -510,7 +510,7 @@ def test_worker_recovery_boots_off_the_ui_thread_holds_checks_and_reloads(contro
     assert controller.build_info.state is BuildState.READY
     assert [r.request_id for r in submitted] == [held]
     assert submitted[0].baseline_generation == controller.baseline_generation
-    assert controller._recovery_attempted is False                 # a later crash may recover again
+    assert controller.lane.recovery_attempted is False                 # a later crash may recover again
     assert errors == []
 
 
@@ -685,7 +685,7 @@ def test_shutdown_with_a_load_in_flight_stops_the_worker_thread(controller_and_e
     assert _pump(engine.entered.is_set)
     threading.Timer(0.4, engine.hold.set).start()      # the in-flight PoB call ends shortly after shutdown begins
     controller.shutdown()
-    assert not controller._thread.isRunning()
+    assert not controller.lane.thread.isRunning()
 
 
 def test_the_pending_flag_distinguishes_a_reconnect_from_a_queued_load(controller_and_engine) -> None:

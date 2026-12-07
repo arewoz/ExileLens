@@ -7,13 +7,12 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from exilelens.app.build_revision import BuildFileRevision
 from exilelens.app.build_cache import BuildCache, status_from_entry
 from exilelens.app.item_check_lifecycle import ItemCheckLifecycleRegistry
 from exilelens.app.heartbeat import HeartbeatState, StallKind
-from exilelens.app.scheduler import BoundedEvaluationScheduler
 from exilelens.app.settings import AppSettings, BaselineMode
 from exilelens._version import __version__, git_commit
 from exilelens.branding import APP_NAME
@@ -22,40 +21,28 @@ from exilelens.config import PobConfig, pob_version_mismatch_note, validate_pob_
 from exilelens.engine import Engine
 from exilelens.errors import PobBootFailed
 from exilelens.items.history import baseline_identity
-from exilelens.items.compare import PinCompareState
 from exilelens.items.item_check_settings import ItemCheckProSettings
-from exilelens.items.loot_review import LootReviewSession
-from exilelens.items.persistent_history import PersistentItemHistory
 from exilelens.items.potential import UpgradePotentialAnalyzer
 from exilelens.items.price import ManualPrice
 from exilelens.items.result_cache import EvaluationResultCache
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
-from exilelens.app.external_clipboard_capture import ExternalClipboardRouter
 from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
-from exilelens.app.price_check_session import PriceCheckSession
 from exilelens.price_check.panel_edits import apply_panel_edits
 from exilelens.app.price_check_hotkey import PriceCheckHotkeyController
 from exilelens.app.refine_price_hotkey import RefinePriceHotkeyController
 from exilelens.app.settings import DEFAULT_PRICE_CHECK_HOTKEY
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.progress import OperationProgressHub, OperationStatus
-from exilelens.gear.registry import CandidatePoolRegistry
-from exilelens.market_assist.guidance import AdaptiveMarketGuidance
-from exilelens.market_assist.ideal_target import IdealTargetAnalyzer
-from exilelens.market_assist.session_store import MarketCaptureSessionStore
-from exilelens.price_check.cache import PriceCheckCache
 from exilelens.price_check.diagnostic_mode import is_market_only_mode
-from exilelens.price_check.factory import build_default_price_check_providers
-from exilelens.price_check.league_catalog import LeagueCatalog
 from exilelens.price_check.models import LeagueContext
-from exilelens.price_check.service import PriceCheckService
 from exilelens.tree.calibration_session import CalibrationSession
 from exilelens.tree.tracked_loader import TrackedTreeLoader
 from exilelens.tree.tracked_source import TrackedTreeSource
 
-# Re-exported: request dataclasses and the worker moved to controller_worker.py; feature methods live in
-# the controller_* mixin modules. `from exilelens.app.controller import X` keeps working for these.
+# Re-exported: request dataclasses and the worker moved to controller_worker.py; feature areas are collaborator
+# objects in the controller_* modules (Build and Item Check stay facade mixins). `from exilelens.app.controller
+# import X` keeps working for these.
 from exilelens.app.controller_worker import (
     EvaluationRequest,
     BaselineLoadRequest,
@@ -74,28 +61,28 @@ from exilelens.app.controller_worker import (
     EvaluationTiming,
     _EvaluationWorker,
 )
+from exilelens.app.controller_lane import PobLane, ProgressTracker, forward, forward_property, pob_head_hint
 from exilelens.app.controller_build import BuildMixin
 from exilelens.app.controller_items import ItemCheckMixin
-from exilelens.app.controller_enrichment import EnrichmentMixin
-from exilelens.app.controller_history import HistoryMixin
-from exilelens.app.controller_analysis import AnalysisMixin
-from exilelens.app.controller_upgrades import UpgradesMixin
-from exilelens.app.controller_price import PriceCheckMixin
-from exilelens.app.controller_market import MarketMixin
+from exilelens.app.controller_enrichment import EnrichmentFeature
+from exilelens.app.controller_history import HistoryFeature
+from exilelens.app.controller_analysis import AnalysisFeature
+from exilelens.app.controller_upgrades import UpgradesFeature
+from exilelens.app.controller_price import PriceCheckFeature
+from exilelens.app.controller_market import MarketFeature
 
 logger = logging.getLogger(__name__)
 from exilelens.tree.view_model import TreeCoachViewModel
 
 
+def _feature_signal_names(cls: type) -> list[str]:
+    """Names of the public Qt signals ``cls`` declares itself, in declaration order."""
+    return [name for name, value in vars(cls).items() if isinstance(value, Signal) and not name.startswith("_")]
+
+
 class EvaluationController(
     BuildMixin,
     ItemCheckMixin,
-    EnrichmentMixin,
-    HistoryMixin,
-    AnalysisMixin,
-    UpgradesMixin,
-    PriceCheckMixin,
-    MarketMixin,
     QObject,
 ):
     build_changed = Signal(object)
@@ -149,15 +136,11 @@ class EvaluationController(
     upgrade_slot_map_changed = Signal(object)
     #: Upgrades "Find and check listings": the run's state dict (see upgrade_listings_state).
     upgrade_listings_changed = Signal(object)
-    #: Internal: the network thread hands the fetched listings back to the UI thread (run id, outcome or error).
-    _upgrade_listings_fetched = Signal(int, object)
     #: Upgrades "Open on trade site": {"slot", "url", "fallback", "message", "stats_kept", "floors_dropped"}.
     #: Emitted from the network thread; Qt queues it to the page on the UI thread.
     upgrade_search_opened = Signal(object)
     #: R5-B: (parent request id, enriched result) after a market evidence lookup was applied to the CURRENT Item Check result.
     market_evidence_updated = Signal(int, object)
-    #: Internal: market worker thread -> GUI thread hand-off.
-    _market_evidence_ready = Signal(object)
     tree_overlay_invalidated = Signal()
     tree_overlay_show_requested = Signal(bool)
     tree_overlay_calibrate_requested = Signal()
@@ -211,7 +194,8 @@ class EvaluationController(
         self.calibration_session = CalibrationSession()
         self.calibration_session.load_saved(settings.tree_overlay_calibration)
         self.tree_overlay_diagnostics: dict[str, Any] = {}
-        self._engine: Engine | None = None
+        #: The one PoB lane (engine, worker thread, scheduler, request ids) shared by every feature.
+        self.lane = PobLane()
         self._started_monotonic = time.monotonic()
         self._engine_booting = False
         self._engine_error = ""
@@ -222,35 +206,16 @@ class EvaluationController(
         self._reload_warning = ""
         # TRUST-01B: the soft old-file advisory is shown in Item Check at most once per app session.
         self._old_file_note_surfaced = False
-        self._shutting_down = False
         self._engine_boot_result.connect(self._on_engine_boot_result)
-        self._request_id = 0
         self._latest_request_id = 0
-        self._pending_request_id: int | None = None
         self._last_clipboard_sequence: int | None = None
         self._last_clipboard_hash: str = ""
         self._result_cache = EvaluationResultCache()
-        self._worker = _EvaluationWorker()
-        self._thread = QThread()
-        self._worker.moveToThread(self._thread)
-        self._worker.finished_eval.connect(self._on_worker_finished)
-        self._worker.finished_analysis.connect(self._on_analysis_finished)
-        self._worker.finished_market.connect(self._on_market_finished)
-        self._worker.finished_gear.connect(self._on_gear_finished)
-        self._worker.finished_market_capture.connect(self._on_market_capture_finished)
-        self._worker.finished_baseline.connect(self._on_baseline_finished)
-        self._worker.finished_prewarm.connect(self._on_prewarm_finished)
-        self._worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
-        self._worker.finished_build_decomp.connect(self._on_build_decomp_finished)
-        self._worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
-        self._worker.finished_upgrade_recheck.connect(self._on_upgrade_recheck_finished)
-        self._upgrade_state()
-        self._worker.analysis_progress.connect(self._on_analysis_progress)
-        self._market_evidence_ready.connect(self._on_market_evidence_ready)
-        self._worker.market_progress.connect(self._on_market_progress)
-        self._worker.gear_progress.connect(self._on_gear_progress)
-        self._thread.start()
-        self._recovery_attempted = False
+        worker = self.lane.worker
+        worker.finished_eval.connect(self._on_worker_finished)
+        worker.finished_baseline.connect(self._on_baseline_finished)
+        worker.finished_prewarm.connect(self._on_prewarm_finished)
+        self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
         self._last_timing: EvaluationTiming | None = None
         self._analyzing_timers: dict[int, QTimer] = {}
@@ -260,12 +225,9 @@ class EvaluationController(
         self._pob_warm = False
         self._retry_request: EvaluationRequest | None = None
         self._baseline_generation = 0
-        self._worker_generation = 0
         self._evaluation_fingerprint_components: dict[str, Any] = {}
         self._equipment_fingerprint = ""
         self._presentation_generation = 0
-        self._tree_analysis_generation = 0
-        self._overlay_calibration_generation = 0
         self._accept_tree = True
         self._clipboard_listening = True
         self._last_clipboard: dict[str, Any] = {}
@@ -277,58 +239,24 @@ class EvaluationController(
         self._active_item_set_name = ""
         self._active_tree_set_id = ""
         self._active_tree_set_name = ""
-        self._tracked_loader: TrackedTreeLoader | None = None
-        self.tracked_tree_source: TrackedTreeSource | None = None
-        self.tracked_tree_sets: list[dict[str, Any]] = []
-        self._tracked_tree_generation = 0
-        self._tracked_tree_loading = False
-        self._tracked_tree_error = ""
-        self._heartbeat_state = HeartbeatState()
-        self._scheduler = BoundedEvaluationScheduler(self._dispatch_to_worker)
-        self._worker.yield_probe = lambda: self._scheduler.yield_requested
         self._heartbeat_timer = QTimer(self)
         self._heartbeat_timer.timeout.connect(self._on_heartbeat)
         self._heartbeat_timer.start(1000)
-        pro = ItemCheckProSettings.from_dict(self.settings.item_check_pro)
-        self._history = PersistentItemHistory(limit=pro.clamp_history_size())
-        self._pin_compare = PinCompareState()
-        self._pinned_windows: dict[str, Any] = {}
-        self._loot_review = LootReviewSession()
-        self._potential_analyzer: UpgradePotentialAnalyzer | None = None
-        self._upgrade_path_cache: dict[str, dict[str, Any]] = {}
+        #: History, pinned results / windows, compare and loot review.
+        self.history = HistoryFeature(
+            settings=self.settings,
+            items=self,
+            baseline_identity=self._baseline_identity,
+            update_item_check_settings=self.update_item_check_settings,
+            parent=self,
+        )
+        self._chain_signals(self.history)
         self._offense_coverage_cache: dict[str, dict[str, Any]] = {}
         self._offense_coverage: dict[str, Any] | None = None
         #: The get_build_info payload captured with the current baseline (read by _ensure_offense_coverage).
         self._baseline_build_info: dict[str, Any] | None = None
-        self._upgrade_path_jobs: dict[int, UpgradePathRequest] = {}
-        self._active_upgrade_parent_id: int | None = None
-        # R5-B: post-paint market enrichment. Created lazily; never part of the PoB worker queue.
-        self._market_service: Any = None
-        self._market_job_seq = 0
-        self._market_active: dict[str, Any] | None = None
-        #: Operational snapshot of the last market evidence the controller ACCEPTED (after every stale guard). Status fields only.
-        self._market_accepted: dict[str, Any] = {}
-        self._market_spawn: Callable[[Callable[[], None]], None] = _spawn_market_thread
         self._prices: dict[tuple[str, str], ManualPrice] = {}
-        self._last_analysis: dict[str, Any] | None = None
-        # R1: Build Intelligence from the last explicit Analyze Build, read (never produced) by Item Check.
-        self._build_intelligence: dict[str, Any] | None = None
-        # R1.5: the last successful actionable analysis, kept across baseline changes only to describe what changed.
-        # Item Check never reads it.
-        self._previous_actionable: dict[str, Any] | None = None
-        self._last_market_result: dict[str, Any] | None = None
-        self._last_gear_result: dict[str, Any] | None = None
-        self.pool_registry = CandidatePoolRegistry()
-        self._market_capture_store = MarketCaptureSessionStore()
-        self._market_capture_guidance = AdaptiveMarketGuidance()
-        self._market_capture_ideal = IdealTargetAnalyzer()
         self._market_capture_cancelled = False
-        self._market_capture_new_best_id: str | None = None
-        self._market_cancelled = False
-        self._gear_cancelled = False
-        self._analysis_resume: AnalysisRequest | None = None
-        self._analysis_generation = -1
-        self._analysis_cancelled = False
         self._baseline_wait_loop = None
         self._baseline_jobs: dict[int, _BaselineLoadJob] = {}
         #: (path, context) to reload once the replacement worker of a crash recovery is up.
@@ -343,7 +271,36 @@ class EvaluationController(
         self._overlay_placement_diag: dict[str, Any] = {}
         self._request_anchors: dict[int, tuple[int, int]] = {}
         self.progress_hub = OperationProgressHub(self)
-        self._progress_by_kind: dict[str, str] = {}
+        self.progress = ProgressTracker(self.progress_hub)
+        #: Build Analysis and the tree tools.
+        self.analysis = AnalysisFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress=self.progress,
+            tree_view_model=self.tree_view_model,
+            calibration_session=self.calibration_session,
+            build=self,
+            parent=self,
+        )
+        self._chain_signals(self.analysis)
+        worker.finished_analysis.connect(self.analysis.on_analysis_finished)
+        worker.analysis_progress.connect(self.analysis.on_analysis_progress)
+        #: Market search, gear optimization and the market capture assistant.
+        self.market = MarketFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress=self.progress,
+            build=self,
+            items=self,
+            analysis=self.analysis,
+            parent=self,
+        )
+        self._chain_signals(self.market)
+        worker.finished_market.connect(self.market.on_market_finished)
+        worker.finished_gear.connect(self.market.on_gear_finished)
+        worker.finished_market_capture.connect(self.market.on_market_capture_finished)
+        worker.market_progress.connect(self.market.on_market_progress)
+        worker.gear_progress.connect(self.market.on_gear_progress)
         self.item_dismiss = ItemDismissController(self)
         self.price_check_hotkey = PriceCheckHotkeyController(
             self,
@@ -355,50 +312,176 @@ class EvaluationController(
             hotkey=str(getattr(settings, "price_check_refine_hotkey", "ctrl+shift+r") or "ctrl+shift+r"),
             price_check_hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
         )
-        self._last_price_check_item_raw = ""
-        self._last_price_check_result = None
-        self._last_price_check_presentation: dict[str, Any] = {}
         timeout_ms = int(getattr(settings, "price_check_capture_timeout_ms", 600) or 600)
         self.price_check_capture = PriceCheckCaptureCoordinator(self, timeout_ms=timeout_ms)
-        self.price_check_capture.capture_started.connect(self._on_price_check_capture_started)
-        self.price_check_capture.capture_ready.connect(self._on_price_check_capture_ready)
-        self.price_check_capture.capture_failed.connect(self._on_price_check_capture_failed)
-        self._external_clipboard_router = ExternalClipboardRouter()
-        self._external_clipboard_counts: dict[str, int] = {}
-        self._last_external_clipboard_decision = "(none)"
-        self._price_check_cache = PriceCheckCache()
-        # R5-A: one central market-access decision. The legacy `live_market_mode` setting is ignored; the provider chain and the
-        # production transport both follow `market_policy.resolve_market_access` (off by default; the live provider is unauthorized).
-        from exilelens.price_check.market_policy import live_market_mode_for_settings, register_settings_reader
+        from exilelens.price_check.market_policy import register_settings_reader
 
         register_settings_reader(lambda: self.settings)
-        _market_mode = live_market_mode_for_settings(settings)
-        self._price_check_service = PriceCheckService(
-            providers=build_default_price_check_providers(
-                observations_fn=self._price_check_observations,
-                league=settings.market_league,
-                cache=self._price_check_cache,
-                live_market_mode=_market_mode,
-                diagnostic_mode=settings.price_check_diagnostic_mode,
-            ),
-            cache=self._price_check_cache,
-            live_market_mode=_market_mode,
-            settings_strict_live=settings.strict_live,
-            diagnostic_mode=settings.price_check_diagnostic_mode,
+        #: Price check, league resolution and the Shift+C capture routing.
+        self.price = PriceCheckFeature(
+            settings=self.settings,
+            lane=self.lane,
+            price_check_capture=self.price_check_capture,
+            price_check_hotkey=self.price_check_hotkey,
+            items=self,
+            market=self.market,
+            build=self,
+            parent=self,
         )
-        # R5-A: the legacy market-only service builds the live trade provider stack, so it is created on first use, never at startup.
-        self._market_only_service: PriceCheckService | None = None
-        self._price_check_inflight = False
-        self._active_price_check_id: int | None = None
-        self._latest_price_check_id = 0
-        self._price_check_session = PriceCheckSession()
-        self._league_catalog: LeagueCatalog | None = None
-        self._pending_league_request: tuple[str, int, tuple[int, int] | None] | None = None
-        self._queued_refreshes: dict[str, tuple[str, int, tuple[int, int] | None, Any, Any]] = {}
-        self._queued_timers: dict[str, QTimer] = {}
+        self._chain_signals(self.price)
+        self.price_check_capture.capture_started.connect(self.price.on_capture_started)
+        self.price_check_capture.capture_ready.connect(self.price.on_capture_ready)
+        self.price_check_capture.capture_failed.connect(self.price.on_capture_failed)
+        #: Optional post-paint enrichment: upgrade path, build decomposition and market evidence.
+        self.enrichment = EnrichmentFeature(
+            settings=self.settings,
+            lane=self.lane,
+            progress_hub=self.progress_hub,
+            items=self,
+            build=self,
+            history=self.history,
+            market=self.market,
+            price=self.price,
+            analysis=self.analysis,
+            parent=self,
+        )
+        self._chain_signals(self.enrichment)
+        worker.finished_upgrade_path.connect(self.enrichment.on_upgrade_path_finished)
+        worker.finished_build_decomp.connect(self.enrichment.on_build_decomp_finished)
+        #: Upgrade Finder: upgrade searches, the active search, live listings and the slot checks.
+        self.upgrades = UpgradesFeature(
+            settings=self.settings,
+            lane=self.lane,
+            error_context=self.error_context,
+            build=self,
+            analysis=self.analysis,
+            price=self.price,
+            parent=self,
+        )
+        self._chain_signals(self.upgrades)
+        self.baseline_state_changed.connect(self.upgrades.on_baseline_changed)
+        worker.finished_upgrade_search.connect(self.upgrades.on_upgrade_search_finished)
+        worker.finished_upgrade_recheck.connect(self.upgrades.on_upgrade_recheck_finished)
         from exilelens.app.build_sync import BuildSyncService
 
         self.build_sync = BuildSyncService(self)
+
+    # --- History (controller_history.HistoryFeature) ---
+    pin_last_result = forward("history", HistoryFeature.pin_last_result)
+    unpin_entry = forward("history", HistoryFeature.unpin_entry)
+    can_pin_more = forward("history", HistoryFeature.can_pin_more)
+    pin_from_overlay = forward("history", HistoryFeature.pin_from_overlay)
+    compare_entries = forward("history", HistoryFeature.compare_entries)
+    refresh_pinned_results = forward("history", HistoryFeature.refresh_pinned_results)
+    history_result = forward("history", HistoryFeature.history_result)
+    is_entry_pinned = forward("history", HistoryFeature.is_entry_pinned)
+    pin_history_entry = forward("history", HistoryFeature.pin_history_entry)
+    unpin_history_entry = forward("history", HistoryFeature.unpin_history_entry)
+    activate_history_entry = forward("history", HistoryFeature.activate_history_entry)
+    build_item_summary = forward("history", HistoryFeature.build_item_summary)
+    start_loot_review = forward("history", HistoryFeature.start_loot_review)
+    stop_loot_review = forward("history", HistoryFeature.stop_loot_review)
+    loot_review_entries = forward("history", HistoryFeature.loot_review_entries)
+    loot_review_by_category = forward("history", HistoryFeature.loot_review_by_category)
+    history_entries = forward_property("history", "history_entries")
+
+    # --- Market (controller_market.MarketFeature) ---
+    last_market_result = forward_property("market", "last_market_result")
+    last_gear_result = forward_property("market", "last_gear_result")
+    pool_registry = forward_property("market", "pool_registry")
+    market_capture_active = forward_property("market", "market_capture_active")
+    submit_market_search = forward("market", MarketFeature.submit_market_search)
+    cancel_market_search = forward("market", MarketFeature.cancel_market_search)
+    submit_gear_optimization = forward("market", MarketFeature.submit_gear_optimization)
+    cancel_gear_optimization = forward("market", MarketFeature.cancel_gear_optimization)
+    market_assist_runtime_settings = forward("market", MarketFeature.market_assist_runtime_settings)
+    market_assist_suppress_popup = forward("market", MarketFeature.market_assist_suppress_popup)
+    market_capture_snapshot = forward("market", MarketFeature.market_capture_snapshot)
+    start_market_capture_session = forward("market", MarketFeature.start_market_capture_session)
+    stop_market_capture_session = forward("market", MarketFeature.stop_market_capture_session)
+    try_market_capture_clipboard = forward("market", MarketFeature.try_market_capture_clipboard)
+    market_capture_next_search_clipboard = forward("market", MarketFeature.market_capture_next_search_clipboard)
+    analyze_market_ideal_target = forward("market", MarketFeature.analyze_market_ideal_target)
+    handoff_market_capture_to_gear = forward("market", MarketFeature.handoff_market_capture_to_gear)
+
+    # --- Enrichment (controller_enrichment.EnrichmentFeature) ---
+    run_upgrade_potential = forward("enrichment", EnrichmentFeature.run_upgrade_potential)
+    market_capability = forward("enrichment", EnrichmentFeature.market_capability)
+    set_market_prices_enabled = forward("enrichment", EnrichmentFeature.set_market_prices_enabled)
+    market_evidence_diagnostics = forward("enrichment", EnrichmentFeature.market_evidence_diagnostics)
+
+    # --- Price check (controller_price.PriceCheckFeature) ---
+    league_catalog = forward_property("price", "league_catalog")
+    refresh_league_catalog = forward("price", PriceCheckFeature.refresh_league_catalog)
+    resolve_price_check_league = forward("price", PriceCheckFeature.resolve_price_check_league)
+    apply_league_selection = forward("price", PriceCheckFeature.apply_league_selection)
+    begin_price_check_request = forward("price", PriceCheckFeature.begin_price_check_request)
+    active_price_check_id = forward_property("price", "active_price_check_id")
+    begin_price_check_capture = forward("price", PriceCheckFeature.begin_price_check_capture)
+    notify_app_deactivated = forward("price", PriceCheckFeature.notify_app_deactivated)
+    route_price_check_clipboard = forward("price", PriceCheckFeature.route_price_check_clipboard)
+    should_suppress_gameplay_for_price_capture = forward(
+        "price", PriceCheckFeature.should_suppress_gameplay_for_price_capture
+    )
+    try_external_clipboard_item_check = forward("price", PriceCheckFeature.try_external_clipboard_item_check)
+    submit_price_check_failure = forward("price", PriceCheckFeature.submit_price_check_failure)
+    submit_capture_test_result = forward("price", PriceCheckFeature.submit_capture_test_result)
+    submit_market_only_diagnostic = forward("price", PriceCheckFeature.submit_market_only_diagnostic)
+    submit_price_check = forward("price", PriceCheckFeature.submit_price_check)
+    price_check_session = forward_property("price", "price_check_session")
+    submit_panel_refresh = forward("price", PriceCheckFeature.submit_panel_refresh)
+    has_last_price_check = forward("price", PriceCheckFeature.has_last_price_check)
+    last_price_check_hypothesis = forward("price", PriceCheckFeature.last_price_check_hypothesis)
+    last_price_check_presentation = forward("price", PriceCheckFeature.last_price_check_presentation)
+    request_refine_last_price_check = forward("price", PriceCheckFeature.request_refine_last_price_check)
+    submit_refined_price_check = forward("price", PriceCheckFeature.submit_refined_price_check)
+
+    # --- Analysis and tree tools (controller_analysis.AnalysisFeature) ---
+    tree_analysis_generation = forward_property("analysis", "tree_analysis_generation")
+    overlay_calibration_generation = forward_property("analysis", "overlay_calibration_generation")
+    tracked_tree_generation = forward_property("analysis", "tracked_tree_generation")
+    tracked_tree_loading = forward_property("analysis", "tracked_tree_loading")
+    tracked_tree_source = forward_property("analysis", "tracked_tree_source")
+    tracked_tree_sets = forward_property("analysis", "tracked_tree_sets")
+    tracked_snapshot = forward("analysis", AnalysisFeature.tracked_snapshot)
+    reload_tracked_tree = forward("analysis", AnalysisFeature.reload_tracked_tree)
+    set_tracked_tree_set = forward("analysis", AnalysisFeature.set_tracked_tree_set)
+    step_tracked_tree_set = forward("analysis", AnalysisFeature.step_tracked_tree_set)
+    bump_calibration_generation = forward("analysis", AnalysisFeature.bump_calibration_generation)
+    set_tree_overlay_mode = forward("analysis", AnalysisFeature.set_tree_overlay_mode)
+    submit_analyze_build = forward("analysis", AnalysisFeature.submit_analyze_build)
+    submit_tree_analysis = forward("analysis", AnalysisFeature.submit_tree_analysis)
+    submit_tree_snapshot = forward("analysis", AnalysisFeature.submit_tree_snapshot)
+    cancel_tree_analysis = forward("analysis", AnalysisFeature.cancel_tree_analysis)
+    last_analysis = forward("analysis", AnalysisFeature.last_analysis)
+    search_intent_for_slot = forward("analysis", AnalysisFeature.search_intent_for_slot)
+
+    # --- Upgrades (controller_upgrades.UpgradesFeature) ---
+    upgrade_equipment = forward("upgrades", UpgradesFeature.upgrade_equipment)
+    upgrade_context = forward("upgrades", UpgradesFeature.upgrade_context)
+    upgrade_league_options = forward("upgrades", UpgradesFeature.upgrade_league_options)
+    set_upgrade_league = forward("upgrades", UpgradesFeature.set_upgrade_league)
+    submit_upgrade_search = forward("upgrades", UpgradesFeature.submit_upgrade_search)
+    upgrade_session = forward("upgrades", UpgradesFeature.upgrade_session)
+    start_upgrade_watch = forward("upgrades", UpgradesFeature.start_upgrade_watch)
+    stop_upgrade_watch = forward("upgrades", UpgradesFeature.stop_upgrade_watch)
+    upgrade_listings_state = forward("upgrades", UpgradesFeature.upgrade_listings_state)
+    open_upgrade_search = forward("upgrades", UpgradesFeature.open_upgrade_search)
+    fetch_upgrade_listings = forward("upgrades", UpgradesFeature.fetch_upgrade_listings)
+    recheck_upgrade_session = forward("upgrades", UpgradesFeature.recheck_upgrade_session)
+    slot_check_state = forward("upgrades", UpgradesFeature.slot_check_state)
+    start_slot_check = forward("upgrades", UpgradesFeature.start_slot_check)
+    stop_slot_check = forward("upgrades", UpgradesFeature.stop_slot_check)
+    reset_slot_check = forward("upgrades", UpgradesFeature.reset_slot_check)
+
+    def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
+        """An owned Shift+C capture failed before Item Check could start (also called by the app shell)."""
+        self.price.on_capture_failed(request_id, message)
+
+    def _chain_signals(self, feature: QObject) -> None:
+        """Re-emit every signal a feature declares on the facade signal of the same name."""
+        for name in _feature_signal_names(type(feature)):
+            getattr(feature, name).connect(getattr(self, name))
 
     @property
     def _last_support_error_code(self) -> str:
@@ -416,50 +499,31 @@ class EvaluationController(
         self.state_message.emit(message)
         return False
 
-    def _track_progress(self, kind: str, *, module: str, title: str, request_id: int) -> str:
-        op = self.progress_hub.begin(module=module, title=title, operation_id=f"{kind}-{request_id}", cancellable=True)
-        self._progress_by_kind[kind] = op.operation_id
-        return op.operation_id
-
-    def _emit_progress(self, kind: str, payload: dict[str, Any], *, module: str, title: str) -> None:
-        op_id = self._progress_by_kind.get(kind)
-        if not op_id:
-            return
-        self.progress_hub.update_from_payload(op_id, payload, module=module, title=title)
-
-    def _finish_progress(self, kind: str, *, status: OperationStatus = OperationStatus.COMPLETE, detail: str = "") -> None:
-        op_id = self._progress_by_kind.pop(kind, None)
-        if op_id:
-            self.progress_hub.finish(op_id, status=status, detail=detail)
-
     def cancel_module_work(self, module: FeatureModule) -> None:
         if module is FeatureModule.BUILD_ANALYSIS:
-            self._scheduler.discard_queued_analysis()
-            self._analysis_resume = None
-            self._analysis_cancelled = True
-            self._worker.request_yield()
-            self._finish_progress("analysis", status=OperationStatus.CANCELLED)
+            self.analysis.cancel_build_analysis()
+            self.progress.finish("analysis", status=OperationStatus.CANCELLED)
         if module is FeatureModule.TREE_TOOLS:
-            self.cancel_tree_analysis()
-            self._finish_progress("tree", status=OperationStatus.CANCELLED)
+            self.analysis.cancel_tree_analysis()
+            self.progress.finish("tree", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET:
-            self.cancel_market_search()
-            self._finish_progress("market", status=OperationStatus.CANCELLED)
+            self.market.cancel_market_search()
+            self.progress.finish("market", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET_ASSISTANT:
-            self.stop_market_capture_session(finalize=False)
-            self._finish_progress("market_capture", status=OperationStatus.CANCELLED)
+            self.market.stop_market_capture_session(finalize=False)
+            self.progress.finish("market_capture", status=OperationStatus.CANCELLED)
         if module is FeatureModule.GEAR_OPTIMIZER:
-            self.cancel_gear_optimization()
-            self._finish_progress("gear", status=OperationStatus.CANCELLED)
+            self.market.cancel_gear_optimization()
+            self.progress.finish("gear", status=OperationStatus.CANCELLED)
         if module is FeatureModule.LIVE_TREE_OVERLAY:
             self.settings.tree_overlay_enabled = False
             self.tree_overlay_show_requested.emit(False)
 
     def _configure_worker(self) -> None:
-        if not self._engine or not self.build_info.path:
+        if not self.lane.engine or not self.build_info.path:
             return
-        self._worker.configure(
-            self._engine,
+        self.lane.worker.configure(
+            self.lane.engine,
             self.build_info.path,
             self.build_info.context,
             baseline_mode=BaselineMode(self.settings.baseline_mode),
@@ -467,10 +531,10 @@ class EvaluationController(
             loadout=self._active_loadout,
             item_set=self._active_item_set_id,
             pob_path=self.settings.pob_path,
-            gear_registry=self.pool_registry,
-            gear_baseline_fingerprint=self.baseline_state.fingerprint or self._equipment_fingerprint,
+            gear_registry=self.market.pool_registry,
+            gear_baseline_fingerprint=self.gear_baseline_fingerprint(),
             item_check_pro=self.settings.item_check_pro,
-            upgrade_path_cache=self._upgrade_path_cache,
+            upgrade_path_cache=self.enrichment.upgrade_path_cache,
             offense_coverage=self._offense_coverage,
             offense_coverage_cache=self._offense_coverage_cache,
         )
@@ -483,7 +547,7 @@ class EvaluationController(
         current.update({key: value for key, value in kwargs.items() if value is not None})
         self.settings.item_check_pro = current
         pro = ItemCheckProSettings.from_dict(current)
-        self._history.limit = pro.clamp_history_size()
+        self.history.set_history_limit(pro.clamp_history_size())
         self._configure_worker()
         return pro
 
@@ -503,13 +567,11 @@ class EvaluationController(
 
     @property
     def engine(self) -> Engine | None:
-        return self._engine
+        return self.lane.engine
 
     @staticmethod
     def _pob_head_hint() -> str:
-        from exilelens import SUPPORTED_POB_HEAD
-
-        return SUPPORTED_POB_HEAD[:12]
+        return pob_head_hint()
 
     @property
     def last_result(self) -> dict[str, Any] | None:
@@ -534,11 +596,11 @@ class EvaluationController(
 
     @property
     def heartbeat_state(self) -> HeartbeatState:
-        return self._heartbeat_state
+        return self.lane.heartbeat_state
 
     @property
     def scheduler_metrics(self):
-        return self._scheduler.metrics
+        return self.lane.scheduler.metrics
 
     @property
     def presentation_generation(self) -> int:
@@ -550,12 +612,12 @@ class EvaluationController(
 
     @property
     def has_inflight_request(self) -> bool:
-        return self._pending_request_id is not None or self._scheduler.active is not None
+        return self.lane.pending_request_id is not None or self.lane.scheduler.active is not None
 
     @property
     def has_inflight_gameplay_request(self) -> bool:
-        active = self._scheduler.active
-        pending = self._scheduler.pending
+        active = self.lane.scheduler.active
+        pending = self.lane.scheduler.pending
         if getattr(active, "kind", None) == "gameplay":
             return True
         if getattr(pending, "kind", None) == "gameplay":
@@ -566,18 +628,6 @@ class EvaluationController(
     def item_presentation_generation(self) -> int:
         return self._presentation_generation
 
-    @property
-    def tree_analysis_generation(self) -> int:
-        return self._tree_analysis_generation
-
-    @property
-    def overlay_calibration_generation(self) -> int:
-        return self._overlay_calibration_generation
-
-    @property
-    def tracked_tree_generation(self) -> int:
-        return self._tracked_tree_generation
-
     def invalidate_presentation(self) -> None:
         self._presentation_generation += 1
         self.presentation_invalidated.emit()
@@ -585,14 +635,14 @@ class EvaluationController(
     def start_engine(self) -> None:
         config = PobConfig(pob_path=Path(self.settings.pob_path))
         # Subprocess worker avoids Lua/Qt DLL conflicts on Windows when QApplication is active.
-        self._engine = Engine(config, use_subprocess=True)
-        self._engine.start()
-        self._worker_generation += 1
+        self.lane.engine = Engine(config, use_subprocess=True)
+        self.lane.engine.start()
+        self.lane.bump_worker_generation()
 
     def shutdown_engine(self) -> None:
-        if self._engine:
-            self._engine.shutdown()
-            self._engine = None
+        if self.lane.engine:
+            self.lane.engine.shutdown()
+            self.lane.engine = None
 
     @property
     def engine_error(self) -> str:
@@ -605,14 +655,12 @@ class EvaluationController(
         """
         logger.info("engine_restart_requested pob_path=%s", self.settings.pob_path)
         self._wait_for_pob_idle()
-        if self._tracked_loader is not None:
-            self._tracked_loader.shutdown()
-            self._tracked_loader = None
+        self.analysis.shutdown_tracked_loader()
         try:
             self.shutdown_engine()
         except Exception:  # noqa: BLE001 - a dead worker must not block the restart
             logger.exception("engine_restart_shutdown_failed")
-            self._engine = None
+            self.lane.engine = None
         if self.build_info.path:
             self.build_info = BuildInfo(
                 path=self.build_info.path,
@@ -628,7 +676,7 @@ class EvaluationController(
         return self._engine_booting
 
     def engine_status(self) -> str:
-        if self._engine is not None:
+        if self.lane.engine is not None:
             return "ready"
         if self._engine_booting:
             return "starting"
@@ -646,7 +694,7 @@ class EvaluationController(
         ``preboot`` is an :class:`~exilelens.app.engine_preboot.EnginePreboot` started while the UI was being
         built; its result is delivered through the same signals instead of booting a second worker.
         """
-        if self._engine is not None:
+        if self.lane.engine is not None:
             if preboot is not None:
                 preboot.discard()
             self.engine_ready.emit()
@@ -707,74 +755,29 @@ class EvaluationController(
                 self._fail_baseline(self._engine_error)
             self.engine_failed.emit(self._engine_error)
             return
-        if self._shutting_down:
+        if self.lane.shutting_down:
             engine.shutdown()  # type: ignore[union-attr]
             return
-        self._engine = engine  # type: ignore[assignment]
-        self._worker_generation += 1
+        self.lane.engine = engine  # type: ignore[assignment]
+        self.lane.bump_worker_generation()
         logger.info("engine_ready")
         pending, self._recovery_reload = self._recovery_reload, None
         if pending is not None:
             self.load_build_async(pending[0], context=pending[1])
         self.engine_ready.emit()
 
-    def _dispatch_to_worker(self, request: EvaluationRequest | AnalysisRequest | BaselineLoadRequest | MarketSearchRequest | GearOptimizationRequest | MarketCaptureEvalRequest | UpgradePathRequest) -> None:
-        self._pending_request_id = request.request_id
-        kind = str(getattr(request, "kind", "gameplay"))
-        if kind == "baseline":
-            self._worker.reload_baseline.emit(request)
-            return
-        if kind == "prewarm":
-            self._worker.prewarm.emit(request)
-            return
-        if kind == "market_capture":
-            self._worker.market_capture_eval.emit(request)
-            return
-        if kind == "upgrade_path":
-            self._worker.upgrade_path.emit(request)
-            return
-        if kind == "build_decomp":
-            self._worker.build_decomp.emit(request)
-            return
-        if kind == "upgrade_search":
-            self._worker.upgrade_search.emit(request)
-            return
-        if kind == "upgrade_recheck":
-            self._worker.upgrade_recheck.emit(request)
-            return
-        if kind == "market":
-            self._worker.market_search.emit(request)
-            return
-        if kind == "gear":
-            self._worker.gear_optimization.emit(request)
-            return
-        if kind != "gameplay":
-            self._worker.analyze.emit(request)
-            return
-        self._heartbeat_state.note_eval_started(request.request_id)
-        self._worker.evaluate.emit(request)
-
-
-    def _sync_pending_request_id(self) -> None:
-        pending = self._scheduler.pending
-        if pending is None and self._scheduler.active is None:
-            self._pending_request_id = None
-        elif pending is not None:
-            self._pending_request_id = pending.request_id
-        elif self._scheduler.active is not None:
-            self._pending_request_id = self._scheduler.active.request_id
-
     def _on_heartbeat(self) -> None:
-        self._heartbeat_state.touch_gui()
-        stall = self._heartbeat_state.detect_stall()
-        self.heartbeat_updated.emit(self._heartbeat_state)
+        heartbeat = self.lane.heartbeat_state
+        heartbeat.touch_gui()
+        stall = heartbeat.detect_stall()
+        self.heartbeat_updated.emit(heartbeat)
         if stall != StallKind.NONE and stall == StallKind.POB:
             # Clear analyzing overlay if PoB appears wedged but queue drained.
-            if self._scheduler.active is None:
-                self._pending_request_id = None
+            if self.lane.scheduler.active is None:
+                self.lane.mark_pending(None)
 
     def _attempt_recovery(self, error: Exception) -> None:
-        if self._recovery_attempted:
+        if self.lane.recovery_attempted:
             self.build_info = BuildInfo(
                 path=self.build_info.path,
                 name=self.build_info.name,
@@ -785,7 +788,7 @@ class EvaluationController(
             self.build_changed.emit(self.build_info)
             self.evaluation_error.emit(self._latest_request_id, "Worker unhealthy — reload build from tray.")
             return
-        self._recovery_attempted = True
+        self.lane.recovery_attempted = True
         path, context = self.build_info.path, self.build_info.context
         try:
             self.shutdown_engine()
@@ -806,24 +809,21 @@ class EvaluationController(
             self.build_changed.emit(self.build_info)
 
     def shutdown(self) -> None:
-        self._shutting_down = True
+        self.lane.shutting_down = True
         self.build_sync.close()
         self.item_dismiss.stop()
         self.price_check_capture.shutdown()
         self.price_check_hotkey.stop()
-        for entry_id in list(self._pinned_windows):
-            self._close_pinned_window(entry_id)
+        self.history.close_all_pinned_windows()
         self._heartbeat_timer.stop()
-        self._thread.quit()
-        thread_done = self._thread.wait(5000)
-        if self._tracked_loader is not None:
-            self._tracked_loader.shutdown()
-            self._tracked_loader = None
+        self.lane.thread.quit()
+        thread_done = self.lane.thread.wait(5000)
+        self.analysis.shutdown_tracked_loader()
         self.shutdown_engine()
         if not thread_done:
             # A PoB call was still in flight (a load can take several seconds): stopping the worker process ends it,
             # so give the thread a moment to unwind instead of leaving a running QThread to be destroyed.
-            self._thread.wait(3000)
+            self.lane.thread.wait(3000)
 
     def diagnostic_report(self) -> str:
         from exilelens.app.diagnostics import render_global_diagnostics

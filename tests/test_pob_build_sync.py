@@ -31,7 +31,7 @@ def ready(controller_and_engine):
     path = directory / "linked.xml"
     _write_build(path, "initial")
     controller.load_build_async(str(path))
-    assert _pump(lambda: controller.build_info.is_ready and controller._scheduler.active is None)
+    assert _pump(lambda: controller.build_info.is_ready and controller.lane.scheduler.active is None)
     sync = controller.build_sync
     sync._debounce = 0.04
     sync._timer.setInterval(10)
@@ -49,14 +49,14 @@ def test_manual_free_sync_skips_unchanged_and_preserves_caches(ready):
     assert not sync.set_enabled(True)
     generation, calls = c.baseline_generation, len(engine.load_calls)
     intelligence = {"priorities": ["life"]}
-    c._build_intelligence = intelligence
+    c.analysis._build_intelligence = intelligence
     c._result_cache.put("retained", {"value": 1})
     # A save can alter metadata without altering any build bytes.
     os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 100_000_000))
     c.reload_evaluation_build()
     assert _pump(lambda: sync.status()["message"] == "Build up to date")
     assert len(engine.load_calls) == calls and c.baseline_generation == generation
-    assert c._build_intelligence is intelligence
+    assert c.analysis._build_intelligence is intelligence
     assert c._result_cache.get("retained") == {"value": 1}
     assert c._build_file_revision.mtime_ns == path.stat().st_mtime_ns
 
@@ -65,18 +65,18 @@ def test_manual_free_sync_skips_unchanged_and_preserves_caches(ready):
 def test_every_saved_build_component_invalidates_dependent_caches(ready, component):
     c, engine, path, sync = ready
     _enable(sync)
-    c._build_intelligence = {"old": True}
+    c.analysis._build_intelligence = {"old": True}
     c._result_cache.put("old", {"value": 1})
-    c._upgrade_path_cache["old"] = {"value": 1}
+    c.enrichment.upgrade_path_cache["old"] = {"value": 1}
     c._offense_coverage_cache["old"] = {"value": 1}
     generation = c.baseline_generation
     source = path.read_text().replace("</PathOfBuilding>", f'<{component} changed="yes"/></PathOfBuilding>')
     path.write_text(source)
     assert _pump(lambda: c.baseline_generation > generation and c.build_info.is_ready)
     assert engine.loaded_source.sha256 == read_build_source(path).sha256
-    assert c._build_intelligence is None and c._last_analysis is None
+    assert c.analysis._build_intelligence is None and c.analysis._last_analysis is None
     assert c._result_cache.get("old") is None
-    assert not c._upgrade_path_cache and not c._offense_coverage_cache
+    assert not c.enrichment.upgrade_path_cache and not c._offense_coverage_cache
 
 
 def test_burst_writes_are_debounced_and_atomic_replacement_rearms_watch(ready):
@@ -218,7 +218,7 @@ def test_a_new_item_check_after_a_save_waits_for_the_running_evaluation(ready, m
     _wait()
     assert c.baseline_generation == generation and c.build_info.is_ready
     release.set()
-    assert _pump(lambda: len(evaluated) == 2 and c._scheduler.active is None)
+    assert _pump(lambda: len(evaluated) == 2 and c.lane.scheduler.active is None)
     assert evaluated == [old, changed.sha256]
 
 
@@ -289,7 +289,7 @@ def test_sync_preserves_selected_loadout_and_evaluation_context(ready):
     c, engine, path, sync = ready
     c.settings.selected_loadout = "Boss"
     c.set_context("BOSS")
-    assert _pump(lambda: c.build_info.is_ready and c._scheduler.active is None)
+    assert _pump(lambda: c.build_info.is_ready and c.lane.scheduler.active is None)
     _enable(sync)
     changed = _write_build(path, "changed-equipment-and-configuration")
     assert _pump(lambda: c.build_info.is_ready and engine.loaded_source.sha256 == changed.sha256)

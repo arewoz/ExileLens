@@ -10,9 +10,12 @@ from __future__ import annotations
 import copy
 import logging
 import threading
-from typing import Any
+from typing import Any, Protocol
 
-from exilelens.app.settings import save_settings
+from PySide6.QtCore import QObject, Signal
+
+from exilelens.app.build_state import BaselineState, BuildInfo
+from exilelens.app.settings import AppSettings, save_settings
 from exilelens.errors import EngineError
 from exilelens.upgrade.service import jewel_slot_rows, upgrade_slot_rows
 from exilelens.upgrade.session import GROUP_UPGRADES, UpgradeSessionManager
@@ -20,6 +23,7 @@ from exilelens.upgrade.slot_map import SlotCheckRun, slot_opportunity
 from exilelens.app.modules.registry import FeatureModule
 from exilelens.price_check.league_resolver import MODE_AUTO, MODE_PINNED
 
+from exilelens.app.controller_lane import PobLane, pob_head_hint, require_module
 from exilelens.app.controller_worker import (
     UpgradeSearchRequest,
     UpgradeRecheckRequest,
@@ -29,46 +33,106 @@ from exilelens.app.controller_worker import (
 logger = logging.getLogger("exilelens.app.controller")
 
 
-class UpgradesMixin:
-    """EvaluationController methods: Upgrades (controller_upgrades).
+class BaselineView(Protocol):
+    """What Upgrades reads from Build: the loaded build and its current baseline."""
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    build_info: BuildInfo
+    baseline_state: BaselineState
+
+    @property
+    def baseline_generation(self) -> int: ...
+
+
+class PrioritiesSource(Protocol):
+    def current_build_priorities(self) -> Any: ...
+
+
+class LeagueSource(Protocol):
+    """What Upgrades needs from Price Check: the trade league and the league picker."""
+
+    @property
+    def league_catalog(self) -> Any: ...
+
+    def resolve_price_check_league(self, *, allow_network: bool = True) -> Any: ...
+
+    def apply_league_selection(self, league: str, *, pinned: bool = True) -> bool: ...
+
+
+class UpgradesFeature(QObject):
+    """Upgrade Finder: per-slot upgrade search, the active search (watch / recheck), live listings, the
+    sorted trade-site open and the slot / jewel check runs.
+
+    Owns: the upgrade runtime state (session manager, copied texts, rechecks, listings, the listing run and the
+    slot / jewel runs). PoB work goes through the shared ``lane``.
     """
+
+    state_message = Signal(str)
+    upgrade_search_started = Signal(int, str, str)
+    upgrade_search_finished = Signal(object)
+    upgrade_search_failed = Signal(object)
+    upgrade_session_changed = Signal(object)
+    upgrade_slot_map_changed = Signal(object)
+    upgrade_listings_changed = Signal(object)
+    upgrade_search_opened = Signal(object)
+    market_league_changed = Signal(str, str)
+    #: Internal: the network thread hands the fetched listings back to the UI thread (run id, outcome or error).
+    _upgrade_listings_fetched = Signal(int, object)
+
+    def __init__(
+        self,
+        *,
+        settings: AppSettings,
+        lane: PobLane,
+        error_context: Any,
+        build: BaselineView,
+        analysis: PrioritiesSource,
+        price: LeagueSource,
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.settings = settings
+        self.lane = lane
+        self.error_context = error_context
+        self._build = build
+        self._analysis = analysis
+        self._price = price
+        self._state: dict[str, Any] = {
+            "sessions": UpgradeSessionManager(),
+            "texts": {},  # request_id -> copied text, only while a search is active; memory only
+            "rechecks": {},  # request_id -> content_hash
+            "listings": {},  # request_id -> (run id, listing text); memory only
+            "listing_run": {},  # the last "Find and check listings" run
+            "slots": SlotCheckRun("slots"),
+            "jewels": SlotCheckRun("jewels"),
+        }
+        self._upgrade_listings_fetched.connect(self._on_upgrade_listings_fetched)
 
     # --- UF-01 Upgrades ---------------------------------------------------------------------
 
     def _upgrade_state(self) -> dict[str, Any]:
-        state = self.__dict__.get("_upgrade_runtime")
-        if state is None:
-            state = {
-                "sessions": UpgradeSessionManager(),
-                "texts": {},  # request_id -> copied text, only while a search is active; memory only
-                "rechecks": {},  # request_id -> content_hash
-                "listings": {},  # request_id -> (run id, listing text); memory only
-                "listing_run": {},  # the last "Find and check listings" run
-                "slots": SlotCheckRun("slots"),
-                "jewels": SlotCheckRun("jewels"),
-            }
-            self.__dict__["_upgrade_runtime"] = state
-            self.baseline_state_changed.connect(self._on_upgrade_baseline_changed)
-            self._upgrade_listings_fetched.connect(self._on_upgrade_listings_fetched)
-        return state
+        return self._state
+
+    # --- calls from Item Check -----------------------------------------------------------------
+
+    def remember_copied_text(self, request_id: int, text: str) -> None:
+        """While a search is active, keep the copied text of an Item Check so its result can join the search."""
+        if self._upgrade_state()["sessions"].active is not None:
+            texts = self._upgrade_state()["texts"]
+            texts[request_id] = text
+            while len(texts) > 16:
+                texts.pop(next(iter(texts)))
 
     def upgrade_equipment(self) -> Any:
         """The equipment captured with the current baseline (slot rows, never re-read from PoB on the UI thread)."""
-        return (self.baseline_state.equipped_items or {}).get("raw") or {}
+        return (self._build.baseline_state.equipped_items or {}).get("raw") or {}
 
     def upgrade_context(self) -> dict[str, Any]:
         """What the Upgrades page needs to compose a search on the UI thread: build identity, priorities, league."""
-        priorities = None
-        analysis = self._last_analysis
-        if analysis and self._analysis_generation == self._baseline_generation and analysis.get("build_priorities"):
-            priorities = analysis.get("build_priorities")
+        priorities = self._analysis.current_build_priorities()
         league = ""
         league_source = ""
         try:
-            resolution = self.resolve_price_check_league(allow_network=False)
+            resolution = self._price.resolve_price_check_league(allow_network=False)
             context = getattr(resolution, "context", None)
             if getattr(resolution, "resolved", False) and context is not None:
                 league = str(getattr(context, "league", "") or "")
@@ -77,9 +141,9 @@ class UpgradesMixin:
             league = ""
         return {
             "build": {
-                "build_name": self.baseline_state.build_name or self.build_info.name,
-                "fingerprint_hash": self.baseline_state.fingerprint,
-                "context": self.baseline_state.context,
+                "build_name": self._build.baseline_state.build_name or self._build.build_info.name,
+                "fingerprint_hash": self._build.baseline_state.fingerprint,
+                "context": self._build.baseline_state.context,
             },
             "priorities": priorities,
             "analysis_current": priorities is not None,
@@ -87,7 +151,7 @@ class UpgradesMixin:
             "league": league,
             "league_source": league_source,
             **self.upgrade_league_options(),
-            "baseline_generation": self._baseline_generation,
+            "baseline_generation": self._build.baseline_generation,
         }
 
     def upgrade_league_options(self) -> dict[str, Any]:
@@ -97,7 +161,7 @@ class UpgradesMixin:
         never refreshed from the network, so a pinned league that is no longer listed is still offered as is.
         """
         try:
-            choices = list(self.league_catalog.selectable_leagues())
+            choices = list(self._price.league_catalog.selectable_leagues())
         except Exception:  # noqa: BLE001 - the picker degrades to Auto-detect only
             choices = []
         pinned = str(self.settings.market_league_mode or "").upper() == MODE_PINNED
@@ -107,32 +171,34 @@ class UpgradesMixin:
         """Save the Upgrades page league choice: a league name pins it, ``""`` returns to Auto-detect."""
         cleaned = str(league or "").strip()
         if cleaned:
-            self.apply_league_selection(cleaned, pinned=True)
+            self._price.apply_league_selection(cleaned, pinned=True)
             return
         self.settings.market_league_mode = MODE_AUTO
-        self.league_catalog.write_to_settings(self.settings)
+        self._price.league_catalog.write_to_settings(self.settings)
         save_settings(self.settings)
         self.market_league_changed.emit(str(self.settings.market_league or ""), self.settings.market_league_mode)
 
     def submit_upgrade_search(self, slot: str, mode: str, *, weapon_set: int = 1) -> int | None:
         """Queue one Upgrades search on the PoB lane, below Item Check and Analyze Build. Returns the request id."""
-        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
+        if not require_module(
+            FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset.", state_message=self.state_message
+        ):
             return None
-        if not self.build_info.is_ready or self._engine is None:
+        if not self._build.build_info.is_ready or self.lane.engine is None:
             self.upgrade_search_failed.emit({"slot": slot, "mode": mode, "code": "NO_BUILD_LOADED", "reason": "",
                                              "message": "No build loaded."})
             return None
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         request = UpgradeSearchRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             slot=slot,
             mode=mode,
             weapon_set=weapon_set,
-            baseline_generation=self._baseline_generation,
-            pob_version=self._pob_head_hint(),
+            baseline_generation=self._build.baseline_generation,
+            pob_version=pob_head_hint(),
         )
         self.upgrade_search_started.emit(request.request_id, slot, mode)
-        self._scheduler.submit(request)
+        self.lane.scheduler.submit(request)
         return request.request_id
 
     # --- UF-02 active search ---------------------------------------------------------------
@@ -154,8 +220,8 @@ class UpgradesMixin:
             mode=mode,
             mode_label=mode_label,
             current_item=current_item,
-            fingerprint=str(self.baseline_state.fingerprint or ""),
-            baseline_generation=self._baseline_generation,
+            fingerprint=str(self._build.baseline_state.fingerprint or ""),
+            baseline_generation=self._build.baseline_generation,
             url=url,
             league=league,
         )
@@ -230,7 +296,7 @@ class UpgradesMixin:
             problem = "Choose a league first."
         elif not body:
             problem = "There is no search to send yet."
-        elif self._engine is None or not self.build_info.is_ready:
+        elif self.lane.engine is None or not self._build.build_info.is_ready:
             problem = "No build loaded."
         if problem:
             self._set_listing_run({"run_id": run_id, "slot": slot, "state": "FAILED", "message": problem})
@@ -269,16 +335,16 @@ class UpgradesMixin:
             self._set_listing_run({**run, "state": "FAILED", "message": outcome.message})
             return
         session = state["sessions"].active
-        if session is None or session.slot != run.get("slot") or self._engine is None:
+        if session is None or session.slot != run.get("slot") or self.lane.engine is None:
             self._set_listing_run({**run, "state": "FAILED", "message": "The search ended before the listings arrived."})
             return
         listings = list(getattr(outcome, "listings", []) or [])
         for listing in listings:
-            self._request_id += 1
-            request = UpgradeRecheckRequest(request_id=self._request_id, content_hash="", text=listing.text,
-                                            baseline_generation=self._baseline_generation)
+            new_request_id = self.lane.next_request_id()
+            request = UpgradeRecheckRequest(request_id=new_request_id, content_hash="", text=listing.text,
+                                            baseline_generation=self._build.baseline_generation)
             state["listings"][request.request_id] = (run_id, listing.text)
-            self._scheduler.submit(request)
+            self.lane.scheduler.submit(request)
         logger.info("upgrade_listings_fetched total=%s found=%s searches=%s fetches=%s stats_kept=%s",
                     getattr(outcome, "total", 0), len(listings), getattr(outcome, "searches", 0),
                     getattr(outcome, "fetches", 0), getattr(outcome, "stats_kept", None))
@@ -295,7 +361,7 @@ class UpgradesMixin:
         upgrade = False
         if error is not None:
             logger.warning("upgrade_listing_check_failed code=%s", getattr(error, "code", type(error).__name__))
-        elif data.get("baseline_generation") == self._baseline_generation:
+        elif data.get("baseline_generation") == self._build.baseline_generation:
             try:
                 row, _line = state["sessions"].ingest(data.get("result") or {}, text=text)
             except Exception:  # noqa: BLE001 - one bad listing must not end the run
@@ -310,7 +376,7 @@ class UpgradesMixin:
             self._set_listing_run(run)
         self.upgrade_session_changed.emit(self.upgrade_session())
 
-    def _feed_upgrade_session(self, request_id: int, result: dict[str, Any]) -> None:
+    def feed_session(self, request_id: int, result: dict[str, Any]) -> None:
         """Adds a finished Item Check to the active search when it fits the searched slot (board H overlay line).
 
         Runs after Item Check decided; it never changes the verdict or the result, it only adds the line."""
@@ -333,9 +399,9 @@ class UpgradesMixin:
         rows = upgrade_slot_rows(equipment) + jewel_slot_rows(equipment)
         return next((str(row.get("item_name") or "") for row in rows if row.get("slot") == slot), "")
 
-    def _on_upgrade_baseline_changed(self, _state: object = None) -> None:
+    def on_baseline_changed(self, _state: object = None) -> None:
         state = self._upgrade_state()
-        fingerprint = str(self.baseline_state.fingerprint or "")
+        fingerprint = str(self._build.baseline_state.fingerprint or "")
         session = state["sessions"].session
         if session is not None and fingerprint and state["sessions"].build_changed(
             fingerprint, current_item=self._current_item_name(session.slot)
@@ -346,7 +412,7 @@ class UpgradesMixin:
             self.upgrade_session_changed.emit(self.upgrade_session())
         changed = False
         for run in (state["slots"], state["jewels"]):
-            if run.status != "IDLE" and run.generation != self._baseline_generation:
+            if run.status != "IDLE" and run.generation != self._build.baseline_generation:
                 run.reset()
                 changed = True
         if changed:
@@ -356,19 +422,19 @@ class UpgradesMixin:
         """ "Check again": Item Check for every stored copied item against the current build. Returns how many."""
         state = self._upgrade_state()
         session = state["sessions"].session
-        if session is None or self._engine is None or not self.build_info.is_ready:
+        if session is None or self.lane.engine is None or not self._build.build_info.is_ready:
             return 0
         state["rechecks"].clear()
         for content_hash, text in session.texts():
-            self._request_id += 1
+            new_request_id = self.lane.next_request_id()
             request = UpgradeRecheckRequest(
-                request_id=self._request_id,
+                request_id=new_request_id,
                 content_hash=content_hash,
                 text=text,
-                baseline_generation=self._baseline_generation,
+                baseline_generation=self._build.baseline_generation,
             )
             state["rechecks"][request.request_id] = content_hash
-            self._scheduler.submit(request)
+            self.lane.scheduler.submit(request)
         if not state["rechecks"]:
             self._finish_upgrade_recheck()
         logger.info("upgrade_recheck_started items=%s", len(state["rechecks"]))
@@ -381,17 +447,13 @@ class UpgradesMixin:
         if session is None:
             return
         state["sessions"].recheck_done(
-            str(self.baseline_state.fingerprint or ""),
+            str(self._build.baseline_state.fingerprint or ""),
             self._current_item_name(session.slot),
-            self._baseline_generation,
+            self._build.baseline_generation,
         )
 
-    def _on_upgrade_recheck_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+    def on_upgrade_recheck_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        self.lane.complete_request(request_id)
         state = self._upgrade_state()
         listing = state["listings"].pop(request_id, None)
         if listing is not None:
@@ -405,7 +467,7 @@ class UpgradesMixin:
         stored = session.rows.get(content_hash)
         if error is not None:
             logger.warning("upgrade_recheck_failed code=%s", getattr(error, "code", type(error).__name__))
-        elif data.get("baseline_generation") == self._baseline_generation and stored is not None:
+        elif data.get("baseline_generation") == self._build.baseline_generation and stored is not None:
             state["sessions"].replace_row(data.get("result") or {}, text=stored.text)
         if not state["rechecks"]:
             self._finish_upgrade_recheck()
@@ -419,21 +481,23 @@ class UpgradesMixin:
 
     def start_slot_check(self, *, jewels: bool = False) -> bool:
         """Checks the equipped slots (or, on request, the jewel sockets) one at a time. Stoppable between slots."""
-        if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
+        if not require_module(
+            FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset.", state_message=self.state_message
+        ):
             return False
         state = self._upgrade_state()
         run = state["jewels" if jewels else "slots"]
-        if not self.build_info.is_ready or self._engine is None:
+        if not self._build.build_info.is_ready or self.lane.engine is None:
             run.abort("NO_BUILD")
             self.upgrade_slot_map_changed.emit(self.slot_check_state())
             return False
         equipment = self.upgrade_equipment()
-        if run.status == "STOPPED" and run.generation == self._baseline_generation:
+        if run.status == "STOPPED" and run.generation == self._build.baseline_generation:
             run.resume()
         elif run.status != "RUNNING":
             rows = jewel_slot_rows(equipment) if jewels else upgrade_slot_rows(equipment)
             # Decision 10: jewel sockets never enter the background slot check. Empty slots have nothing to measure.
-            run.start([row for row in rows if row.get("equipped")], generation=self._baseline_generation)
+            run.start([row for row in rows if row.get("equipped")], generation=self._build.baseline_generation)
         self._submit_next_slot_check(run)
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
         return True
@@ -442,10 +506,10 @@ class UpgradesMixin:
         run = self._upgrade_state()["jewels" if jewels else "slots"]
         request_id = run.request_id
         run.stop()
-        active = self._scheduler.active
+        active = self.lane.scheduler.active
         if request_id is not None and getattr(active, "request_id", None) != request_id:
             # Still queued: drop it. A slot already running finishes and its result is ignored.
-            self._scheduler.complete_by_id(request_id)
+            self.lane.scheduler.complete_by_id(request_id)
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
 
     def reset_slot_check(self, *, jewels: bool = False) -> None:
@@ -460,19 +524,19 @@ class UpgradesMixin:
         slot = run.next_slot()
         if slot is None:
             return
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         request = UpgradeSearchRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             slot=str(slot["slot"]),
             mode="BETTER_FOR_BUILD",
             weapon_set=int(slot.get("weapon_set") or 1),
-            baseline_generation=self._baseline_generation,
-            pob_version=self._pob_head_hint(),
+            baseline_generation=self._build.baseline_generation,
+            pob_version=pob_head_hint(),
             purpose=run.kind,
             priority=30 if run.kind == "jewels" else 33,
         )
         run.request_id = request.request_id
-        self._scheduler.submit(request)
+        self.lane.scheduler.submit(request)
 
     def _on_slot_check_finished(self, purpose: str, request_id: int, data: dict[str, Any], error: Exception | None) -> None:
         from exilelens.upgrade.view import failure_state
@@ -482,7 +546,7 @@ class UpgradesMixin:
             return  # stopped or reset meanwhile
         slot = str(data.get("slot") or run.current)
         meta = data.get("request_meta") or {}
-        if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
+        if meta.get("baseline_generation", self._build.baseline_generation) != self._build.baseline_generation:
             run.reset()
         elif error is not None:
             code = str(getattr(error, "code", "") or type(error).__name__)
@@ -509,12 +573,8 @@ class UpgradesMixin:
         self._submit_next_slot_check(run)
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
 
-    def _on_upgrade_search_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+    def on_upgrade_search_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        self.lane.complete_request(request_id)
         data = dict(payload) if isinstance(payload, dict) else {}
         purpose = str(data.get("purpose") or (data.get("request_meta") or {}).get("purpose") or "page")
         if purpose in {"slots", "jewels"}:
@@ -542,7 +602,7 @@ class UpgradesMixin:
             })
             return
         meta = data.get("request_meta") or {}
-        data["stale"] = meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation
+        data["stale"] = meta.get("baseline_generation", self._build.baseline_generation) != self._build.baseline_generation
         diagnostics = (data.get("generator") or {}).get("diagnostics") or {}
         logger.info(
             "upgrade_search slot=%s mode=%s cached=%s calc_calls=%s seconds=%s",

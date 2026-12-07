@@ -47,7 +47,7 @@ def ready_controller(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     QApplication.instance() or QApplication([])
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "app-data"))
     controller = EvaluationController(AppSettings(context="MAP"), build_cache=BuildCache(tmp_path / "cache"))
-    controller._engine = _ForbiddenEngine()  # type: ignore[assignment]
+    controller.lane.engine = _ForbiddenEngine()  # type: ignore[assignment]
     controller.build_info = BuildInfo(path="b.xml", name="b", context="MAP", state=BuildState.READY)
     controller.baseline_state = BaselineState(
         state=BuildState.READY, build_path="b.xml", context="MAP", fingerprint="fp", metrics={"CombinedDPS": 10.0}
@@ -56,7 +56,7 @@ def ready_controller(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     try:
         yield controller
     finally:
-        controller._engine = None
+        controller.lane.engine = None
         controller.shutdown()
 
 
@@ -100,7 +100,7 @@ def test_the_audit_inputs_travel_with_the_request_and_run_in_the_worker(ready_co
         lambda build_info, metrics: _primary(DamageOwner.MINION, DamageQuantity.AILMENT_DPS),
     )
     queued: list[Any] = []
-    monkeypatch.setattr(controller._scheduler, "submit", lambda request: queued.append(request) or True)
+    monkeypatch.setattr(controller.lane.scheduler, "submit", lambda request: queued.append(request) or True)
     monkeypatch.setattr(controller, "_begin_eval_feedback", lambda _rid: None)
     request = EvaluationRequest(
         request_id=3, raw_text="x", content_hash="h", clipboard_received_ms=0.0, copy_timestamp=0.0,

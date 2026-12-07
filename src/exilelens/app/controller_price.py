@@ -9,11 +9,15 @@ inside the methods below, never at module level.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Protocol
 
-from PySide6.QtCore import QPoint, QTimer
+from PySide6.QtCore import QObject, QPoint, QTimer, Signal
 
-from exilelens.app.settings import save_settings
+from exilelens.app.controller_lane import PobLane
+from exilelens.app.external_clipboard_capture import ExternalClipboardRouter
+from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
+from exilelens.app.price_check_hotkey import PriceCheckHotkeyController
+from exilelens.app.settings import AppSettings, save_settings
 from exilelens.items.raw_input import RawItemInput
 from exilelens.app.external_clipboard_capture import ExternalClipboardCandidate, ExternalClipboardDecision
 from exilelens.app.price_check_session import PriceCheckSession
@@ -22,7 +26,7 @@ from exilelens.platform.windows.foreground_info import evaluate_poe_foreground_m
 from exilelens.price_check.capture_diagnostics import CapturePhase, log_capture_phase
 from exilelens.price_check.cache import PriceCheckCache
 from exilelens.price_check.diagnostic_mode import load_market_fixture_text
-from exilelens.price_check.factory import build_market_only_price_check_providers
+from exilelens.price_check.factory import build_default_price_check_providers, build_market_only_price_check_providers
 from exilelens.price_check.build_league import read_build_league
 from exilelens.price_check.league_catalog import LeagueCatalog
 from exilelens.price_check.league_resolver import (
@@ -45,16 +49,109 @@ from exilelens.price_check.service import PriceCheckService
 logger = logging.getLogger("exilelens.app.controller")
 
 
-class PriceCheckMixin:
-    """EvaluationController methods: PriceCheck (controller_price).
+class ItemCheckEntry(Protocol):
+    """What Price Check needs from Item Check: the Shift+C capture hands the copied item over to it."""
 
-    Mixin only: all state lives on the EvaluationController instance (set up in its __init__) and
-    all Qt signals are declared on EvaluationController itself.
+    @property
+    def last_clipboard_sequence(self) -> int | None: ...
+
+    def submit_clipboard_text(self, text: str, **kwargs: Any) -> int | None: ...
+
+    def remember_request_anchor(self, request_id: int, anchor: tuple[int, int]) -> None: ...
+
+    def copy_anchor_for_request(self, request_id: int) -> tuple[int, int] | None: ...
+
+    def note_copy_anchor(self, anchor: tuple[int, int]) -> None: ...
+
+    def fail_owned_capture(self, request_id: int, message: str) -> None: ...
+
+
+class CaptureSessionSource(Protocol):
+    @property
+    def active_capture_session(self) -> Any: ...
+
+
+class BuildInfoSource(Protocol):
+    build_info: Any
+
+
+class PriceCheckFeature(QObject):
+    """Price check: league resolution and the league catalog, the Shift+C capture routing, budgeted and paced
+    lookups, queued live refresh, the panel model, refine-last-price and the market-only diagnostic.
+
+    Owns: the price check service and its cache, the lazily created market-only service, the in-flight / active /
+    latest price check ids, the price check session, the league catalog, the pending league request, the queued
+    refreshes and their timers, the last price check (item, result, presentation) and the external clipboard router
+    with its counters. The capture coordinator and the hotkey are shared services handed in by the facade.
     """
+
+    state_message = Signal(str)
+    price_check_started = Signal(int)
+    price_check_captured = Signal(int, dict)
+    price_check_finished = Signal(int, object)
+    refine_last_price_requested = Signal()
+    league_selection_required = Signal(int, object, str, str)
+    market_league_changed = Signal(str, str)
+
+    def __init__(
+        self,
+        *,
+        settings: AppSettings,
+        lane: PobLane,
+        price_check_capture: PriceCheckCaptureCoordinator,
+        price_check_hotkey: PriceCheckHotkeyController,
+        items: ItemCheckEntry,
+        market: CaptureSessionSource,
+        build: BuildInfoSource,
+        parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.settings = settings
+        self.lane = lane
+        self.price_check_capture = price_check_capture
+        self.price_check_hotkey = price_check_hotkey
+        self._items = items
+        self._market = market
+        self._build = build
+        self._last_price_check_item_raw = ""
+        self._last_price_check_result = None
+        self._last_price_check_presentation: dict[str, Any] = {}
+        self._external_clipboard_router = ExternalClipboardRouter()
+        self._external_clipboard_counts: dict[str, int] = {}
+        self._last_external_clipboard_decision = "(none)"
+        self._price_check_cache = PriceCheckCache()
+        # R5-A: one central market-access decision. The legacy `live_market_mode` setting is ignored; the provider chain and the
+        # production transport both follow `market_policy.resolve_market_access` (off by default; the live provider is unauthorized).
+        from exilelens.price_check.market_policy import live_market_mode_for_settings
+
+        _market_mode = live_market_mode_for_settings(settings)
+        self._price_check_service = PriceCheckService(
+            providers=build_default_price_check_providers(
+                observations_fn=self._price_check_observations,
+                league=settings.market_league,
+                cache=self._price_check_cache,
+                live_market_mode=_market_mode,
+                diagnostic_mode=settings.price_check_diagnostic_mode,
+            ),
+            cache=self._price_check_cache,
+            live_market_mode=_market_mode,
+            settings_strict_live=settings.strict_live,
+            diagnostic_mode=settings.price_check_diagnostic_mode,
+        )
+        # R5-A: the legacy market-only service builds the live trade provider stack, so it is created on first use, never at startup.
+        self._market_only_service: PriceCheckService | None = None
+        self._price_check_inflight = False
+        self._active_price_check_id: int | None = None
+        self._latest_price_check_id = 0
+        self._price_check_session = PriceCheckSession()
+        self._league_catalog: LeagueCatalog | None = None
+        self._pending_league_request: tuple[str, int, tuple[int, int] | None] | None = None
+        self._queued_refreshes: dict[str, tuple[str, int, tuple[int, int] | None, Any, Any]] = {}
+        self._queued_timers: dict[str, QTimer] = {}
 
     def _price_check_observations(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
-        session = self._market_capture_store.active_session
+        session = self._market.active_capture_session
         if session is None:
             return rows
         for obs in session.observations:
@@ -105,12 +202,12 @@ class PriceCheckMixin:
         Each league seen is remembered in the picker list. The league is never inferred from a character name or any
         other unsafe heuristic.
         """
-        for holder in (getattr(self, "build_info", None), getattr(self, "_baseline", None)):
+        for holder in (getattr(self._build, "build_info", None),):
             league = getattr(holder, "league", None)
             cleaned = str(league or "").strip()
             if cleaned:
                 return cleaned
-        build_info = getattr(self, "build_info", None)
+        build_info = getattr(self._build, "build_info", None)
         try:
             league = read_build_league(getattr(build_info, "path", None))
         except Exception:  # noqa: BLE001 - a league hint must never break a price check or a search
@@ -199,8 +296,7 @@ class PriceCheckMixin:
             return False
         text, request_id, anchor = pending
         logger.info("price_check_league resuming pending request request_id=%s", request_id)
-        self._request_id += 1
-        resumed_id = self._request_id
+        resumed_id = self.lane.next_request_id()
         self.begin_price_check_request(request_id=resumed_id, anchor_screen_px=anchor)
         self.submit_price_check(text, copy_anchor_screen_px=anchor, request_id=resumed_id)
         return True
@@ -508,8 +604,7 @@ class PriceCheckMixin:
             )
             self.submit_refined_price_check(hypothesis)
             return
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         logger.info(
             "price_check_queued resuming neighbourhood=%s request_id=%s continuation=%s",
             neighbourhood[:12],
@@ -588,13 +683,12 @@ class PriceCheckMixin:
         """New Shift+C request — clear prior presentation and supersede in-flight capture."""
         if not self.settings.price_check_enabled:
             return request_id
-        if request_id > self._request_id:
-            self._request_id = request_id
+        self.lane.raise_request_id(request_id)
         self._latest_price_check_id = request_id
         self._active_price_check_id = request_id
         self._price_check_inflight = True
         if anchor_screen_px is not None and not (anchor_screen_px[0] == 0 and anchor_screen_px[1] == 0):
-            self._request_anchors[request_id] = anchor_screen_px
+            self._items.remember_request_anchor(request_id, anchor_screen_px)
         if self.price_check_capture.has_pending_session:
             self.price_check_capture.cancel()
         log_capture_phase(CapturePhase.HOTKEY_RECEIVED, capture_id=request_id)
@@ -653,7 +747,7 @@ class PriceCheckMixin:
                 content_hash=content_hash,
                 copy_anchor_screen_px=copy_anchor_screen_px,
             ),
-            previous_sequence=self._last_clipboard_sequence,
+            previous_sequence=self._items.last_clipboard_sequence,
             hotkey_owns_sequence=self.price_check_capture.is_hotkey_owned_sequence,
         )
         decision_key = decision.value
@@ -669,7 +763,7 @@ class PriceCheckMixin:
             return decision == ExternalClipboardDecision.SUPPRESSED_HOTKEY
         if decision != ExternalClipboardDecision.ACCEPTED:
             return False
-        self.submit_clipboard_text(
+        self._items.submit_clipboard_text(
             text,
             cursor_position=cursor_position,
             copy_anchor_screen_px=copy_anchor_screen_px,
@@ -679,12 +773,12 @@ class PriceCheckMixin:
         )
         return True
 
-    def _on_price_check_capture_started(self, request_id: int) -> None:
+    def on_capture_started(self, request_id: int) -> None:
         anchor = self.price_check_capture.active_session
         if anchor is not None:
-            self._request_anchors[request_id] = anchor.anchor_screen_px
+            self._items.remember_request_anchor(request_id, anchor.anchor_screen_px)
 
-    def _on_price_check_capture_ready(
+    def on_capture_ready(
         self,
         request_id: int,
         text: str,
@@ -695,25 +789,21 @@ class PriceCheckMixin:
         try:
             # Shift+C owns one game-side copy for Item Check. Market/Price Check is a
             # separate consumer and must never start implicitly from this payload.
-            self.submit_clipboard_text(
+            self._items.submit_clipboard_text(
                 text,
                 copy_anchor_screen_px=physical_anchor,
                 clipboard_sequence=sequence if isinstance(sequence, int) else None,
             )
         except Exception as exc:  # noqa: BLE001 - a Qt slot must not raise
             logger.exception("owned Item Check capture routing failed")
-            self._on_price_check_capture_failed(
+            self.on_capture_failed(
                 request_id,
                 f"Could not analyze hovered item: {exc}",
             )
 
-    def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
+    def on_capture_failed(self, request_id: int, message: str) -> None:
         """Surface owned Shift+C acquisition failures through Item Check only."""
-        if request_id > self._request_id:
-            self._request_id = request_id
-        self._latest_request_id = max(self._latest_request_id, request_id)
-        self._begin_eval_feedback(request_id)
-        self._emit_item_check_error(request_id, message)
+        self._items.fail_owned_capture(request_id, message)
 
     def _emit_price_check_finished(self, request_id: int, payload: dict[str, Any]) -> None:
         presentation = payload.get("presentation") or {}
@@ -754,15 +844,14 @@ class PriceCheckMixin:
         if not self.settings.price_check_enabled:
             return None
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         if emit_started:
             self.begin_price_check_request(request_id=request_id)
         elif request_id >= self._latest_price_check_id:
             self._latest_price_check_id = request_id
-        anchor = self._request_anchors.get(request_id) or get_cursor_pos_physical()
+        anchor = self._items.copy_anchor_for_request(request_id) or get_cursor_pos_physical()
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
-            self._request_anchors[request_id] = anchor
+            self._items.remember_request_anchor(request_id, anchor)
         presentation = build_price_check_acquisition_failure(message)
         payload = {
             "price_check": {
@@ -791,11 +880,10 @@ class PriceCheckMixin:
     ) -> int | None:
         """CAPTURE-ONLY diagnostic — show acquisition proof without market pipeline."""
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         anchor = copy_anchor_screen_px or get_cursor_pos_physical()
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
-            self._request_anchors[request_id] = anchor
+            self._items.remember_request_anchor(request_id, anchor)
         session = self.price_check_capture.active_session
         start_sequence = sequence_before
         if start_sequence is None:
@@ -855,8 +943,7 @@ class PriceCheckMixin:
     ) -> int | None:
         """MARKET-ONLY diagnostic — run live pipeline on saved fixture without capture."""
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         self._latest_price_check_id = request_id
         self._active_price_check_id = request_id
         self._price_check_inflight = True
@@ -911,18 +998,17 @@ class PriceCheckMixin:
             return None
 
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
             self.begin_price_check_request(request_id=request_id, anchor_screen_px=copy_anchor_screen_px)
-        elif request_id > self._request_id:
-            self._request_id = request_id
+        else:
+            self.lane.raise_request_id(request_id)
         if request_id >= self._latest_price_check_id:
             self._latest_price_check_id = request_id
 
         anchor = copy_anchor_screen_px or get_cursor_pos_physical()
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
-            self._request_anchors[request_id] = anchor
-            self._last_copy_anchor_physical = anchor
+            self._items.remember_request_anchor(request_id, anchor)
+            self._items.note_copy_anchor(anchor)
 
         try:
             raw = RawItemInput.from_text(text or "")
@@ -1204,8 +1290,7 @@ class PriceCheckMixin:
             return None
         from exilelens.platform.windows.cursor import get_cursor_pos_physical
 
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self.begin_price_check_request(request_id=request_id)
         anchor = get_cursor_pos_physical()
         try:

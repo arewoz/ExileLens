@@ -176,12 +176,11 @@ def test_controller_discards_queued_requests_before_worker_recovery() -> None:
 
     class _Harness:
         _analyzing_timers: dict[int, object] = {}
-        _scheduler = scheduler
+        lane = SimpleNamespace(scheduler=scheduler, heartbeat_state=_Heartbeat(), pending_request_id=18)
+        lane.mark_pending = lambda request_id: setattr(_Harness.lane, "pending_request_id", request_id)
         _latest_request_id = 18
         _presentation_generation = 4
         _item_check_lifecycle = _Lifecycle()
-        _heartbeat_state = _Heartbeat()
-        _pending_request_id: int | None = 18
         evaluation_error = _Signal()
         stopped_watchdogs: list[int] = []
         recovery_errors: list[Exception] = []
@@ -230,7 +229,7 @@ def test_result_from_previous_worker_generation_is_rejected() -> None:
         _latest_request_id = 17
         _baseline_generation = 3
         _item_check_lifecycle = _Lifecycle()
-        _scheduler = SimpleNamespace(active=SimpleNamespace(request_id=17))
+        lane = SimpleNamespace(scheduler=SimpleNamespace(active=SimpleNamespace(request_id=17)))
         errors: list[tuple[int, str]] = []
 
         @staticmethod

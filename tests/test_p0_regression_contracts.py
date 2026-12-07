@@ -300,16 +300,16 @@ def test_overlay_unrecoverable_native_production_wiring(
     overlay._panel._pin_button.click()
     app.processEvents()
     assert not overlay.isVisible()
-    assert len(controller._pinned_windows) == 1
-    pinned = next(iter(controller._pinned_windows.values()))
+    assert len(controller.history.pinned_windows) == 1
+    pinned = next(iter(controller.history.pinned_windows.values()))
     assert isinstance(pinned, PinnedItemOverlay)
     assert pinned.isVisible()
-    assert controller._pin_compare.pinned_count() == 1
+    assert controller.history.pin_compare.pinned_count() == 1
 
     pinned._unpin_btn.click()
     app.processEvents()
-    assert controller._pinned_windows == {}
-    assert controller._pin_compare.pinned_count() == 0
+    assert controller.history.pinned_windows == {}
+    assert controller.history.pin_compare.pinned_count() == 0
     assert not pinned.isVisible()
 
     # Trigger the QAction created by TrayManager.rebuild_menu(), not its handler.

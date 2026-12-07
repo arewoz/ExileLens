@@ -30,7 +30,7 @@ def test_saved_equipment_updates_real_baseline_without_reparsing_unchanged_save(
     try:
         c.start_engine()
         c.load_build_async(str(path))
-        assert _pump(lambda: c.build_info.is_ready and c._scheduler.active is None, timeout=90)
+        assert _pump(lambda: c.build_info.is_ready and c.lane.scheduler.active is None, timeout=90)
         sync = c.build_sync
         sync._timer.setInterval(25)
         sync._debounce = 0.08
@@ -47,20 +47,20 @@ def test_saved_equipment_updates_real_baseline_without_reparsing_unchanged_save(
         ring.text = (ring.text or "").rstrip() + "\n+100 to maximum Life\n"
         tree.write(path, encoding="utf-8")
         assert _pump(lambda: c.baseline_generation > before_generation and c.build_info.is_ready
-                     and c._scheduler.active is None, timeout=90)
+                     and c.lane.scheduler.active is None, timeout=90)
         assert float(c.baseline_state.metrics["Life"]) > before_life
         generation = c.baseline_generation
-        reloads = c._engine.reload_count
+        reloads = c.lane.engine.reload_count
         stamp = sync.status()["last_synced"]
         path.write_bytes(path.read_bytes())
         assert _pump(lambda: sync.status()["last_synced"] > stamp, timeout=30)
-        assert c.baseline_generation == generation and c._engine.reload_count == reloads
+        assert c.baseline_generation == generation and c.lane.engine.reload_count == reloads
         # The next real Item Check also reuses the acknowledged file metadata.
         result = evaluate_item(
             (ROOT / "fixtures/items/core04_offense_ring.txt").read_text(encoding="utf-8"),
-            c._engine, build_path=str(path), context="MAP",
+            c.lane.engine, build_path=str(path), context="MAP",
         )
-        assert c._engine.reload_count == reloads
+        assert c.lane.engine.reload_count == reloads
         assert any(row.get("restore", {}).get("pass") is True for row in result["slot_comparisons"])
         fingerprint = c.baseline_state.fingerprint
         path.write_text("<PathOfBuilding2><Build")

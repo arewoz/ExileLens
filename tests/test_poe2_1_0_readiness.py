@@ -7,6 +7,7 @@ still fails, and the trade-site link is still a plain browser URL.
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -124,11 +125,10 @@ def _finish_with_error(error: Exception) -> list[tuple[Any, ...]]:
 
     class _Harness:
         _analyzing_timers: dict[int, object] = {}
-        _scheduler = scheduler
+        lane = SimpleNamespace(scheduler=scheduler, heartbeat_state=_Heartbeat(), pending_request_id=None)
+        lane.mark_pending = lambda request_id: setattr(_Harness.lane, "pending_request_id", request_id)
         _latest_request_id = 7
         _presentation_generation = 1
-        _heartbeat_state = _Heartbeat()
-        _pending_request_id: int | None = None
         calls: list[tuple[Any, ...]] = []
 
         def _emit_item_check_error(self, request_id: int, message: str, **kwargs: Any) -> None:
