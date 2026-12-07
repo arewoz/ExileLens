@@ -337,8 +337,33 @@ UNSUPPORTED_PROBE_IDS = frozenset(
 
 
 class ProbeCatalog:
+    #: Set on a catalog sized for a character level below the endgame (None: the endgame catalog).
+    character_level: int | None = None
+
     def __init__(self, probes: dict[str, ProbeDefinition] | None = None) -> None:
         self._probes = probes or default_catalog()
+
+    def for_character_level(self, character_level: object, *, pob_path: str = "") -> "ProbeCatalog":
+        """This catalog with the flat probes sized for the character's level (see `level_scaling`).
+
+        Returns self when the level is unknown or endgame, or PoB's affix table is unavailable."""
+        from exilelens.analysis.level_scaling import ENDGAME_LEVEL, load_affix_tiers, scale_definitions
+
+        try:
+            level = int(float(character_level))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return self
+        if level <= 0 or level >= ENDGAME_LEVEL:
+            return self
+        tiers = load_affix_tiers(str(pob_path or ""))
+        if not tiers:
+            return self
+        scaled = scale_definitions(self._probes, level, tiers)
+        if scaled is self._probes:
+            return self
+        clone = type(self)(scaled)  # keeps subclasses (e.g. the FILTER catalog) and their probe selection
+        clone.character_level = level
+        return clone
 
     def get(self, probe_id: str) -> ProbeDefinition | None:
         return self._probes.get(probe_id)

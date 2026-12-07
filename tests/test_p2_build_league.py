@@ -109,7 +109,7 @@ def test_observed_leagues_survive_a_restart() -> None:
 def _controller(monkeypatch, tmp_path, *, league: str | None, cache: list[str] | None = None, cache_age: float = 0.0,
                 saved: str = "", mode: str = "AUTO"):
     from exilelens.app import controller_price, controller_upgrades
-    from exilelens.app.controller import EvaluationController as cls
+    from exilelens.app.controller_price import PriceCheckFeature as cls
 
     for module in (controller_price, controller_upgrades):
         monkeypatch.setattr(module, "save_settings", lambda settings: None)
@@ -119,11 +119,17 @@ def _controller(monkeypatch, tmp_path, *, league: str | None, cache: list[str] |
                                market_league_cache_at=time.time() - cache_age if cache else 0.0,
                                market_league_observed=[])
     harness = SimpleNamespace(settings=settings, league_catalog=LeagueCatalog.from_settings(settings),
-                              build_info=SimpleNamespace(path=str(path)), _live_gear_sync=None)
+                              _build=SimpleNamespace(build_info=SimpleNamespace(path=str(path))), _live_gear_sync=None)
     harness._character_league_for_price_check = lambda: None
     harness._build_league_for_price_check = lambda: cls._build_league_for_price_check(harness)
     harness._remember_resolved_league = lambda name: cls._remember_resolved_league(harness, name)
     return cls, harness
+
+
+def _upgrade_league_options(harness):
+    from exilelens.app.controller_upgrades import UpgradesFeature
+
+    return UpgradesFeature.upgrade_league_options(SimpleNamespace(settings=harness.settings, _price=harness))
 
 
 def test_auto_detect_uses_the_imported_character_league_and_lists_it(monkeypatch, tmp_path) -> None:
@@ -132,7 +138,7 @@ def test_auto_detect_uses_the_imported_character_league_and_lists_it(monkeypatch
     assert resolution.resolved and resolution.context.league == NEW_LEAGUE and resolution.source == "build"
     assert harness.settings.market_league_observed == [NEW_LEAGUE]
     assert harness.settings.market_league == NEW_LEAGUE  # remembered for a later build without an import
-    assert cls.upgrade_league_options(harness)["league_choices"][0] == NEW_LEAGUE
+    assert _upgrade_league_options(harness)["league_choices"][0] == NEW_LEAGUE
 
 
 def test_a_pinned_league_still_wins(monkeypatch, tmp_path) -> None:

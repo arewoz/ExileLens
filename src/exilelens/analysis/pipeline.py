@@ -214,6 +214,11 @@ def analyze_build(
             build_info = engine.get_build_info() or {}
         except Exception:
             build_info = loaded.get("build") or {}
+    # Flat probes (+life, +armour, +resistance, +attribute) sized for what this character can roll at its level.
+    sized = catalog.for_character_level(raw.get("CharacterLevel"), pob_path=pob_path)
+    if sized is not catalog:
+        catalog = sized
+        probes.catalog = sized
     build_blob = build_info.get("build") if isinstance(build_info.get("build"), dict) else build_info
     build_name = str(build_blob.get("name") or build_blob.get("build_name") or loaded.get("build", {}).get("name") or loaded.get("build", {}).get("build_name") or "")
     primary = resolve_primary_metric(build_blob, raw)

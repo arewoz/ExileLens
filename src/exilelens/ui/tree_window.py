@@ -379,7 +379,7 @@ class TreeWorkspace(QWidget):
             self._track_label.setText(
                 f"TRACKING GUIDE TREE: {source.display_label} · {alloc} allocated nodes"
             )
-        elif self.controller._tracked_tree_loading:
+        elif self.controller.tracked_tree_loading:
             self._track_label.setText("TRACKING GUIDE TREE: Loading…")
         else:
             self._track_label.setText("TRACKING GUIDE TREE: Not loaded — pick a tracked build below")

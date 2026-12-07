@@ -40,11 +40,24 @@ Returns:
 |---|---|
 | `MAP` | `enemyIsBoss=None`, level 82, mapping resist profile (40/40/40, chaos 20) |
 | `BOSS` | `enemyIsBoss=Boss`, level 84, boss resist profile (50/50/50, chaos 30) |
+| `BUILD` | none: the enemy inputs the build's own PoB config sets are kept (unset ones fall back to PoB's defaults) |
 
 The preset level applies only once the character reaches it; below it `enemyLevel` is left unset, so PoB's own
 default applies (enemy level = character level, max 85). The resist profiles apply from character level 65 (first
 waystone tier); below it PoB's default resistances apply. `recalc()` re-applies the context when PoB's auto level
 moves the character across a threshold.
+
+**Elemental resistance penalty** (`resistancePenalty`, every context). PoB defaults to the endgame -60% at any
+level. The game applies none in Act 1 and -10% for each later act, so without a value in the build's own config the
+bridge derives it from the character level: up to 15 → 0, 16-30 → -10, 31-44 → -20, 45-53 → -30, 54-59 → -40,
+60-64 → -50, 65+ → -60 (Acts 1-3 end at area levels 15/30/44 in PoB's quest data; the later steps follow the
+game's area levels). A penalty the build sets itself always wins. PoB saves only inputs that differ from its
+default, so "set by the build" means "differs from PoB's default" (the endgame -60% therefore always counts as
+unset).
+
+The build's own context inputs are captured once per parse, per config set, before any context is applied. The
+fingerprint reports them as `build_config`, and `config_sources` says where each value in `config` came from
+(`build`, `preset`, `level`, `pob_default`); Diagnostics shows what a preset replaced.
 
 Contexts are **in-memory only**. Saved build files are never modified.
 

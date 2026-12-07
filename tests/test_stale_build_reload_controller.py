@@ -54,7 +54,7 @@ def _settle(controller: EvaluationController, timeout: float = 15.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         app.processEvents()
-        if not controller._baseline_jobs and controller._scheduler.active is None:
+        if not controller._baseline_jobs and controller.lane.scheduler.active is None:
             return
         time.sleep(0.005)
     raise AssertionError("the build load never settled")
@@ -110,9 +110,10 @@ def _ready_controller(
     settings = AppSettings(build_path=str(build), context="MAP")
     controller = EvaluationController(settings, build_cache=BuildCache(tmp_path / "cache"))
     engine = _EngineStub(source)
-    controller._engine = engine  # type: ignore[assignment]
+    controller.lane.engine = engine  # type: ignore[assignment]
     controller._baseline_generation = 7
-    controller._worker_generation = 3
+    for _ in range(3):
+        controller.lane.bump_worker_generation()
     source_ref = LocalPobBuildSource(build).ref
     controller.build_info = BuildInfo(
         path=str(build.resolve()), source_ref=source_ref, name="old", context="MAP", state=BuildState.READY

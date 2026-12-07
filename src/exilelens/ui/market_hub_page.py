@@ -81,7 +81,7 @@ class MarketResultsPage(QWidget):
 
     def refresh(self) -> None:
         lines: list[str] = []
-        last_market = getattr(self.controller, "_last_market_result", None)
+        last_market = getattr(self.controller, "last_market_result", None)
         if last_market:
             pool = last_market.get("pool") or {}
             lines.append(f"5B search: {pool.get('slot')} — {len(pool.get('candidates') or [])} candidates")

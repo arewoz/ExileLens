@@ -37,14 +37,14 @@ from exilelens.app.settings import AppSettings
 heavy = {HEAVY!r}
 controller = EvaluationController(AppSettings())
 out = {{"loaded_after_construction": [m for m in heavy if m in sys.modules],
-        "lazy_attr": controller._market_only_service is None}}
+        "lazy_attr": controller.price._market_only_service is None}}
 from exilelens.items.raw_input import RawItemInput
 from exilelens.price_check.models import PriceCheckRequest, LeagueContext
 text = open({str(RING_ITEM)!r}, encoding="utf-8").read()
 request = PriceCheckRequest(item_raw=text, content_hash=RawItemInput.from_text(text).content_hash,
                             league=LeagueContext.from_settings("Synthetic League"), request_id=1)
-service = controller._get_market_only_service()
-out["created_on_demand"] = controller._market_only_service is service and controller._get_market_only_service() is service
+service = controller.price._get_market_only_service()
+out["created_on_demand"] = controller.price._market_only_service is service and controller.price._get_market_only_service() is service
 result = service.check(request)
 out["has_estimate"] = bool(result.estimate.has_currency_estimate)
 out["state"] = result.live_search_state.value if result.live_search_state else None

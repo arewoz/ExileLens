@@ -60,13 +60,13 @@ def test_journeys_no_analysis_cached_stale_and_reanalysis(tmp_path: Path, monkey
         assert controller._item_check_build_context(_item_check_result())["status"] == NOT_ANALYZED and scheduled == []
         # B: Analyze Build finished for this baseline -> actionable context is available from the cache.
         first = _with_actionable(_matching_analysis(controller))
-        controller._on_analysis_finished(41, first, None)
+        controller.analysis.on_analysis_finished(41, first, None)
         assert controller._item_check_build_context(_item_check_result())["status"] == AVAILABLE
-        assert controller._build_intelligence["actionable"]["action_plan"] == first["actionable"]["action_plan"]
+        assert controller.analysis._build_intelligence["actionable"]["action_plan"] == first["actionable"]["action_plan"]
         assert first["actionable"]["changes"] == {"comparable": False, "items": []}  # nothing to compare with yet
         # C: the baseline changes before re-analysis -> the old analysis is not used.
         controller._bump_baseline_generation()
-        assert controller._build_intelligence is None
+        assert controller.analysis._build_intelligence is None
         assert controller._item_check_build_context(_item_check_result())["status"] == NOT_ANALYZED and scheduled == []
         # D: re-analysis of the changed build -> current again, and What Changed compares with the previous run.
         second = _matching_analysis(controller)
@@ -78,7 +78,7 @@ def test_journeys_no_analysis_cached_stale_and_reanalysis(tmp_path: Path, monkey
         second["build_sensitivity"] = build_sensitivity(second)
         second["build_priorities"] = build_priorities(second)
         _with_actionable(second)
-        controller._on_analysis_finished(42, second, None)
+        controller.analysis.on_analysis_finished(42, second, None)
         fresh = {"recommendation": {"pob_slot": "Ring 1", "baseline": {"fingerprint_hash": "item-check-fp-2"}}, "slot_comparisons": [], "raw_input": {}}
         assert controller._item_check_build_context(fresh)["status"] == AVAILABLE
         changes = second["actionable"]["changes"]
@@ -92,7 +92,7 @@ def test_journeys_no_analysis_cached_stale_and_reanalysis(tmp_path: Path, monkey
 def test_another_build_starts_a_new_comparison_baseline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     controller, _scheduled = _controller(tmp_path, monkeypatch)
     try:
-        controller._on_analysis_finished(41, _with_actionable(_matching_analysis(controller)), None)
+        controller.analysis.on_analysis_finished(41, _with_actionable(_matching_analysis(controller)), None)
         other = _matching_analysis(controller)
         other["baseline"] = {**other["baseline"], "build_path": str(tmp_path / "another_build.xml"), "fingerprint": "x"}
         from exilelens.analysis.priorities import build_priorities
@@ -101,7 +101,7 @@ def test_another_build_starts_a_new_comparison_baseline(tmp_path: Path, monkeypa
         other["build_sensitivity"] = build_sensitivity(other)
         other["build_priorities"] = build_priorities(other)
         _with_actionable(other)
-        controller._on_analysis_finished(42, other, None)
+        controller.analysis.on_analysis_finished(42, other, None)
         assert other["actionable"]["changes"] == {"comparable": False, "items": []}
     finally:
         controller.shutdown()

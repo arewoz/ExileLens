@@ -195,12 +195,12 @@ def test_the_controller_points_the_worker_probe_at_the_scheduler_flag(monkeypatc
     QApplication.instance() or QApplication([])
     controller = EvaluationController(AppSettings())
     try:
-        probe = controller._worker.yield_probe
+        probe = controller.lane.worker.yield_probe
         assert probe is not None and probe() is False
-        controller._scheduler.yield_requested = True
+        controller.lane.scheduler.yield_requested = True
         assert probe() is True
     finally:
-        controller._engine = None
+        controller.lane.engine = None
         controller.shutdown()
 
 
@@ -244,18 +244,18 @@ def test_enabling_the_gate_restores_the_pending_status_and_the_scheduling(monkey
     QApplication.instance() or QApplication([])
     controller = EvaluationController(AppSettings())
     try:
-        controller._engine = object()  # type: ignore[assignment]
+        controller.lane.engine = object()  # type: ignore[assignment]
         submitted: list[object] = []
-        monkeypatch.setattr(controller._scheduler, "submit", lambda request: submitted.append(request) or True)
+        monkeypatch.setattr(controller.lane.scheduler, "submit", lambda request: submitted.append(request) or True)
 
         off = _intel_result(monkeypatch, auto_run=False)
-        controller._maybe_schedule_build_decomp(5, off)
+        controller.enrichment.maybe_schedule_build_decomp(5, off)
         assert submitted == []                                      # nothing queued behind the user's next check
 
         on = _intel_result(monkeypatch, auto_run=True)
         assert on["build_comparison"]["decomposition_status"] == "PENDING"
-        controller._maybe_schedule_build_decomp(5, on)
+        controller.enrichment.maybe_schedule_build_decomp(5, on)
         assert len(submitted) == 1 and getattr(submitted[0], "kind", "") == "build_decomp"
     finally:
-        controller._engine = None
+        controller.lane.engine = None
         controller.shutdown()
