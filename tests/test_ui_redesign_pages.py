@@ -339,3 +339,39 @@ def test_no_visible_text_is_left_at_the_unscaled_size_when_text_is_larger(harnes
     finally:
         window.close()
         theme.apply_text_scale(1.0)
+
+
+@pytest.mark.parametrize(
+    "state, shown",
+    [
+        ("overview-ready", True),
+        # The attention row already offers Sync with PoB2 for the changed build file, so the page shows it once.
+        ("overview-attention", False),
+        ("overview-setup", False),
+        ("overview-disconnected", False),
+    ],
+)
+def test_sync_with_pob2_is_a_button_next_to_the_build_actions(harness, state, shown) -> None:
+    harness.states[state](harness)
+    _settle(harness)
+    page = harness.window._overview
+    assert page._sync_btn.text() == "Sync with PoB2"
+    assert page._sync_btn.isVisibleTo(page) is shown
+    if shown:
+        assert page._sync_btn.isEnabled()
+        assert page._actions.indexOf(page._sync_btn) == page._actions.indexOf(page._secondary_btn) + 1
+    refresh_offers = [
+        button
+        for button in page.findChildren(__import__("PySide6.QtWidgets").QtWidgets.QPushButton)
+        if button.isVisibleTo(page) and button.text() == "Sync with PoB2"
+    ]
+    assert len(refresh_offers) <= 1
+
+
+def test_sync_with_pob2_reloads_the_linked_build(harness, monkeypatch) -> None:
+    harness.states["overview-ready"](harness)
+    _settle(harness)
+    calls = []
+    monkeypatch.setattr(harness.controller.build_sync, "request_manual", lambda: calls.append("manual"))
+    harness.window._overview._sync_btn.click()
+    assert calls == ["manual"]

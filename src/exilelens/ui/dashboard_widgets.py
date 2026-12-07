@@ -1010,7 +1010,9 @@ class CardRow(QWidget):
     """
 
     LABEL_WIDTH = 104
-    NARROW = 560
+    # A floor only: the real need (label, a readable value, the card's widest actions) is measured in resizeEvent. 480
+    # keeps the cards side by side in a 720-wide window with the compact rail, where long paths truncate instead.
+    NARROW = 480
 
     def __init__(self, label: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -1059,8 +1061,11 @@ class CardRow(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        # One shared estimate (label, a readable value, the widest action group) so both rows of a card flip together.
-        needed = theme.scaled_px(self.LABEL_WIDTH) + 16 + theme.scaled_px(120) + theme.scaled_px(280) + 2 * SetupCard.PAD
+        # One shared estimate (label, a readable value, the widest action group of the card) so its rows flip together.
+        parent = self.parentWidget()
+        rows = parent.findChildren(CardRow, options=Qt.FindChildOption.FindDirectChildrenOnly) if parent is not None else []
+        widest = max((row._action_host.sizeHint().width() for row in rows or [self]), default=0)
+        needed = theme.scaled_px(self.LABEL_WIDTH) + 16 + theme.scaled_px(120) + widest + 2 * SetupCard.PAD
         stacked = self.width() < max(self.NARROW, needed)
         if stacked != self._stacked:
             self._stacked = stacked
@@ -1073,8 +1078,9 @@ class CardRow(QWidget):
 class ZoneFooter(QWidget):
     """A zone's footer: a sentence at the left and its actions at the right.
 
-    The actions drop under the sentence when the zone is too narrow for both, so a long status sentence and a
-    larger Windows text size never force the page wider than its viewport.
+    The actions drop under the sentence when the zone is too narrow for both, and stand one under another when even
+    their own row does not fit, so a long status sentence and a larger Windows text size never force the page wider
+    than its viewport.
     """
 
     def __init__(self, text: QWidget, *, margins: tuple[int, int, int, int] = (16, 10, 16, 11), parent: QWidget | None = None) -> None:
@@ -1084,10 +1090,14 @@ class ZoneFooter(QWidget):
         self._margin_w = margins[0] + margins[2]
         self.text = text
         self._action_host = QWidget()
-        self._actions = QHBoxLayout(self._action_host)
+        self._actions = QBoxLayout(QBoxLayout.Direction.LeftToRight, self._action_host)
         self._actions.setContentsMargins(0, 0, 0, 0)
         self._actions.setSpacing(8)
+        self._actions_in_column = False
         self._outer = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        # The layout must not pin the footer to its side-by-side minimum: minimumSizeHint below reports the stacked
+        # minimum, so a narrow page can shrink the footer and reflow then drops the actions under the sentence.
+        self._outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self._outer.setContentsMargins(*margins)
         self._outer.setSpacing(16)
         self._outer.addWidget(text, 1, Qt.AlignmentFlag.AlignVCenter)
@@ -1101,11 +1111,38 @@ class ZoneFooter(QWidget):
     def is_stacked(self) -> bool:
         return self._stacked
 
+    def _visible_actions(self) -> list[QWidget]:
+        if self._action_host.isHidden():
+            return []
+        items = (self._actions.itemAt(i).widget() for i in range(self._actions.count()))
+        return [widget for widget in items if widget is not None and not widget.isHidden()]
+
+    def _row_width(self) -> int:
+        """Width of the visible actions side by side, whichever way they are laid out now."""
+        actions = self._visible_actions()
+        if not actions:
+            return 0
+        return sum(widget.sizeHint().width() for widget in actions) + self._actions.spacing() * (len(actions) - 1)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        """The narrowest the footer can be: sentence and actions stacked, the actions one under another."""
+        hint = super().minimumSizeHint()
+        widest = max((widget.minimumSizeHint().width() for widget in self._visible_actions()), default=0)
+        hint.setWidth(max(self.text.minimumSizeHint().width(), widest) + self._margin_w)
+        return hint
+
     def reflow(self) -> None:
         """Re-decide side-by-side or stacked (call after the visible actions change)."""
-        actions = self._action_host.sizeHint().width() if not self._action_host.isHidden() else 0
-        needed = theme.scaled_px(220) + 16 + actions + self._margin_w
-        stacked = self.width() < needed and actions > 0
+        row = self._row_width()
+        needed = theme.scaled_px(220) + 16 + row + self._margin_w
+        stacked = self.width() < needed and row > 0
+        column = stacked and self.width() - self._margin_w < row
+        if column != self._actions_in_column:
+            self._actions_in_column = column
+            self._actions.setDirection(QBoxLayout.Direction.TopToBottom if column else QBoxLayout.Direction.LeftToRight)
+            for widget in self._visible_actions():
+                self._actions.setAlignment(widget, Qt.AlignmentFlag.AlignLeft if column else Qt.AlignmentFlag.Alignment(0))
+            self._actions.invalidate()
         if stacked != self._stacked:
             self._stacked = stacked
             self._outer.setDirection(QBoxLayout.Direction.TopToBottom if stacked else QBoxLayout.Direction.LeftToRight)
