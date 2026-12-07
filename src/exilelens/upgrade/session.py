@@ -1,8 +1,11 @@
 """UF-02: the active Upgrades search and the items copied for it (no Qt).
 
 One search is active at a time: the one opened last. Each item the player copies while it is active goes through the
-ordinary Item Check; when the item fits the searched slot, its result is added here. Nothing in this module scores an
-item: groups and order come from Item Check's own verdict and its measured offense/defense for the searched slot.
+ordinary Item Check; when the item fits the searched slot, its result is added here. Groups (and every verdict) come
+only from Item Check. Inside a group, rows are ranked like Path of Building's Trader ranks items: by PoB's weighted
+output ratio (``TradeQueryGenerator.WeightedRatioOutputs``) of the damage metric and TotalEHP, with the search mode's
+own weights, computed from the values Item Check measured for the searched slot. The rank never changes a verdict or
+a group, and nothing is estimated: an output Item Check could not measure is left out of the ratio.
 
 Copied item texts stay in memory only (for "Check again"). They are never persisted and never logged.
 """
@@ -14,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
 from exilelens.items.evaluation_outcome import authoritative_public_verdict
+from exilelens.upgrade.search_intent import MODE_STAT_RATIOS
 
 ACTIVE = "ACTIVE"
 ENDED = "ENDED"
@@ -128,6 +132,50 @@ def _gaps_closed(comparison: Mapping[str, Any]) -> int:
     return sum(1 for info in elements if str((info or {}).get("state") or "") in _CLOSING_STATES)
 
 
+def _measured_pair(outcome: Mapping[str, Any], axis: str, key: str) -> tuple[float, float] | None:
+    """(current, candidate) of one output Item Check measured for the slot, else None.
+
+    Read from ``evaluation_outcome.item_impact.axes[axis].metrics``: the same metric entries Item Check judged, with
+    its own ``support`` classification (only ``MEASURED`` counts; estimated or missing outputs never do).
+    """
+    data = ((outcome.get("item_impact") or {}).get("axes") or {}).get(axis) or {}
+    for metric in data.get("metrics") or []:
+        if not isinstance(metric, Mapping) or str(metric.get("key") or "") != key:
+            continue
+        if str(metric.get("support") or "") != "MEASURED":
+            return None
+        current, candidate = _num(metric.get("current")), _num(metric.get("candidate"))
+        return None if current is None or candidate is None else (current, candidate)
+    return None
+
+
+def pob_weighted_score(comparison: Mapping[str, Any] | None, mode: str) -> float | None:
+    """PoB's weighted output ratio for one slot comparison, as a percent change against the equipped item.
+
+    PoB Trader ranks items by ``WeightedRatioOutputs`` = sum of weight_i x (output_i with the item / output_i of the
+    reference). The weights are the search mode's own (``MODE_STAT_RATIOS``: damage, TotalEHP), the damage output is
+    Item Check's resolved primary metric. The reference is the currently equipped item, which orders items the same
+    way as PoB's mod-less reference. Returned as ``(sum w_i x cand_i / cur_i) / (sum w_i) - 1``, in percent, 1 decimal.
+
+    Only measured outputs count: a missing or unmeasured output, or a reference that is not positive, drops that term
+    (and its weight). None when no term is left.
+    """
+    if not comparison:
+        return None
+    outcome = comparison.get("evaluation_outcome") or {}
+    damage_weight, ehp_weight = MODE_STAT_RATIOS.get(mode, MODE_STAT_RATIOS["BETTER_FOR_BUILD"])
+    total = weights = 0.0
+    for axis, key, weight in (("OFFENSE", "primary_offense", damage_weight), ("DEFENSE", "ehp", ehp_weight)):
+        pair = _measured_pair(outcome, axis, key)
+        if pair is None or pair[0] <= 0 or weight <= 0:
+            continue
+        total += weight * pair[1] / pair[0]
+        weights += weight
+    if weights <= 0:
+        return None
+    return round((total / weights - 1.0) * 100.0, 1)
+
+
 def group_for(verdict: str) -> str:
     if verdict == "NOT_VIABLE":
         return GROUP_NOT_VIABLE
@@ -167,6 +215,8 @@ class SessionRow:
     checked_at: float
     stale: bool = False
     price_note: str = ""
+    # PoB's weighted output ratio vs the equipped item, in percent (pob_weighted_score). Ranks rows inside a group.
+    pob_score_pct: float | None = None
     # Memory only, for "Check again". Never in to_dict(), never logged.
     text: str = field(default="", repr=False)
 
@@ -192,11 +242,16 @@ class SessionRow:
             "best_defense_pct": self.best_defense_pct,
             "stale": self.stale,
             "price_note": self.price_note,
+            "pob_score_pct": self.pob_score_pct,
         }
 
 
-def row_from_result(result: Mapping[str, Any], *, pob_slot: str, text: str = "") -> SessionRow | None:
-    """One results row for the searched slot, from an Item Check result. None when the item does not fit."""
+def row_from_result(result: Mapping[str, Any], *, pob_slot: str, text: str = "",
+                    mode: str = "BETTER_FOR_BUILD") -> SessionRow | None:
+    """One results row for the searched slot, from an Item Check result. None when the item does not fit.
+
+    ``mode`` only picks the weights of the PoB rank (``pob_score_pct``); verdict and group never depend on it.
+    """
     comparison = _comparison(result, pob_slot)
     if comparison is None:
         return None
@@ -238,6 +293,7 @@ def row_from_result(result: Mapping[str, Any], *, pob_slot: str, text: str = "")
         best_defense_pct=best_def,
         checked_at=time.time(),
         price_note=price_note(text),
+        pob_score_pct=pob_weighted_score(comparison, mode),
         text=str(text or ""),
     )
 
@@ -247,9 +303,20 @@ def _desc(value: float | None) -> float:
 
 
 def order_key(row: SessionRow, mode: str) -> tuple:
-    """Stronger build: offense, then defense. Fix gaps: gaps closed, then defense. Ties: item name, then hash."""
+    """Order inside one group (groups themselves come only from Item Check's verdict).
+
+    Stronger build: PoB's weighted score (``pob_score_pct``, highest first, rows without one last), then offense,
+    defense, item name, hash. Fix gaps: resistance gaps closed first, since closing them is what that mode searches
+    for and the PoB score (damage and EHP only) does not see a resistance reaching its cap; then the PoB score, then
+    defense, offense, item name, hash.
+    """
     if mode == "FIX_MY_BUILD":
-        return (-row.gaps_closed, _desc(row.defense_pct), _desc(row.offense_pct), row.item_name, row.content_hash)
+        return (-row.gaps_closed, _desc(row.pob_score_pct), _desc(row.defense_pct), _desc(row.offense_pct),
+                row.item_name, row.content_hash)
+    return (_desc(row.pob_score_pct), _desc(row.offense_pct), _desc(row.defense_pct), row.item_name, row.content_hash)
+
+
+def _offense_key(row: SessionRow) -> tuple:
     return (_desc(row.offense_pct), _desc(row.defense_pct), row.item_name, row.content_hash)
 
 
@@ -313,7 +380,9 @@ class UpgradeSearchSession:
         if row.group == GROUP_UNCERTAIN:
             return f"{head} · can't judge reliably"
         upgrades = self.grouped()[GROUP_UPGRADES]
-        if row.group == GROUP_UPGRADES and upgrades and upgrades[0].content_hash == row.content_hash:
+        # The list is ranked by the PoB score, so "best offense" is checked on offense itself, not on list order.
+        leader = upgrades[0] if self.mode == "FIX_MY_BUILD" or not upgrades else min(upgrades, key=_offense_key)
+        if row.group == GROUP_UPGRADES and upgrades and leader.content_hash == row.content_hash:
             if len(upgrades) == 1:
                 return f"{head} · first upgrade so far"
             return f"{head} · " + ("closes the most gaps so far" if self.mode == "FIX_MY_BUILD" else "best offense so far")
@@ -413,7 +482,7 @@ class UpgradeSessionManager:
         session = self.active
         if session is None:
             return None, ""
-        row = row_from_result(result, pob_slot=session.slot, text=text)
+        row = row_from_result(result, pob_slot=session.slot, text=text, mode=session.mode)
         if row is None:
             item_class = _item_class(text) or str(((result.get("pob_parse") or {}).get("item") or {}).get("type") or "")
             session.last_misfit = item_class or "item"
@@ -436,7 +505,7 @@ class UpgradeSessionManager:
         session = self.session
         if session is None:
             return None
-        row = row_from_result(result, pob_slot=session.slot, text=text)
+        row = row_from_result(result, pob_slot=session.slot, text=text, mode=session.mode)
         if row is not None:
             session.add(row)
         return row
