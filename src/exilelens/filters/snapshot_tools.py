@@ -40,8 +40,15 @@ _BASE_ENTRY = re.compile(r'itemBases\["([^"\n]+)"\]\s*=\s*\{\s*\n(.*?)^\}', re.M
 _COMPILED = [(fid, probe, relation, [re.compile(p) for p in patterns]) for fid, probe, relation, patterns in FAMILIES]
 
 
+def _lf_bytes(path: Path) -> bytes:
+    """The dataset bytes with LF line ends. A checkout made before the repository pinned LF (or by a tool that writes
+    CRLF) holds the same data with CRLF; the manifest must not call that drift."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """SHA-256 of a dataset as LF text (see ``_lf_bytes``): the same value on every checkout of the same data."""
+    return hashlib.sha256(_lf_bytes(path)).hexdigest()
 
 
 # -- parsing --------------------------------------------------------------------------------------------------------------------
@@ -207,9 +214,9 @@ def game_version_hint(pob_root: Path) -> str:
 
 
 def manifest_for_dir(directory: Path = DATA_DIR, base: Mapping[str, Any] | None = None) -> dict[str, Any]:
-    """Manifest describing the datasets exactly as checked in (hashes of the real bytes)."""
+    """Manifest describing the datasets exactly as checked in (hashes and sizes of their LF bytes)."""
     manifest = dict(base or json.loads((directory / MANIFEST).read_text(encoding="utf-8")))
-    manifest["files"] = {name: {"sha256": sha256_file(directory / name), "bytes": (directory / name).stat().st_size} for name in FILES}
+    manifest["files"] = {name: {"sha256": sha256_file(directory / name), "bytes": len(_lf_bytes(directory / name))} for name in FILES}
     return manifest
 
 
@@ -314,9 +321,10 @@ def write(data: Mapping[str, Any], out: Path) -> None:
     manifest["files"] = {}
     for name in FILES:
         path = out / name
-        path.write_text(json.dumps(data[name], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        # LF on every platform: the manifest hashes these bytes, and every checkout gets the data with LF.
+        path.write_text(json.dumps(data[name], ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         manifest["files"][name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
-    (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def accept(source: Path, destination: Path = DATA_DIR) -> None:

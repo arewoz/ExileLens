@@ -18,24 +18,24 @@
  },
  "files": {
   "poe2_bases.json": {
-   "sha256": "9f2ff76adb817173c67c6933837274766cdf3febca83e8cf942e99140f7f0c24",
-   "bytes": 69926
+   "sha256": "d7c79785ca8d56fcee595f40d56d16d43cdbb3fe970c7d891df391961f1f2fad",
+   "bytes": 68149
   },
   "poe2_base_properties.json": {
-   "sha256": "795a00d3c905161b9749c74a0cf5422efb3f6bf752306f9e7d06a335c05d0072",
-   "bytes": 383994
+   "sha256": "26624543746efb0176f9fa16da0b56810f7b2dd054e680f84a52d46bbbf58b58",
+   "bytes": 368066
   },
   "poe2_item_catalog.json": {
-   "sha256": "f4b12cb642574859d0a6ef1195cc99365132758f309ecb4f0f45a8d2298864d5",
-   "bytes": 842207
+   "sha256": "ca682b05def68344bc635022061b9893c8c9022b6a1158deb1b37c3e6a0eb8d9",
+   "bytes": 799103
   },
   "poe2_affix_pools.json": {
-   "sha256": "5c6e8d0652fcab77557624c639efbe6f023724adcae769f28742496aa19a3d83",
-   "bytes": 867405
+   "sha256": "5a0e025b49cb320c4d096a627b3cfe5cbaa5ecac8584c7255da683670552e461",
+   "bytes": 802024
   },
   "poe2_skill_facts.json": {
-   "sha256": "72ff52808f77ac4f16192958b46614ea08ba5ba7e43e55926c32154c44db5741",
-   "bytes": 237444
+   "sha256": "faea39e3e77c03618a4ea8609d08ee1f2ed10d5f01a8555c141f3d32bf56a673",
+   "bytes": 224729
   }
  }
 }
