@@ -90,6 +90,10 @@ local EFFECT_INVARIANT_FIELDS = {
 -- level (PoB's default: enemy level = min(85, character level)) and PoB's default resistances, so a level-16 build
 -- is no longer measured against level-82 armour and evasion.
 local ENDGAME_CHARACTER_LEVEL = 65 -- first waystone tier (area level 65)
+-- Every config input a context controls. The bridge writes all of them on each context change and reports them in
+-- the fingerprint.
+local CONTEXT_INPUT_KEYS = { "enemyIsBoss", "enemyLevel", "enemyFireResist", "enemyColdResist", "enemyLightningResist",
+	"enemyChaosResist", "resistancePenalty" }
 local RESIST_KEYS = { "enemyFireResist", "enemyColdResist", "enemyLightningResist", "enemyChaosResist" }
 local CONTEXTS = {
 	MAP = {
@@ -104,21 +108,82 @@ local CONTEXTS = {
 	},
 }
 
--- PoB config inputs for a context at a character level. nil = leave the input unset so PoB's own default applies
--- (it follows the character level on every calculation).
-function M.context_overrides(context_name, character_level)
-	local preset = CONTEXTS[context_name] or CONTEXTS.MAP
+-- The BUILD context measures against the enemy exactly as the user's own PoB build configures it: the build's
+-- enemy inputs are kept, nothing is preset.
+local BUILD_CONTEXT = "BUILD"
+
+-- Elemental resistance penalty as the game applies it: none in Act 1, -10% for each later act, -60% in the
+-- endgame (PoB's list runs "Act 1 (0%)" .. "Act 6 (-50%)", "Endgame (-60%)"). PoB defaults to the endgame value
+-- whatever the character level, so a level-16 build looked 60 points short on every resistance. The character
+-- level stands in for its progress: Acts 1-3 end at area levels 15, 30 and 44 (PoB's quest data), the later steps
+-- follow the game's area levels (45-53: -30, 54-59: -40, 60-64: -50, 65+: -60).
+local RESIST_PENALTY_STEPS = { { 15, 0 }, { 30, -10 }, { 44, -20 }, { 53, -30 }, { 59, -40 }, { 64, -50 } }
+local ENDGAME_RESIST_PENALTY = -60
+
+function M.resist_penalty_for_level(character_level)
 	local level = tonumber(character_level) or 0
-	local out = { enemyIsBoss = preset.enemyIsBoss }
-	if level >= preset.level then
-		out.enemyLevel = preset.level
+	if level <= 0 then
+		return ENDGAME_RESIST_PENALTY
 	end
-	if level >= ENDGAME_CHARACTER_LEVEL then
-		for _, k in ipairs(RESIST_KEYS) do
-			out[k] = preset.resists[k]
+	for _, step in ipairs(RESIST_PENALTY_STEPS) do
+		if level <= step[1] then
+			return step[2]
 		end
 	end
+	return ENDGAME_RESIST_PENALTY
+end
+
+-- PoB config inputs for a context at a character level. nil = leave the input unset so PoB's own default applies
+-- (it follows the character level on every calculation).
+--
+-- build_config holds the inputs the user's PoB build itself set (nil = not set). An explicit resistance penalty is
+-- the user's own statement of progress and always wins; without one the penalty follows the character level. In
+-- the BUILD context every enemy input is the build's own.
+function M.context_overrides(context_name, character_level, build_config)
+	build_config = build_config or {}
+	local level = tonumber(character_level) or 0
+	local out = {}
+	if context_name == BUILD_CONTEXT then
+		for _, k in ipairs(CONTEXT_INPUT_KEYS) do
+			out[k] = build_config[k]
+		end
+	else
+		local preset = CONTEXTS[context_name] or CONTEXTS.MAP
+		out.enemyIsBoss = preset.enemyIsBoss
+		if level >= preset.level then
+			out.enemyLevel = preset.level
+		end
+		if level >= ENDGAME_CHARACTER_LEVEL then
+			for _, k in ipairs(RESIST_KEYS) do
+				out[k] = preset.resists[k]
+			end
+		end
+	end
+	if build_config.resistancePenalty ~= nil then
+		out.resistancePenalty = build_config.resistancePenalty
+	else
+		out.resistancePenalty = M.resist_penalty_for_level(level)
+	end
 	return out
+end
+
+-- Where each input in use came from: "build" (the user's PoB build set it), "preset" (the MAP/BOSS preset),
+-- "level" (derived from the character level) or "pob_default" (left unset, PoB's own default).
+function M.context_sources(context_name, overrides, build_config)
+	build_config = build_config or {}
+	local sources = {}
+	for _, k in ipairs(CONTEXT_INPUT_KEYS) do
+		if k == "resistancePenalty" then
+			sources[k] = build_config.resistancePenalty ~= nil and "build" or "level"
+		elseif overrides[k] == nil then
+			sources[k] = "pob_default"
+		elseif context_name == BUILD_CONTEXT then
+			sources[k] = "build"
+		else
+			sources[k] = "preset"
+		end
+	end
+	return sources
 end
 
 local function num(v)
@@ -135,16 +200,49 @@ local function read_file(path)
 	return s
 end
 
-local CONTEXT_INPUT_KEYS = { "enemyIsBoss", "enemyLevel", "enemyFireResist", "enemyColdResist", "enemyLightningResist",
-	"enemyChaosResist" }
+-- The context inputs the loaded build file set itself, taken once per parse before any context is applied. PoB
+-- fills every input with its default when it creates a config set, so "set by the build" means "differs from PoB's
+-- default" -- the same test PoB uses to decide what to save. An input left at its default is absent here, and the
+-- BUILD context then leaves it unset (PoB's default applies).
+-- Each config set (a loadout can switch sets) is captured separately.
+local function snapshot_build_config()
+	local config_tab = build.configTab
+	local defaults = config_tab.defaultState or {}
+	local sets = {}
+	for id, set in pairs(config_tab.configSets or {}) do
+		sets[id] = set.input
+	end
+	if next(sets) == nil then
+		sets[config_tab.activeConfigSetId or 1] = config_tab.input
+	end
+	STATE.build_configs = {}
+	for id, input in pairs(sets) do
+		local snapshot = {}
+		for _, k in ipairs(CONTEXT_INPUT_KEYS) do
+			local value = input and input[k]
+			if value ~= nil and value ~= defaults[k] then
+				snapshot[k] = value
+			end
+		end
+		STATE.build_configs[id] = snapshot
+	end
+end
+
+-- The build's own context inputs for the config set in use (empty when nothing was captured).
+local function build_config()
+	return (STATE.build_configs or {})[build.configTab.activeConfigSetId or 1] or {}
+end
 
 -- Writes the context's config inputs for the current character level (no frame). recalc() calls it again when PoB's
 -- auto level moves the character across a preset threshold.
 local function set_context_inputs(context_name)
-	local overrides = M.context_overrides(context_name or STATE.context, build.characterLevel)
+	local name = context_name or STATE.context
+	local own = build_config()
+	local overrides = M.context_overrides(name, build.characterLevel, own)
 	for _, k in ipairs(CONTEXT_INPUT_KEYS) do
 		build.configTab.input[k] = overrides[k]
 	end
+	STATE.context_sources = M.context_sources(name, overrides, own)
 	STATE.context_level = build.characterLevel
 	build.configTab:BuildModList()
 end
@@ -2353,6 +2451,10 @@ function M.fingerprint_components()
 		hash_overrides = override_fingerprint(),
 		weapon_set_alloc = weapon_set_fingerprint(),
 		config = config,
+		-- Where each `config` value came from ("build" / "preset" / "level" / "pob_default") and the values the
+		-- build file itself set, so the app can show what the context replaced.
+		config_sources = STATE.context_sources or {},
+		build_config = build_config(),
 		main_skill = main_group and main_group.label or nil,
 		main_socket_group = build.mainSocketGroup,
 		main_skill_id = main_identity and main_identity.skill_id or "",
@@ -4487,6 +4589,7 @@ function M.dispatch(req)
 		STATE.build_path = path
 		STATE.revision = requested_revision
 		STATE.context = requested_context
+		snapshot_build_config()
 		apply_context(STATE.context)
 		recalc()
 		settle_main_effect()
@@ -4521,7 +4624,7 @@ function M.dispatch(req)
 
 	if method == "set_context" then
 		local ctx = params.context or "MAP"
-		if not CONTEXTS[ctx] then
+		if not CONTEXTS[ctx] and ctx ~= BUILD_CONTEXT then
 			error({ code = "CALC_FAILED", message = "unknown context: " .. tostring(ctx) })
 		end
 		STATE.context = ctx
