@@ -74,6 +74,15 @@ What it does, in order:
 5. builds the updater **exactly once** (`scripts\build_updater.ps1`: PyInstaller **onefile**, stdlib-only, console, `packaging\exilelens-updater.spec`, same icon and the same ExileLens version resource) and stages that binary as `dist\ExileLens\_internal\ExileLensUpdater.exe`. `release.yml` does not rebuild it, so the hashed and gated binary is the shipped one;
 6. provenance (`scripts\validate_release_binary_provenance.py`) → `dist\ExileLens\binary_manifest.json`, then `build_stamp.json`.
 
+### Local exe that follows main
+
+```powershell
+.\scripts\dev_rebuild_exe.ps1         # build the latest origin/main in ..\ExileLens-exe and point the desktop shortcut at it
+.\scripts\dev_rebuild_exe.ps1 -Force  # rebuild even if that commit is already built
+```
+
+For trying the current main as a real exe. It fetches `origin`, then creates the detached worktree `ExileLens-exe` next to the main worktree, or moves it to the new commit. It runs that commit's `build_exe.ps1`, which also refreshes the shortcut. It skips the build when `build_stamp.json` already records the commit. It refuses to touch a worktree that is on a branch or has local changes, and it refuses to build while that exe is running. `-WorktreePath`, `-Ref` and `-SkipShortcut` change the defaults. It never publishes anything; the release workflow is still the only source of a public artifact.
+
 ### Provenance
 
 `binary_manifest.json` (schema 2) records, with **no absolute path** (origins are `<root kind>/<relative path>`, for example `release-venv/Lib/site-packages/PySide6/Qt6Core.dll`):
