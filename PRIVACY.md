@@ -119,7 +119,9 @@ except listing ids; if it fails, the plain search link opens instead.
   The texts, prices and verdicts stay in memory for the active search only;
   they are never saved or logged. Seller account names are not kept.
 - `no_network` builds never send these requests. Setting the environment
-  variable `EXILELENS_UPGRADE_LISTINGS=0` turns the button's requests off.
+  variable `EXILELENS_TRADE2=0` turns off every request to the trade site:
+  these listings, market prices and the league list. The older
+  `EXILELENS_UPGRADE_LISTINGS=0` does the same.
 
 ## Market prices
 

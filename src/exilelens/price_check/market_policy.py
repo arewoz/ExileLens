@@ -1,10 +1,12 @@
-"""Central market-access policy (R5-A).
+"""Central market-access policy (R5-A), and the one trade2 gate.
 
 ONE authoritative answer to "may ExileLens make a market network request right now?". Nothing else decides this: the startup
-league fetch, the provider chain, the trade2 transport and the diagnostics all ask `resolve_market_access`.
+league fetch, the provider chain, the trade2 transport and the diagnostics all ask `resolve_market_access`. The Upgrades tab
+listings (`exilelens.upgrade.listings.upgrade_listings_access`) take the same no-network check, the same kill switch
+(`trade2_kill_switch_engaged`, env `EXILELENS_TRADE2`) and their policy constant from here (`trade2_feature_authorized`).
 
 Order of precedence (first match wins):
-  1. NETWORK_DISABLED         audit/no_network build: no market traffic regardless of any setting.
+  1. NETWORK_DISABLED         audit/no_network build, or the trade2 kill switch: no market traffic regardless of any setting.
   2. DISABLED_BY_USER         market prices are OFF by default and need an explicit opt-in WITH recorded consent.
   3. PROVIDER_NOT_AUTHORIZED  the only live provider is the undocumented trade2 website API. GGG's developer documentation supports
                               only the resources in its API Reference / Data Exports, so live trade2 stays production-disabled
@@ -29,6 +31,33 @@ _LIVE_CHAIN_PROVIDER_IDS = frozenset({"live_trade2", "cached_live_trade2"})
 # docs/R5-MARKET-INTELLIGENCE-PLAN.md. The required User-Agent/identification format is likewise unresolved.
 LIVE_TRADE2_AUTHORIZATION = "BLOCKED_PENDING_PROVIDER_AUTHORIZATION"
 LIVE_TRADE2_AUTHORIZED = False
+# The Upgrades tab may search the trade site and fetch the top listings of one search per click (owner decision
+# 2026-12-06; limits in exilelens.upgrade.listings). It never opens the price check provider above.
+UPGRADE_LISTINGS_AUTHORIZED = True
+
+# ONE kill switch for every trade2 request ExileLens can make: price check, the startup league list and the Upgrades
+# listings. Any of these set to 0/false/no/off/disabled turns all of them off. The two older names stay honoured.
+TRADE2_KILL_SWITCH_ENV = "EXILELENS_TRADE2"
+LEGACY_TRADE2_KILL_SWITCH_ENVS = ("POE2VALUE_LIVE_TRADE2", "EXILELENS_UPGRADE_LISTINGS")
+_OFF_VALUES = frozenset({"0", "false", "no", "off", "disabled"})
+TRADE2_KILLED_REASON = "Trade requests are turned off on this computer."
+
+
+class Trade2Feature(str, Enum):
+    PRICE_CHECK = "price_check"
+    UPGRADE_LISTINGS = "upgrade_listings"
+
+
+def trade2_kill_switch_engaged() -> bool:
+    """True when the user turned trade requests off. The environment can only disable, never enable."""
+    return any(_env_flag(name) in _OFF_VALUES for name in (TRADE2_KILL_SWITCH_ENV, *LEGACY_TRADE2_KILL_SWITCH_ENVS))
+
+
+def trade2_feature_authorized(feature: Trade2Feature) -> bool:
+    """The policy constant of one feature. Read at call time, so a test double that flips a constant still works."""
+    if feature is Trade2Feature.UPGRADE_LISTINGS:
+        return bool(UPGRADE_LISTINGS_AUTHORIZED)
+    return bool(LIVE_TRADE2_AUTHORIZED)
 
 # Bumped when the data statement the user consents to changes.
 MARKET_CONSENT_VERSION = 1
@@ -80,9 +109,11 @@ def resolve_market_access(
     """The single decision. Pure apart from the audit-variant read."""
     from exilelens.security_audit import network_disabled
 
-    authorized = LIVE_TRADE2_AUTHORIZED if provider_authorized is None else bool(provider_authorized)
+    authorized = trade2_feature_authorized(Trade2Feature.PRICE_CHECK) if provider_authorized is None else bool(provider_authorized)
     if network_disabled():
         state = MarketAccessState.NETWORK_DISABLED
+    elif trade2_kill_switch_engaged():
+        return MarketAccessDecision(MarketAccessState.NETWORK_DISABLED, False, TRADE2_KILLED_REASON)
     elif not enabled or int(consent_version or 0) != MARKET_CONSENT_VERSION:
         state = MarketAccessState.DISABLED_BY_USER
     elif not authorized:
@@ -131,10 +162,7 @@ def resolve_live_market_mode(settings_mode: str | None = None) -> LiveMarketMode
     enables it, and the environment can only disable."""
     from exilelens.security_audit import network_disabled
 
-    if network_disabled():
-        return "disabled"
-    env = _env_flag("POE2VALUE_LIVE_TRADE2")
-    if env in {"0", "false", "no", "disabled", "off"}:
+    if network_disabled() or trade2_kill_switch_engaged():
         return "disabled"
     env_mode = _env_flag("POE2VALUE_LIVE_MARKET_MODE")
     if env_mode in {"disabled", "off", "0"}:
