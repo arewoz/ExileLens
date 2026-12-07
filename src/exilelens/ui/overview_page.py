@@ -87,11 +87,7 @@ class OverviewPage(ColumnPage):
         meta.setSpacing(6)
         self._meta = QLabel("")
         self._meta.setObjectName("bodyText")
-        self._refresh_btn = make_button("Sync with PoB2", "tertiary", compact=True)
-        self._refresh_btn.setToolTip("Refresh your linked local PoB2 file, including equipment, gems, tree and configuration.")
-        self._refresh_btn.clicked.connect(self.controller.reload_evaluation_build)
         meta.addWidget(self._meta, 0)
-        meta.addWidget(self._refresh_btn, 0)
         meta.addStretch(1)
         primary.addWidget(self._meta_row)
 
@@ -119,8 +115,15 @@ class OverviewPage(ColumnPage):
         self._secondary_btn = make_button("Change build", "secondary")
         self._primary_btn.clicked.connect(self._on_primary_clicked)
         self._secondary_btn.clicked.connect(self._on_secondary_clicked)
+        # Sync with PoB2 is its own button next to the build actions, shown whenever a loaded build can be refreshed.
+        self._sync_btn = make_button("Sync with PoB2", "secondary")
+        self._sync_btn.setIcon(outline_icon("refresh", theme.TEXT_BODY, 16))
+        self._sync_btn.setToolTip("Refresh your linked local PoB2 file, including equipment, gems, tree and configuration.")
+        self._sync_btn.setAccessibleName("Sync with PoB2")
+        self._sync_btn.clicked.connect(self.controller.reload_evaluation_build)
         self._actions.addWidget(self._primary_btn)
         self._actions.addWidget(self._secondary_btn)
+        self._actions.addWidget(self._sync_btn)
         self._actions.addStretch(1)
         primary.addLayout(self._actions)
         self.column.addLayout(primary)
@@ -380,6 +383,7 @@ class OverviewPage(ColumnPage):
         self._key_block.setVisible(False)
         self._profile_block.setVisible(False)
         self._set_buttons(None)
+        self._sync_btn.setVisible(False)
         self._refresh_meta(status)
 
         if status.needs_action or key in (status_model.CONNECTING, status_model.LOADING):
@@ -389,6 +393,7 @@ class OverviewPage(ColumnPage):
         if key == status_model.READY:
             self._show_build(status, with_meta=True)
             self._set_buttons(("analyze", "Analyze Build"), ("change_build", "Change build"))
+            self._sync_btn.setVisible(status.build_selected)
             self._key_text.setText("Hover an item in Path of Exile 2 and press")
             self._set_keycaps()
             self._key_block.setVisible(True)
@@ -435,8 +440,9 @@ class OverviewPage(ColumnPage):
             items = self._attention_items(status)
             for title, detail, action in items[:_MAX_ATTENTION_ROWS]:
                 self._attention_layout.addWidget(self._attention_row(title, detail, action))
-            if any(action and action[0] == "refresh" for _t, _d, action in items[:_MAX_ATTENTION_ROWS]):
-                self._refresh_btn.setVisible(False)  # the row below already offers Refresh
+            # The attention row already offers Sync with PoB2 when the build itself is the problem.
+            offered = any(action and action[0] == "refresh" for _t, _d, action in items[:_MAX_ATTENTION_ROWS])
+            self._sync_btn.setVisible(status.build_selected and not offered)
             extra = max(0, status.attention_count - len(items[:_MAX_ATTENTION_ROWS]))
             if extra:
                 more = make_link_button(f"+{extra} more in Diagnostics")
@@ -446,7 +452,8 @@ class OverviewPage(ColumnPage):
             self._attention_rule.setVisible(bool(items))
             self._profile_block.setVisible(True)
         # The spacing above the primary actions only exists when there are actions.
-        self._actions.setContentsMargins(0, 18 if (self._primary_btn.isVisibleTo(self) or self._secondary_btn.isVisibleTo(self)) else 0, 0, 0)
+        shown = any(button.isVisibleTo(self) for button in (self._primary_btn, self._secondary_btn, self._sync_btn))
+        self._actions.setContentsMargins(0, 18 if shown else 0, 0, 0)
 
     def _show_build(self, status: status_model.AppStatus, *, with_meta: bool) -> None:
         self._build_name.setText(status.build_name if status.build_selected else "")
@@ -467,14 +474,14 @@ class OverviewPage(ColumnPage):
         self._notice.setVisible(False)
         if not path:
             self._meta.setText("")
-            self._refresh_btn.setEnabled(False)
+            self._sync_btn.setEnabled(False)
             return
         from exilelens.ui.health import loaded_text
 
         loaded = loaded_text(self.controller, build_status)
         self._meta.setText(f"Path of Building · loaded {loaded}" if loaded else "Path of Building")
         self._meta.setToolTip(path)
-        self._refresh_btn.setEnabled(True)
+        self._sync_btn.setEnabled(True)
         build = status.health.build
         if build.status in ("warn", "error") and build.detail and status.key not in (status_model.ATTENTION,):
             self._notice.set_value(build.detail, build.status)
