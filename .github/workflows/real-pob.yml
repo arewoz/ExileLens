@@ -58,7 +58,6 @@ jobs:
     timeout-minutes: 75
     env:
       PYTHONPATH: ${{ github.workspace }}\src
-      POB2_PATH: ${{ runner.temp }}\pob2
     steps:
       - name: Check out ExileLens
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
@@ -79,6 +78,8 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[0-9a-f]{40}$') { throw "SUPPORTED_POB_HEAD is not a full commit id: '$head'" }
           Write-Host "Pinned PoB2 revision: $head"
           "head=$head" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          # The runner context is not available in job-level env; the tests and the steps below read POB2_PATH.
+          "POB2_PATH=$(Join-Path $env:RUNNER_TEMP 'pob2')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Restore the PoB2 checkout from cache
         id: pob-cache
