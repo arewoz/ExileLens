@@ -47,11 +47,30 @@ def test_rune_and_bonded_lines_are_removed_and_implicits_count_decremented() -> 
     assert not any(line.strip().lower().startswith("bonded:") for line in lines)
 
 
-def test_socket_headers_and_socket_count_are_preserved() -> None:
+def test_socket_count_is_preserved_and_the_sockets_are_emptied() -> None:
+    # Later PoB rebuilds rune lines from the "Rune:" headers, so the headers are emptied to PoB's own "Rune: None".
     result = strip_socketed_modifiers(_RUNE_BOW)
     lines = result.text.splitlines()
     assert "Sockets: S S" in lines
-    assert lines.count("Rune: Greater Iron Rune") == 2
+    assert lines.count("Rune: None") == 2
+    assert not any("Greater Iron Rune" in line for line in lines)
+
+
+def test_empty_sockets_alone_are_left_unchanged() -> None:
+    text = _RUNE_BOW.replace("Rune: Greater Iron Rune", "Rune: None")
+    text = "\n".join(line for line in text.splitlines() if "{rune}" not in line).replace("Implicits: 4", "Implicits: 2")
+    result = strip_socketed_modifiers(text)
+    assert result.changed is False
+    assert result.text == text
+
+
+def test_a_rune_header_without_its_lines_is_still_emptied() -> None:
+    # Item text whose rune lines are missing still names the rune; later PoB would rebuild its lines from that name.
+    text = "\n".join(line for line in _RUNE_BOW.splitlines() if "{rune}" not in line).replace("Implicits: 4", "Implicits: 2")
+    result = strip_socketed_modifiers(text)
+    assert result.changed is True
+    assert result.removed_lines == ()
+    assert result.text.splitlines().count("Rune: None") == 2
 
 
 def test_real_implicits_and_explicits_survive_untouched() -> None:
