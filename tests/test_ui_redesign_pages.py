@@ -249,7 +249,7 @@ def test_text_scale_grows_text_and_text_bearing_sizes_only(text_scale) -> None:
     css = theme.scale_stylesheet("QLabel { font-size: 13px; border-radius: 4px; padding: 0 14px; }")
     assert "font-size: 16px" in css and "border-radius: 4px" in css and "padding: 0 14px" in css
     assert theme.CONTROL_HEIGHT == 40 and theme.RAIL_WIDTH == 290
-    assert theme.COMPACT_RAIL_WIDTH == 64  # the icon rail holds no text
+    assert theme.COMPACT_RAIL_WIDTH == 136  # fixed: the compact rail keeps names and badges at every text size
     theme.apply_text_scale(1.0)  # scaling is always computed from the 100% values, never compounded
     assert theme.CONTROL_HEIGHT == 32 and theme.RAIL_WIDTH == 232
 

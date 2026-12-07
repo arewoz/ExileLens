@@ -187,3 +187,34 @@ jobs:
           - Source release gate: ``$env:RELEASE_GATE_RESULT``
           - Overall job result: ``$env:JOB_RESULT``
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+  unit-tests:
+    # Every test that needs no Path of Building. The P0 job above runs named contracts only, so a test file
+    # nobody listed there never ran in CI; this job runs them all, new files included.
+    name: All unit tests (no PoB)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}\src
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install test dependencies
+        shell: pwsh
+        run: python -m pip install --disable-pip-version-check pytest PySide6 pillow "cryptography==50.0.0"
+
+      - name: Run every test that needs no PoB
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pytest tests -o addopts= -q -p no:cacheprovider -m "not integration and not real_pob and not build_corpus and not parked and not live_market" --durations=15
+          if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }

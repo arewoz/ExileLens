@@ -183,7 +183,7 @@ class SubprocessWorkerClient:
             if remaining <= 0:
                 self._kill()
                 raise self._unhealthy(
-                    f"PoB worker did not answer '{method}' within {int(timeout_s)} s and was restarted",
+                    f"PoB worker did not answer '{method}' within {int(timeout_s)} s and was stopped",
                     method=method,
                 )
             try:
