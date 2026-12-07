@@ -487,6 +487,11 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         "tests/integration/test_enemy_level_follows_character_real_pob.py": "enemy preset vs character level contract, not a ratchet case",
         # Flat analysis probes sized for the character level: reads PoB's affix table, adds no verdict case.
         "tests/integration/test_level_scaled_probes_real_pob.py": "probe sizing from PoB's affix table, not a ratchet case",
+        # Enemy context switching, config sets, level-sized analysis probes and the controller context round trip:
+        # contracts over PoB config inputs and probe sizes, no verdict case.
+        "tests/integration/test_enemy_context_switching_real_pob.py": "enemy context switching contract, not a ratchet case",
+        "tests/integration/test_level_scaled_analysis_real_pob.py": "level-sized analysis probes, not a ratchet case",
+        "tests/integration/test_controller_enemy_context_real_pob.py": "controller context round trip, not a ratchet case",
         # R3.0 exercises application file monitoring and baseline transactions using a public build.
         # It verifies lifecycle/restore correctness; it does not add a mechanic verdict/coverage case.
         "tests/integration/test_pob_build_sync_runtime.py": "R3.0 synchronization lifecycle smoke, not a ratchet case",
