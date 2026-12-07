@@ -34,14 +34,31 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Runs git and judges it by its exit code only. Git writes warnings to stderr even when it succeeds (for example
+# "warning: Empty last update token." when core.fsmonitor is on but its daemon is not running), and under "Stop"
+# Windows PowerShell 5.1 turns every native stderr line into a terminating error. So stderr is collected here with a
+# local "Continue", shown as a warning, and only a non-zero exit code fails.
+function Get-GitResult([string]$Directory, [string[]]$GitArgs) {
+    $ErrorActionPreference = "Continue"
+    $out = New-Object System.Collections.Generic.List[string]
+    $err = New-Object System.Collections.Generic.List[string]
+    & git -C $Directory @GitArgs 2>&1 | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $err.Add($_.ToString()) } else { $out.Add([string]$_) }
+    }
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out.ToArray(); Err = $err.ToArray() }
+}
+
 # Invoke-Git <directory> <git arguments...>. A simple function on purpose: $args passes "--quiet" and friends through
 # verbatim, where an advanced function would try to bind them as its own parameters.
 function Invoke-Git {
     $directory = $args[0]
-    $gitArgs = @($args | Select-Object -Skip 1)
-    $output = & git -C $directory @gitArgs
-    if ($LASTEXITCODE -ne 0) { throw ("git {0} failed in {1}" -f ($gitArgs -join " "), $directory) }
-    return $output
+    $gitArgs = [string[]]@($args | Select-Object -Skip 1)
+    $result = Get-GitResult -Directory $directory -GitArgs $gitArgs
+    if ($result.Code -ne 0) {
+        throw ("git {0} failed in {1} (exit {2}):`n{3}" -f ($gitArgs -join " "), $directory, $result.Code, ($result.Err -join "`n"))
+    }
+    foreach ($line in $result.Err) { Write-Host "    git: $line" -ForegroundColor DarkYellow }
+    return $result.Out
 }
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -66,10 +83,8 @@ else {
     if ([System.IO.Path]::GetFullPath($top) -ne $WorktreePath.TrimEnd('\')) {
         throw "$WorktreePath is not the root of a git worktree (its top level is $top)"
     }
-    # Exit code 0 = HEAD is a branch. --quiet keeps stderr empty for a detached HEAD, so no redirection is needed
-    # (in Windows PowerShell 5.1, redirecting a native command's stderr under "Stop" can itself throw).
-    & git -C $WorktreePath symbolic-ref --quiet HEAD | Out-Null
-    if ($LASTEXITCODE -eq 0) {
+    # Exit code 0 = HEAD is a branch; non-zero (detached) is the expected case, so this one is not Invoke-Git.
+    if ((Get-GitResult -Directory $WorktreePath -GitArgs @("symbolic-ref", "--quiet", "HEAD")).Code -eq 0) {
         throw "$WorktreePath is on a branch. This script only moves a detached build worktree; pass another -WorktreePath."
     }
     $dirty = Invoke-Git $WorktreePath status --porcelain --untracked-files=normal
