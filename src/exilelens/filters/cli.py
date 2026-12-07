@@ -50,7 +50,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--context",
-        choices=["MAP", "BOSS"],
+        choices=["MAP", "BOSS", "BUILD"],
         default="MAP",
         help="PoB evaluation context",
     )
