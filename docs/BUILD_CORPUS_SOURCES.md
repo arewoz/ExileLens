@@ -260,6 +260,22 @@ worker tests are reported as **SKIPPED** with a message explaining how to config
 `POB2_PATH`; they do not become passing tests. A configured but invalid or unsupported
 runtime is a test error.
 
+### In CI
+
+`.github/workflows/real-pob.yml` (**Real PoB integration**) runs every real-PoB suite
+(`pytest -o addopts= -m "integration or real_pob or build_corpus"`, i.e. `tests/integration/`)
+on `windows-latest` against PathOfBuilding-PoE2 checked out at `SUPPORTED_POB_HEAD`
+(`src/exilelens/__init__.py`). That constant is the single pin; the workflow reads it, and the
+checkout is cached per revision. PoB's own `runtime/` (LuaJIT `lua51.dll` and its DLLs) comes
+with that checkout, so the runner needs only Python and the test dependencies. It runs nightly,
+on demand (`workflow_dispatch`), and on pull requests that touch the bridge, engine, item,
+analysis or upgrade code, the integration tests or the fixtures. It is not a required check.
+`PR validation` (`pr-validation.yml`) still runs no real PoB.
+
+Note: the pinned commit is not byte-identical to the PoB installer release a player runs
+(tag `v0.23.1` ships the same manifest version from an earlier commit). A difference
+between this CI and a local run on the installed release can come from that.
+
 ## Updating the corpus
 
 Corpus generation is intentionally not part of the regular test command. A future
