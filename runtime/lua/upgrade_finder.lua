@@ -133,6 +133,27 @@ local function resolve_slot(slot_name, active_weapon_slot)
 	return slot, physical
 end
 
+-- A PoB class instance built with its constructor arguments, in either class style:
+-- PoB 0.23.1 takes them in new("X", ...); later PoB (type-hint port) refuses arguments to
+-- new() and constructs with new("X"):X(...). The old style is tried first; when PoB refuses
+-- it, the class is new-style and new("X") alone runs no constructor, so retrying is safe.
+local function construct(class_name, ...)
+	local ok, object = pcall(new, class_name, ...)
+	if ok then
+		return object
+	end
+	local classes = type(common) == "table" and common.classes or {}
+	local class = classes[class_name]
+	if class and type(rawget(class, class_name)) ~= "function" then
+		error(object, 0) -- an old-style class whose own constructor failed
+	end
+	local fresh = new(class_name)
+	if type(fresh[class_name]) ~= "function" then
+		error(object, 0)
+	end
+	return fresh[class_name](fresh, ...)
+end
+
 -- The generator is expensive to construct (it loads QueryMods once), so it is
 -- cached per itemsTab: a new build load gets a new itemsTab and a new generator.
 local CACHE = { gen = nil, items_tab = nil }
@@ -149,7 +170,7 @@ local function get_generator()
 	if not items_tab.tradeQuery then
 		unavailable("TRADE_QUERY_MISSING", "this PoB version has no trade query on the items tab")
 	end
-	local constructed, gen = pcall(new, "TradeQueryGenerator", items_tab.tradeQuery)
+	local constructed, gen = pcall(construct, "TradeQueryGenerator", items_tab.tradeQuery)
 	if not constructed or type(gen) ~= "table" then
 		unavailable("GENERATOR_INCOMPATIBLE", "PoB's TradeQueryGenerator could not be constructed: " .. tostring(gen))
 	end
