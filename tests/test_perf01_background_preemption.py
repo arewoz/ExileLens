@@ -141,6 +141,7 @@ def _decomp_request():
 
 def _worker_with(monkeypatch, *, yielding: bool):
     from exilelens.app import controller as controller_module
+    from exilelens.app import controller_worker
 
     seen: dict[str, object] = {}
 
@@ -151,7 +152,7 @@ def _worker_with(monkeypatch, *, yielding: bool):
             raise decomp.DecompositionYielded
         return {"status": "COMPLETE", "contribution": [], "synergy": [], "pob_recalcs": 0, "groups": [], "cache_key": "k"}
 
-    monkeypatch.setattr(controller_module, "run_bounded_decomposition", fake_decomposition)
+    monkeypatch.setattr(controller_worker, "run_bounded_decomposition", fake_decomposition)
     worker = controller_module._EvaluationWorker()
     worker._engine = object()
     worker.yield_probe = lambda: yielding

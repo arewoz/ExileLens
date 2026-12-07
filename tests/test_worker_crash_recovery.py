@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from exilelens.app import controller as controller_module
+from exilelens.app import controller_worker
 from exilelens.app.controller import (
     EvaluationController,
     EvaluationRequest,
@@ -72,7 +72,7 @@ def test_failed_deferred_restore_suppresses_success_result(monkeypatch: pytest.M
     worker = _EvaluationWorker()
     engine = _EngineStub(RestoreFailed("baseline restore failed"))
     worker._engine = engine  # type: ignore[assignment]
-    monkeypatch.setattr(controller_module, "evaluate_item", _successful_evaluation)
+    monkeypatch.setattr(controller_worker, "evaluate_item", _successful_evaluation)
     emissions: list[tuple[int, object, object]] = []
     worker.finished_eval.connect(
         lambda request_id, payload, error: emissions.append((request_id, payload, error))
@@ -92,7 +92,7 @@ def test_success_is_emitted_after_deferred_restore_completes(monkeypatch: pytest
     worker = _EvaluationWorker()
     engine = _EngineStub()
     worker._engine = engine  # type: ignore[assignment]
-    monkeypatch.setattr(controller_module, "evaluate_item", _successful_evaluation)
+    monkeypatch.setattr(controller_worker, "evaluate_item", _successful_evaluation)
     emissions: list[tuple[int, object, object]] = []
     worker.finished_eval.connect(
         lambda request_id, payload, error: emissions.append((request_id, payload, error))
@@ -118,7 +118,7 @@ def test_worker_crash_during_evaluation_emits_only_the_unhealthy_error(
     def _crash(*args: Any, **kwargs: Any) -> dict[str, Any]:
         raise WorkerUnhealthy("worker exited", {"method": "evaluate_candidate"})
 
-    monkeypatch.setattr(controller_module, "evaluate_item", _crash)
+    monkeypatch.setattr(controller_worker, "evaluate_item", _crash)
     emissions: list[tuple[int, object, object]] = []
     worker.finished_eval.connect(
         lambda request_id, payload, error: emissions.append((request_id, payload, error))

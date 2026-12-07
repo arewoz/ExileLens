@@ -122,12 +122,13 @@ def test_cache_drops_everything_when_pob_affix_quality_changes() -> None:
 
 def test_worker_job_measures_on_the_pob_lane_and_reports_the_fingerprint(monkeypatch) -> None:
     from exilelens.app import controller as controller_module
+    from exilelens.app import controller_worker
 
     worker = controller_module._EvaluationWorker()
     engine = FakeEngine()
     worker._engine = engine
     worker._build_path = ""
-    monkeypatch.setattr(controller_module, "measure_context",
+    monkeypatch.setattr(controller_worker, "measure_context",
                         lambda _engine: ({**PRIMARY, "fingerprint_hash": "fp9"}, {}))
     seen: list = []
     worker.finished_upgrade_search.connect(lambda rid, payload, err: seen.append((rid, payload, err)))
@@ -144,6 +145,7 @@ def test_worker_job_measures_on_the_pob_lane_and_reports_the_fingerprint(monkeyp
 
 def test_worker_job_reports_engine_errors_unchanged(monkeypatch) -> None:
     from exilelens.app import controller as controller_module
+    from exilelens.app import controller_worker
 
     class Refusing(FakeEngine):
         def trade_weights(self, slot, **_kw):
@@ -151,7 +153,7 @@ def test_worker_job_reports_engine_errors_unchanged(monkeypatch) -> None:
 
     worker = controller_module._EvaluationWorker()
     worker._engine = Refusing()
-    monkeypatch.setattr(controller_module, "measure_context", lambda _engine: (dict(PRIMARY), {}))
+    monkeypatch.setattr(controller_worker, "measure_context", lambda _engine: (dict(PRIMARY), {}))
     seen: list = []
     worker.finished_upgrade_search.connect(lambda rid, payload, err: seen.append((rid, payload, err)))
     worker.run_upgrade_search(controller_module.UpgradeSearchRequest(request_id=2, slot="Ring 1", mode="BETTER_FOR_BUILD"))

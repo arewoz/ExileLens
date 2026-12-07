@@ -20,7 +20,7 @@ if sys.platform != "win32":
 import pytest
 from PySide6.QtWidgets import QApplication
 
-import exilelens.app.controller as controller_module
+import exilelens.app.controller_items as controller_items
 from exilelens.app.build_cache import BuildCache
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.controller import EvaluationController, EvaluationRequest, _EvaluationWorker
@@ -67,7 +67,7 @@ def _primary(owner: DamageOwner, quantity: DamageQuantity) -> Any:
 def test_an_ailment_build_needs_an_audit_but_the_ui_thread_makes_no_pob_call(ready_controller, monkeypatch) -> None:
     controller = ready_controller
     monkeypatch.setattr(
-        controller_module, "resolve_primary_metric",
+        controller_items, "resolve_primary_metric",
         lambda build_info, metrics: _primary(DamageOwner.PLAYER, DamageQuantity.AILMENT_DPS),
     )
     inputs = controller._ensure_offense_coverage()
@@ -82,7 +82,7 @@ def test_a_plain_build_is_resolved_statically_without_any_pob_call(ready_control
     controller = ready_controller
     primary_kinds = [member for member in DamageQuantity if member is not DamageQuantity.AILMENT_DPS]
     monkeypatch.setattr(
-        controller_module, "resolve_primary_metric",
+        controller_items, "resolve_primary_metric",
         lambda build_info, metrics: _primary(DamageOwner.PLAYER, primary_kinds[0]),
     )
     monkeypatch.setattr(
@@ -96,7 +96,7 @@ def test_a_plain_build_is_resolved_statically_without_any_pob_call(ready_control
 def test_the_audit_inputs_travel_with_the_request_and_run_in_the_worker(ready_controller, monkeypatch) -> None:
     controller = ready_controller
     monkeypatch.setattr(
-        controller_module, "resolve_primary_metric",
+        controller_items, "resolve_primary_metric",
         lambda build_info, metrics: _primary(DamageOwner.MINION, DamageQuantity.AILMENT_DPS),
     )
     queued: list[Any] = []
