@@ -423,6 +423,15 @@ def _cap_breakpoint_reasons(resist: dict[str, Any]) -> list[DecisionReason]:
     return reasons
 
 
+def _meaningful_loss(current: float | None, delta: float | None, *, floor: float) -> bool:
+    """A loss worth a WHY KEEP CURRENT reason. Above ``floor`` (an endgame-scale value) any loss over 0.5 counts, as
+    before; below it the loss must be at least 0.5% of the current value, so campaign-level builds (tens of DPS,
+    hundreds of EHP) get the reason too instead of never."""
+    if delta is None or not current or current <= 0 or delta >= -0.5:
+        return False
+    return current > floor or -delta >= current * 0.005
+
+
 def _keep_current_reasons(
     comparison: dict[str, Any],
     candidate_reasons: list[DecisionReason],
@@ -449,7 +458,7 @@ def _keep_current_reasons(
         )
     offense_current, _, offense_delta = _metric_info(profile, "primary_offense")
     ehp_current, _, ehp_delta = _metric_info(profile, "ehp")
-    if offense_delta is not None and offense_delta < -0.5 and offense_current and offense_current > 1000:
+    if _meaningful_loss(offense_current, offense_delta, floor=1000.0):
         reasons.append(
             DecisionReason(
                 category=ReasonCategory.CURRENT_PROTECTION.value,
@@ -464,7 +473,7 @@ def _keep_current_reasons(
                 priority=11,
             )
         )
-    if ehp_delta is not None and ehp_delta < -0.5 and ehp_current and ehp_current > 5000:
+    if _meaningful_loss(ehp_current, ehp_delta, floor=5000.0):
         reasons.append(
             DecisionReason(
                 category=ReasonCategory.CURRENT_PROTECTION.value,

@@ -336,7 +336,9 @@ def build_intent(
         retrieval_source = "POB_TRADE_QUERY_GENERATOR"
         status_code = "READY" if weights else "NO_WEIGHTS"
     and_filters = [f["trade_filter"] for f in floors if in_trade_filter(f)]
-    weight_budget = max(0, max_filters - EXTRA_FILTERS - len(and_filters))
+    # PoB counts its level-requirement filter as one more extra filter (TradeQueryGenerator num_extra).
+    level_filter = 1 if ((query.get("query") or {}).get("filters") or {}).get("req_filters") else 0
+    weight_budget = max(0, max_filters - EXTRA_FILTERS - level_filter - len(and_filters))
     full_count = min(len(weights), weight_budget)
     reduced = max_weights is not None and 0 < int(max_weights) < full_count
     if reduced:

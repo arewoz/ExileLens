@@ -38,8 +38,13 @@ Returns:
 
 | Context | PoB config overrides |
 |---|---|
-| `MAP` | `enemyIsBoss=None`, level 82, mapping resist profile |
-| `BOSS` | `enemyIsBoss=Boss`, level 84, boss resist profile |
+| `MAP` | `enemyIsBoss=None`, level 82, mapping resist profile (40/40/40, chaos 20) |
+| `BOSS` | `enemyIsBoss=Boss`, level 84, boss resist profile (50/50/50, chaos 30) |
+
+The preset level applies only once the character reaches it; below it `enemyLevel` is left unset, so PoB's own
+default applies (enemy level = character level, max 85). The resist profiles apply from character level 65 (first
+waystone tier); below it PoB's default resistances apply. `recalc()` re-applies the context when PoB's auto level
+moves the character across a threshold.
 
 Contexts are **in-memory only**. Saved build files are never modified.
 

@@ -137,7 +137,17 @@ def measure_context(engine: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         "damage_owner": owner,
         "confidence": getattr(primary.confidence, "value", str(primary.confidence)),
         "fingerprint_hash": str(metrics.get("fingerprint_hash") or ""),
+        "character_level": _character_level(raw),
     }, dict(blob)
+
+
+def _character_level(raw: Mapping[str, Any]) -> int | None:
+    """PoB's ``build.characterLevel`` (the bridge copies it into the raw metrics), or None when unknown."""
+    try:
+        level = int(raw.get("CharacterLevel") or 0)
+    except (TypeError, ValueError):
+        return None
+    return level if level > 0 else None
 
 
 def primary_from_engine(engine: Any) -> dict[str, Any]:
@@ -158,6 +168,7 @@ class SearchKey:
     weapon_set: int
     mode: str
     stats: tuple[tuple[str, float], ...]
+    max_level: int = 0
 
 
 @dataclass
@@ -204,10 +215,10 @@ class UpgradeSearchCache:
 
 
 def search_key(*, fingerprint: str, pob_version: str, slot: str, weapon_set: int, mode: str,
-               stat_weights: Iterable[Mapping[str, Any]]) -> SearchKey:
+               stat_weights: Iterable[Mapping[str, Any]], max_level: int | None = None) -> SearchKey:
     stats = tuple((str(w["stat"]), round(float(w["weight"]), 6)) for w in stat_weights)
     return SearchKey(fingerprint=fingerprint, pob_version=pob_version, slot=slot, weapon_set=int(weapon_set or 1),
-                     mode=mode, stats=stats)
+                     mode=mode, stats=stats, max_level=int(max_level or 0))
 
 
 def measure_slot(
@@ -229,15 +240,18 @@ def measure_slot(
         raise ValueError(f"unknown mode {mode!r}")
     damage = pob_damage_stat(primary.get("pob_field"), primary.get("damage_owner"))
     weights = stat_weights_for_mode(mode, damage["stat"])
+    # Only items the character can equip now: PoB Trader's own "Max Level" (trade2 req_filters.lvl.max).
+    max_level = primary.get("character_level") or None
     key = search_key(fingerprint=fingerprint, pob_version=pob_version, slot=slot, weapon_set=weapon_set,
-                     mode=mode, stat_weights=weights)
+                     mode=mode, stat_weights=weights, max_level=max_level)
     if cache is not None:
         if fingerprint:
             cache.retain_fingerprint(fingerprint)
         hit = cache.get(key)
         if hit is not None:
             return hit, True
-    payload = engine.trade_weights(slot, stat_weights=weights)
+    payload = (engine.trade_weights(slot, stat_weights=weights, max_level=int(max_level)) if max_level
+               else engine.trade_weights(slot, stat_weights=weights))
     generator = parse_trade_weights(payload)
     generator["damage_stat"] = damage
     if cache is not None and fingerprint:

@@ -101,6 +101,42 @@ def test_measure_slot_uses_the_mode_weights_and_caches_per_key() -> None:
     assert len(engine.calls) == 3 and len(cache) == 1  # the other build state was dropped
 
 
+def test_measure_slot_limits_the_search_to_the_character_level() -> None:
+    """A level-16 character must not be offered items it cannot equip: PoB Trader's Max Level = character level."""
+    seen: list[dict] = []
+
+    class LevelEngine(FakeEngine):
+        def trade_weights(self, slot, *, stat_weights=None, **kw):
+            seen.append(kw)
+            return super().trade_weights(slot, stat_weights=stat_weights)
+
+    engine, cache = LevelEngine(), UpgradeSearchCache()
+    kwargs = dict(cache=cache, fingerprint="fp1", pob_version="abc", weapon_set=1)
+    measure_slot(engine, slot="Ring 1", mode="BETTER_FOR_BUILD", primary={**PRIMARY, "character_level": 16}, **kwargs)
+    assert seen[-1] == {"max_level": 16}
+    measure_slot(engine, slot="Ring 1", mode="BETTER_FOR_BUILD", primary={**PRIMARY, "character_level": 17}, **kwargs)
+    assert seen[-1] == {"max_level": 17} and len(seen) == 2  # a new level is a new search, not a cache hit
+    measure_slot(engine, slot="Ring 1", mode="BETTER_FOR_BUILD", primary=PRIMARY, **kwargs)
+    assert seen[-1] == {}  # level unknown: no level filter
+
+
+def test_measure_context_reads_the_character_level() -> None:
+    from exilelens.upgrade.service import measure_context
+
+    class InfoEngine:
+        def __init__(self, raw):
+            self.raw = raw
+
+        def get_metrics(self):
+            return {"raw": self.raw, "fingerprint_hash": "fp"}
+
+        def get_build_info(self):
+            return {"build": {}}
+
+    assert measure_context(InfoEngine({"CharacterLevel": 16}))[0]["character_level"] == 16
+    assert measure_context(InfoEngine({}))[0]["character_level"] is None
+
+
 def test_minion_build_searches_the_minion_damage_stat() -> None:
     engine = FakeEngine()
     generator, _ = measure_slot(engine, slot="Helmet", mode="BETTER_FOR_BUILD",

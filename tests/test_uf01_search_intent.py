@@ -186,6 +186,17 @@ def test_filter_budget_truncates_weights() -> None:
     assert any("truncated" in n for n in intent["notes"])
 
 
+def test_level_requirement_filter_counts_against_the_filter_budget() -> None:
+    gen = copy.deepcopy(GEN)
+    gen["query"]["query"]["stats"][0]["filters"] = [{"id": f"explicit.stat_{i}", "value": {"weight": 1.0}} for i in range(60)]
+    gen["query"]["query"].setdefault("filters", {})["req_filters"] = {"disabled": False, "filters": {"lvl": {"max": 16}}}
+    intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=gen)
+    body = compile_trade_query(intent, gen["query"])
+    total = sum(len(g["filters"]) for g in body["query"]["stats"])
+    assert total + 3 + 1 <= MAX_FILTERS
+    assert body["query"]["filters"]["req_filters"]["filters"]["lvl"]["max"] == 16  # PoB's level filter is kept
+
+
 def test_official_links_roundtrip_and_never_contain_hints() -> None:
     intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN)
     body = compile_trade_query(intent, GEN["query"])
