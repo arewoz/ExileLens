@@ -3,12 +3,14 @@
 Owner decision 2026-12-06: the Upgrades tab may search the trade site and fetch the top listings itself, so every
 listing is judged by Item Check instead of by the linear weighted sum. Scope and limits:
 
-- Upgrades tab only. The market provider (price check) stays behind ``market_policy.LIVE_TRADE2_AUTHORIZED``.
+- Upgrades tab only. The market provider (price check) stays behind ``market_policy.LIVE_TRADE2_AUTHORIZED``. Both
+  take the no-network check, the kill switch and their policy constant from ``market_policy`` (the one trade2 gate).
 - One player click starts one run: at most ``MAX_SEARCHES`` searches (plus ``MAX_SHRINKS`` smaller retries when the
   site calls the search too complex) and ``WANT`` listings. No background polling.
 - Anonymous: no session cookie, no login, no account data kept. ExileLens identifies itself (``USER_AGENT``).
 - The shared trade2 rate-limit state applies; a run never waits longer than ``MAX_PACING_WAIT`` for the site.
-- The audit/no-network build and ``EXILELENS_UPGRADE_LISTINGS=0`` turn it off; tests never reach the network.
+- The audit/no-network build and the trade2 kill switch (``EXILELENS_TRADE2=0``; the older
+  ``EXILELENS_UPGRADE_LISTINGS=0`` still works) turn it off; tests never reach the network.
 
 Listing texts stay in memory only. They are never logged or persisted.
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
 import re
 import time
@@ -25,14 +28,17 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 from exilelens._version import __version__
+from exilelens.price_check import market_policy
+from exilelens.price_check.market_policy import UPGRADE_LISTINGS_AUTHORIZED  # noqa: F401 - re-exported for callers
 from exilelens.price_check.trade2_client import Trade2Client, Trade2Error
 from exilelens.price_check.trade2_query_validation import InvalidTradeQuery
 from exilelens.price_check.transport import AuthorizedTransport, Trade2Transport, UrllibTransport
 from exilelens.upgrade.trade_link import TRADE_SEARCH_BASE
 
-UPGRADE_LISTINGS_AUTHORIZED = True
+logger = logging.getLogger(__name__)
+
 USER_AGENT = f"ExileLens/{__version__} (upgrade-finder; +https://github.com/arewoz/ExileLens)"
-DISABLE_ENV = "EXILELENS_UPGRADE_LISTINGS"
+DISABLE_ENV = market_policy.TRADE2_KILL_SWITCH_ENV
 WANT = 20
 FIRST_BATCH = 10
 CLIP_TOTAL = 10_000  # the trade site stops counting here; the order is then only over the matches it collected
@@ -47,7 +53,7 @@ AVAILABLE = "AVAILABLE"
 
 _REASONS = {
     NETWORK_DISABLED: "Network access is disabled in this build.",
-    DISABLED_BY_ENV: "Fetching listings is turned off on this computer.",
+    DISABLED_BY_ENV: market_policy.TRADE2_KILLED_REASON,
     NOT_AUTHORIZED: "Fetching listings is not available in this version.",
     TEST_RUNTIME: "No network in tests.",
     AVAILABLE: "",
@@ -67,9 +73,9 @@ def upgrade_listings_access() -> ListingsAccess:
 
     if network_disabled():
         state = NETWORK_DISABLED
-    elif os.environ.get(DISABLE_ENV, "").strip().lower() in {"0", "false", "no", "off", "disabled"}:
+    elif market_policy.trade2_kill_switch_engaged():
         state = DISABLED_BY_ENV
-    elif not UPGRADE_LISTINGS_AUTHORIZED:
+    elif not market_policy.trade2_feature_authorized(market_policy.Trade2Feature.UPGRADE_LISTINGS):
         state = NOT_AUTHORIZED
     elif os.environ.get("PYTEST_CURRENT_TEST"):
         state = TEST_RUNTIME
@@ -339,14 +345,29 @@ MAX_SHRINKS = len(SIZE_STEPS)
 
 
 class SearchSizeMemory:
-    """The smallest form the site needed in this app run, so the next click starts there (fewer refused searches)."""
+    """The smallest form the site needed in this app run, so the next click starts there (fewer refused searches).
+
+    It also counts, for this app run, how often the site refused a form as too complex and which form each search
+    finally went out in (``None`` = the full search), so the logs show how often the step-down is needed."""
 
     def __init__(self) -> None:
         self.step: int | None = None
+        self.refused: int = 0
+        self.sent_at: dict[int | None, int] = {}
 
     def remember(self, step: int | None) -> None:
+        self.sent_at[step] = self.sent_at.get(step, 0) + 1
         if step is not None and (self.step is None or step > self.step):
             self.step = step
+
+    def note_refused(self) -> None:
+        self.refused += 1
+
+    def summary(self) -> str:
+        """``refused=2 full=1 step1=0 step2=3 ...``: counts only, never a query or a listing."""
+        parts = [f"refused={self.refused}", f"full={self.sent_at.get(None, 0)}"]
+        parts += [f"step{index}={self.sent_at.get(index, 0)}" for index in range(len(SIZE_STEPS))]
+        return " ".join(parts)
 
 
 SEARCH_SIZE = SearchSizeMemory()
@@ -406,6 +427,7 @@ def _first_search(
         except ListingsError as exc:
             if exc.code != "TOO_COMPLEX":
                 raise
+            memory.note_refused()
             smaller, index = None, (-1 if step is None else step)
             while smaller is None and index + 1 < len(SIZE_STEPS):
                 index += 1
@@ -413,11 +435,17 @@ def _first_search(
                 if smaller == body:
                     smaller = None
             if smaller is None:
+                logger.info("Upgrades search: too complex even at the smallest form (%s)", memory.summary())
                 raise ListingsError(exc.code, f"{exc.message} The trade site takes only small searches without an "
                                               "account right now. Try again in a few minutes.") from exc
+            size, keep_floors = SIZE_STEPS[index]
+            logger.info("Upgrades search: too complex, stepping down to step %d (%d weighted stats, floors %s)",
+                        index, size, "kept" if keep_floors else "dropped")
             body, step = smaller, index
             continue
         memory.remember(step)
+        if step is not None:
+            logger.info("Upgrades search: sent at step %d (%s)", step, memory.summary())
         return result, body, step
 
 

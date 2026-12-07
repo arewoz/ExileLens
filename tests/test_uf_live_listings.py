@@ -116,6 +116,33 @@ def test_the_gate_is_upgrades_only_and_never_opens_the_market_provider() -> None
     assert "ExileLens/" in L.USER_AGENT and "upgrade-finder" in L.USER_AGENT and "@" not in L.USER_AGENT
 
 
+def test_one_kill_switch_turns_off_listings_and_price_check_together(monkeypatch) -> None:
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
+        monkeypatch.delenv(name, raising=False)
+    assert L.DISABLE_ENV == market_policy.TRADE2_KILL_SWITCH_ENV == "EXILELENS_TRADE2"
+    for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
+        monkeypatch.setenv(name, "off")
+        assert L.upgrade_listings_access().state == L.DISABLED_BY_ENV, name
+        price = market_policy.resolve_market_access(enabled=True, consent_version=market_policy.MARKET_CONSENT_VERSION,
+                                                    provider_authorized=True)
+        assert not price.network_permitted and price.reason == market_policy.TRADE2_KILLED_REASON, name
+        assert market_policy.resolve_live_market_mode("auto") == "disabled"
+        monkeypatch.delenv(name)
+    assert L.upgrade_listings_access().network_permitted is True
+
+
+def test_the_upgrades_policy_constant_lives_in_market_policy(monkeypatch) -> None:
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(market_policy, "UPGRADE_LISTINGS_AUTHORIZED", False)
+    assert L.upgrade_listings_access().state == L.NOT_AUTHORIZED
+    # Opening the Upgrades listings never opens price check, and the other way round.
+    monkeypatch.setattr(market_policy, "UPGRADE_LISTINGS_AUTHORIZED", True)
+    monkeypatch.setattr(market_policy, "LIVE_TRADE2_AUTHORIZED", False)
+    assert L.upgrade_listings_access().network_permitted is True
+    assert not market_policy.trade2_feature_authorized(market_policy.Trade2Feature.PRICE_CHECK)
+
+
 def test_the_gate_refuses_in_tests_in_no_network_builds_and_when_turned_off(monkeypatch) -> None:
     assert L.upgrade_listings_access().state == L.TEST_RUNTIME
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
@@ -213,9 +240,9 @@ def _wide_body(count: int = 26, minimum: float = 109.7) -> dict:
 
 @pytest.fixture(autouse=True)
 def _fresh_search_size():
-    L.SEARCH_SIZE.step = None
+    L.SEARCH_SIZE.__init__()
     yield
-    L.SEARCH_SIZE.step = None
+    L.SEARCH_SIZE.__init__()
 
 
 def _sizes(fake: FakeTrade) -> list[tuple[int, int]]:
@@ -260,6 +287,23 @@ def test_a_search_still_too_complex_after_every_step_ends_with_the_site_message(
     assert caught.value.code == "TOO_COMPLEX" and "too complex" in caught.value.message
     assert len(fake.requests) == 1 + L.MAX_SHRINKS
     assert L.SEARCH_SIZE.step is None  # nothing worked, nothing remembered
+    assert L.SEARCH_SIZE.refused == 1 + L.MAX_SHRINKS and L.SEARCH_SIZE.sent_at == {}
+
+
+def test_the_step_down_is_counted_and_logged(caplog) -> None:
+    """Owner request 2026-12-07: count how often the site needs a smaller form; counts and step numbers only."""
+    with caplog.at_level("INFO", logger="exilelens.upgrade.listings"):
+        L.find_listings(_client(FakeTrade([_entry("a", 50.0)], complex_above=6)), LEAGUE, _wide_body(26))
+    assert L.SEARCH_SIZE.refused == 2 and L.SEARCH_SIZE.sent_at == {1: 1}
+    assert L.SEARCH_SIZE.summary() == "refused=2 full=0 step0=0 step1=1 step2=0 step3=0"
+    lines = [record.getMessage() for record in caplog.records]
+    assert "Upgrades search: too complex, stepping down to step 0 (10 weighted stats, floors kept)" in lines
+    assert "Upgrades search: sent at step 1 (refused=2 full=0 step0=0 step1=1 step2=0 step3=0)" in lines
+    caplog.clear()
+    with caplog.at_level("INFO", logger="exilelens.upgrade.listings"):
+        L.find_listings(_client(FakeTrade([_entry("a", 50.0)])), LEAGUE, _body())
+    assert L.SEARCH_SIZE.sent_at == {1: 1, None: 1} and L.SEARCH_SIZE.refused == 2
+    assert not [r for r in caplog.records if "stepping down" in r.getMessage()]
 
 
 def test_another_rejection_shows_what_the_site_said() -> None:
