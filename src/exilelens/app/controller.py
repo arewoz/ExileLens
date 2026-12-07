@@ -7,13 +7,12 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from exilelens.app.build_revision import BuildFileRevision
 from exilelens.app.build_cache import BuildCache, status_from_entry
 from exilelens.app.item_check_lifecycle import ItemCheckLifecycleRegistry
 from exilelens.app.heartbeat import HeartbeatState, StallKind
-from exilelens.app.scheduler import BoundedEvaluationScheduler
 from exilelens.app.settings import AppSettings, BaselineMode
 from exilelens._version import __version__, git_commit
 from exilelens.branding import APP_NAME
@@ -74,6 +73,7 @@ from exilelens.app.controller_worker import (
     EvaluationTiming,
     _EvaluationWorker,
 )
+from exilelens.app.controller_lane import PobLane, ProgressTracker, pob_head_hint
 from exilelens.app.controller_build import BuildMixin
 from exilelens.app.controller_items import ItemCheckMixin
 from exilelens.app.controller_enrichment import EnrichmentMixin
@@ -211,7 +211,8 @@ class EvaluationController(
         self.calibration_session = CalibrationSession()
         self.calibration_session.load_saved(settings.tree_overlay_calibration)
         self.tree_overlay_diagnostics: dict[str, Any] = {}
-        self._engine: Engine | None = None
+        #: The one PoB lane (engine, worker thread, scheduler, request ids) shared by every feature.
+        self.lane = PobLane()
         self._started_monotonic = time.monotonic()
         self._engine_booting = False
         self._engine_error = ""
@@ -222,35 +223,29 @@ class EvaluationController(
         self._reload_warning = ""
         # TRUST-01B: the soft old-file advisory is shown in Item Check at most once per app session.
         self._old_file_note_surfaced = False
-        self._shutting_down = False
         self._engine_boot_result.connect(self._on_engine_boot_result)
-        self._request_id = 0
         self._latest_request_id = 0
-        self._pending_request_id: int | None = None
         self._last_clipboard_sequence: int | None = None
         self._last_clipboard_hash: str = ""
         self._result_cache = EvaluationResultCache()
-        self._worker = _EvaluationWorker()
-        self._thread = QThread()
-        self._worker.moveToThread(self._thread)
-        self._worker.finished_eval.connect(self._on_worker_finished)
-        self._worker.finished_analysis.connect(self._on_analysis_finished)
-        self._worker.finished_market.connect(self._on_market_finished)
-        self._worker.finished_gear.connect(self._on_gear_finished)
-        self._worker.finished_market_capture.connect(self._on_market_capture_finished)
-        self._worker.finished_baseline.connect(self._on_baseline_finished)
-        self._worker.finished_prewarm.connect(self._on_prewarm_finished)
-        self._worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
-        self._worker.finished_build_decomp.connect(self._on_build_decomp_finished)
-        self._worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
-        self._worker.finished_upgrade_recheck.connect(self._on_upgrade_recheck_finished)
+        worker = self.lane.worker
+        worker.finished_eval.connect(self._on_worker_finished)
+        worker.finished_analysis.connect(self._on_analysis_finished)
+        worker.finished_market.connect(self._on_market_finished)
+        worker.finished_gear.connect(self._on_gear_finished)
+        worker.finished_market_capture.connect(self._on_market_capture_finished)
+        worker.finished_baseline.connect(self._on_baseline_finished)
+        worker.finished_prewarm.connect(self._on_prewarm_finished)
+        worker.finished_upgrade_path.connect(self._on_upgrade_path_finished)
+        worker.finished_build_decomp.connect(self._on_build_decomp_finished)
+        worker.finished_upgrade_search.connect(self._on_upgrade_search_finished)
+        worker.finished_upgrade_recheck.connect(self._on_upgrade_recheck_finished)
         self._upgrade_state()
-        self._worker.analysis_progress.connect(self._on_analysis_progress)
+        worker.analysis_progress.connect(self._on_analysis_progress)
         self._market_evidence_ready.connect(self._on_market_evidence_ready)
-        self._worker.market_progress.connect(self._on_market_progress)
-        self._worker.gear_progress.connect(self._on_gear_progress)
-        self._thread.start()
-        self._recovery_attempted = False
+        worker.market_progress.connect(self._on_market_progress)
+        worker.gear_progress.connect(self._on_gear_progress)
+        self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
         self._last_timing: EvaluationTiming | None = None
         self._analyzing_timers: dict[int, QTimer] = {}
@@ -260,7 +255,6 @@ class EvaluationController(
         self._pob_warm = False
         self._retry_request: EvaluationRequest | None = None
         self._baseline_generation = 0
-        self._worker_generation = 0
         self._evaluation_fingerprint_components: dict[str, Any] = {}
         self._equipment_fingerprint = ""
         self._presentation_generation = 0
@@ -283,9 +277,6 @@ class EvaluationController(
         self._tracked_tree_generation = 0
         self._tracked_tree_loading = False
         self._tracked_tree_error = ""
-        self._heartbeat_state = HeartbeatState()
-        self._scheduler = BoundedEvaluationScheduler(self._dispatch_to_worker)
-        self._worker.yield_probe = lambda: self._scheduler.yield_requested
         self._heartbeat_timer = QTimer(self)
         self._heartbeat_timer.timeout.connect(self._on_heartbeat)
         self._heartbeat_timer.start(1000)
@@ -343,7 +334,7 @@ class EvaluationController(
         self._overlay_placement_diag: dict[str, Any] = {}
         self._request_anchors: dict[int, tuple[int, int]] = {}
         self.progress_hub = OperationProgressHub(self)
-        self._progress_by_kind: dict[str, str] = {}
+        self.progress = ProgressTracker(self.progress_hub)
         self.item_dismiss = ItemDismissController(self)
         self.price_check_hotkey = PriceCheckHotkeyController(
             self,
@@ -416,50 +407,34 @@ class EvaluationController(
         self.state_message.emit(message)
         return False
 
-    def _track_progress(self, kind: str, *, module: str, title: str, request_id: int) -> str:
-        op = self.progress_hub.begin(module=module, title=title, operation_id=f"{kind}-{request_id}", cancellable=True)
-        self._progress_by_kind[kind] = op.operation_id
-        return op.operation_id
-
-    def _emit_progress(self, kind: str, payload: dict[str, Any], *, module: str, title: str) -> None:
-        op_id = self._progress_by_kind.get(kind)
-        if not op_id:
-            return
-        self.progress_hub.update_from_payload(op_id, payload, module=module, title=title)
-
-    def _finish_progress(self, kind: str, *, status: OperationStatus = OperationStatus.COMPLETE, detail: str = "") -> None:
-        op_id = self._progress_by_kind.pop(kind, None)
-        if op_id:
-            self.progress_hub.finish(op_id, status=status, detail=detail)
-
     def cancel_module_work(self, module: FeatureModule) -> None:
         if module is FeatureModule.BUILD_ANALYSIS:
-            self._scheduler.discard_queued_analysis()
+            self.lane.scheduler.discard_queued_analysis()
             self._analysis_resume = None
             self._analysis_cancelled = True
-            self._worker.request_yield()
-            self._finish_progress("analysis", status=OperationStatus.CANCELLED)
+            self.lane.request_yield()
+            self.progress.finish("analysis", status=OperationStatus.CANCELLED)
         if module is FeatureModule.TREE_TOOLS:
             self.cancel_tree_analysis()
-            self._finish_progress("tree", status=OperationStatus.CANCELLED)
+            self.progress.finish("tree", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET:
             self.cancel_market_search()
-            self._finish_progress("market", status=OperationStatus.CANCELLED)
+            self.progress.finish("market", status=OperationStatus.CANCELLED)
         if module is FeatureModule.MARKET_ASSISTANT:
             self.stop_market_capture_session(finalize=False)
-            self._finish_progress("market_capture", status=OperationStatus.CANCELLED)
+            self.progress.finish("market_capture", status=OperationStatus.CANCELLED)
         if module is FeatureModule.GEAR_OPTIMIZER:
             self.cancel_gear_optimization()
-            self._finish_progress("gear", status=OperationStatus.CANCELLED)
+            self.progress.finish("gear", status=OperationStatus.CANCELLED)
         if module is FeatureModule.LIVE_TREE_OVERLAY:
             self.settings.tree_overlay_enabled = False
             self.tree_overlay_show_requested.emit(False)
 
     def _configure_worker(self) -> None:
-        if not self._engine or not self.build_info.path:
+        if not self.lane.engine or not self.build_info.path:
             return
-        self._worker.configure(
-            self._engine,
+        self.lane.worker.configure(
+            self.lane.engine,
             self.build_info.path,
             self.build_info.context,
             baseline_mode=BaselineMode(self.settings.baseline_mode),
@@ -503,13 +478,11 @@ class EvaluationController(
 
     @property
     def engine(self) -> Engine | None:
-        return self._engine
+        return self.lane.engine
 
     @staticmethod
     def _pob_head_hint() -> str:
-        from exilelens import SUPPORTED_POB_HEAD
-
-        return SUPPORTED_POB_HEAD[:12]
+        return pob_head_hint()
 
     @property
     def last_result(self) -> dict[str, Any] | None:
@@ -525,11 +498,11 @@ class EvaluationController(
 
     @property
     def heartbeat_state(self) -> HeartbeatState:
-        return self._heartbeat_state
+        return self.lane.heartbeat_state
 
     @property
     def scheduler_metrics(self):
-        return self._scheduler.metrics
+        return self.lane.scheduler.metrics
 
     @property
     def presentation_generation(self) -> int:
@@ -541,12 +514,12 @@ class EvaluationController(
 
     @property
     def has_inflight_request(self) -> bool:
-        return self._pending_request_id is not None or self._scheduler.active is not None
+        return self.lane.pending_request_id is not None or self.lane.scheduler.active is not None
 
     @property
     def has_inflight_gameplay_request(self) -> bool:
-        active = self._scheduler.active
-        pending = self._scheduler.pending
+        active = self.lane.scheduler.active
+        pending = self.lane.scheduler.pending
         if getattr(active, "kind", None) == "gameplay":
             return True
         if getattr(pending, "kind", None) == "gameplay":
@@ -576,14 +549,14 @@ class EvaluationController(
     def start_engine(self) -> None:
         config = PobConfig(pob_path=Path(self.settings.pob_path))
         # Subprocess worker avoids Lua/Qt DLL conflicts on Windows when QApplication is active.
-        self._engine = Engine(config, use_subprocess=True)
-        self._engine.start()
-        self._worker_generation += 1
+        self.lane.engine = Engine(config, use_subprocess=True)
+        self.lane.engine.start()
+        self.lane.bump_worker_generation()
 
     def shutdown_engine(self) -> None:
-        if self._engine:
-            self._engine.shutdown()
-            self._engine = None
+        if self.lane.engine:
+            self.lane.engine.shutdown()
+            self.lane.engine = None
 
     @property
     def engine_error(self) -> str:
@@ -603,7 +576,7 @@ class EvaluationController(
             self.shutdown_engine()
         except Exception:  # noqa: BLE001 - a dead worker must not block the restart
             logger.exception("engine_restart_shutdown_failed")
-            self._engine = None
+            self.lane.engine = None
         if self.build_info.path:
             self.build_info = BuildInfo(
                 path=self.build_info.path,
@@ -619,7 +592,7 @@ class EvaluationController(
         return self._engine_booting
 
     def engine_status(self) -> str:
-        if self._engine is not None:
+        if self.lane.engine is not None:
             return "ready"
         if self._engine_booting:
             return "starting"
@@ -637,7 +610,7 @@ class EvaluationController(
         ``preboot`` is an :class:`~exilelens.app.engine_preboot.EnginePreboot` started while the UI was being
         built; its result is delivered through the same signals instead of booting a second worker.
         """
-        if self._engine is not None:
+        if self.lane.engine is not None:
             if preboot is not None:
                 preboot.discard()
             self.engine_ready.emit()
@@ -698,74 +671,29 @@ class EvaluationController(
                 self._fail_baseline(self._engine_error)
             self.engine_failed.emit(self._engine_error)
             return
-        if self._shutting_down:
+        if self.lane.shutting_down:
             engine.shutdown()  # type: ignore[union-attr]
             return
-        self._engine = engine  # type: ignore[assignment]
-        self._worker_generation += 1
+        self.lane.engine = engine  # type: ignore[assignment]
+        self.lane.bump_worker_generation()
         logger.info("engine_ready")
         pending, self._recovery_reload = self._recovery_reload, None
         if pending is not None:
             self.load_build_async(pending[0], context=pending[1])
         self.engine_ready.emit()
 
-    def _dispatch_to_worker(self, request: EvaluationRequest | AnalysisRequest | BaselineLoadRequest | MarketSearchRequest | GearOptimizationRequest | MarketCaptureEvalRequest | UpgradePathRequest) -> None:
-        self._pending_request_id = request.request_id
-        kind = str(getattr(request, "kind", "gameplay"))
-        if kind == "baseline":
-            self._worker.reload_baseline.emit(request)
-            return
-        if kind == "prewarm":
-            self._worker.prewarm.emit(request)
-            return
-        if kind == "market_capture":
-            self._worker.market_capture_eval.emit(request)
-            return
-        if kind == "upgrade_path":
-            self._worker.upgrade_path.emit(request)
-            return
-        if kind == "build_decomp":
-            self._worker.build_decomp.emit(request)
-            return
-        if kind == "upgrade_search":
-            self._worker.upgrade_search.emit(request)
-            return
-        if kind == "upgrade_recheck":
-            self._worker.upgrade_recheck.emit(request)
-            return
-        if kind == "market":
-            self._worker.market_search.emit(request)
-            return
-        if kind == "gear":
-            self._worker.gear_optimization.emit(request)
-            return
-        if kind != "gameplay":
-            self._worker.analyze.emit(request)
-            return
-        self._heartbeat_state.note_eval_started(request.request_id)
-        self._worker.evaluate.emit(request)
-
-
-    def _sync_pending_request_id(self) -> None:
-        pending = self._scheduler.pending
-        if pending is None and self._scheduler.active is None:
-            self._pending_request_id = None
-        elif pending is not None:
-            self._pending_request_id = pending.request_id
-        elif self._scheduler.active is not None:
-            self._pending_request_id = self._scheduler.active.request_id
-
     def _on_heartbeat(self) -> None:
-        self._heartbeat_state.touch_gui()
-        stall = self._heartbeat_state.detect_stall()
-        self.heartbeat_updated.emit(self._heartbeat_state)
+        heartbeat = self.lane.heartbeat_state
+        heartbeat.touch_gui()
+        stall = heartbeat.detect_stall()
+        self.heartbeat_updated.emit(heartbeat)
         if stall != StallKind.NONE and stall == StallKind.POB:
             # Clear analyzing overlay if PoB appears wedged but queue drained.
-            if self._scheduler.active is None:
-                self._pending_request_id = None
+            if self.lane.scheduler.active is None:
+                self.lane.mark_pending(None)
 
     def _attempt_recovery(self, error: Exception) -> None:
-        if self._recovery_attempted:
+        if self.lane.recovery_attempted:
             self.build_info = BuildInfo(
                 path=self.build_info.path,
                 name=self.build_info.name,
@@ -776,7 +704,7 @@ class EvaluationController(
             self.build_changed.emit(self.build_info)
             self.evaluation_error.emit(self._latest_request_id, "Worker unhealthy — reload build from tray.")
             return
-        self._recovery_attempted = True
+        self.lane.recovery_attempted = True
         path, context = self.build_info.path, self.build_info.context
         try:
             self.shutdown_engine()
@@ -797,7 +725,7 @@ class EvaluationController(
             self.build_changed.emit(self.build_info)
 
     def shutdown(self) -> None:
-        self._shutting_down = True
+        self.lane.shutting_down = True
         self.build_sync.close()
         self.item_dismiss.stop()
         self.price_check_capture.shutdown()
@@ -805,8 +733,8 @@ class EvaluationController(
         for entry_id in list(self._pinned_windows):
             self._close_pinned_window(entry_id)
         self._heartbeat_timer.stop()
-        self._thread.quit()
-        thread_done = self._thread.wait(5000)
+        self.lane.thread.quit()
+        thread_done = self.lane.thread.wait(5000)
         if self._tracked_loader is not None:
             self._tracked_loader.shutdown()
             self._tracked_loader = None
@@ -814,7 +742,7 @@ class EvaluationController(
         if not thread_done:
             # A PoB call was still in flight (a load can take several seconds): stopping the worker process ends it,
             # so give the thread a moment to unwind instead of leaving a running QThread to be destroyed.
-            self._thread.wait(3000)
+            self.lane.thread.wait(3000)
 
     def diagnostic_report(self) -> str:
         from exilelens.app.diagnostics import render_global_diagnostics

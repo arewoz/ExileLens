@@ -32,6 +32,7 @@ from exilelens.analysis.identity import AnalysisBaseline
 from exilelens.items.build_context import build_item_context, intelligence_status
 from exilelens.baseline import ResolvedBaseline, canonical_item_set_id, resolve_item_set
 
+from exilelens.app.controller_lane import pob_head_hint
 from exilelens.app.controller_worker import (
     BaselineLoadRequest,
     PrewarmRequest,
@@ -109,7 +110,7 @@ class BuildMixin:
         entry.source_kind = LocalPobBuildSource(path).ref.kind.value
         entry.source_identity = LocalPobBuildSource(path).ref.identity
         if loaded_revision is None:
-            loaded_revision = getattr(self._engine, "loaded_revision", None)
+            loaded_revision = getattr(self.lane.engine, "loaded_revision", None)
         entry.source_revision = loaded_revision.token if loaded_revision is not None else ""
         entry.display_name = self.baseline_state.build_name
         entry.context = self.baseline_state.context
@@ -123,7 +124,7 @@ class BuildMixin:
         entry.metrics = dict(self.baseline_state.metrics)
         # The revision that was loaded, next to the fingerprints it produced.
         entry.build_revision = revision_dict(self._build_file_revision or read_build_revision(path))
-        entry.pob_head = self._pob_head_hint()
+        entry.pob_head = pob_head_hint()
         entry.loaded_at = time.time()
         entry.last_refresh_attempt_at = entry.loaded_at
         entry.last_refresh_error = None
@@ -133,10 +134,10 @@ class BuildMixin:
 
     def _begin_reload_transaction(self, path: str, context: str, *, reloading: bool) -> None:
         self._accept_tree = False
-        dropped = self._scheduler.discard_queued_analysis()
+        dropped = self.lane.scheduler.discard_queued_analysis()
         self._analysis_resume = None
         self._analysis_cancelled = True
-        self._worker.request_yield()
+        self.lane.request_yield()
         # PERF-01: drop queued upgrade-path work for the build that is being replaced and flag the controller-side
         # analyzer (its result is dropped by generation anyway). A job already running on the worker uses the
         # worker's own analyzer and finishes within its probe budget: a known remaining wait, see docs/PERF-01.md.
@@ -159,7 +160,7 @@ class BuildMixin:
         self._last_clipboard_sequence = None
         self._last_clipboard_hash = ""
         self._result_cache.invalidate()
-        self._worker.invalidate_baseline_caches()
+        self.lane.invalidate_baseline_caches()
         self._offense_coverage = None
         self._baseline_build_info = None
         self._offense_coverage_cache.clear()
@@ -190,10 +191,10 @@ class BuildMixin:
         if app is None:
             return
         deadline = time.perf_counter() + (timeout_ms / 1000.0)
-        while self._scheduler.active is not None and time.perf_counter() < deadline:
-            kind = str(getattr(self._scheduler.active, "kind", ""))
+        while self.lane.scheduler.active is not None and time.perf_counter() < deadline:
+            kind = str(getattr(self.lane.scheduler.active, "kind", ""))
             if kind not in {"gameplay", "baseline"}:
-                self._worker.request_yield()
+                self.lane.request_yield()
             app.processEvents()
             time.sleep(0.01)
 
@@ -253,7 +254,7 @@ class BuildMixin:
         self._pin_compare.mark_stale()
         self._loot_review.stop()
         self._result_cache.invalidate()
-        self._worker.invalidate_baseline_caches()
+        self.lane.invalidate_baseline_caches()
         self._offense_coverage = None
         self._offense_coverage_cache.clear()
         self._upgrade_path_cache.clear()
@@ -340,11 +341,11 @@ class BuildMixin:
         return bool(self._baseline_jobs) or self._recovery_reload is not None
 
     def _refresh_loadout_catalog(self) -> None:
-        if not self._engine:
+        if not self.lane.engine:
             return
         try:
-            loadout_info = self._engine.list_loadouts()
-            item_set_info = self._engine.list_item_sets()
+            loadout_info = self.lane.engine.list_loadouts()
+            item_set_info = self.lane.engine.list_item_sets()
             self._loadouts = list(loadout_info.get("loadouts") or [])
             self._item_sets = list(item_set_info.get("item_sets") or [])
             self._active_loadout = str(loadout_info.get("active") or "")
@@ -364,13 +365,13 @@ class BuildMixin:
             self._item_sets = []
 
     def _apply_loadout_selection(self) -> None:
-        if not self._engine:
+        if not self.lane.engine:
             return
         selected = self.settings.selected_loadout.strip()
         if selected:
             names = {entry.get("name") for entry in self._loadouts}
             if selected in names:
-                self._engine.set_active_loadout(selected)
+                self.lane.engine.set_active_loadout(selected)
                 self._active_loadout = selected
         if not self.settings.item_set_follow_loadout:
             item_set_id = self.settings.selected_item_set_id.strip()
@@ -378,7 +379,7 @@ class BuildMixin:
                 known = {canonical_item_set_id(entry.get("id")) for entry in self._item_sets}
                 canonical = canonical_item_set_id(item_set_id)
                 if canonical in known:
-                    self._engine.set_active_item_set(canonical)
+                    self.lane.engine.set_active_item_set(canonical)
                     resolved = resolve_item_set(self._item_sets, canonical)
                     self._active_item_set_id = resolved.id
                     self._active_item_set_name = resolved.name
@@ -422,8 +423,8 @@ class BuildMixin:
         resume_deferred: bool = True,
     ) -> None:
         """Synchronous capture: the engine round trips inline, then the same apply step the async path uses."""
-        assert self._engine is not None
-        capture = capture_baseline(self._engine, self._capture_inputs(path, context))
+        assert self.lane.engine is not None
+        capture = capture_baseline(self.lane.engine, self._capture_inputs(path, context))
         self._apply_baseline_capture(capture, path, context, started=started, resume_deferred=resume_deferred)
 
     def _apply_baseline_capture(
@@ -510,7 +511,7 @@ class BuildMixin:
                 self.tree_view_model.rescore_profile(self.settings.value_profile)
         self._accept_tree = True
         self._configure_worker()
-        self._recovery_attempted = False
+        self.lane.recovery_attempted = False
         self._publish_baseline_state()
         logger.info(
             "build_loaded path=%s name=%s generation=%s equipment_fp=%s reload_ms=%.0f",
@@ -531,7 +532,7 @@ class BuildMixin:
 
     def _record_build_revision(self, path: str, *, source: Any = None) -> None:
         if source is None:
-            source = getattr(self._engine, "loaded_source", None) if self._engine is not None else None
+            source = getattr(self.lane.engine, "loaded_source", None) if self.lane.engine is not None else None
         if isinstance(source, BuildSource) and source.path == str(Path(path).resolve()):
             # Record the revision that was parsed, not a later stat: a PoB save landing
             # during the load must still be seen as a change on the next Item Check.
@@ -616,7 +617,7 @@ class BuildMixin:
         Returns the plan, or ``(None, reason)`` when the load was refused or failed here (state already updated).
         Shared by the synchronous and the non-blocking load so both begin identically.
         """
-        if self._engine is None:
+        if self.lane.engine is None:
             self._fail_baseline("PoB engine is not started")
             return None, "PoB engine is not started"
         # A reload that is still in flight (RELOADING) also has a good baseline behind it: a second request that
@@ -627,7 +628,7 @@ class BuildMixin:
             and self.build_info.path == resolved
             and self._last_good_source is not None
             # A replacement worker after a crash holds no build: there is no baseline to keep, only a load to retry.
-            and getattr(self._engine, "loaded_source", None) is not None
+            and getattr(self.lane.engine, "loaded_source", None) is not None
         )
         started = time.perf_counter()
         # Read and validate before touching anything: a broken or half-saved file must
@@ -648,8 +649,8 @@ class BuildMixin:
             return None, exc.message
         if (skip_unchanged and same_build and self.build_info.is_ready and context == self.build_info.context
                 and self._last_good_source.sha256 == source.sha256):
-            if hasattr(self._engine, "acknowledge_unchanged_source"):
-                self._engine.acknowledge_unchanged_source(source)
+            if hasattr(self.lane.engine, "acknowledge_unchanged_source"):
+                self.lane.engine.acknowledge_unchanged_source(source)
             self._record_build_revision(resolved, source=source)
             self._reload_warning = ""
             self._persist_ready_build_cache(resolved)
@@ -674,7 +675,7 @@ class BuildMixin:
             return
         self._wait_for_pob_idle()
         try:
-            result = self._engine.load_build(resolved, context=context, source=plan.source)
+            result = self.lane.engine.load_build(resolved, context=context, source=plan.source)
             build = result.get("build") if isinstance(result.get("build"), dict) else {}
             name = (build or {}).get("name") or Path(resolved).stem
             self.build_info = BuildInfo(path=resolved, name=name, context=context, state=BuildState.LOADING if not plan.reloading else BuildState.RELOADING)
@@ -704,7 +705,7 @@ class BuildMixin:
         """
         context = context or self.settings.context
         resolved = str(Path(path).resolve())
-        if self._engine is None and self._recovery_reload is not None:
+        if self.lane.engine is None and self._recovery_reload is not None:
             # The replacement worker of a crash recovery is still booting: the newest request is what gets loaded
             # when it is up (its outcome is reported by that load), instead of failing "PoB engine is not started".
             self._recovery_reload = (resolved, context)
@@ -719,7 +720,7 @@ class BuildMixin:
             if fallback and not self.build_info.is_ready:
                 self.load_build_async(fallback[0], context=fallback[1])
             return
-        engine = self._engine
+        engine = self.lane.engine
         assert engine is not None
         source = plan.source
         restore_source = self._last_good_source if plan.same_build else None
@@ -761,10 +762,9 @@ class BuildMixin:
         rollback: Callable[[Any, dict[str, Any], Exception], None] | None = None,
     ) -> None:
         """Queue one ``baseline`` job on the PoB lane (the transaction was already begun by the caller)."""
-        engine = self._engine
+        engine = self.lane.engine
         assert engine is not None
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         inputs = self._capture_inputs(path, context)
         self._baseline_jobs[request_id] = _BaselineLoadJob(
             path=path,
@@ -786,12 +786,12 @@ class BuildMixin:
             prepare=prepare,
             rollback=rollback,
         )
-        self._scheduler.submit(request)
+        self.lane.scheduler.submit(request)
         live = {request_id}
-        active = self._scheduler.active
+        active = self.lane.scheduler.active
         if active is not None:
             live.add(getattr(active, "request_id", None))
-        live.update(getattr(queued, "request_id", None) for queued in self._scheduler.queued)
+        live.update(getattr(queued, "request_id", None) for queued in self.lane.scheduler.queued)
         for stale_id in [job_id for job_id in self._baseline_jobs if job_id not in live]:
             self._baseline_jobs.pop(stale_id, None)     # a queued load replaced by this one never runs
 
@@ -817,10 +817,10 @@ class BuildMixin:
     def _restore_last_good_build(self, path: str, context: str, reason: str, *, started: float) -> bool:
         """PoB rejected the new file after validation; reload the previous bytes."""
         source = self._last_good_source
-        if source is None or self._engine is None:
+        if source is None or self.lane.engine is None:
             return False
         try:
-            self._engine.load_build(path, context=context, source=source)
+            self.lane.engine.load_build(path, context=context, source=source)
             self.build_info = BuildInfo(path=path, name=self.build_info.name, context=context, state=BuildState.RELOADING)
             # Restoring makes the previous baseline usable for later checks, but the
             # Item Check that observed newer disk bytes must not resume against it.
@@ -841,10 +841,10 @@ class BuildMixin:
             self.load_build_async(self.build_info.path, context=context)
 
     def set_active_loadout(self, name: str) -> None:
-        if self._engine and self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
+        if self.lane.engine and self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
             self._pending_identity_switch = ("loadout", name)   # applied when the load in flight settles
             return
-        if not self._engine or not self.build_info.is_ready:
+        if not self.lane.engine or not self.build_info.is_ready:
             return
         started = time.perf_counter()
         self.settings.selected_loadout = name
@@ -877,11 +877,11 @@ class BuildMixin:
         )
 
     def set_active_item_set(self, item_set_id: str, *, follow_loadout: bool | None = None) -> None:
-        if self._engine and self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
+        if self.lane.engine and self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
             if not (follow_loadout if follow_loadout is not None else self.settings.item_set_follow_loadout):
                 self._pending_identity_switch = ("item_set", item_set_id)
             return
-        if not self._engine or not self.build_info.is_ready:
+        if not self.lane.engine or not self.build_info.is_ready:
             return
         if follow_loadout is not None:
             self.settings.item_set_follow_loadout = follow_loadout
@@ -914,15 +914,15 @@ class BuildMixin:
 
     def _schedule_prewarm(self) -> None:
         """Queue the idle-time native report pass for the build that was just loaded (see items/prewarm.py)."""
-        engine = self._engine
-        if engine is None or not hasattr(engine, "_call") or self._shutting_down:
+        engine = self.lane.engine
+        if engine is None or not hasattr(engine, "_call") or self.lane.shutting_down:
             return
         if not is_enabled(FeatureModule.ITEM_CHECK):
             return
-        self._request_id += 1
-        self._scheduler.submit(
+        new_request_id = self.lane.next_request_id()
+        self.lane.scheduler.submit(
             PrewarmRequest(
-                request_id=self._request_id,
+                request_id=new_request_id,
                 engine=engine,
                 context=self.build_info.context or self.settings.context,
                 baseline_generation=self._baseline_generation,
@@ -930,8 +930,8 @@ class BuildMixin:
         )
 
     def _on_prewarm_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        self._scheduler.complete_by_id(request_id)
-        self._sync_pending_request_id()
+        self.lane.scheduler.complete_by_id(request_id)
+        self.lane.sync_pending_request_id()
         if error is not None:
             logger.info("item_check_prewarm_failed request_id=%s error=%s", request_id, error)
 
@@ -943,17 +943,13 @@ class BuildMixin:
         finally:
             # Completed last: applying the result may submit the deferred Item Check, and the next queued job
             # must only start once the controller state it will read is the applied one.
-            active = self._scheduler.active
-            if active is not None and getattr(active, "request_id", None) == request_id:
-                self._scheduler.complete(active)
-            else:
-                self._scheduler.complete_by_id(request_id)
-            self._sync_pending_request_id()
+            self.lane.complete_request(request_id)
+            self.lane.sync_pending_request_id()
 
     def _settle_baseline_job(
         self, job: _BaselineLoadJob, request_id: int, payload: object, error: Exception | None
     ) -> None:
-        if self._shutting_down:
+        if self.lane.shutting_down:
             return
         if job.generation != self._baseline_generation:
             # A newer load / loadout / item-set transaction owns the controller state. This result describes a

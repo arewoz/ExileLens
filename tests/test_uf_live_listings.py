@@ -353,6 +353,22 @@ class _Scheduler:
         pass
 
 
+class _Lane:
+    """Stand-in for the shared PoB lane: records submissions, never runs PoB."""
+
+    def __init__(self) -> None:
+        self.scheduler = _Scheduler()
+        self.engine = object()
+        self._request_id = 0
+
+    def next_request_id(self) -> int:
+        self._request_id += 1
+        return self._request_id
+
+    def complete_request(self, request_id) -> None:
+        self.scheduler.complete_by_id(request_id)
+
+
 class _Controller:
     """Borrows the real controller methods on a minimal object (no PoB, no Qt worker)."""
 
@@ -365,9 +381,7 @@ class _Controller:
     def __init__(self) -> None:
         self.upgrade_listings_changed = _Signal()
         self.upgrade_session_changed = _Signal()
-        self._scheduler = _Scheduler()
-        self._engine = object()
-        self._request_id = 0
+        self.lane = _Lane()
         self._baseline_generation = 3
         self._state = {"sessions": UpgradeSessionManager(), "listings": {}, "rechecks": {}, "listing_run": {}}
         self._state["sessions"].start(slot="Ring 1", slot_label="Ring 1", mode="BETTER_FOR_BUILD",
@@ -387,7 +401,7 @@ def test_fetched_listings_go_through_item_check_and_join_the_active_search() -> 
     outcome = L.ListingsOutcome([L.Listing("a", "Rarity: Rare\nA\nSapphire Ring\n", 120.0),
                                  L.Listing("b", "Rarity: Rare\nB\nSapphire Ring\n", 110.0)], 2, 1, 1, 100.0)
     controller._on_upgrade_listings_fetched(1, outcome)
-    requests = controller._scheduler.submitted
+    requests = controller.lane.scheduler.submitted
     assert [type(request) for request in requests] == [UpgradeRecheckRequest, UpgradeRecheckRequest]
     assert controller.upgrade_listings_state()["state"] == "CHECKING"
     controller._on_upgrade_recheck_finished(requests[0].request_id, {"result": _result("a", "MINOR_UPGRADE", 2.0, 1.0),
@@ -408,7 +422,7 @@ def test_a_failed_fetch_reports_the_message_and_checks_nothing() -> None:
     controller._on_upgrade_listings_fetched(3, L.ListingsError("RATE_LIMITED", "old run"))  # stale run: ignored
     assert controller.upgrade_listings_state()["state"] == "SEARCHING"
     controller._on_upgrade_listings_fetched(4, L.ListingsError("RATE_LIMITED", "The trade site asks to wait 60 s."))
-    assert controller.upgrade_listings_state()["state"] == "FAILED" and not controller._scheduler.submitted
+    assert controller.upgrade_listings_state()["state"] == "FAILED" and not controller.lane.scheduler.submitted
     assert listings_status_text(controller.upgrade_listings_state()) == ("The trade site asks to wait 60 s.", "warn")
 
 

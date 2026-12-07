@@ -84,7 +84,7 @@ class ItemCheckMixin:
     def _current_evaluation_identity(self) -> EvaluationContextIdentity:
         state = self.baseline_state
         source_ref = state.source_ref or self.build_info.source_ref
-        loaded_revision = getattr(self._engine, "loaded_revision", None) if self._engine else None
+        loaded_revision = getattr(self.lane.engine, "loaded_revision", None) if self.lane.engine else None
         return identity_from_state(
             source_identity=source_ref.key if source_ref else (state.build_path or self.build_info.path),
             source_revision=state.source_revision or getattr(loaded_revision, "token", ""),
@@ -96,7 +96,7 @@ class ItemCheckMixin:
             loadout=self._active_loadout,
             item_set=self._active_item_set_id,
             calculation_context=self.build_info.context or self.settings.context,
-            worker_generation=self._worker_generation,
+            worker_generation=self.lane.worker_generation,
             ignore_socketed_mods=self.item_check_settings().ignore_socketed_mods,
         )
 
@@ -112,10 +112,9 @@ class ItemCheckMixin:
     ) -> int | None:
         if not self._require_module(FeatureModule.ITEM_CHECK, message="Item Check module is disabled."):
             return None
-        self._heartbeat_state.note_clipboard()
+        self.lane.heartbeat_state.note_clipboard()
         if self.build_info.state in {BuildState.NO_BUILD, BuildState.FAILED}:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
             self._latest_request_id = request_id
             message = "No build loaded — choose a PoB build file on the Build page."
             self.state_message.emit(message)
@@ -128,9 +127,8 @@ class ItemCheckMixin:
         raw = RawItemInput.from_text(text, source=ItemInputSource.CLIPBOARD)
         recognition = recognize_input(raw)
         if not recognition.recognized:
-            self._scheduler.metrics.dropped_non_item += 1
-            self._request_id += 1
-            request_id = self._request_id
+            self.lane.scheduler.metrics.dropped_non_item += 1
+            request_id = self.lane.next_request_id()
             self._latest_request_id = request_id
             reason = recognition.reason or "unsupported clipboard text"
             logger.info(
@@ -167,8 +165,7 @@ class ItemCheckMixin:
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
             self._last_copy_anchor_physical = anchor
 
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self._latest_request_id = request_id
         item_class = ""
         for line in text.replace("\r\n", "\n").split("\n"):
@@ -227,7 +224,7 @@ class ItemCheckMixin:
                 # PERF-01: the analyzing placeholder is requested above; reloading on the PoB lane keeps the UI
                 # thread free to paint it. The held request resumes against the new baseline (or is rejected,
                 # keeping the last good build) when the load settles.
-                if self._scheduler.active is not None:
+                if self.lane.scheduler.active is not None:
                     # A previous Item Check may still be restoring PoB state. Do not invalidate
                     # its generation/caches before its terminal result has been delivered.
                     self.build_sync.request_manual()
@@ -276,7 +273,7 @@ class ItemCheckMixin:
         the PoB lane with the evaluation (never on the UI thread, never before the first paint) and the result is
         adopted from the delivered result.
         """
-        if not self._engine or not self.build_info.is_ready:
+        if not self.lane.engine or not self.build_info.is_ready:
             return None
         # PERF-01: this early return used to sit below the engine calls, so every
         # accepted Item Check -- including every result-cache hit -- paid a
@@ -294,7 +291,7 @@ class ItemCheckMixin:
         build_info: dict[str, Any] = dict(self._baseline_build_info) if self._baseline_build_info else {}
         if not build_info:
             try:
-                raw_info = self._engine.get_build_info() if hasattr(self._engine, "get_build_info") else {}
+                raw_info = self.lane.engine.get_build_info() if hasattr(self.lane.engine, "get_build_info") else {}
                 if isinstance(raw_info, dict):
                     build_info = raw_info
             except Exception:
@@ -302,7 +299,7 @@ class ItemCheckMixin:
         baseline_metrics = dict(self.baseline_state.metrics or {})
         if not baseline_metrics:
             try:
-                payload = self._engine.get_metrics(context=context)
+                payload = self.lane.engine.get_metrics(context=context)
                 baseline_metrics = dict(payload.get("raw") or payload.get("normalized") or payload)
             except Exception:
                 baseline_metrics = {}
@@ -315,7 +312,7 @@ class ItemCheckMixin:
         )
 
         if primary.damage_owner == DamageOwner.MINION or primary.semantic_quantity == DamageQuantity.AILMENT_DPS:
-            auditor = OffenseCoverageAuditor(self._engine, cache=self._offense_coverage_cache)
+            auditor = OffenseCoverageAuditor(self.lane.engine, cache=self._offense_coverage_cache)
             cached = auditor.get_cached(
                 fingerprint=fingerprint,
                 context=context,
@@ -402,14 +399,14 @@ class ItemCheckMixin:
             self._deliver_evaluation_result(request_id, result, timing, from_cache=True)
             return request_id
 
-        self._pending_request_id = request_id
-        self._heartbeat_state.note_pending(request_id)
+        self.lane.mark_pending(request_id)
+        self.lane.heartbeat_state.note_pending(request_id)
         self._begin_eval_feedback(request_id)
 
-        self._scheduler.submit(request)
-        active_kind = str(getattr(self._scheduler.active, "kind", "gameplay"))
+        self.lane.scheduler.submit(request)
+        active_kind = str(getattr(self.lane.scheduler.active, "kind", "gameplay"))
         if active_kind not in {"gameplay", "baseline"}:
-            self._worker.request_yield()
+            self.lane.request_yield()
         return request_id
 
     def _begin_eval_feedback(self, request_id: int) -> None:
@@ -466,14 +463,14 @@ class ItemCheckMixin:
         """Re-show analyzing for deferred builds; respects presentation invalidation."""
         if request_id != self._latest_request_id:
             return
-        if self._scheduler.active is None:
+        if self.lane.scheduler.active is None:
             deferred = self._deferred_evaluation
             if deferred is not None and deferred.request_id == request_id:
                 if deferred.presentation_generation != self._presentation_generation:
                     return
                 self._paint_analyzing(request_id)
             return
-        active = self._scheduler.active
+        active = self.lane.scheduler.active
         if active.request_id != request_id:
             return
         if active.presentation_generation != self._presentation_generation:
@@ -533,7 +530,7 @@ class ItemCheckMixin:
             request_id,
             ItemCheckPhase.WATCHDOG,
             phase_reached=phase,
-            worker_state="pending" if self._pending_request_id == request_id else "idle",
+            worker_state="pending" if self.lane.pending_request_id == request_id else "idle",
         )
         self._emit_item_check_error(request_id, message)
 
@@ -587,12 +584,12 @@ class ItemCheckMixin:
         if timer:
             timer.stop()
 
-        active = self._scheduler.active
+        active = self.lane.scheduler.active
         finishing = None
         if active is not None and active.request_id == request_id:
             finishing = active
-        elif self._scheduler.pending is not None and self._scheduler.pending.request_id == request_id:
-            finishing = self._scheduler.pending
+        elif self.lane.scheduler.pending is not None and self.lane.scheduler.pending.request_id == request_id:
+            finishing = self.lane.scheduler.pending
         request_gen = finishing.presentation_generation if finishing is not None else None
         is_latest = request_id == self._latest_request_id
 
@@ -637,7 +634,7 @@ class ItemCheckMixin:
                 self._item_check_lifecycle.advance(request_id, ItemCheckPhase.SUPERSEDED)
         finally:
             if recovery_error is not None:
-                for queued in self._scheduler.queued:
+                for queued in self.lane.scheduler.queued:
                     queued_id = int(getattr(queued, "request_id", 0) or 0)
                     if queued_id:
                         self._stop_item_check_watchdog(queued_id)
@@ -646,20 +643,20 @@ class ItemCheckMixin:
                         )
                         if queued_id == self._latest_request_id:
                             self.evaluation_error.emit(queued_id, "PoB worker restarted — try Item Check again.")
-                self._scheduler.discard_pending()
+                self.lane.scheduler.discard_pending()
             if finishing is not None and finishing.request_id == request_id:
-                self._scheduler.complete(finishing)
+                self.lane.scheduler.complete(finishing)
             else:
-                self._scheduler.complete_by_id(request_id)
-            self._heartbeat_state.note_eval_finished(request_id)
-            pending = self._scheduler.pending
-            self._heartbeat_state.note_pending(pending.request_id if pending else None)
-            if pending is None and self._scheduler.active is None:
-                self._pending_request_id = None
+                self.lane.scheduler.complete_by_id(request_id)
+            self.lane.heartbeat_state.note_eval_finished(request_id)
+            pending = self.lane.scheduler.pending
+            self.lane.heartbeat_state.note_pending(pending.request_id if pending else None)
+            if pending is None and self.lane.scheduler.active is None:
+                self.lane.mark_pending(None)
             elif pending is not None:
-                self._pending_request_id = pending.request_id
-            elif self._scheduler.active is not None:
-                self._pending_request_id = self._scheduler.active.request_id
+                self.lane.mark_pending(pending.request_id)
+            elif self.lane.scheduler.active is not None:
+                self.lane.mark_pending(self.lane.scheduler.active.request_id)
 
         if recovery_error is not None:
             self._attempt_recovery(recovery_error)
@@ -690,7 +687,7 @@ class ItemCheckMixin:
         if track and track.phase in {ItemCheckPhase.ERROR, ItemCheckPhase.WATCHDOG}:
             return
         if not from_cache:
-            active = self._scheduler.active
+            active = self.lane.scheduler.active
             active_id = getattr(active, "request_id", None) if active is not None else None
             if active_id is not None and active_id != request_id:
                 return
@@ -804,10 +801,10 @@ class ItemCheckMixin:
         self._maybe_schedule_upgrade_path(request_id, result, pro)
         self._maybe_schedule_build_decomp(request_id, result)
         self._maybe_schedule_market_evidence(request_id, result)
-        if self._analysis_resume is not None and self._scheduler.active is None:
+        if self._analysis_resume is not None and self.lane.scheduler.active is None:
             resume = self._analysis_resume
             if resume.baseline_generation == self._baseline_generation:
-                self._scheduler.submit(resume)
+                self.lane.scheduler.submit(resume)
 
     def set_value_profile(self, profile: str) -> dict[str, Any] | None:
         self.settings.value_profile = profile

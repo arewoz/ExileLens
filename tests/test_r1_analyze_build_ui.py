@@ -324,7 +324,7 @@ def _controller(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     controller, _engine, _build, _submitted = _ready_controller(tmp_path, monkeypatch)
     scheduled: list[object] = []
-    controller._scheduler.submit = lambda request: scheduled.append(request) or True  # type: ignore[method-assign]
+    controller.lane.scheduler.submit = lambda request: scheduled.append(request) or True  # type: ignore[method-assign]
     return controller, scheduled
 
 

@@ -166,10 +166,10 @@ class BuildSyncService(QObject):
     def _idle(self) -> bool:
         c = self.controller
         return (
-            not c._shutting_down
-            and c._engine is not None
-            and c._scheduler.active is None
-            and not c._scheduler.queued
+            not c.lane.shutting_down
+            and c.lane.engine is not None
+            and c.lane.scheduler.active is None
+            and not c.lane.scheduler.queued
             and not c._baseline_jobs
             and c.build_info.state not in {BuildState.LOADING, BuildState.RELOADING}
         )

@@ -199,8 +199,7 @@ class PriceCheckMixin:
             return False
         text, request_id, anchor = pending
         logger.info("price_check_league resuming pending request request_id=%s", request_id)
-        self._request_id += 1
-        resumed_id = self._request_id
+        resumed_id = self.lane.next_request_id()
         self.begin_price_check_request(request_id=resumed_id, anchor_screen_px=anchor)
         self.submit_price_check(text, copy_anchor_screen_px=anchor, request_id=resumed_id)
         return True
@@ -508,8 +507,7 @@ class PriceCheckMixin:
             )
             self.submit_refined_price_check(hypothesis)
             return
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         logger.info(
             "price_check_queued resuming neighbourhood=%s request_id=%s continuation=%s",
             neighbourhood[:12],
@@ -588,8 +586,7 @@ class PriceCheckMixin:
         """New Shift+C request — clear prior presentation and supersede in-flight capture."""
         if not self.settings.price_check_enabled:
             return request_id
-        if request_id > self._request_id:
-            self._request_id = request_id
+        self.lane.raise_request_id(request_id)
         self._latest_price_check_id = request_id
         self._active_price_check_id = request_id
         self._price_check_inflight = True
@@ -709,8 +706,7 @@ class PriceCheckMixin:
 
     def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
         """Surface owned Shift+C acquisition failures through Item Check only."""
-        if request_id > self._request_id:
-            self._request_id = request_id
+        self.lane.raise_request_id(request_id)
         self._latest_request_id = max(self._latest_request_id, request_id)
         self._begin_eval_feedback(request_id)
         self._emit_item_check_error(request_id, message)
@@ -754,8 +750,7 @@ class PriceCheckMixin:
         if not self.settings.price_check_enabled:
             return None
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         if emit_started:
             self.begin_price_check_request(request_id=request_id)
         elif request_id >= self._latest_price_check_id:
@@ -791,8 +786,7 @@ class PriceCheckMixin:
     ) -> int | None:
         """CAPTURE-ONLY diagnostic — show acquisition proof without market pipeline."""
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         anchor = copy_anchor_screen_px or get_cursor_pos_physical()
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
             self._request_anchors[request_id] = anchor
@@ -855,8 +849,7 @@ class PriceCheckMixin:
     ) -> int | None:
         """MARKET-ONLY diagnostic — run live pipeline on saved fixture without capture."""
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
         self._latest_price_check_id = request_id
         self._active_price_check_id = request_id
         self._price_check_inflight = True
@@ -911,11 +904,10 @@ class PriceCheckMixin:
             return None
 
         if request_id is None:
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
             self.begin_price_check_request(request_id=request_id, anchor_screen_px=copy_anchor_screen_px)
-        elif request_id > self._request_id:
-            self._request_id = request_id
+        else:
+            self.lane.raise_request_id(request_id)
         if request_id >= self._latest_price_check_id:
             self._latest_price_check_id = request_id
 
@@ -1204,8 +1196,7 @@ class PriceCheckMixin:
             return None
         from exilelens.platform.windows.cursor import get_cursor_pos_physical
 
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self.begin_price_check_request(request_id=request_id)
         anchor = get_cursor_pos_physical()
         try:

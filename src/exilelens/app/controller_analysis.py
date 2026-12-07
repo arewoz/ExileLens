@@ -42,7 +42,7 @@ class AnalysisMixin:
             kind = str(payload.get("kind") or "analysis")
             title = "Tree Analysis" if kind.startswith("tree") else "Analyze Build"
             progress_kind = "tree" if kind.startswith("tree") else "analysis"
-            self._emit_progress(progress_kind, payload, module=progress_kind.upper(), title=title)
+            self.progress.emit(progress_kind, payload, module=progress_kind.upper(), title=title)
         self.analysis_progress.emit(payload)
 
     def reload_tracked_tree(
@@ -146,8 +146,7 @@ class AnalysisMixin:
         if not self.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         request = AnalysisRequest(
             request_id=request_id,
             baseline_generation=self._baseline_generation,
@@ -160,8 +159,8 @@ class AnalysisMixin:
         self.analysis_started.emit(request_id)
         if slot is None:
             self.build_analysis_started.emit(request_id)
-        self._track_progress("analysis", module="BUILD_ANALYSIS", title="Analyze Build", request_id=request_id)
-        self._scheduler.submit(request)
+        self.progress.track("analysis", module="BUILD_ANALYSIS", title="Analyze Build", request_id=request_id)
+        self.lane.scheduler.submit(request)
         return request_id
 
     def submit_tree_analysis(
@@ -177,8 +176,7 @@ class AnalysisMixin:
         if not self.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self._analysis_cancelled = False
         kind = self._tree_request_kind(task=task, scope=scope, node_ids=node_ids)
         request = AnalysisRequest(
@@ -199,8 +197,8 @@ class AnalysisMixin:
         self._analysis_resume = request
         self.analysis_started.emit(request_id)
         title = "Tree Snapshot" if task == "tree_snapshot" else "Tree Analysis"
-        self._track_progress("tree", module="TREE_TOOLS", title=title, request_id=request_id)
-        self._scheduler.submit(request)
+        self.progress.track("tree", module="TREE_TOOLS", title=title, request_id=request_id)
+        self.lane.scheduler.submit(request)
         return request_id
 
     def submit_tree_snapshot(self) -> int | None:
@@ -209,19 +207,15 @@ class AnalysisMixin:
     def cancel_tree_analysis(self) -> None:
         self._analysis_cancelled = True
         self._analysis_resume = None
-        self._worker.request_yield()
+        self.lane.request_yield()
 
     def _on_analysis_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
 
         if error is not None:
             self.analysis_error.emit(str(error))
-            self._finish_progress("analysis", status=OperationStatus.FAILED, detail=str(error))
-            self._finish_progress("tree", status=OperationStatus.FAILED, detail=str(error))
+            self.progress.finish("analysis", status=OperationStatus.FAILED, detail=str(error))
+            self.progress.finish("tree", status=OperationStatus.FAILED, detail=str(error))
             return
         if not isinstance(payload, dict):
             return
@@ -230,8 +224,8 @@ class AnalysisMixin:
                 self._analysis_cancelled = False
                 self._analysis_resume = None
                 self.analysis_error.emit("Tree analysis cancelled")
-                self._finish_progress("tree", status=OperationStatus.CANCELLED)
-                self._finish_progress("analysis", status=OperationStatus.CANCELLED)
+                self.progress.finish("tree", status=OperationStatus.CANCELLED)
+                self.progress.finish("analysis", status=OperationStatus.CANCELLED)
             return
         meta = payload.get("request_meta") or {}
         if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
@@ -266,9 +260,9 @@ class AnalysisMixin:
             self._tree_analysis_generation = self.tree_view_model.tree_analysis_generation
         kind = str(payload.get("kind") or meta.get("kind") or "")
         if kind.startswith("tree") or payload.get("nodes"):
-            self._finish_progress("tree", status=OperationStatus.COMPLETE)
+            self.progress.finish("tree", status=OperationStatus.COMPLETE)
         else:
-            self._finish_progress("analysis", status=OperationStatus.COMPLETE)
+            self.progress.finish("analysis", status=OperationStatus.COMPLETE)
         self.analysis_finished.emit(payload)
 
     def last_analysis(self) -> dict[str, Any] | None:

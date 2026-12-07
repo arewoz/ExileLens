@@ -53,13 +53,13 @@ def controller(monkeypatch, tmp_path):
     ctl._test_app = app
     ctl._market_jobs = []
     ctl._market_spawn = ctl._market_jobs.append
-    ctl._engine = Explodes()
-    ctl._scheduler = Explodes()
+    ctl.lane.engine = Explodes()
+    ctl.lane.scheduler = Explodes()
     emitted: list = []
     ctl.market_evidence_updated.connect(lambda rid, result: emitted.append((rid, result)))
     ctl._emitted = emitted
     yield ctl
-    ctl._engine = None
+    ctl.lane.engine = None
     ctl.shutdown()
 
 

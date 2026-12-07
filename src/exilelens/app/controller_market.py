@@ -32,12 +32,12 @@ class MarketMixin:
 
     def _on_market_progress(self, payload: object) -> None:
         if isinstance(payload, dict):
-            self._emit_progress("market", payload, module="MARKET", title="Market Search")
+            self.progress.emit("market", payload, module="MARKET", title="Market Search")
         self.market_progress.emit(payload)
 
     def _on_gear_progress(self, payload: object) -> None:
         if isinstance(payload, dict):
-            self._emit_progress("gear", payload, module="GEAR_OPTIMIZER", title="Gear Optimization")
+            self.progress.emit("gear", payload, module="GEAR_OPTIMIZER", title="Gear Optimization")
         self.gear_progress.emit(payload)
 
     @property
@@ -60,8 +60,7 @@ class MarketMixin:
         if not self.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self._market_cancelled = False
         request = MarketSearchRequest(
             request_id=request_id,
@@ -77,24 +76,20 @@ class MarketMixin:
             baseline_generation=self._baseline_generation,
         )
         self.market_started.emit(request_id)
-        self._track_progress("market", module="MARKET", title="Market Search", request_id=request_id)
-        self._scheduler.submit(request)
+        self.progress.track("market", module="MARKET", title="Market Search", request_id=request_id)
+        self.lane.scheduler.submit(request)
         return request_id
 
     def cancel_market_search(self) -> None:
         self._market_cancelled = True
-        self._worker.request_yield()
+        self.lane.request_yield()
 
     def _on_market_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
 
         if error is not None:
             self.market_error.emit(str(error))
-            self._finish_progress("market", status=OperationStatus.FAILED, detail=str(error))
+            self.progress.finish("market", status=OperationStatus.FAILED, detail=str(error))
             return
         if not isinstance(payload, dict):
             return
@@ -102,7 +97,7 @@ class MarketMixin:
             if self._market_cancelled:
                 self._market_cancelled = False
                 self.market_error.emit("Market search cancelled")
-                self._finish_progress("market", status=OperationStatus.CANCELLED)
+                self.progress.finish("market", status=OperationStatus.CANCELLED)
             return
         meta = payload.get("request_meta") or {}
         if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
@@ -116,7 +111,7 @@ class MarketMixin:
         payload["baseline_fingerprint"] = fingerprint
         payload["baseline_generation"] = self._baseline_generation
         self.pool_registry.register_from_search_result(payload)
-        self._finish_progress("market", status=OperationStatus.COMPLETE)
+        self.progress.finish("market", status=OperationStatus.COMPLETE)
         self.market_finished.emit(payload)
 
     def submit_gear_optimization(
@@ -135,8 +130,7 @@ class MarketMixin:
         if not self.build_info.is_ready:
             self.state_message.emit("No build loaded — select a build from the tray menu.")
             return None
-        self._request_id += 1
-        request_id = self._request_id
+        request_id = self.lane.next_request_id()
         self._gear_cancelled = False
         request = GearOptimizationRequest(
             request_id=request_id,
@@ -151,28 +145,24 @@ class MarketMixin:
             baseline_generation=self._baseline_generation,
         )
         self.gear_started.emit(request_id)
-        self._track_progress("gear", module="GEAR_OPTIMIZER", title="Gear Optimization", request_id=request_id)
-        self._scheduler.submit(request)
+        self.progress.track("gear", module="GEAR_OPTIMIZER", title="Gear Optimization", request_id=request_id)
+        self.lane.scheduler.submit(request)
         return request_id
 
     def cancel_gear_optimization(self) -> None:
         self._gear_cancelled = True
-        self._worker.request_yield()
+        self.lane.request_yield()
 
     @property
     def last_gear_result(self) -> dict[str, Any] | None:
         return self._last_gear_result
 
     def _on_gear_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
 
         if error is not None:
             self.gear_error.emit(str(error))
-            self._finish_progress("gear", status=OperationStatus.FAILED, detail=str(error))
+            self.progress.finish("gear", status=OperationStatus.FAILED, detail=str(error))
             return
         if not isinstance(payload, dict):
             return
@@ -180,7 +170,7 @@ class MarketMixin:
             if self._gear_cancelled:
                 self._gear_cancelled = False
                 self.gear_error.emit("Gear optimization cancelled")
-                self._finish_progress("gear", status=OperationStatus.CANCELLED)
+                self.progress.finish("gear", status=OperationStatus.CANCELLED)
             return
         meta = payload.get("request_meta") or {}
         if meta.get("baseline_generation", self._baseline_generation) != self._baseline_generation:
@@ -190,7 +180,7 @@ class MarketMixin:
             self.gear_stale.emit()
             return
         self._last_gear_result = payload
-        self._finish_progress("gear", status=OperationStatus.COMPLETE)
+        self.progress.finish("gear", status=OperationStatus.COMPLETE)
         self.gear_finished.emit(payload)
 
     def _attach_market_context(self, result: dict[str, Any]) -> dict[str, Any]:
@@ -328,8 +318,8 @@ class MarketMixin:
 
         compatible: set[str] = set()
         try:
-            if self._engine is not None:
-                pob_result = self._engine.parse_item(text)
+            if self.lane.engine is not None:
+                pob_result = self.lane.engine.parse_item(text)
                 pob_parse = PobParseResult.from_engine(pob_result, raw.metadata)
                 for pob_slot in pob_parse.compatible_slots:
                     compatible.add(pob_slot_to_product(pob_slot, item_type=pob_parse.item.get("type")).value)
@@ -353,8 +343,7 @@ class MarketMixin:
         if session is None:
             return
         for row in self._market_capture_store.pending_observations():
-            self._request_id += 1
-            request_id = self._request_id
+            request_id = self.lane.next_request_id()
             price = row.price
             request = MarketCaptureEvalRequest(
                 request_id=request_id,
@@ -367,17 +356,13 @@ class MarketMixin:
                 baseline_generation=self._baseline_generation,
             )
             self._market_capture_store.mark_evaluating(row.observation_id, request_id)
-            self._scheduler.submit(request)
-            active_kind = str(getattr(self._scheduler.active, "kind", "gameplay"))
+            self.lane.scheduler.submit(request)
+            active_kind = str(getattr(self.lane.scheduler.active, "kind", "gameplay"))
             if active_kind not in {"gameplay", "baseline", "market_capture"}:
-                self._worker.request_yield()
+                self.lane.request_yield()
 
     def _on_market_capture_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
 
         if error is not None:
             self.state_message.emit(f"Market capture eval failed: {error}")
@@ -407,18 +392,18 @@ class MarketMixin:
 
     def analyze_market_ideal_target(self) -> None:
         session = self._market_capture_store.active_session
-        if session is None or not self._engine or not self.build_info.path:
+        if session is None or not self.lane.engine or not self.build_info.path:
             return
-        self._track_progress("market_capture_ideal", module="MARKET_ASSISTANT", title="Ideal Target", request_id=0)
+        self.progress.track("market_capture_ideal", module="MARKET_ASSISTANT", title="Ideal Target", request_id=0)
 
         def run() -> None:
             result = self._market_capture_ideal.analyze(
-                self._engine,
+                self.lane.engine,
                 session,
                 build_path=self.build_info.path,
                 context=self.build_info.context,
                 profile=self.settings.value_profile,
-                on_progress=lambda payload: self._emit_progress(
+                on_progress=lambda payload: self.progress.emit(
                     "market_capture_ideal",
                     payload,
                     module="MARKET_ASSISTANT",
@@ -426,7 +411,7 @@ class MarketMixin:
                 ),
             )
             session.metadata["ideal_target"] = result.to_dict()
-            self._finish_progress("market_capture_ideal", status=OperationStatus.COMPLETE)
+            self.progress.finish("market_capture_ideal", status=OperationStatus.COMPLETE)
             self.market_capture_updated.emit(session.to_dict())
 
         QTimer.singleShot(0, run)

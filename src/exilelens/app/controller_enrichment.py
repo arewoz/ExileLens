@@ -34,10 +34,10 @@ class EnrichmentMixin:
     """
 
     def run_upgrade_potential(self) -> dict[str, Any] | None:
-        if not self._last_result or not self._engine:
+        if not self._last_result or not self.lane.engine:
             return None
         if self._potential_analyzer is None:
-            self._potential_analyzer = UpgradePotentialAnalyzer(self._engine)
+            self._potential_analyzer = UpgradePotentialAnalyzer(self.lane.engine)
         recommendation = self._last_result.get("recommendation") or {}
         slot = str(recommendation.get("pob_slot") or "")
         raw_text = str((self._last_result.get("raw_input") or {}).get("raw_text") or "")
@@ -71,16 +71,16 @@ class EnrichmentMixin:
     def _cancel_upgrade_path_work(self) -> None:
         if self._potential_analyzer is not None:
             self._potential_analyzer.cancel()
-        dropped = self._scheduler.discard_queued_upgrade_path()
+        dropped = self.lane.scheduler.discard_queued_upgrade_path()
         if dropped:
             self._upgrade_path_jobs.clear()
         self._active_upgrade_parent_id = None
 
     def _ensure_potential_analyzer(self) -> UpgradePotentialAnalyzer | None:
-        if not self._engine:
+        if not self.lane.engine:
             return None
         if self._potential_analyzer is None:
-            self._potential_analyzer = UpgradePotentialAnalyzer(self._engine, cache=self._upgrade_path_cache)
+            self._potential_analyzer = UpgradePotentialAnalyzer(self.lane.engine, cache=self._upgrade_path_cache)
         return self._potential_analyzer
 
     def _apply_optional_presentation_enrichment(
@@ -160,7 +160,7 @@ class EnrichmentMixin:
         return attach_upgrade_path_presentation(merged, pending=False, style=pro.recommendation_style)
 
     def _maybe_schedule_upgrade_path(self, request_id: int, result: dict[str, Any], pro: ItemCheckProSettings) -> None:
-        if not pro.upgrade_path_enabled() or not self._engine:
+        if not pro.upgrade_path_enabled() or not self.lane.engine:
             return
         analyzer = self._ensure_potential_analyzer()
         if analyzer is None:
@@ -180,9 +180,9 @@ class EnrichmentMixin:
         if not slot or not raw_text:
             return
         meta = result.get("request_meta") or {}
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         upgrade_request = UpgradePathRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             parent_request_id=request_id,
             content_hash=str((result.get("raw_input") or {}).get("content_hash") or meta.get("content_hash") or ""),
             item_raw=raw_text,
@@ -196,12 +196,12 @@ class EnrichmentMixin:
         )
         self._upgrade_path_jobs[upgrade_request.request_id] = upgrade_request
         self._active_upgrade_parent_id = request_id
-        self._scheduler.submit(upgrade_request)
+        self.lane.scheduler.submit(upgrade_request)
 
     def _on_upgrade_path_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        self._scheduler.complete_by_id(request_id)
+        self.lane.scheduler.complete_by_id(request_id)
         self._upgrade_path_jobs.pop(request_id, None)
-        self._sync_pending_request_id()
+        self.lane.sync_pending_request_id()
         if error is not None or payload is None:
             return
         if not isinstance(payload, dict):
@@ -235,10 +235,10 @@ class EnrichmentMixin:
             self._history.record(updated, identity=identity, current=True)
         self.refresh_pinned_results(updated)
         self.upgrade_path_updated.emit(parent_id, updated)
-        if self._scheduler.active is None and self._analysis_resume is not None:
+        if self.lane.scheduler.active is None and self._analysis_resume is not None:
             resume = self._analysis_resume
             if resume.baseline_generation == self._baseline_generation:
-                self._scheduler.submit(resume)
+                self.lane.scheduler.submit(resume)
 
     # --- R5-B: market evidence enrichment (post-paint, off the PoB queue, identity-guarded) ---
 
@@ -405,7 +405,7 @@ class EnrichmentMixin:
 
         if not decomposition_module.AUTO_RUN_AFTER_ITEM_CHECK:
             return
-        if not self._engine:
+        if not self.lane.engine:
             return
         intel = result.get("build_comparison") or {}
         if str(intel.get("decomposition_status") or "") not in {"PENDING", ""}:
@@ -419,9 +419,9 @@ class EnrichmentMixin:
         if not mods:
             return
         meta = result.get("request_meta") or {}
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         decomp_request = BuildDecompRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             parent_request_id=request_id,
             content_hash=str((result.get("raw_input") or {}).get("content_hash") or meta.get("content_hash") or ""),
             item_raw=raw_text,
@@ -431,11 +431,11 @@ class EnrichmentMixin:
             presentation_generation=int(meta.get("presentation_generation") or self._presentation_generation),
             profile=self.settings.value_profile,
         )
-        self._scheduler.submit(decomp_request)
+        self.lane.scheduler.submit(decomp_request)
 
     def _on_build_decomp_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        self._scheduler.complete_by_id(request_id)
-        self._sync_pending_request_id()
+        self.lane.scheduler.complete_by_id(request_id)
+        self.lane.sync_pending_request_id()
         if error is not None or payload is None or not isinstance(payload, dict):
             return
         if payload.get("baseline_generation", self._baseline_generation) != self._baseline_generation:

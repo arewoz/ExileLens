@@ -97,10 +97,10 @@ def test_a_loaded_build_queues_the_prewarm_behind_user_visible_work(tmp_path: Pa
     controller = EvaluationController(AppSettings(context="MAP"), build_cache=BuildCache(tmp_path / "cache"))
     engine = _HeldEngine()
     engine._call = lambda method, params=None: engine.calls.append(f"call:{method}") or {}  # type: ignore[attr-defined]
-    controller._engine = engine  # type: ignore[assignment]
+    controller.lane.engine = engine  # type: ignore[assignment]
     submitted: list[object] = []
-    original_submit = controller._scheduler.submit
-    controller._scheduler.submit = lambda request: submitted.append(request) or original_submit(request)  # type: ignore[method-assign]
+    original_submit = controller.lane.scheduler.submit
+    controller.lane.scheduler.submit = lambda request: submitted.append(request) or original_submit(request)  # type: ignore[method-assign]
     try:
         build = tmp_path / "ring.xml"
         _write_build(build, "ring")
@@ -109,8 +109,8 @@ def test_a_loaded_build_queues_the_prewarm_behind_user_visible_work(tmp_path: Pa
         assert _pump(lambda: any(isinstance(r, PrewarmRequest) for r in submitted))
         prewarm = next(r for r in submitted if isinstance(r, PrewarmRequest))
         assert prewarm.baseline_generation == controller.baseline_generation
-        assert _pump(lambda: controller._scheduler.active is None)   # it completed and released the lane
+        assert _pump(lambda: controller.lane.scheduler.active is None)   # it completed and released the lane
     finally:
-        controller._engine = None
+        controller.lane.engine = None
         controller.shutdown()
         time.sleep(0)

@@ -20,6 +20,7 @@ from exilelens.upgrade.slot_map import SlotCheckRun, slot_opportunity
 from exilelens.app.modules.registry import FeatureModule
 from exilelens.price_check.league_resolver import MODE_AUTO, MODE_PINNED
 
+from exilelens.app.controller_lane import pob_head_hint
 from exilelens.app.controller_worker import (
     UpgradeSearchRequest,
     UpgradeRecheckRequest,
@@ -118,21 +119,21 @@ class UpgradesMixin:
         """Queue one Upgrades search on the PoB lane, below Item Check and Analyze Build. Returns the request id."""
         if not self._require_module(FeatureModule.BUILD_ANALYSIS, message="Upgrades is disabled in current module preset."):
             return None
-        if not self.build_info.is_ready or self._engine is None:
+        if not self.build_info.is_ready or self.lane.engine is None:
             self.upgrade_search_failed.emit({"slot": slot, "mode": mode, "code": "NO_BUILD_LOADED", "reason": "",
                                              "message": "No build loaded."})
             return None
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         request = UpgradeSearchRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             slot=slot,
             mode=mode,
             weapon_set=weapon_set,
             baseline_generation=self._baseline_generation,
-            pob_version=self._pob_head_hint(),
+            pob_version=pob_head_hint(),
         )
         self.upgrade_search_started.emit(request.request_id, slot, mode)
-        self._scheduler.submit(request)
+        self.lane.scheduler.submit(request)
         return request.request_id
 
     # --- UF-02 active search ---------------------------------------------------------------
@@ -230,7 +231,7 @@ class UpgradesMixin:
             problem = "Choose a league first."
         elif not body:
             problem = "There is no search to send yet."
-        elif self._engine is None or not self.build_info.is_ready:
+        elif self.lane.engine is None or not self.build_info.is_ready:
             problem = "No build loaded."
         if problem:
             self._set_listing_run({"run_id": run_id, "slot": slot, "state": "FAILED", "message": problem})
@@ -269,16 +270,16 @@ class UpgradesMixin:
             self._set_listing_run({**run, "state": "FAILED", "message": outcome.message})
             return
         session = state["sessions"].active
-        if session is None or session.slot != run.get("slot") or self._engine is None:
+        if session is None or session.slot != run.get("slot") or self.lane.engine is None:
             self._set_listing_run({**run, "state": "FAILED", "message": "The search ended before the listings arrived."})
             return
         listings = list(getattr(outcome, "listings", []) or [])
         for listing in listings:
-            self._request_id += 1
-            request = UpgradeRecheckRequest(request_id=self._request_id, content_hash="", text=listing.text,
+            new_request_id = self.lane.next_request_id()
+            request = UpgradeRecheckRequest(request_id=new_request_id, content_hash="", text=listing.text,
                                             baseline_generation=self._baseline_generation)
             state["listings"][request.request_id] = (run_id, listing.text)
-            self._scheduler.submit(request)
+            self.lane.scheduler.submit(request)
         logger.info("upgrade_listings_fetched total=%s found=%s searches=%s fetches=%s stats_kept=%s",
                     getattr(outcome, "total", 0), len(listings), getattr(outcome, "searches", 0),
                     getattr(outcome, "fetches", 0), getattr(outcome, "stats_kept", None))
@@ -356,19 +357,19 @@ class UpgradesMixin:
         """ "Check again": Item Check for every stored copied item against the current build. Returns how many."""
         state = self._upgrade_state()
         session = state["sessions"].session
-        if session is None or self._engine is None or not self.build_info.is_ready:
+        if session is None or self.lane.engine is None or not self.build_info.is_ready:
             return 0
         state["rechecks"].clear()
         for content_hash, text in session.texts():
-            self._request_id += 1
+            new_request_id = self.lane.next_request_id()
             request = UpgradeRecheckRequest(
-                request_id=self._request_id,
+                request_id=new_request_id,
                 content_hash=content_hash,
                 text=text,
                 baseline_generation=self._baseline_generation,
             )
             state["rechecks"][request.request_id] = content_hash
-            self._scheduler.submit(request)
+            self.lane.scheduler.submit(request)
         if not state["rechecks"]:
             self._finish_upgrade_recheck()
         logger.info("upgrade_recheck_started items=%s", len(state["rechecks"]))
@@ -387,11 +388,7 @@ class UpgradesMixin:
         )
 
     def _on_upgrade_recheck_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
         state = self._upgrade_state()
         listing = state["listings"].pop(request_id, None)
         if listing is not None:
@@ -423,7 +420,7 @@ class UpgradesMixin:
             return False
         state = self._upgrade_state()
         run = state["jewels" if jewels else "slots"]
-        if not self.build_info.is_ready or self._engine is None:
+        if not self.build_info.is_ready or self.lane.engine is None:
             run.abort("NO_BUILD")
             self.upgrade_slot_map_changed.emit(self.slot_check_state())
             return False
@@ -442,10 +439,10 @@ class UpgradesMixin:
         run = self._upgrade_state()["jewels" if jewels else "slots"]
         request_id = run.request_id
         run.stop()
-        active = self._scheduler.active
+        active = self.lane.scheduler.active
         if request_id is not None and getattr(active, "request_id", None) != request_id:
             # Still queued: drop it. A slot already running finishes and its result is ignored.
-            self._scheduler.complete_by_id(request_id)
+            self.lane.scheduler.complete_by_id(request_id)
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
 
     def reset_slot_check(self, *, jewels: bool = False) -> None:
@@ -460,19 +457,19 @@ class UpgradesMixin:
         slot = run.next_slot()
         if slot is None:
             return
-        self._request_id += 1
+        new_request_id = self.lane.next_request_id()
         request = UpgradeSearchRequest(
-            request_id=self._request_id,
+            request_id=new_request_id,
             slot=str(slot["slot"]),
             mode="BETTER_FOR_BUILD",
             weapon_set=int(slot.get("weapon_set") or 1),
             baseline_generation=self._baseline_generation,
-            pob_version=self._pob_head_hint(),
+            pob_version=pob_head_hint(),
             purpose=run.kind,
             priority=30 if run.kind == "jewels" else 33,
         )
         run.request_id = request.request_id
-        self._scheduler.submit(request)
+        self.lane.scheduler.submit(request)
 
     def _on_slot_check_finished(self, purpose: str, request_id: int, data: dict[str, Any], error: Exception | None) -> None:
         from exilelens.upgrade.view import failure_state
@@ -510,11 +507,7 @@ class UpgradesMixin:
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
 
     def _on_upgrade_search_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        active = self._scheduler.active
-        if active is not None and getattr(active, "request_id", None) == request_id:
-            self._scheduler.complete(active)
-        else:
-            self._scheduler.complete_by_id(request_id)
+        self.lane.complete_request(request_id)
         data = dict(payload) if isinstance(payload, dict) else {}
         purpose = str(data.get("purpose") or (data.get("request_meta") or {}).get("purpose") or "page")
         if purpose in {"slots", "jewels"}:

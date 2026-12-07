@@ -31,7 +31,7 @@ def ready(controller_and_engine):
     path = directory / "linked.xml"
     _write_build(path, "initial")
     controller.load_build_async(str(path))
-    assert _pump(lambda: controller.build_info.is_ready and controller._scheduler.active is None)
+    assert _pump(lambda: controller.build_info.is_ready and controller.lane.scheduler.active is None)
     sync = controller.build_sync
     sync._debounce = 0.04
     sync._timer.setInterval(10)
@@ -218,7 +218,7 @@ def test_a_new_item_check_after_a_save_waits_for_the_running_evaluation(ready, m
     _wait()
     assert c.baseline_generation == generation and c.build_info.is_ready
     release.set()
-    assert _pump(lambda: len(evaluated) == 2 and c._scheduler.active is None)
+    assert _pump(lambda: len(evaluated) == 2 and c.lane.scheduler.active is None)
     assert evaluated == [old, changed.sha256]
 
 
@@ -289,7 +289,7 @@ def test_sync_preserves_selected_loadout_and_evaluation_context(ready):
     c, engine, path, sync = ready
     c.settings.selected_loadout = "Boss"
     c.set_context("BOSS")
-    assert _pump(lambda: c.build_info.is_ready and c._scheduler.active is None)
+    assert _pump(lambda: c.build_info.is_ready and c.lane.scheduler.active is None)
     _enable(sync)
     changed = _write_build(path, "changed-equipment-and-configuration")
     assert _pump(lambda: c.build_info.is_ready and engine.loaded_source.sha256 == changed.sha256)
