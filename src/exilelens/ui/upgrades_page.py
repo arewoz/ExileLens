@@ -66,6 +66,7 @@ from exilelens.upgrade.view import (
     map_status_text,
     minimum_text,
     misfit_text,
+    pob_score_text,
     result_impact_text,
     session_empty_text,
     session_meta_text,
@@ -1191,8 +1192,8 @@ class UpgradesPage(ColumnPage):
     @staticmethod
     def _result_title(row: dict[str, Any]) -> str:
         name = str(row.get("item_name") or row.get("base") or "Copied item")
-        verdict = str(row.get("verdict_label") or "")
-        return f"{name} · {verdict}" if verdict else name
+        parts = [name, str(row.get("verdict_label") or ""), pob_score_text(row.get("pob_score_pct"))]
+        return " · ".join(part for part in parts if part)
 
     @staticmethod
     def _result_helper(row: dict[str, Any], mode: str) -> str:

@@ -21,6 +21,8 @@ from exilelens.upgrade.session import (
     GROUP_UPGRADES,
     UpgradeSessionManager,
     mod_lines,
+    order_key,
+    pob_weighted_score,
     row_from_result,
 )
 from exilelens.upgrade.slot_map import (
@@ -35,7 +37,13 @@ from exilelens.upgrade.slot_map import (
     slot_potential,
     summary_line,
 )
-from exilelens.upgrade.view import jewel_caption, map_status_text, result_impact_text, session_empty_text
+from exilelens.upgrade.view import (
+    jewel_caption,
+    map_status_text,
+    pob_score_text,
+    result_impact_text,
+    session_empty_text,
+)
 from tests.test_uf01_upgrades_page import FakeController
 
 RING_TEXT = (
@@ -48,9 +56,18 @@ HELMET_TEXT = "Item Class: Helmets\nRarity: Rare\nDoom Crown\nIron Hat\n--------
 
 def _result(content_hash: str, verdict: str, offense: float | None = None, defense: float | None = None, *,
             slot: str = "Ring 1", best: str = "", guardrails: list | None = None, closing: tuple = (),
-            name: str = "Grim Band") -> dict:
-    def axis(value):
-        return {"magnitude_pct": value, "support": "MEASURED"} if value is not None else {"support": "UNMEASURED"}
+            name: str = "Grim Band", damage: tuple | None = None, ehp: tuple | None = None) -> dict:
+    """``damage`` / ``ehp``: Item Check's measured (current, candidate[, support]) of the primary metric / TotalEHP."""
+
+    def metric(key, pair):
+        current, candidate, support = (*pair, "MEASURED")[:3]
+        return {"key": key, "current": current, "candidate": candidate, "support": support}
+
+    def axis(value, key=None, pair=None):
+        data = {"magnitude_pct": value, "support": "MEASURED"} if value is not None else {"support": "UNMEASURED"}
+        if pair is not None:
+            data["metrics"] = [metric(key, pair)]
+        return data
 
     def comparison(pob_slot):
         return {
@@ -61,7 +78,8 @@ def _result(content_hash: str, verdict: str, offense: float | None = None, defen
                 "verdict_label": verdict.replace("_", " ").title(),
                 "evaluation_quality": "FULL",
                 "guardrails_applied": list(guardrails or []),
-                "item_impact": {"axes": {"OFFENSE": axis(offense), "DEFENSE": axis(defense)}},
+                "item_impact": {"axes": {"OFFENSE": axis(offense, "primary_offense", damage),
+                                         "DEFENSE": axis(defense, "ehp", ehp)}},
             },
         }
 
@@ -185,6 +203,117 @@ def test_row_from_result_ignores_measurements_item_check_could_not_make() -> Non
     assert result_impact_text(row.to_dict()) == "Offense — · Defense +3%"
     assert result_impact_text({"offense_pct": -1.25, "defense_pct": 0.0, "gaps_closed": 2}, mode="FIX_MY_BUILD") == (
         "Closes 2 gaps · Offense -1.2% · Defense +0%")
+
+
+# --------------------------------------------------------------------------- PoB weighted rank inside a group
+
+
+def _slot(result: dict) -> dict:
+    return result["slot_comparisons"][0]
+
+
+def test_pob_score_is_the_weighted_output_ratio_of_what_item_check_measured() -> None:
+    both = _slot(_result("a", "MINOR_UPGRADE", 10.0, -5.0, damage=(1000.0, 1100.0), ehp=(10_000.0, 9_500.0)))
+    # Stronger build (1.0, 0.5): (1.0 * 1.1 + 0.5 * 0.95) / 1.5 - 1 = +5%.
+    assert pob_weighted_score(both, "BETTER_FOR_BUILD") == 5.0
+    # Fix gaps (0.25, 1.0): (0.25 * 1.1 + 1.0 * 0.95) / 1.25 - 1 = -2%.
+    assert pob_weighted_score(both, "FIX_MY_BUILD") == -2.0
+    # An unknown mode uses Stronger build's weights, like order_key does.
+    assert pob_weighted_score(both, "") == 5.0
+
+
+def test_pob_score_leaves_out_outputs_item_check_could_not_measure() -> None:
+    damage_only = _slot(_result("a", "MINOR_UPGRADE", 10.0, None, damage=(1000.0, 1100.0),
+                                ehp=(10_000.0, 9_000.0, "UNMEASURED")))
+    assert pob_weighted_score(damage_only, "BETTER_FOR_BUILD") == 10.0
+    assert pob_weighted_score(damage_only, "FIX_MY_BUILD") == 10.0
+    ehp_only = _slot(_result("a", "MINOR_UPGRADE", None, -5.0, damage=(1000.0, 2000.0, "UNMEASURED"),
+                             ehp=(10_000.0, 9_500.0)))
+    assert pob_weighted_score(ehp_only, "BETTER_FOR_BUILD") == -5.0
+    missing_value = _slot(_result("a", "MINOR_UPGRADE", 1.0, -5.0, damage=(1000.0, None), ehp=(10_000.0, 9_500.0)))
+    assert pob_weighted_score(missing_value, "BETTER_FOR_BUILD") == -5.0
+    zero_reference = _slot(_result("a", "MINOR_UPGRADE", None, -5.0, damage=(0.0, 500.0), ehp=(10_000.0, 9_500.0)))
+    assert pob_weighted_score(zero_reference, "BETTER_FOR_BUILD") == -5.0
+    nothing = _slot(_result("a", "UNCERTAIN", None, None, damage=(1000.0, 1200.0, "UNSUPPORTED"),
+                            ehp=(10_000.0, 11_000.0, "UNMEASURED")))
+    assert pob_weighted_score(nothing, "BETTER_FOR_BUILD") is None
+    assert pob_weighted_score(_slot(_result("a", "MINOR_UPGRADE", 2.0, 1.0)), "BETTER_FOR_BUILD") is None
+    assert pob_weighted_score(None, "BETTER_FOR_BUILD") is None
+
+
+def test_rows_carry_the_pob_score_and_show_it_next_to_the_verdict() -> None:
+    row = row_from_result(_result("a", "MINOR_UPGRADE", 10.0, -5.0, damage=(1000.0, 1100.0), ehp=(10_000.0, 9_500.0)),
+                          pob_slot="Ring 1", text=RING_TEXT, mode="FIX_MY_BUILD")
+    assert row is not None and row.pob_score_pct == -2.0 and row.to_dict()["pob_score_pct"] == -2.0
+    plain = row_from_result(_result("b", "MINOR_UPGRADE", 2.0, 1.0), pob_slot="Ring 1", text=RING_TEXT)
+    assert plain is not None and plain.to_dict()["pob_score_pct"] is None
+    assert pob_score_text(3.25) == "PoB +3.2%" and pob_score_text(-2.0) == "PoB -2%" and pob_score_text(None) == ""
+
+
+def test_stronger_build_ranks_each_group_by_pob_score_and_keeps_item_check_groups() -> None:
+    def ingest_all(manager, *, measured: bool) -> dict:
+        def m(pair):
+            return pair if measured else None
+
+        # Offense alone would put "dps" first; PoB's weighted ratio puts the balanced "both" first.
+        manager.ingest(_result("dps", "MEANINGFUL_UPGRADE", 8.0, -6.0, damage=m((1000.0, 1080.0)),
+                               ehp=m((10_000.0, 9_400.0))), text=RING_TEXT)
+        manager.ingest(_result("both", "MINOR_UPGRADE", 5.0, 6.0, damage=m((1000.0, 1050.0)),
+                               ehp=m((10_000.0, 10_600.0))), text=RING_TEXT)
+        manager.ingest(_result("blind", "MINOR_UPGRADE", 30.0, 30.0), text=RING_TEXT)
+        manager.ingest(_result("nv", "NOT_VIABLE", 40.0, 0.0, damage=m((1000.0, 1400.0)), ehp=m((10_000.0, 10_000.0))),
+                       text=RING_TEXT)
+        manager.ingest(_result("pot", "POTENTIAL_UPGRADE", 50.0, 50.0, damage=m((1000.0, 1500.0))), text=RING_TEXT)
+        manager.ingest(_result("side", "SIDEGRADE", 0.0, 0.0, damage=m((1000.0, 1000.0)), ehp=m((10_000.0, 10_000.0))),
+                       text=RING_TEXT)
+        return {group["group"]: [row["content_hash"] for row in group["rows"]]
+                for group in manager.session.to_dict()["groups"]}
+
+    ranked = ingest_all(_manager(), measured=True)
+    # dps: (1.08 + 0.5 * 0.94) / 1.5 - 1 = +3.3%; both: (1.05 + 0.5 * 1.06) / 1.5 - 1 = +5.3%; blind: no score, last.
+    assert ranked[GROUP_UPGRADES] == ["both", "dps", "blind"]
+    unranked = ingest_all(_manager(), measured=False)
+    assert unranked[GROUP_UPGRADES] == ["blind", "dps", "both"]  # no measured outputs: offense order, as before
+    # Item Check's groups and verdicts are the same either way: the rank only orders rows inside a group.
+    assert {k: sorted(v) for k, v in ranked.items()} == {k: sorted(v) for k, v in unranked.items()}
+    assert ranked[GROUP_NOT_VIABLE] == ["nv"] and ranked[GROUP_UNCERTAIN] == ["pot"]
+    assert ranked[GROUP_NOT_BETTER] == ["side"]
+
+
+def test_fix_gaps_ranks_by_gaps_closed_then_pob_score() -> None:
+    manager = _manager("FIX_MY_BUILD")
+    manager.ingest(_result("gap_low", "MINOR_UPGRADE", 0.0, 1.0, closing=("CAP_REACHED",),
+                           damage=(1000.0, 1000.0), ehp=(10_000.0, 10_100.0)), text=RING_TEXT)
+    manager.ingest(_result("gap_high", "MINOR_UPGRADE", 0.0, 4.0, closing=("CAP_REACHED",),
+                           damage=(1000.0, 990.0), ehp=(10_000.0, 10_400.0)), text=RING_TEXT)
+    manager.ingest(_result("no_gap", "MEANINGFUL_UPGRADE", 20.0, 20.0, damage=(1000.0, 1200.0), ehp=(10_000.0, 12_000.0)),
+                   text=RING_TEXT)
+    manager.ingest(_result("two_gaps", "MINOR_UPGRADE", 0.0, 0.0, closing=("CAP_REACHED", "BELOW_CAP_IMPROVED")),
+                   text=RING_TEXT)
+    rows = manager.session.to_dict()["groups"][0]["rows"]
+    assert [row["content_hash"] for row in rows] == ["two_gaps", "gap_high", "gap_low", "no_gap"]
+    assert [row["pob_score_pct"] for row in rows] == [None, 3.0, 0.8, 20.0]
+
+
+def test_order_key_puts_rows_without_a_pob_score_last() -> None:
+    scored = row_from_result(_result("a", "MINOR_UPGRADE", 1.0, 0.0, damage=(1000.0, 1010.0)), pob_slot="Ring 1")
+    blind = row_from_result(_result("b", "MINOR_UPGRADE", 9.0, 9.0), pob_slot="Ring 1")
+    assert scored is not None and blind is not None
+    assert sorted([blind, scored], key=lambda row: order_key(row, "BETTER_FOR_BUILD")) == [scored, blind]
+    assert sorted([blind, scored], key=lambda row: order_key(row, "FIX_MY_BUILD")) == [scored, blind]
+
+
+def test_overlay_still_names_the_best_offense_not_the_top_ranked_row() -> None:
+    manager = _manager()
+    manager.ingest(_result("both", "MINOR_UPGRADE", 5.0, 6.0, damage=(1000.0, 1050.0), ehp=(10_000.0, 10_600.0)),
+                   text=RING_TEXT)
+    _row, line = manager.ingest(_result("dps", "MINOR_UPGRADE", 8.0, -6.0, damage=(1000.0, 1080.0),
+                                        ehp=(10_000.0, 9_400.0)), text=RING_TEXT)
+    assert [row["content_hash"] for row in manager.session.to_dict()["groups"][0]["rows"]] == ["both", "dps"]
+    assert line == "Added to Ring 1 results · best offense so far"
+    _row, line = manager.ingest(_result("tank", "MINOR_UPGRADE", 1.0, 30.0, damage=(1000.0, 1010.0),
+                                        ehp=(10_000.0, 13_000.0)), text=RING_TEXT)
+    assert line == "Added to Ring 1 results · 3 upgrades so far"
 
 
 # --------------------------------------------------------------------------- UF-05 slot map
@@ -487,6 +616,12 @@ def test_opening_the_search_starts_watching_and_lists_copied_items(qapp, monkeyp
     controller.copied(_result("b", "SIDEGRADE", 0.0, 0.0, name="Plain Band"))
     rows = page.result_rows()
     assert [row.label.text() for row in rows] == ["Grim Band · Minor Upgrade", "Plain Band · Sidegrade"]
+    controller.copied(_result("m", "MINOR_UPGRADE", 1.0, 0.0, name="Measured Band", damage=(1000.0, 1010.0),
+                              ehp=(10_000.0, 10_000.0)))
+    assert page.result_rows()[0].label.text() == "Measured Band · Minor Upgrade · PoB +0.7%"
+    controller.sessions.session.rows.pop("m")
+    controller.upgrade_session_changed.emit(controller.upgrade_session())
+    rows = page.result_rows()
     assert "Offense +2% · Defense +1%" in rows[0].helper.text()
     assert not page._session_empty.isVisibleTo(page)
     controller.copied(_result("h", "MINOR_UPGRADE", 1.0, 1.0, slot="Helmet"), text=HELMET_TEXT)

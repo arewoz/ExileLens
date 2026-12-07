@@ -238,6 +238,11 @@ def result_impact_text(row: Mapping[str, Any], *, mode: str = "") -> str:
     return " · ".join(parts)
 
 
+def pob_score_text(value: Any) -> str:
+    """ "PoB +3.2%": PoB's weighted score against the equipped item, the rank inside a group; "" when unmeasured."""
+    return "" if value is None else f"PoB {_pct(value)}"
+
+
 def session_meta_text(session: Mapping[str, Any]) -> str:
     current = str(session.get("current_item") or "") or "Empty slot"
     checked = int(session.get("checked") or 0)
