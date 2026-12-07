@@ -284,6 +284,7 @@ def test_djinn_minion_damage_ring_is_a_measured_upgrade_and_restores(real_pob_en
     assert real_pob_engine.get_metrics()["fingerprint_hash"] == original_hash
 
 
+@pytest.mark.ci_skip(reason="one load_build of this build exceeds the 120 s worker request timeout on the hosted runner (about 60 s on a developer machine)")
 def test_djinn_command_as_main_skill_is_truthfully_uncertain(real_pob_engine, tmp_path: Path) -> None:
     """Configuration variant: PoB's main skill set to Navira's player-cast Command effect.
 

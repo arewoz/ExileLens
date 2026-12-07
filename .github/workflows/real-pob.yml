@@ -58,6 +58,8 @@ jobs:
     timeout-minutes: 75
     env:
       PYTHONPATH: ${{ github.workspace }}\src
+      # Skips the few `ci_skip` tests that cannot finish meaningfully on a hosted runner; each states why (tests/conftest.py).
+      EXILELENS_CI_RUNNER: "1"
     steps:
       - name: Check out ExileLens
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0

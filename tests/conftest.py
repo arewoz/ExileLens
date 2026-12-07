@@ -15,6 +15,23 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 
+def pytest_collection_modifyitems(config, items):
+    """Skip `ci_skip` tests on the hosted CI runner only (`EXILELENS_CI_RUNNER=1`, set by real-pob.yml).
+
+    For tests that cannot give a meaningful result there (too slow for the worker timeout on a shared runner, ...).
+    They still run locally; every marker must carry a `reason=`.
+    """
+    if os.environ.get("EXILELENS_CI_RUNNER", "").strip() != "1":
+        return
+    for item in items:
+        marker = item.get_closest_marker("ci_skip")
+        if marker is not None:
+            reason = marker.kwargs.get("reason") or (marker.args[0] if marker.args else "")
+            if not reason:
+                raise pytest.UsageError(f"{item.nodeid}: @pytest.mark.ci_skip needs a reason")
+            item.add_marker(pytest.mark.skip(reason=f"skipped on the CI runner: {reason}"))
+
+
 @pytest.fixture(scope="session")
 def pob_config():
     """Return a validated public PoB runtime, or explicitly skip if none exists.

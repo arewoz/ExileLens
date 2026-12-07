@@ -271,6 +271,10 @@ with that checkout, so the runner needs only Python and the test dependencies. I
 on demand (`workflow_dispatch`), and on pull requests that touch the bridge, engine, item,
 analysis or upgrade code, the integration tests or the fixtures. It is not a required check.
 `PR validation` (`pr-validation.yml`) still runs no real PoB.
+The workflow sets `EXILELENS_CI_RUNNER=1`; tests marked `@pytest.mark.ci_skip(reason=...)` are
+then skipped with that reason (`tests/conftest.py`) and still run locally. Use it only for tests
+the hosted runner cannot finish meaningfully (for example a single PoB call slower than the
+worker timeout there), never to hide a wrong result.
 
 Note: the pinned commit is not byte-identical to the PoB installer release a player runs
 (tag `v0.23.1` ships the same manifest version from an earlier commit). A difference
