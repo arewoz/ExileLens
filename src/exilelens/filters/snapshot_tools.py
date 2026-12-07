@@ -314,9 +314,10 @@ def write(data: Mapping[str, Any], out: Path) -> None:
     manifest["files"] = {}
     for name in FILES:
         path = out / name
-        path.write_text(json.dumps(data[name], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        # LF on every platform: the manifest hashes these bytes, and every checkout gets the data with LF.
+        path.write_text(json.dumps(data[name], ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         manifest["files"][name] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
-    (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def accept(source: Path, destination: Path = DATA_DIR) -> None:
