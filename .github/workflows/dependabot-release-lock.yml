@@ -5,9 +5,17 @@ name: Dependabot release lock
 # hash-locked packaging/requirements-release.lock, whose closure (RESOLVED in
 # scripts/lock_release_deps.py) used to be refreshed by hand. This job
 # re-resolves it with the pinned release Python on Windows, regenerates the
-# lock, pushes one commit to the Dependabot branch and then dispatches the PR
-# checks for the new head (pushes made with GITHUB_TOKEN do not trigger
-# pull_request/push workflows; workflow_dispatch is the documented exception).
+# lock and pushes one commit to the Dependabot branch.
+#
+# The required `smoke` check must then run on the pushed commit:
+# * With the optional Dependabot secret RELEASE_LOCK_PUSH_TOKEN (a fine-grained
+#   token limited to this repository, Contents: read and write) the push is a
+#   normal push and starts the pull_request workflows by itself.
+# * Without it the push uses GITHUB_TOKEN, which starts no workflows (and
+#   workflow_dispatch runs do not count as PR checks), so the PR is turned into
+#   a draft and the owner clicks "Ready for review", which runs
+#   public-source-smoke.yml and pr-validation.yml (they listen for
+#   ready_for_review) on the new head.
 
 on:
   pull_request:
@@ -37,7 +45,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write # push the lock commit to the Dependabot branch
-      actions: write # dispatch the PR checks for the new head commit
+      pull-requests: write # draft + comment when the checks need the owner's click
     steps:
       - name: Check out the Dependabot head commit
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
@@ -81,10 +89,12 @@ jobs:
           if ($changed.Count -eq 0) { throw 'The lock was stale but --resolve changed nothing.' }
 
       - name: Commit and push the refreshed lock to the Dependabot branch
+        id: push
         if: steps.precheck.outputs.stale == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.RELEASE_LOCK_PUSH_TOKEN }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -108,31 +118,53 @@ jobs:
           git add -- packaging/requirements-release.lock scripts/lock_release_deps.py
           git commit --file $msgFile
           if ($LASTEXITCODE -ne 0) { throw 'git commit failed.' }
+          if ($env:PUSH_TOKEN) { $token = $env:PUSH_TOKEN; $via = 'push-token' } else { $token = $env:GH_TOKEN; $via = 'github-token' }
           # Not a force push: if Dependabot moved the branch meanwhile this fails
           # and the run for the new Dependabot commit does the work instead.
-          git push "https://x-access-token:$($env:GH_TOKEN)@github.com/$($env:GITHUB_REPOSITORY).git" "HEAD:refs/heads/$($env:HEAD_REF)"
+          git push "https://x-access-token:$token@github.com/$($env:GITHUB_REPOSITORY).git" "HEAD:refs/heads/$($env:HEAD_REF)"
           if ($LASTEXITCODE -ne 0) { throw 'git push to the Dependabot branch failed.' }
+          $sha = (git rev-parse HEAD).Trim()
+          "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "via=$via" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $changeLines = @($changes | ForEach-Object { "- ``$_``" })
+          [System.IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'lock-changes.md'), (($changeLines -join "`n") + "`n"))
           @(
             '## Release lock refreshed'
             ''
-            "Pushed $(git rev-parse HEAD) to ``$($env:HEAD_REF)``."
+            "Pushed $sha to ``$($env:HEAD_REF)`` (credential: $via)."
             ''
-            ($changes | ForEach-Object { "- ``$_``" })
+            $changeLines
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
-      - name: Dispatch the PR checks for the new head commit
-        if: steps.precheck.outputs.stale == 'true'
+      - name: Ask the owner to start the PR checks on the new commit
+        if: steps.push.outputs.via == 'github-token'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LOCK_SHA: ${{ steps.push.outputs.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          # The required `smoke` check and the Windows P0 validation must report
-          # on the pushed commit; GITHUB_TOKEN pushes do not start them, so start
-          # them explicitly on the branch (GITHUB_SHA there = the branch head).
-          foreach ($workflow in @('public-source-smoke.yml', 'pr-validation.yml')) {
-            gh workflow run $workflow --repo $env:GITHUB_REPOSITORY --ref $env:HEAD_REF
-            if ($LASTEXITCODE -ne 0) { throw "Could not dispatch $workflow." }
+          # A GITHUB_TOKEN push starts no workflows, and workflow_dispatch runs
+          # are not counted as PR checks, so the required `smoke` check needs one
+          # owner-triggered pull_request event on the new head.
+          gh pr ready $env:PR_NUMBER --undo --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -eq 0) {
+            $action = 'This PR is now a **draft**. After reviewing the lock commit, click **Ready for review**: that runs `Public source smoke` (required) and `PR validation` on the new head.'
+          } else {
+            $action = "Converting this PR to a draft failed. Start the checks with ``gh pr ready $($env:PR_NUMBER) --undo; gh pr ready $($env:PR_NUMBER)`` (or Convert to draft, then Ready for review)."
           }
-          "Dispatched public-source-smoke.yml and pr-validation.yml on ``$($env:HEAD_REF)``." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $changes = Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'lock-changes.md') -Raw
+          $body = @(
+            "dependabot-release-lock.yml refreshed ``RESOLVED`` and ``packaging/requirements-release.lock`` in $($env:LOCK_SHA):"
+            ''
+            $changes
+            'A push made with the workflow token does not start the PR checks.'
+            $action
+            ''
+            'To make this fully automatic, add the Dependabot secret `RELEASE_LOCK_PUSH_TOKEN` (see docs/PACKAGING.md).'
+          ) -join "`n"
+          $bodyFile = Join-Path $env:RUNNER_TEMP 'lock-comment.md'
+          [System.IO.File]::WriteAllText($bodyFile, $body + "`n")
+          gh pr comment $env:PR_NUMBER --repo $env:GITHUB_REPOSITORY --body-file $bodyFile
+          if ($LASTEXITCODE -ne 0) { throw 'Could not comment on the pull request.' }

@@ -210,19 +210,30 @@ def test_dependabot_workflow_only_acts_on_dependabot_pip_prs_from_this_repo():
 
 def test_dependabot_workflow_scopes_its_token_and_pins_actions():
     assert re.search(r"(?m)^permissions:\n  contents: read\n", WORKFLOW)
-    assert "contents: write" in WORKFLOW and "actions: write" in WORKFLOW
+    job_permissions = re.search(r"(?m)^    permissions:\n((?:      .+\n)+)", WORKFLOW).group(1)
+    assert sorted(re.findall(r"(?m)^      ([a-z-]+): (\w+)", job_permissions)) == [("contents", "write"), ("pull-requests", "write")]
     assert "persist-credentials: false" in WORKFLOW
     for uses in re.findall(r"uses: (\S+)", WORKFLOW):
         assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", uses), uses
     assert "python-version-file: .python-version" in WORKFLOW
 
 
-def test_dependabot_workflow_resolves_checks_commits_and_dispatches_the_required_checks():
+def test_dependabot_workflow_resolves_checks_and_commits_without_force():
     assert "scripts/lock_release_deps.py --resolve" in WORKFLOW and "scripts/lock_release_deps.py --check" in WORKFLOW
     assert "[dependabot skip]" in WORKFLOW  # lets Dependabot keep rebasing over the lock commit
     assert "github-actions[bot]" in WORKFLOW
     assert "Co-Authored-By" not in WORKFLOW and "Generated with" not in WORKFLOW
     assert "--force" not in WORKFLOW and "push -f" not in WORKFLOW
+
+
+def test_the_required_checks_can_run_on_the_pushed_lock_commit():
+    # workflow_dispatch runs never count as PR checks, so the pushed commit gets its checks either from a push made with the
+    # optional Dependabot secret or from the owner's "Ready for review" (a pull_request event) after the job drafts the PR.
+    assert "secrets.RELEASE_LOCK_PUSH_TOKEN" in WORKFLOW
+    assert "gh pr ready $env:PR_NUMBER --undo" in WORKFLOW
+    assert "steps.push.outputs.via == 'github-token'" in WORKFLOW
+    assert "gh workflow run" not in WORKFLOW
     for workflow in ("public-source-smoke.yml", "pr-validation.yml"):
-        assert f"'{workflow}'" in WORKFLOW
-        assert re.search(r"(?m)^  workflow_dispatch:\n", _read(f".github/workflows/{workflow}")), workflow
+        text = _read(f".github/workflows/{workflow}")
+        assert "    types: [opened, synchronize, reopened, ready_for_review]\n" in text, workflow
+        assert "workflow_dispatch" not in text, workflow

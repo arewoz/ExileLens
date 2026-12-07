@@ -39,7 +39,7 @@ Refreshing after a dependency change:
        then rewrites `RESOLVED` below and regenerates the lock.
     3. Review the printed RESOLVED diff and commit both files.
     For Dependabot pip PRs `.github/workflows/dependabot-release-lock.yml`
-    runs step 2 and pushes the result to the PR branch automatically.
+    runs step 2 and pushes the result to the PR branch (see docs/PACKAGING.md).
 
 Only the standard library is used, so refreshing needs no extra tooling.
 Do not bump direct versions unless the release itself requires it.
