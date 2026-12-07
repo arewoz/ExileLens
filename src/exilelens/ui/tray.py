@@ -157,7 +157,12 @@ class TrayManager(QSystemTrayIcon):
         boss_action.setChecked(self.settings.context == "BOSS")
         boss_action.triggered.connect(lambda: self._set_context("BOSS"))
         context_menu.addAction(boss_action)
-        self._context_actions = {"MAP": map_action, "BOSS": boss_action}
+        build_action = QAction("My PoB config", self)
+        build_action.setCheckable(True)
+        build_action.setChecked(self.settings.context == "BUILD")
+        build_action.triggered.connect(lambda: self._set_context("BUILD"))
+        context_menu.addAction(build_action)
+        self._context_actions = {"MAP": map_action, "BOSS": boss_action, "BUILD": build_action}
 
         if is_enabled(FeatureModule.LIVE_TREE_OVERLAY):
             menu.addSeparator()

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from exilelens.app.controller import EvaluationController
+from exilelens.app.enemy_context import CONTEXT_CHOICES, describe_enemy_configuration
 from exilelens.app.settings import AppSettings, save_settings
 from exilelens.ui import theme
 from exilelens.ui.components import Disclosure, SegmentedControl, StatusValue, make_button
@@ -212,8 +213,8 @@ class SettingsPage(ColumnPage):
             setattr(self, label_attr, label)
 
         self._context = ChevronComboBox()
-        self._context.addItem("Map", "MAP")
-        self._context.addItem("Boss", "BOSS")
+        for label, value in CONTEXT_CHOICES:
+            self._context.addItem(label, value)
         index = self._context.findData(settings.context)
         self._context.setCurrentIndex(max(index, 0))
         self._context.currentIndexChanged.connect(self._on_context_changed)
@@ -416,7 +417,11 @@ class SettingsPage(ColumnPage):
         row = SettingsRow("Profile")
         row.add_control(self._profile_combo)
         section.add_row(row)
-        row = SettingsRow("Context", "Evaluation context. Reloads the build.")
+        row = SettingsRow(
+            "Context",
+            "The enemy you are measured against. Map and Boss are ExileLens presets; My PoB config keeps the enemy "
+            "settings from your Path of Building config. Reloads the build.",
+        )
         row.add_control(self._context)
         section.add_row(row)
         # Selector, action and resolved state read as one unit: the action sits on
@@ -1003,6 +1008,10 @@ class DiagnosticsPage(ColumnPage):
             row = HealthGridRow(self._LABELS[key], h_pad=SetupCard.PAD)
             self._health_rows[key] = row
             card.add_row(row)
+        # The enemy the build is measured against, and what the context replaced from the user's PoB config.
+        self._enemy_row = HealthGridRow("Enemy", h_pad=SetupCard.PAD)
+        self._enemy_row.setVisible(False)
+        card.add_row(self._enemy_row)
         # The optional elevation row only exists when the product reports something about it.
         self._elevation_row = HealthGridRow("Hotkey access", h_pad=SetupCard.PAD)
         self._elevation_row.setVisible(False)
@@ -1367,6 +1376,10 @@ class DiagnosticsPage(ColumnPage):
             if action is not None and problem:
                 first_problem_done = True
             self._health_rows[key].set_item(item.value, item.status, detail, action)
+        enemy_value, enemy_detail = describe_enemy_configuration(self.controller.enemy_configuration())
+        self._enemy_row.setVisible(bool(enemy_value))
+        if enemy_value:
+            self._enemy_row.set_item(enemy_value, "ok", enemy_detail)
         elevation = health.elevation
         self._elevation_row.setVisible(elevation is not None and elevation.status in ("warn", "error"))
         if elevation is not None and self._elevation_row.isVisibleTo(self):
