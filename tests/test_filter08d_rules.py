@@ -162,6 +162,7 @@ def test_optimised_real_filter_is_exactly_equivalent_and_smaller(snapshots):
     assert ri.compare_on_items(plain.rules, optimised.rules, items)["diffs"] == {}
 
 
+@pytest.mark.slow
 def test_profile_chain_is_monotonic_on_real_builds(snapshots):
     for name in list(snapshots)[:3]:
         found, narrowed = pc.inversions(name, snapshots[name])

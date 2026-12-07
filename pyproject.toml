@@ -60,4 +60,5 @@ markers = [
     "smoke: fast deterministic offline production-ops smoke (no live APIs, no PoB worker)",
     "ops: operational infrastructure unit tests",
     "live_market: opt-in live trade2 canary; excluded from the default suite",
+    "slow: one test of 45 s or more; PR validation skips it, every push to main runs it",
 ]

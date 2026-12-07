@@ -28,6 +28,7 @@ def snapshots():
 
 
 # -- failure injection -----------------------------------------------------------------------------------------------------------------
+@pytest.mark.slow
 @pytest.mark.parametrize("build", ["core04_mixed_hit_ailment", "core04_melee_weapon", "core04_stage_context"])
 def test_every_injected_failure_is_conservative(snapshots, build):
     cases = lc.sample(700, 3)

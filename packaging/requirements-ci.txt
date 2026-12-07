@@ -1,0 +1,10 @@
+# CI test environment (not the release build). Qt and the other runtime packages are held to the release pins,
+# so CI tests the versions players get; the test tools are pinned here so a new release of them cannot change CI
+# unnoticed. Bump a test tool here on purpose; bump a runtime package in requirements-release.txt.
+-c requirements-release.txt
+PySide6
+shiboken6
+Pillow
+cryptography
+pytest==9.2.0
+ruff==0.17.6

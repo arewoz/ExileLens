@@ -143,6 +143,9 @@ write into the installed PoB.
 
 1. Check for a PoB2 release with **official sources only**: the GitHub releases page of
    PathOfBuildingCommunity/PathOfBuilding-PoE2. Read its manifest version and `src/TreeData/` (expect `1_0` or similar).
+   CI has a first answer already: **Real PoB integration** (`.github/workflows/real-pob.yml`) runs every real-PoB
+   suite against the newest PoB2 release each Monday. To get it now, run that workflow by hand with `pob: latest`;
+   its summary says whether the newest release differs from `TESTED_POB_VERSION`.
 2. Point a PoB **checkout** at the new tag and run:
    `python -m exilelens.ops pob-compatibility --pob-path <checkout>` (lists the changed `RELEVANT_PATHS`).
    The same report is also available as `python -m exilelens.ops watch-pob --pob-path <checkout>`.
@@ -159,6 +162,8 @@ write into the installed PoB.
    an Item Check rule to make a test green.
 6. Only when everything passes plus the hand checks below: bump `SUPPORTED_POB_HEAD`, `TESTED_POB_VERSION` and
    `ops/compatibility.json` together, then the "Tested engine revision" in `docs/POB2_ENGINE_CONTRACT.md`.
+   The nightly real-PoB CI follows `TESTED_POB_VERSION` (it fetches tag `v<version>`), so the bump moves CI to the
+   new release too.
 7. Filter data: regenerate the snapshot from the new PoB with `filters/snapshot_tools.py` (`build` → `validate` →
    `diff` → `accept`) and check `breaking()`. Refresh `poe2_native_base_evidence.json` and `coverage_audit`
    classes from PoE2DB by hand, as the earlier FILTER tasks did. Run `scripts/filter_native_preflight.py`,
