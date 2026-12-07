@@ -1376,7 +1376,10 @@ class DiagnosticsPage(ColumnPage):
             if action is not None and problem:
                 first_problem_done = True
             self._health_rows[key].set_item(item.value, item.status, detail, action)
-        enemy_value, enemy_detail = describe_enemy_configuration(self.controller.enemy_configuration())
+        enemy_configuration = getattr(self.controller, "enemy_configuration", None)
+        enemy_value, enemy_detail = describe_enemy_configuration(
+            enemy_configuration() if callable(enemy_configuration) else {}
+        )
         self._enemy_row.setVisible(bool(enemy_value))
         if enemy_value:
             self._enemy_row.set_item(enemy_value, "ok", enemy_detail)
