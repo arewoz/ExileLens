@@ -219,6 +219,21 @@ collected" list above.
 small bounded queue (500 items, 7 days), backs off, and eventually discards
 old items. Nothing about the app depends on it.
 
+## Sending a report to the developer
+
+Diagnostics → **Send to developer…** sends one support package, once,
+when you click it and confirm the review dialog. It is the same file
+**Export support package…** saves: the diagnostic summary (versions,
+health, update status), the sanitized event history, the note you typed
+and the sanitized end of the application log, with paths and user names
+removed. It travels through the ExileLens cloud service to the
+maintainer's private Discord channel, as a file with the start of your
+note. The service does not store the file; it keeps only a random report
+ID and the day, for 7 days, to limit how many reports arrive per day.
+The report ID is new for every report and is not linked to the usage or
+error-report IDs. Nothing is sent without that click, and the button is
+not shown in builds without the cloud service.
+
 ## Optional Patreon supporter link
 
 Linking Patreon is optional, independent of the two switches above, and never required for any ExileLens
@@ -270,7 +285,8 @@ ever log something sensitive by mistake. If you're asked to share
 `poe2value.log` or `crash.log` for a bug report, it's still good practice
 to skim it first and redact anything you'd rather not share before
 attaching or pasting it anywhere. Log files are **never** uploaded
-automatically. You can copy a diagnostics report yourself from the app's
+automatically; only *Send to developer* (above) sends a sanitized log
+tail, and only when you click it. You can copy a diagnostics report yourself from the app's
 "Copy diagnostics" action; that is an explicit, user-initiated action.
 
 ## Third-party services
@@ -279,7 +295,8 @@ automatically. You can copy a diagnostics report yourself from the app's
 |---|---|---|
 | `www.pathofexile.com` (official PoE trade API) | Upgrades "Find and check 20 listings" only (see that section); market prices stay off | Only when you click that button |
 | `api.github.com` / `github.com` | Update check, and update download (on your action; automatic for linked supporters unless turned off) | Packaged builds, about once per 24 h (about 6 h for linked supporters) |
-| ExileLens cloud service (Cloudflare Workers + D1) | Opt-in usage statistics and error reports; optional Patreon link and lease refresh | Only if configured in this build and you opted in / linked |
+| ExileLens cloud service (Cloudflare Workers + D1) | Opt-in usage statistics and error reports; optional Patreon link and lease refresh; support packages you send | Only if configured in this build and you opted in / linked / clicked Send to developer |
+| Discord (through the ExileLens service, never from the app) | Delivers error summaries and the support packages you send to the maintainer's private channel | Only what the service forwards, as described above |
 | Patreon (through the ExileLens service, in your browser) | Optional supporter sign-in | Only when you click Link Patreon |
 
 No other third-party service is contacted by ExileLens's normal

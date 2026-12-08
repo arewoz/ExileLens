@@ -375,6 +375,20 @@ Migration `0002_error_alerts.sql` adds `error_groups.alerted_occurrences` and ma
 so turning alerts on does not post the backlog. If Discord refuses a post, nothing is marked and the next run retries.
 Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45 heavy / 20 light).
 
+## Support reports (user-sent)
+
+`POST /v1/support/report` takes a multipart upload from the desktop's Diagnostics → *Send to developer…*: a `meta`
+JSON part (`schema`, a fresh random `report_id`, `app_version`, optional `note` up to 500 characters) and a `bundle`
+ZIP (at most 5 MiB, must start with the ZIP signature `PK`). The Worker does not open or store the ZIP; it forwards it as an
+attachment to Discord (`SUPPORT_WEBHOOK_URL`, else `ERROR_ALERT_WEBHOOK_URL`) and keeps only `report_id` + day in
+`support_reports` for 7 days (migration `0003_support_reports.sql`): at most 40 reports per UTC day across all users,
+a retried upload is answered once, a refused Discord post frees the slot. `SUPPORT_REPORTS_ENABLED = "false"` turns it
+off (503). Optional separate channel:
+
+```
+npx wrangler secret put SUPPORT_WEBHOOK_URL --env production
+```
+
 ## D1 Free budget notes
 
 * Each indexed row costs extra "rows written"; the raw events table has two secondary indexes.
