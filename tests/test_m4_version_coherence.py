@@ -34,6 +34,19 @@ def test_generate_packaging_version_info_check_passes() -> None:
     assert result.returncode == 0, result.stderr or result.stdout
 
 
+def test_generated_version_resources_are_written_with_lf(tmp_path, monkeypatch) -> None:
+    # The checkout is LF (.gitattributes); CRLF output made the release build's working tree dirty.
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("generate_packaging_version_info", ROOT / "scripts" / "generate_packaging_version_info.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    assert module.main([]) == 0
+    written = sorted(tmp_path.rglob("*.txt"))
+    assert written and all(b"\r\n" not in path.read_bytes() for path in written)
+
+
 def test_editable_install_exposes_exilelens_distribution(tmp_path, monkeypatch) -> None:
     from exilelens._version import __version__
 
