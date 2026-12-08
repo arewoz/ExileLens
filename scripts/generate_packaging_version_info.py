@@ -24,8 +24,9 @@ def main(argv: list[str] | None = None) -> int:
         target = (ROOT / identity.version_file).resolve()
         rendered = render_version_info(identity=identity)
         if args.check:
-            current = target.read_text(encoding="utf-8") if target.is_file() else ""
-            if current != rendered:
+            # Bytes, not text: reading as text hides CRLF, and a CRLF resource leaves the release build's tree dirty.
+            current = target.read_bytes() if target.is_file() else b""
+            if current != rendered.encode("utf-8"):
                 print(f"version resource stale: {identity.version_file}", file=sys.stderr)
                 stale = True
             continue

@@ -45,6 +45,10 @@ def test_generated_version_resources_are_written_with_lf(tmp_path, monkeypatch) 
     assert module.main([]) == 0
     written = sorted(tmp_path.rglob("*.txt"))
     assert written and all(b"\r\n" not in path.read_bytes() for path in written)
+    assert module.main(["--check"]) == 0
+    # A resource that differs only in line endings is stale for --check (PR CI runs it).
+    written[0].write_bytes(written[0].read_bytes().replace(b"\n", b"\r\n"))
+    assert module.main(["--check"]) == 1
 
 
 def test_editable_install_exposes_exilelens_distribution(tmp_path, monkeypatch) -> None:
