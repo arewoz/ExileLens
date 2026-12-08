@@ -280,6 +280,7 @@ def test_generic_opportunity_miss_and_craft_clutter_per_profile(generated):
 
 
 # -- fuzz invariants N / Q / R -----------------------------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_fuzz_craft_invariants_hold_on_real_degraded_and_random_variants(snaps):
     cases = lc.sample(1500, seed=9)
     report, _, _ = fh.run(snaps, cases, seed=9, per_base=1, invariants=("N", "Q", "R"), variant_limit=14, sweep_items=1500)

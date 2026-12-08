@@ -67,6 +67,7 @@ def test_protected_items_are_never_hidden(bases):
         assert fh.check_B(ev, variant, corpus) == []
 
 
+@pytest.mark.slow
 def test_fuzz_slice_has_no_violations(bases):
     corpus = lc.sample(500, 2)
     report, _ev, variants = fh.run(bases, corpus, seed=2, per_base=1, variant_limit=4, sweep_items=60)
@@ -75,6 +76,7 @@ def test_fuzz_slice_has_no_violations(bases):
     assert {v.kind for v in variants} <= {"real", "degraded", "random", "unmeasured"}
 
 
+@pytest.mark.slow
 def test_fuzz_is_reproducible(bases):
     corpus = lc.sample(200, 4)
     a, *_ = fh.run(bases, corpus, seed=5, per_base=1, variant_limit=2, sweep_items=30)

@@ -237,7 +237,8 @@ def test_release_workflow_executes_mandatory_regressions_before_build_and_public
     assert "test_signing_key.pem" not in workflow
     assert "publishing test-signed update metadata" not in workflow
     assert "python -m exilelens.ops.cli release-regressions" in workflow
-    assert "python -m pip install --disable-pip-version-check pytest PySide6" in workflow
+    # The release regressions run on the release-pinned Qt (packaging/requirements-ci.txt constrains to the release pins).
+    assert "python -m pip install --disable-pip-version-check -r packaging/requirements-ci.txt" in workflow
     assert "--notes-file" in workflow
     assert "--generate-notes" not in workflow
     assert "continue-on-error" not in workflow
