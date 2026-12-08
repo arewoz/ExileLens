@@ -345,6 +345,13 @@ EHP_COMPONENT_FIELDS = (
     "SpellBlockChance",
 )
 
+# Components whose opposite move is strong evidence against an EHP move: pools, resistances and avoidance.
+# Max-hit-taken alone is not: PoB computes it per damage type with conversion and shifts that EHP weighs
+# differently, so a max-hit drop next to an EHP gain can be legitimate. Max hit still counts as agreeing evidence.
+EHP_STRONG_COMPONENT_FIELDS = frozenset(
+    field for field in EHP_COMPONENT_FIELDS if not field.endswith("MaximumHitTaken")
+)
+
 # Smallest EHP move the contradiction guard looks at, in percent.
 EHP_CONTRADICTION_MIN_PCT = 3.0
 
@@ -377,8 +384,9 @@ def ehp_contradicts_components(
     hit count in ``numberOfHitsToDie`` makes "+20 maximum Life" lower EHP by 31%
     on some builds (PathOfBuilding-PoE2#2656). The guard fires when TotalEHP moves
     by at least ``min_pct`` percent, no reported defensive component moved the same
-    way, and at least one moved the opposite way. When nothing else moved, the
-    change is left alone: effects outside the component list may explain it.
+    way, and at least one pool, resistance or avoidance stat moved the opposite way.
+    When nothing else moved, or only max hit taken moved against it, the change is
+    left alone: effects outside the component list may explain it.
     """
     before = _optional_raw(current, "TotalEHP")
     after = _optional_raw(candidate, "TotalEHP")
@@ -393,7 +401,7 @@ def ehp_contradicts_components(
         sign = _component_sign(_optional_raw(current, field), _optional_raw(candidate, field))
         if sign == direction:
             agrees = True
-        elif sign == -direction:
+        elif sign == -direction and field in EHP_STRONG_COMPONENT_FIELDS:
             opposes = True
     return opposes and not agrees
 

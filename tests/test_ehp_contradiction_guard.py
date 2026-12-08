@@ -61,6 +61,11 @@ def test_mixed_component_moves_are_trusted() -> None:
     assert not ehp_contradicts_components(_raw(), _raw(Life=2700.0, Armour=1000.0, TotalEHP=120000.0))
 
 
+def test_max_hit_alone_against_ehp_is_trusted() -> None:
+    # EHP +9% while only physical max hit drops: weak evidence, scored as a mixed defence axis.
+    assert not ehp_contradicts_components(_raw(), _raw(PhysicalMaximumHitTaken=4750.0, TotalEHP=152000.0))
+
+
 def test_ehp_move_with_no_component_change_is_trusted() -> None:
     # Effects outside the component list may move EHP; the guard stays out of it.
     assert not ehp_contradicts_components(_raw(), _raw(TotalEHP=120000.0))
