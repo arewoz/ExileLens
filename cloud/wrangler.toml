@@ -9,6 +9,7 @@
 # Secrets (never in this file):
 #   usage statistics: ANALYTICS_PEPPER, DIAGNOSTIC_PEPPER
 #   Patreon:          PATREON_CLIENT_SECRET, ENTITLEMENT_SIGNING_KEY, TOKEN_ENC_KEY, PATREON_ID_PEPPER
+#   optional:         ERROR_ALERT_WEBHOOK_URL (Discord webhook for owner error-group alerts; unset = off)
 # The two databases (TELEMETRY_DB, PATREON_DB) are separate; no code path or SQL joins them.
 #   local:   copy .dev.vars.example to .dev.vars
 #   remote:  wrangler secret put <NAME> --env <staging|production>

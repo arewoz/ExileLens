@@ -152,8 +152,8 @@ describe("report results", () => {
 
   it("top_error_groups lists affected diagnostic installs", async () => {
     await db.batch([
-      db.prepare("INSERT INTO error_groups VALUES ('fp1', 'EL-WRK-002', 'WRK', 'TimeoutError', '[]', ?1, ?1, '0.7.0', '0.7.0', 9)").bind(day(2)),
-      db.prepare("INSERT INTO error_groups VALUES ('fp2', 'EL-UI-001', 'UI', 'KeyError', '[]', ?1, ?1, '0.7.0', '0.7.0', 50)").bind(day(1)),
+      db.prepare("INSERT INTO error_groups (fingerprint, error_code, component, exception_type, frames, first_seen_day, last_seen_day, first_version, last_version, occurrences) VALUES ('fp1', 'EL-WRK-002', 'WRK', 'TimeoutError', '[]', ?1, ?1, '0.7.0', '0.7.0', 9)").bind(day(2)),
+      db.prepare("INSERT INTO error_groups (fingerprint, error_code, component, exception_type, frames, first_seen_day, last_seen_day, first_version, last_version, occurrences) VALUES ('fp2', 'EL-UI-001', 'UI', 'KeyError', '[]', ?1, ?1, '0.7.0', '0.7.0', 50)").bind(day(1)),
       db.prepare("INSERT INTO error_group_installs VALUES ('fp1', 'd1', ?1)").bind(day(2)),
       db.prepare("INSERT INTO error_group_installs VALUES ('fp1', 'd2', ?1)").bind(day(1)),
       db.prepare("INSERT INTO error_group_installs VALUES ('fp1', 'd2', ?1)").bind(day(2)),
