@@ -129,6 +129,20 @@ def test_gold_piles_keep_their_label_and_remove_the_games_own_minimap_icon(gener
             assert icons == ["MinimapIcon -1"]
 
 
+def test_the_app_stamps_the_real_generation_time_and_the_rules_stay_the_same(needs):
+    # The installed file said "Generated: 2026-01-01T00:00:00Z" (the deterministic default) whenever the app saved it.
+    from datetime import datetime, timezone
+
+    from exilelens.filters.intel_generate import filter_body_sha256
+
+    stamped = generate(needs, "Recommended", FilterThemeName.VOID_GOLD, intel=True,
+                       generated_at=datetime(2026, 12, 8, 18, 30, tzinfo=timezone.utc)).text
+    default = generate(needs, "Recommended", FilterThemeName.VOID_GOLD, intel=True).text
+    assert "# Generated: 2026-12-08T18:30:00Z" in stamped
+    assert "# Generated: 2026-01-01T00:00:00Z" in default
+    assert filter_body_sha256(stamped) == filter_body_sha256(default)
+
+
 # -- stack size ----------------------------------------------------------------------------------------------------------------------------
 def test_stack_quantity_never_selects_a_style_or_a_rule(generated):
     rules = generated[FilterThemeName.VOID_GOLD].rules

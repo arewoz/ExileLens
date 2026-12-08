@@ -198,7 +198,7 @@ class _GenerationTask:
             # CPython's GIL is shared with Qt callbacks. Yield between bounded
             # generation batches so timer/input events can acquire it promptly.
             outcome = generate_filter(needs, profile, selected_theme, intel=True, fingerprint=fingerprint,
-                                      cooperate=lambda: sleep(.001))
+                                      cooperate=lambda: sleep(.001), generated_at=datetime.now(timezone.utc))
         except Exception as exc:
             outcome = exc
         self.signals.completed.emit(self.inputs, outcome)
@@ -583,7 +583,8 @@ class FiltersPage(QWidget):
         if self._filter_text and inputs == self._generated_inputs:
             return False
         profile_value, theme_value, needs, fingerprint, _generation = inputs
-        result = generate_filter(needs, profile_value, theme_value, intel=True, fingerprint=fingerprint)
+        result = generate_filter(needs, profile_value, theme_value, intel=True, fingerprint=fingerprint,
+                                 generated_at=datetime.now(timezone.utc))
         self._apply_generation(inputs, result)
         return True
 
