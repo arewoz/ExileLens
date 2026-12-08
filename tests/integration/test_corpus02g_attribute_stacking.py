@@ -21,6 +21,7 @@ from xml.sax.saxutils import escape
 import pytest
 
 from exilelens.items.evaluation import evaluate_item
+from exilelens.items.pob_tree import pob_tree_predates_game
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "fixtures" / "builds" / "public_corpus"
@@ -218,6 +219,11 @@ def test_dropping_below_an_equipped_requirement_is_not_viable(real_pob_engine, t
     assert row["candidate"]["metrics"]["Str"] == reference["Str"]
     # The offense and defence deltas are fully measured; the guardrail alone makes the verdict NOT_VIABLE.
     assert outcome["evaluation_quality"] == "FULL"
+    # While PoB has no passive tree for the current game (`pob_tree`), the shortfall is a warning to check in game.
+    if pob_tree_predates_game(row["candidate"]["metrics"]):
+        assert outcome["verdict"] != "NOT_VIABLE"
+        assert "ATTRIBUTE_REQUIREMENT_UNVERIFIED" in {w["code"] for w in row["warnings"]}
+        return
     assert outcome["verdict"] == "NOT_VIABLE"
     assert "ATTRIBUTE_REQUIREMENT_LOST" in {g["code"] for g in outcome["guardrails_applied"]}
 

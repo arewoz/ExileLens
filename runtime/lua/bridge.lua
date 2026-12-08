@@ -804,6 +804,15 @@ local function collect_metrics()
 	end
 	-- TRUST-01A: the loaded character's level (PoB build state), for item level-requirement checks.
 	if type(build.characterLevel) == "number" then raw.CharacterLevel = build.characterLevel end
+	-- The newest passive tree PoB ships ("0_5" -> 5, "1_0" -> 100) and the loaded spec's tree, as numbers.
+	-- A PoB without the game's current tree computes tree-derived stats (attributes first) for an older tree.
+	local function tree_number(version)
+		local major, minor = tostring(version or ""):match("^(%d+)_(%d+)$")
+		if major then return tonumber(major) * 100 + tonumber(minor) end
+		return nil
+	end
+	raw.PobTreeVersion = tree_number(latestTreeVersion)
+	raw.BuildTreeVersion = tree_number(build.spec and build.spec.treeVersion)
 	local minion = collect_actor_output(out.Minion)
 	if minion then
 		for k, value in pairs(minion) do

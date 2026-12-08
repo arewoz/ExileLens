@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from exilelens.items.evaluation import evaluate_item
+from exilelens.items.pob_tree import pob_tree_predates_game
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "fixtures" / "builds" / "public_corpus" / "corpus02g_dex_int_acolyte_hand_of_wisdom.xml"
@@ -66,6 +67,12 @@ def test_strength_requirement_above_character_is_not_viable_despite_big_gain(rea
     result = evaluate_item(PLATE, real_pob_engine, build_path=str(BUILD))
     row = _row(result, "Body Armour")
     strength = next(c for c in row["equipability"]["checks"] if c["kind"] == "strength")
+    # While PoB has no passive tree for the current game (`pob_tree`), the shortfall is a warning to check in game.
+    if pob_tree_predates_game(row["candidate"]["metrics"]):
+        assert strength["status"] == "UNVERIFIED" and strength["required"] == 605 and strength["available"] < 605
+        assert row["evaluation_outcome"]["verdict"] != "NOT_VIABLE"
+        assert "EQUIP_REQUIREMENT_UNVERIFIED" in {w["code"] for w in row["warnings"]}
+        return
     assert strength["status"] == "FAIL" and strength["required"] == 605 and strength["available"] < 605
     outcome = row["evaluation_outcome"]
     assert outcome["verdict"] == "NOT_VIABLE"
