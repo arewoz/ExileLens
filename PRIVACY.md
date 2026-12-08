@@ -210,7 +210,7 @@ for statistics.
 
 **Error alerts to the maintainer.** The service may post a short summary of
 new or growing error groups to the maintainer's private Discord channel:
-error code, component, exception type, the first normalised stack frame,
+error code, component, exception type, the first three normalised stack frames,
 app versions, days, occurrence counts and how many installations saw the
 group. It never includes an ID, hashed or not, or anything from the "never
 collected" list above.

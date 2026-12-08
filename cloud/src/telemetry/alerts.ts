@@ -2,7 +2,7 @@
  * Error-group alerts for the project owner: once per scheduled run, post the error groups that are new or have grown since the
  * last alert to a Discord channel through an incoming webhook.
  *
- * Only aggregates leave the Worker: error code, component, exception type, the first normalised frame (module:function), app
+ * Only aggregates leave the Worker: error code, component, exception type, the first normalised frames (module:function), app
  * versions, occurrence counts and the number of distinct diagnostic installs. No hashed id, batch id or client value other
  * than those catalogued fields is ever sent.
  *
@@ -63,12 +63,17 @@ export function clean(value: unknown, max: number): string {
   return cut ? cut.replace(/[\\`*_~|>#<@[\]()]/g, "\\$&") : "-";
 }
 
-function topFrame(frames: string): string {
+/** Number of innermost frames shown per group: enough to tell call sites of a generic failure apart. */
+export const ALERT_FRAMES = 3;
+
+export function whereFrames(frames: string): string {
   try {
-    const parsed = JSON.parse(frames) as { module?: unknown; function?: unknown }[];
-    const first = parsed[0];
-    if (!first) return "-";
-    return clean(first.function ? `${first.module}:${first.function}` : first.module, 120);
+    const parsed = JSON.parse(frames) as { module?: unknown; function?: unknown; line?: unknown }[];
+    const shown = parsed.slice(0, ALERT_FRAMES).map((f) => {
+      const name = f.function ? `${String(f.module)}:${String(f.function)}` : String(f.module);
+      return clean(typeof f.line === "number" ? `${name} line ${f.line}` : name, 160);
+    });
+    return shown.length ? shown.join("\n") : "-";
   } catch {
     return "-";
   }
@@ -92,7 +97,7 @@ export function buildAlertMessage(groups: PendingGroup[]): Record<string, unknow
         { name: "Version", value: clean(versions, 60), inline: true },
         { name: "Installs (60 days)", value: String(g.installs), inline: true },
         { name: "Seen", value: clean(`${g.first_seen_day} → ${g.last_seen_day}`, 60), inline: true },
-        { name: "Top frame", value: topFrame(g.frames), inline: false },
+        { name: "Where (innermost first)", value: whereFrames(g.frames), inline: false },
       ],
     };
   });

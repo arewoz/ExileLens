@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { telemetryEnv } from "../src/env";
-import { ALERT_MAX_GROUPS, buildAlertMessage, clean, isDiscordWebhook, runErrorAlerts } from "../src/telemetry/alerts";
+import { ALERT_MAX_GROUPS, buildAlertMessage, clean, isDiscordWebhook, runErrorAlerts, whereFrames } from "../src/telemetry/alerts";
 import { all, db, makeEnv, resetDb } from "./helpers";
 
 beforeEach(resetDb);
@@ -56,7 +56,7 @@ describe("error-group alerts", () => {
     expect(body.embeds[0]!.description).toContain("New error group");
     expect(body.embeds[1]!.description).toContain("+7 since the last alert");
     expect(body.embeds[0]!.fields.find((f) => f.name.startsWith("Installs"))!.value).toBe("2");
-    expect(body.embeds[0]!.fields.find((f) => f.name === "Top frame")!.value).toBe("exilelens.app.controller\\_items:\\_fail");
+    expect(body.embeds[0]!.fields.find((f) => f.name.startsWith("Where"))!.value).toBe("exilelens.app.controller\\_items:\\_fail line 595");
 
     const marked = await all<{ fingerprint: string; alerted_occurrences: number }>(
       "SELECT fingerprint, alerted_occurrences FROM error_groups ORDER BY fingerprint",
@@ -95,6 +95,9 @@ describe("error-group alerts", () => {
     expect(clean("**bold** @everyone `x`", 200)).toBe("\\*\\*bold\\*\\* \\@everyone \\`x\\`");
     expect(clean("a".repeat(50), 10)).toBe(`${"a".repeat(9)}…`);
     expect(clean("", 10)).toBe("-");
+    const frames = JSON.stringify([{ module: "a", function: "f", line: 1 }, { module: "b" }, { module: "c" }, { module: "d" }]);
+    expect(whereFrames(frames)).toBe("a:f line 1\nb\nc");
+    expect(whereFrames("not json")).toBe("-");
     const message = buildAlertMessage([]);
     expect(message.embeds).toEqual([]);
   });

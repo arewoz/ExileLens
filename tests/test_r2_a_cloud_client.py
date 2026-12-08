@@ -590,6 +590,33 @@ def test_recording_a_structured_error_forwards_only_when_registered_and_opted_in
     assert http.calls and http.calls[0][1]["reports"][0]["exception_type"] == "ValueError"
 
 
+def _handled_failure_site(store) -> None:
+    from exilelens.error_catalog.integration import record_generic_failure
+
+    record_generic_failure(store, "Could not analyze C:\\Users\\someone\\item", el_code="EL-CHK-013", subsystem="item_check")
+
+
+def test_a_failure_without_traceback_reports_where_it_was_recorded(tmp_path: Path) -> None:
+    from exilelens.error_catalog.session import ErrorContextStore
+
+    cloud, _s, http, clock = make_services(tmp_path, errors_on=True)
+    cloud.start()
+    hooks.register(cloud)
+    try:
+        _handled_failure_site(ErrorContextStore())
+        cloud.tick(clock.now + 5)
+    finally:
+        hooks.register(None)
+    report = http.calls[0][1]["reports"][0]
+    assert report["error_code"] == "EL-CHK-013" and report["exception_type"] == "Failure"
+    # The caller's frame comes first; the reporting plumbing in between is skipped.
+    assert report["frames"][0]["function"] == "_handled_failure_site"
+    assert not [f for f in report["frames"] if f["module"].startswith(("exilelens.cloud", "exilelens.error_catalog"))]
+    text = json.dumps(report)
+    assert "someone" not in text and ".py" not in text and "C:" not in text
+    contract.validate_report(report, clock.now + 60)
+
+
 def test_uncertain_and_unsupported_outcomes_are_not_errors(tmp_path: Path) -> None:
     from exilelens.error_catalog.integration import record_evaluation_outcome
     from exilelens.error_catalog.session import ErrorContextStore

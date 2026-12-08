@@ -207,16 +207,18 @@ class BuildMixin:
             app.processEvents()
             time.sleep(0.01)
 
-    def _fail_baseline(self, message: str) -> None:
-        from exilelens.error_catalog.integration import record_generic_failure
+    def _fail_baseline(self, message: str, *, recorded: bool = False) -> None:
+        """Mark the build load as failed. ``recorded``: the caller already recorded this failure as a structured error."""
+        if not recorded:
+            from exilelens.error_catalog.integration import record_generic_failure
 
-        record_generic_failure(
-            self.error_context,
-            message,
-            el_code="EL-BLD-002",
-            subsystem="build",
-            stage="load_build",
-        )
+            record_generic_failure(
+                self.error_context,
+                message,
+                el_code="EL-BLD-002",
+                subsystem="build",
+                stage="load_build",
+            )
         self._last_build_error = message
         logger.warning("build_load_failed path=%s reason=%s", self.build_info.path, message)
         self._accept_tree = False
@@ -648,7 +650,7 @@ class BuildMixin:
                 self._keep_last_good_build(exc.message)
                 return None, exc.message
             self._begin_reload_transaction(resolved, context, reloading=reloading)
-            self._fail_baseline(exc.message)
+            self._fail_baseline(exc.message, recorded=True)  # recorded above; once, not twice
             return None, exc.message
         if (skip_unchanged and same_build and self.build_info.is_ready and context == self.build_info.context
                 and self._last_good_source.sha256 == source.sha256):

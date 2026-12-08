@@ -368,7 +368,7 @@ npx wrangler secret put ERROR_ALERT_WEBHOOK_URL --env production    # paste the 
 
 Only `https://discord.com/api/webhooks/...` (or `discordapp.com`) URLs are accepted; anything else leaves alerts off. Remove the
 secret (`wrangler secret delete ERROR_ALERT_WEBHOOK_URL --env production`) to turn them off. A message carries only aggregates:
-error code, component, exception type, the first normalised frame, first/last app version, first/last day, occurrence counts
+error code, component, exception type, the first three normalised frames, first/last app version, first/last day, occurrence counts
 and the number of distinct diagnostic installs seen in the last 60 days. Never a hashed id or batch id. Mentions are disabled.
 
 Migration `0002_error_alerts.sql` adds `error_groups.alerted_occurrences` and marks every existing group as already alerted,
