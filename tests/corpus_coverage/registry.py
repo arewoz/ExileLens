@@ -858,29 +858,29 @@ CORPUS_02A_REAL_POB_CASES: tuple[CoverageCase, ...] = (
         description=(
             "A two-hand mace candidate replaces Weapon 1 without clearing the shield "
             "(paired_offhand_cleared false), FULL with a positive offense verdict matching a "
-            "cold PoB load; PoB's alternative off-hand placement stays PARTIAL/UNCERTAIN."
+            "cold PoB load; PoB's alternative off-hand placement drops the shield and its small "
+            "ignite and is a measured, non-upgrade result on CombinedDPS."
         ),
         archetypes=(Archetype.MELEE,),
         manifest_id="CORPUS02-GIANTS-BLOOD-SHIELD",
         functional=FunctionalMeasurement.FULLY_MEASURED,
     ),
     CoverageCase(
-        id="CHERNOBOG-SHIELD-LOSS-SEMANTICS-CHANGE-UNCERTAIN",
+        id="CHERNOBOG-SHIELD-LOSS-MEASURED",
         test_file="tests/integration/test_corpus02_giants_blood_shield.py",
-        node_name="test_chernobog_shield_loss_is_measured_by_pob_but_stays_uncertain",
+        node_name="test_chernobog_shield_loss_is_measured_on_combined_dps",
         depth=EvaluationDepth.VERDICT,
-        expected=ExpectedResult.UNCERTAIN,
+        expected=ExpectedResult.CONFIDENT,
         description=(
             "Replacing Chernobog's Pillar (fire damage per block chance) with a plain tower "
-            "shield: PoB shows a >20% loss and the ignite component disappears, so the "
-            "primary metric changes from hit+ailment to hit only. Reported PARTIAL/UNCERTAIN "
-            "with offense UNMEASURED, never a confident directional verdict."
+            "shield: PoB shows a >20% loss and the ignite (about 2% of CombinedDPS) disappears. "
+            "The ignite is incidental, so both sides are compared on CombinedDPS: FULL, offense "
+            "measured NEGATIVE, defense MIXED, a non-upgrade verdict. Owner decision 2026-12-08 "
+            "replaced the earlier PARTIAL/UNCERTAIN refusal; a large ailment share still refuses."
         ),
         archetypes=(Archetype.MELEE, Archetype.UNIQUE_INTERACTION, Archetype.STAT_STACKER),
         manifest_id="CORPUS02-GIANTS-BLOOD-SHIELD",
-        functional=FunctionalMeasurement.PARTIALLY_MEASURED,
-        audit=UncertaintyAudit.FIXABLE_MEASUREMENT_GAP,
-        audit_note="PoB's CombinedDPS exists on both sides; the primary-skill guard refuses because the quantity changes from hit+ailment to hit only (documented scoring-policy decision, CORPUS-02A section 6). Affects candidates that add or remove an ailment component. Owner decision, small-medium effort; refusal is truthful, not a 1.0 blocker.",
+        functional=FunctionalMeasurement.FULLY_MEASURED,
     ),
     CoverageCase(
         id="GIANTS-BLOOD-INELIGIBLE-TWO-HANDER-CLEARS-SHIELD",

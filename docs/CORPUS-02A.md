@@ -67,7 +67,7 @@ ExileLens scoring output.
 | `test_tree_snapshot_survives_non_utf8_worker_code_page` | **Regression for the report.** Runs the real `_EvaluationWorker` baseline reload with the child in cp1251. The tree graph returns with node 27773 byte-exact, no U+FFFD, and Giant's Blood allocated. A following Item Check completes, its deferred restore is finalized, and the fingerprint is back at baseline. With `_configure_std_streams_utf8()` disabled locally, it fails with the exact reported error. | CONFIDENT / PASS |
 | `test_giants_blood_baseline_identity_and_active_weapon_set` | Class, ascendancy, skill, `PLAYER`, `CHANNEL_RELEASE`. Weapon 1 is the two-hand mace and Weapon 2 the shield, both on the physical primary set, with the swap talisman inactive. CombinedDPS = TotalDPS + IgniteDPS. | identity-only / PASS |
 | `test_giants_blood_two_hand_candidate_keeps_shield_and_matches_pob` | A two-hand mace candidate goes to Weapon 1 and the **shield is kept** (`paired_offhand_cleared` false). Result is FULL, offense POSITIVE, defense NEUTRAL, directional upgrade, and candidate CombinedDPS equals the cold PoB load. PoB's alternative off-hand placement of the same mace removes the shield and the ignite, and stays PARTIAL/UNCERTAIN. The recommendation is Weapon 1. | CONFIDENT / PASS |
-| `test_chernobog_shield_loss_is_measured_by_pob_but_stays_uncertain` | A plain tower shield replaces Chernobog's Pillar. PoB shows a −25.1% loss, IgniteDPS drops to 0, armour goes up and fire resistance goes down. The primary quantity changes from `HIT_PLUS_AILMENT` to `HIT_DPS`, so offense is `UNMEASURED` (`SEMANTIC_METRIC_CHANGED`). Result: PARTIAL, defense MIXED, public verdict UNCERTAIN. | UNCERTAIN / EXPECTED_UNCERTAIN |
+| `test_chernobog_shield_loss_is_measured_on_combined_dps` | A plain tower shield replaces Chernobog's Pillar. PoB shows a −25.1% loss, IgniteDPS drops to 0, armour goes up and fire resistance goes down. The ignite is about 2% of the baseline CombinedDPS, so it is incidental and both sides are compared on CombinedDPS (`offense_metric_alignment`). Result: FULL, offense measured NEGATIVE, defense MIXED, a downgrade. (Until 2026-12-08 this case was PARTIAL/UNCERTAIN; see section 6.) | CONFIDENT / FULLY_MEASURED |
 | `test_ineligible_two_hander_clears_shield_and_is_not_viable` | A talisman (not covered by Giant's Blood) is placed. PoB clears the shield, and the removal is disclosed in the result and the presentation. The main mace skill becomes unusable (cold PoB CombinedDPS 0), giving `MAIN_SKILL_INVALID` → NOT_VIABLE. | CONFIDENT / PASS |
 | `test_giants_blood_repeated_evaluation_is_deterministic_and_restores` | Weapon, shield, talisman and weapon candidates run interleaved. The repeated check gives an identical verdict, score and DPS, and the fingerprint and equipment return to baseline. | CONFIDENT / PASS |
 
@@ -92,11 +92,11 @@ defect.
 
 ## 6. Remaining limitations and observations
 
-- **The Chernobog shield case is conservative.** PoB's `CombinedDPS` is available on both
-  sides, but the guard (`apply_primary_skill_guard`) treats the hit+ailment → hit-only
-  switch as a semantic change, so the answer is UNCERTAIN rather than a measured
-  downgrade. That is truthful, and changing it would be a scoring-policy decision, so it
-  was left alone.
+- **The Chernobog shield case is now measured (owner decision 2026-12-08).** PoB's
+  `CombinedDPS` is available on both sides. The guard (`apply_primary_skill_guard`) used to
+  treat the hit+ailment → hit-only switch as a semantic change and answer UNCERTAIN.
+  `align_incidental_ailment_pair` now compares both sides on CombinedDPS when the ailment
+  is at most 15% of CombinedDPS (here about 2%). A larger ailment share still refuses.
 - **Legacy `recommendation.verdict` diverges from the public verdict.** For the shield
   case it still reads `STRONG_DOWNGRADE` ("Severe damage loss…"), while the authoritative
   `evaluation_outcome.verdict` and `presentation.verdict` are UNCERTAIN. Consumers
@@ -207,7 +207,8 @@ item drops. `core04_player_ring.xml` and the CORPUS-02A fixture had none.
     risk for any consumer reading the legacy fields, not a known visible defect.
   - Suggested direction for a separate task: make the legacy row verdict and explanation
     mirror, or defer to, the authoritative outcome whenever offense is not measured. Add
-    a regression using `test_chernobog_shield_loss_is_measured_by_pob_but_stays_uncertain`.
+    a regression for a case that still refuses (a large ailment share); the Chernobog case
+    is measured since 2026-12-08.
   - This is a verdict-surface decision, so it was intentionally not changed in CORPUS-02A.
 - **FU-2: worker crash stderr label.** `run_worker_entrypoint` reports "could not start"
   for mid-session crashes (section 6). This is a diagnostics wording issue only.
