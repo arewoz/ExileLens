@@ -48,6 +48,11 @@ SKILL_NATIVE_DOT_BUILD = CORPUS / "core04_skill_native_dot.xml"
 
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob, pytest.mark.itemcheck]
 
+# PoB 0.24.0 returns a non-monotonic TotalEHP: its accelerated hit count in numberOfHitsToDie lowers EHP when only
+# Life or resistances go up (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/issues/2656). These
+# expectations hold on PoB 0.23.1. strict=True: remove the mark when the pin moves to a PoB with the fix.
+POB_0_24_EHP_BUG = pytest.mark.xfail(strict=True, reason="PoB 0.24.0 non-monotonic TotalEHP, PathOfBuilding-PoE2#2656")
+
 # A plain rare Ruby jewel, compatible with every ordinary (non-cluster,
 # non-sinister, non-ascendancy-embedded) jewel socket.
 CANDIDATE_RUBY = """Rarity: RARE
@@ -78,6 +83,7 @@ def test_jewel_candidate_is_routed_to_jewel_sockets_not_equipment_slots() -> Non
     assert not is_jewel_socket_pob_slot("Weapon 2")
 
 
+@POB_0_24_EHP_BUG
 def test_occupied_socket_replacement_measurable_and_restored(real_pob_engine) -> None:
     """Scenario 1: real build, real equipped Jewel, candidate produces a real
     measurable delta, verdict, and clean restore."""
@@ -106,6 +112,7 @@ def test_occupied_socket_replacement_measurable_and_restored(real_pob_engine) ->
     assert rows["Jewel 11184"]["baseline_item"]["name"] == "Spirit Shard, Ruby"
 
 
+@POB_0_24_EHP_BUG
 def test_repeated_evaluation_is_stable_and_restores_cleanly(real_pob_engine) -> None:
     """Restore correctness + repeated-evaluation stability (milestone-blocking
     if violated): running the identical jewel evaluation twice in a row must
@@ -123,6 +130,7 @@ def test_repeated_evaluation_is_stable_and_restores_cleanly(real_pob_engine) -> 
     assert first["recommendation"]["product_slot"] == second["recommendation"]["product_slot"]
 
 
+@POB_0_24_EHP_BUG
 def test_multi_socket_ranking_reflects_best_valid_placement_not_first_socket(real_pob_engine) -> None:
     """Scenario 2: at least two compatible occupied sockets exist, the
     candidate is materially better in one than another, and the
@@ -231,6 +239,7 @@ def _with_socket_emptied(tmp_path: Path, node_id: int, mode: str) -> Path:
 
 
 @pytest.mark.parametrize("mode", ["explicit_zero", "omitted"])
+@POB_0_24_EHP_BUG
 def test_empty_allocated_socket_is_compared_against_no_jewel(real_pob_engine, tmp_path: Path, mode: str) -> None:
     """Scenario 3: an allocated but EMPTY jewel socket is discovered and compared against no jewel, never inferred
     from a neighbouring socket, and nothing leaks into the next evaluation.
