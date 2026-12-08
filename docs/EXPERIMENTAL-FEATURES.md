@@ -14,7 +14,7 @@ Choose a **profile**, choose a **theme**, inspect the preview, then select **Gen
 | Very Strict | Top rare bases and quieter utility drops |
 | Uber Strict | Strong opportunities and protected value with minimal clutter |
 
-Existing Endgame settings migrate to Very Strict. Campaign visibility remains automatic. All eight Visual V4 themes are retained: Void Gold, Blood Sigil, Arcane Prism, Verdant Relic, Emberforge, Abyssal Covenant, Eternal Empire and Wraeclast Ashes.
+Existing Endgame settings migrate to Very Strict. Campaign visibility remains automatic. There are nine Visual V4 themes: Void Gold, Blood Sigil, Arcane Prism, Verdant Relic, Emberforge, Abyssal Covenant, Eternal Empire, Wraeclast Ashes and Toxic Mire (acid-green plates, lime frames). On equipment labels the text colour also shows the rarity: white for Normal, blue for Magic, yellow for Rare, each tinted toward the label's own colour. Plates, frames, icons, beams and sounds still follow the item category, and which items are shown or hidden does not change.
 
 The preview uses the same sample when you change profiles or themes. **Reroll** explicitly changes it. Visible, quiet and hidden counts help compare strictness. Hover a label to inspect its first matching rule and supporting evidence. Native rendering may differ from the approximation.
 

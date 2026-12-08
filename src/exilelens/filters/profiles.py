@@ -98,6 +98,7 @@ class FilterThemeName(str, Enum):
     ABYSSAL_COVENANT = "Abyssal Covenant"
     ETERNAL_EMPIRE = "Eternal Empire"
     WRAECLAST_ASHES = "Wraeclast Ashes"
+    TOXIC_MIRE = "Toxic Mire"
 
 
 @dataclass(frozen=True)
@@ -372,6 +373,9 @@ THEMES.update({
     FilterThemeName.WRAECLAST_ASHES: _new_native_theme(
         FilterThemeName.WRAECLAST_ASHES, "Grey", "Diamond",
         "213 224 229 255", "22 28 32 250"),
+    FilterThemeName.TOXIC_MIRE: _new_native_theme(
+        FilterThemeName.TOXIC_MIRE, "Green", "Raindrop",
+        "200 255 102 255", "18 44 6 250"),
 })
 
 

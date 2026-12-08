@@ -43,6 +43,7 @@ THEME_INTENT = {
     FilterThemeName.ABYSSAL_COVENANT: ("Abyssal violet · muted ritual pink · moon marks", "#d5a5ea"),
     FilterThemeName.ETERNAL_EMPIRE: ("Ivory · aged bronze · ceremonial pentagon marks", "#ecd8aa"),
     FilterThemeName.WRAECLAST_ASHES: ("Ash · cold iron · pale spectral diamond marks", "#d0e0df"),
+    FilterThemeName.TOXIC_MIRE: ("Acid sludge · radioactive lime · toxic raindrop marks", "#a6ff1a"),
 }
 class LootGroundScene(QWidget):
     """Original scenery behind native-action label approximations."""

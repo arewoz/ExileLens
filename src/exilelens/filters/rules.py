@@ -29,7 +29,7 @@ from exilelens.filters.currency_tiers import TIERS as CURRENCY_TIERS
 from exilelens.filters.decision import DecisionEvidence, MarketContext, evidence_for_rule
 from exilelens.filters.priorities import BASE_TIERS, SKILL_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES, get_weapon_classes_for_skill
 from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfile, FilterTheme, ProductSlot, SlotPriority, get_theme
-from exilelens.filters.style_system import HIDDEN_DROP_SOUND, native_style
+from exilelens.filters.style_system import HIDDEN_DROP_SOUND, RARITIES, RARITY_TEXT_ROLES, native_style
 from exilelens.filters.verified_bases import widen_shield_class_line
 
 # Endgame build-opportunity rules need the top modifier tier of a measured stat family to unlock at this item level or higher.
@@ -111,6 +111,26 @@ class GeneratedRule:
     row: str = ""
     state: str = ""
     role: str = ""
+    # Rarity text identity: the rarity this rule was split for ("" = not split / any other rarity).
+    rarity: str = ""
+
+
+def _rarity_parts(body: List[str], role: str) -> List[tuple[str | None, List[str]]]:
+    """Rarity text identity: split one Show rule into one rule per rarity so each label's text can say Normal / Magic / Rare.
+
+    Same matching as the unsplit rule, in the same place: a ``Rarity A B`` list becomes one rule per listed rarity; a rule with no Rarity
+    condition becomes Normal / Magic / Rare rules followed by the original rule for every other rarity. Rarity lines with an operator,
+    rarities outside Normal / Magic / Rare and roles outside RARITY_TEXT_ROLES are left as they are."""
+    if role not in RARITY_TEXT_ROLES:
+        return [(None, body)]
+    found = [i for i, line in enumerate(body) if line.strip().split()[:1] == ["Rarity"]]
+    if not found:
+        return [*((rarity, [*body, f"\tRarity {rarity}"]) for rarity in RARITIES), (None, body)]
+    index = found[0]
+    listed = body[index].split()[1:]
+    if len(found) > 1 or not listed or any(token not in RARITIES for token in listed):
+        return [(None, body)]
+    return [(rarity, [*body[:index], f"\tRarity {rarity}", *body[index + 1:]]) for rarity in listed]
 
 
 @dataclass(frozen=True)
@@ -195,10 +215,11 @@ class RuleGenerator:
             return ((maps, None),)
         return ((camp, f"AreaLevel <= {pp.CAMPAIGN_MAX_AREA_LEVEL}"), (maps, f"AreaLevel >= {pp.MAPS_MIN_AREA_LEVEL}"))
 
-    def _apply_theme_style(self, lines: List[str], role: str, tier: BaseTier | None = None, state: str = "SHOW+") -> List[str]:
+    def _apply_theme_style(self, lines: List[str], role: str, tier: BaseTier | None = None, state: str = "SHOW+",
+                           rarity: str | None = None) -> List[str]:
         """Visual V4 treatment of a role under a state as native actions. Every visible state carries the text / plaque actions: the game's
         own label is never the outcome for a known item (FILTER-THEMED-VISIBILITY-COVERAGE)."""
-        style = native_style(self.profile.theme, role, tier, state)
+        style = native_style(self.profile.theme, role, tier, state, rarity=rarity)
         out = list(lines)
         for action, key in (("SetFontSize", "font_size"), ("SetTextColor", "text_color"), ("SetBorderColor", "border_color"),
                             ("SetBackgroundColor", "bg_color")):
@@ -217,24 +238,27 @@ class RuleGenerator:
         out = []
         for state, area in contexts:
             hide = state == "HIDE"
-            lines = ["Hide" if hide else "Show", *(widen_shield_class_line(line) for line in body)]
-            if area:
-                lines.append(f"\t{area}")
-            suffix = "" if area is None else (" [campaign]" if "<=" in area else " [maps]")
-            if hide:
-                lines.extend(_HIDDEN_LABEL)
-                meta_here = {**meta, "justification": meta.get("justification") or f"profile matrix: {row} is HIDE at {self.profile.name.value}"}
-            else:
-                lines = self._apply_theme_style(lines, role, tier, state)
-                if row in _NO_GAME_MINIMAP_ICON_ROWS and not any(line.lstrip().startswith("MinimapIcon") for line in lines):
-                    # The game draws its own minimap icon for these drops; leaving MinimapIcon out keeps it, -1 removes it.
-                    lines.append("\tMinimapIcon -1")
-                meta_here = dict(meta)
-            # a Hide is never "protective": the rule IR (and a reader of the filter) reads PROTECTIVE categories as Show rules
-            cat = "HIDDEN_CLUTTER" if hide and category in _SHOW_ONLY_CATEGORIES else category
-            out.append(GeneratedRule(category=cat, name=name + suffix, lines=lines, priority=priority,
-                                     base_types=[b for b in base_types if native_bases.is_ground_base(b)],
-                                     tier=tier, row=row, state=state, role=role, **meta_here))
+            for rarity, part in (((None, body),) if hide else _rarity_parts(body, role)):
+                lines = ["Hide" if hide else "Show", *(widen_shield_class_line(line) for line in part)]
+                if area:
+                    lines.append(f"\t{area}")
+                suffix = "" if area is None else (" [campaign]" if "<=" in area else " [maps]")
+                if rarity:
+                    suffix += f" [{rarity}]"
+                if hide:
+                    lines.extend(_HIDDEN_LABEL)
+                    meta_here = {**meta, "justification": meta.get("justification") or f"profile matrix: {row} is HIDE at {self.profile.name.value}"}
+                else:
+                    lines = self._apply_theme_style(lines, role, tier, state, rarity)
+                    if row in _NO_GAME_MINIMAP_ICON_ROWS and not any(line.lstrip().startswith("MinimapIcon") for line in lines):
+                        # The game draws its own minimap icon for these drops; leaving MinimapIcon out keeps it, -1 removes it.
+                        lines.append("\tMinimapIcon -1")
+                    meta_here = dict(meta)
+                # a Hide is never "protective": the rule IR (and a reader of the filter) reads PROTECTIVE categories as Show rules
+                cat = "HIDDEN_CLUTTER" if hide and category in _SHOW_ONLY_CATEGORIES else category
+                out.append(GeneratedRule(category=cat, name=name + suffix, lines=lines, priority=priority,
+                                         base_types=[b for b in base_types if native_bases.is_ground_base(b)],
+                                         tier=tier, row=row, state=state, role=role, rarity=rarity or "", **meta_here))
         return out
 
     # -- build lane helpers (FILTER-08B) ----------------------------------------------------------------------------------------------

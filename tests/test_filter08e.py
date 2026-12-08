@@ -16,6 +16,11 @@ from exilelens.filters.verified_bases import load_base_properties, native_class
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _unsplit(rule) -> str:
+    """The rule's name before it was split per rarity (rules.py adds a " [Magic]" style suffix)."""
+    return rule.name.removesuffix(f" [{rule.rarity}]") if rule.rarity else rule.name
+
+
 @pytest.fixture(scope="module")
 def snapshots():
     if not canonical.CANONICAL_NEEDS_DIR.exists():
@@ -43,7 +48,7 @@ def test_charms_and_traps_have_verified_native_classes():
 def test_belt_implicit_rule_is_evidence_backed_and_additive(snapshots):
     needs = snapshots["spark_fixture"]
     result = generate(needs, "Recommended")
-    rule = next(r for r in result.rules if r.name == "Belt_Implicit")
+    rule = next(r for r in result.rules if _unsplit(r) == "Belt_Implicit")
     assert rule.lines[1] == '\tClass "Belts"' and "Invoking Belt" in rule.base_types
     magic = inspector.make_item("Invoking Belt", rarity="Magic", item_level=60)
     assert not preview_decision(result.rules, magic).hidden
@@ -56,7 +61,7 @@ def test_belt_rule_needs_a_measurement_and_an_unlocking_profile_and_survives_wid
     from exilelens.filters.build_needs import BuildNeedsSnapshot
     from exilelens.filters.data_drift import DataState, DataStatus
     needs = snapshots["spark_fixture"]
-    has = lambda result: any(r.name == "Belt_Implicit" for r in result.rules)
+    has = lambda result: any(_unsplit(r) == "Belt_Implicit" for r in result.rules)
     assert has(generate(needs, "Recommended"))
     assert not has(generate(needs, "Very Strict"))                                       # profiles that do not unlock opportunities
     assert not has(generate(BuildNeedsSnapshot.unavailable("x", "none", skill_name="Spark"), "Recommended"))   # no measurement, no claim
