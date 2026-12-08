@@ -293,12 +293,12 @@ def test_craft_policy_is_one_ladder_with_matrix_states():
     assert ranks == sorted(ranks, reverse=True), states                 # visibility never increases with strictness
 
 
-def test_eight_themes_update_real_preview_decision():
-    assert len(FilterThemeName) == 8
+def test_nine_themes_update_real_preview_decision():
+    assert len(FilterThemeName) == 9
     item = PreviewItem("Ashen Staff", "Build", "Staves", "Ashen Staff", "Rare", item_level=89)
     decisions = [preview_decision(_sample_rules(FilterProfileName.RECOMMENDED, theme), item) for theme in FilterThemeName]
     assert all(not decision.hidden and decision.source == "Build" for decision in decisions)
-    assert len({decision.stylesheet for decision in decisions}) == 8
+    assert len({decision.stylesheet for decision in decisions}) == len(FilterThemeName)
 
 
 def test_category_first_native_styles_have_distinct_background_weight():
@@ -316,7 +316,7 @@ def test_category_first_native_styles_have_distinct_background_weight():
         assert craft["bg_color"].endswith(f" {LEVEL_POLICY['UTILITY']['bg_alpha']}")   # crafting base: UTILITY level
         assert len({build["bg_color"], armour["bg_color"], jewel["bg_color"],
                     currency["bg_color"], craft["bg_color"]}) == 5
-    assert len({native_style(theme, "hero")["bg_color"] for theme in FilterThemeName}) == 8
+    assert len({native_style(theme, "hero")["bg_color"] for theme in FilterThemeName}) == len(FilterThemeName)
 
 
 def test_complete_profile_theme_matrix_is_native_and_visibility_invariant():
@@ -331,7 +331,7 @@ def test_complete_profile_theme_matrix_is_native_and_visibility_invariant():
                                                      theme_name=theme.value)).serialize(rules)
             assert validate_all(output).passed, (profile, theme)
             matrix[(profile, theme)] = tuple(preview_decision(rules, item).hidden for item in PREVIEW_ITEMS)
-    assert len(matrix) == 40
+    assert len(matrix) == len(FilterProfileName) * len(FilterThemeName)
     for profile in FilterProfileName:
         assert len({matrix[(profile, theme)] for theme in FilterThemeName}) == 1
     assert {"hero", "premium_currency", "crafting_currency", "trade_jewellery", "waystone"} <= ROLE_DESIGNS.keys()

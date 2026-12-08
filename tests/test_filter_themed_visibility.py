@@ -148,7 +148,7 @@ def test_known_generic_is_distinct_from_unknown_safety(nb):
     for level in LEVELS:
         k, _ = _decide(nb[level], trap)
         u, _ = _decide(nb[level], unknown)
-        assert k.row == "known_generic_fallback" and k.role == "generic" and k.state == "SHOW" and k.name == "Known_Generic_Traps"
+        assert k.row == "known_generic_fallback" and k.role == "generic" and k.state == "SHOW" and k.name == "Known_Generic_Traps [Magic]"
         assert u.row == "unknown_new_items" and u.role == "unknown" and u.state == "SAFETY"
         assert k.evidence.lane == "KNOWN_GENERIC" and u.evidence.lane == "SAFETY"
         assert sc.has_required_style(k) and sc.has_required_style(u)

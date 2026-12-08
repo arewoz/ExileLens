@@ -201,6 +201,7 @@ HERO_RED: dict[FilterThemeName, tuple[str, str, str]] = {
     FilterThemeName.ABYSSAL_COVENANT: ("#f4f2fb", "#bd0d3c", "#3a0d4e"),  # cold white, occult crimson, black-violet frame
     FilterThemeName.ETERNAL_EMPIRE: ("#fbf6e8", "#bc0a18", "#8a0d17"),     # marble, imperial red, deep red frame (bronze on Divine)
     FilterThemeName.WRAECLAST_ASHES: ("#f1f1ed", "#c0160c", "#2c2a28"),    # ash white, dried-blood red, charcoal frame
+    FilterThemeName.TOXIC_MIRE: ("#f4fbe6", "#c8100f", "#3d6b0c"),         # sickly white, red, swamp-green frame
 }
 WHITE_RED_TEXT_FLOOR = 5.0
 
@@ -225,6 +226,14 @@ class Grade:
     ash: float = 0.0         # UTILITY / LOW text and plates lose this share of their saturation; frames keep the family colour
     name: str = ""           # one-word motif name
     field: float = .30       # the theme FIELD: how far near-ground plates (enamel / outline) lean to the theme colour; text and frame keep the family
+    # Saturating motif (0 = off, every theme before Toxic Mire): plates, frames and text all lean to one colour. A theme that uses it accepts
+    # that frames read less by family; the treatment, size, icon shape, beam and sound still carry the hierarchy.
+    plate_tint: str = "#000000"
+    plate_mix: float = 0.0
+    edge_tint: str = "#000000"
+    edge_mix: float = 0.0
+    text_tint: str = "#000000"
+    text_mix: float = 0.0
 
 
 GRADES: dict[FilterThemeName, Grade] = {
@@ -252,6 +261,11 @@ GRADES: dict[FilterThemeName, Grade] = {
     FilterThemeName.WRAECLAST_ASHES: Grade("#15191c", "#0e1316", "#eef3f2", 205, .20, .70, 1.02, "Red", "Circle",
                                            "Wraeclast ashes: slate plates and bone frames; ordinary loot turns to ash, only what matters keeps colour",
                                            .30, frame="#cfc8ba", frame_mix=.50, ash=.55, name="ASH", field=0.45),
+    FilterThemeName.TOXIC_MIRE: Grade("#0a1803", "#0b1404", "#efffc8", 88, .14, 1.25, 1.06, "Green", "Raindrop",
+                                      "Toxic mire: acid-sludge plates, radioactive lime frames, green-glowing text, a toxic green MYTHIC pillar",
+                                      .48, frame="#a6ff1a", frame_mix=.70, glow=True, name="TOXIC", field=0.78,
+                                      plate_tint="#0d2a04", plate_mix=.70, edge_tint="#9dff1f", edge_mix=.38, text_tint="#c8ff66",
+                                      text_mix=.08),
 }
 
 
@@ -299,6 +313,19 @@ def _ensure_contrast(fg: tuple[int, int, int], bg: tuple[int, int, int], minimum
             break
         colour = _blend(fg, target, step / 40)
     return colour
+
+
+def _lift_contrast(fg: tuple[int, int, int], bg: tuple[int, int, int], minimum: float) -> tuple[int, int, int]:
+    """Like `_ensure_contrast`, but on a dark plate it raises lightness at constant hue and saturation, so a rarity colour
+    (Magic blue, Rare yellow) stays that colour instead of washing out to grey-white."""
+    if _luminance(bg) >= .3 or contrast(fg, bg) >= minimum:
+        return _ensure_contrast(fg, bg, minimum)
+    hue, light, sat = _to_hls(fg)
+    for step in range(1, 41):
+        colour = _from_hls(hue, light + (.97 - light) * step / 40, sat)
+        if contrast(colour, bg) >= minimum:
+            return colour
+    return _ensure_contrast(fg, bg, minimum)
 
 
 SOLID_LUMINANCE = (.36, .44)   # a solid bar: bright enough for 7 : 1 black ink, below the white-plate luminance (.55) with margin
@@ -392,13 +419,29 @@ def _white_red(theme_name: FilterThemeName, grade: Grade, level: str):
     return plate, foreground, border
 
 
+# Rarity text identity: on equipment labels the TEXT says the item's rarity in the game's own colours, leaning RARITY_TINT toward the role's
+# family colour (the base); plate, frame, icon, beam and sound keep the family. Only roles whose rules are split per rarity (rules.py).
+RARITIES = ("Normal", "Magic", "Rare")
+RARITY_TEXT = {"Normal": "#e6e3da", "Magic": "#8c8cff", "Rare": "#ffff77"}
+RARITY_TINT = .30
+RARITY_MIN_SAT = {"Magic": .80, "Rare": .80}   # the base tint shifts the hue, it never greys Magic / Rare out
+RARITY_TEXT_FLOOR = 7.5      # clears the 6.5 : 1 cluster audit when the plate's alpha lets bright ground through
+RARITY_TEXT_ROLES = frozenset({
+    "generic", "generic_rare", "trade", "trade_weapon", "trade_armour", "trade_jewellery", "trade_craft", "crafting_base", "craft_premium",
+    "craft_relevant", "build_weapon", "build_defense", "build_jewellery", "build_offhand", "fallback_weapon",
+})
+
+
 # Profile-system states (profile_policy): the V4 treatment of a role under SHOW+ / SHOW / QUIET. HIDE has no style.
 QUIET_LEVEL = {"HIGH": "VALUABLE", "VALUABLE": "UTILITY", "UTILITY": "LOW", "LOW": "LOW"}
 ATTENTION_STATES = ("SHOW+", "SHOW", "QUIET")
 
 
-def native_style(theme_name: FilterThemeName, role: str, tier: BaseTier | None = None, state: str = "SHOW+") -> dict[str, str | int]:
+def native_style(theme_name: FilterThemeName, role: str, tier: BaseTier | None = None, state: str = "SHOW+",
+                 rarity: str | None = None) -> dict[str, str | int]:
     """Resolve one semantic role (+ optional base tier) to documented native actions only.
+
+    ``rarity`` (Normal / Magic / Rare) recolours the TEXT of a RARITY_TEXT_ROLES label in the game's rarity colour tinted by the family.
 
     ``state``: SHOW+ = the role's full V4 treatment; SHOW = same label, no sound and no beam (the minimap icon stays); QUIET = one V4
     importance level lower and no sound, no beam, no minimap icon. MYTHIC and the white / red roles exist only as SHOW+ (the matrix never
@@ -461,6 +504,19 @@ def native_style(theme_name: FilterThemeName, role: str, tier: BaseTier | None =
         foreground = _ensure_contrast(text, background, TEXT_ON_DARK if grade.glow else 7.0)
     if level == "LOW":
         foreground = _ensure_contrast(_blend(bone, accent, .5), background, 4.5)
+    rarity_text = rarity in RARITY_TEXT and role in RARITY_TEXT_ROLES
+    if variant != "white_red" and (grade.plate_mix or grade.edge_mix or grade.text_mix):
+        if variant not in ("solid", "slate"):                # slate stays grey stone: the unrevealed item
+            background = _blend(background, _rgb(grade.plate_tint), grade.plate_mix)
+            if not rarity_text and variant != "enamel":       # enamel text is the family colour: never tinted away
+                foreground = _ensure_contrast(_blend(foreground, _rgb(grade.text_tint), grade.text_mix), background, RARITY_TEXT_FLOOR)
+        border = _blend(border, _rgb(grade.edge_tint), grade.edge_mix)
+    if rarity_text:
+        text = _blend(_rgb(RARITY_TEXT[rarity]), accent, RARITY_TINT)
+        text = _blend(text, _rgb(grade.text_tint), grade.text_mix)
+        hue, light, sat = _to_hls(text)
+        text = _from_hls(hue, light, max(sat, RARITY_MIN_SAT.get(rarity, 0.0)))
+        foreground = _lift_contrast(text, background, RARITY_TEXT_FLOOR)
 
     style: dict[str, str | int] = {
         "font_size": policy["font"],
