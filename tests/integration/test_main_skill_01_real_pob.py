@@ -116,11 +116,12 @@ def test_as_exported_voltaic_build_gets_an_actionable_diagnostic(real_pob_engine
 
     diagnostic = _row(result, "Ring 1")["evaluation_outcome"]["main_skill_diagnostic"]
     names = [alt["name"] for alt in diagnostic["alternatives"]]
-    # Exactly the skills PoB calculated offense for, in PoB group order. Mace Strike is
-    # absent: PoB calculates zero for it (its two-hand mace is in the inactive weapon set).
-    assert names == ["Crossbow Shot", "Permafrost Bolts", "Voltaic Barrier", "Incendiary Shot", "Explosive Shot"]
-    assert [alt["group_index"] for alt in diagnostic["alternatives"]] == [1, 8, 9, 11, 12]
-    assert "Mace Strike" not in names and "War Banner" not in names
+    # Exactly the skills PoB calculated offense for, in PoB group order. Since PoB 0.24.0 calculates each skill
+    # group with its own weapon set, Mace Strike is measured with its two-hand mace (re-baselined 2026-12-08;
+    # PoB 0.23.1 calculated it with the active crossbow set and reported zero).
+    assert names == ["Crossbow Shot", "Mace Strike", "Permafrost Bolts", "Voltaic Barrier", "Incendiary Shot", "Explosive Shot"]
+    assert [alt["group_index"] for alt in diagnostic["alternatives"]] == [1, 2, 8, 9, 11, 12]
+    assert "War Banner" not in names
     assert diagnostic["alternatives_status"] == "AVAILABLE"
     assert diagnostic["auto_switched"] is False
     assert result["main_skill_diagnostic"]["selected"]["name"] == "Virtuous Barrier"

@@ -36,22 +36,22 @@ ExileLens is run end to end on the build that saves the **load** action, with th
 | Gem | PoB: flat elemental | PoB: attack speed | PoB: +skill levels | PoB: all | ExileLens: all | Delta kind | Verdict | equal |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
 | Armour Piercing Rounds | +680.3% | +151.2% | +188.2% | +1927.9% | +1927.9% | MEASURED | OFFENSE_UPGRADE | yes |
-| Crossbow Shot | +594.6% | +136.2% | +162.4% | +1656.2% | +1656.2% | MEASURED | OFFENSE_UPGRADE | yes |
-| Explosive Shot | +592.8% | +139.5% | +135.8% | +1455.7% | +1455.7% | MEASURED | OFFENSE_UPGRADE | yes |
+| Crossbow Shot | +572.3% | +132.7% | +160.2% | +1617.1% | +1617.1% | MEASURED | OFFENSE_UPGRADE | yes |
+| Explosive Shot | +592.9% | +139.5% | +135.8% | +1455.9% | +1455.9% | MEASURED | OFFENSE_UPGRADE | yes |
 | Fragmentation Rounds | +715.7% | +160.2% | +187.8% | +1940.1% | +1940.1% | MEASURED | OFFENSE_UPGRADE | yes |
-| Galvanic Shards | +597.3% | +141.7% | +166.8% | +1673.2% | +1673.2% | MEASURED | OFFENSE_UPGRADE | yes |
-| Glacial Bolt | +589.6% | +139.8% | +162.5% | +1629.3% | +1629.3% | MEASURED | OFFENSE_UPGRADE | yes |
-| Hailstorm Rounds | +528.8% | +125.4% | +145.8% | +1486.0% | +1486.0% | MEASURED | OFFENSE_UPGRADE | yes |
+| Galvanic Shards | +597.1% | +141.5% | +166.5% | +1672.7% | +1672.7% | MEASURED | OFFENSE_UPGRADE | yes |
+| Glacial Bolt | +589.5% | +139.9% | +162.4% | +1628.8% | +1628.8% | MEASURED | OFFENSE_UPGRADE | yes |
+| Hailstorm Rounds | +529.2% | +125.5% | +146.0% | +1486.9% | +1486.9% | MEASURED | OFFENSE_UPGRADE | yes |
 | High Velocity Rounds | +600.6% | +140.6% | +124.8% | +1392.7% | +1392.7% | MEASURED | OFFENSE_UPGRADE | yes |
-| Ice Shards | +578.7% | +135.6% | +155.8% | +1600.6% | +1600.6% | MEASURED | OFFENSE_UPGRADE | yes |
-| Incendiary Shot | +565.0% | +135.8% | +155.4% | +1555.8% | +1555.8% | MEASURED | OFFENSE_UPGRADE | yes |
-| Permafrost Bolts | +553.3% | +133.4% | +118.6% | +1308.6% | +1308.6% | MEASURED | OFFENSE_UPGRADE | yes |
-| Plasma Blast | +512.0% | +60.5% | +162.4% | +1102.0% | +1102.0% | MEASURED | OFFENSE_UPGRADE | yes |
-| Rapid Shot | +573.9% | +133.6% | +153.1% | +1588.3% | +1588.3% | MEASURED | OFFENSE_UPGRADE | yes |
+| Ice Shards | +577.9% | +136.0% | +156.3% | +1599.4% | +1599.4% | MEASURED | OFFENSE_UPGRADE | yes |
+| Incendiary Shot | +563.7% | +135.4% | +154.8% | +1552.1% | +1552.1% | MEASURED | OFFENSE_UPGRADE | yes |
+| Permafrost Bolts | +554.5% | +133.9% | +119.0% | +1311.1% | +1311.1% | MEASURED | OFFENSE_UPGRADE | yes |
+| Plasma Blast | +512.0% | +60.5% | +162.4% | +1101.9% | +1101.9% | MEASURED | OFFENSE_UPGRADE | yes |
+| Rapid Shot | +573.2% | +133.3% | +152.9% | +1586.6% | +1586.6% | MEASURED | OFFENSE_UPGRADE | yes |
 | Requiem | +245.8% | +43.2% | +213.1% | +656.0% | +656.0% | MEASURED | OFFENSE_UPGRADE | yes |
-| Shockburst Rounds | +623.5% | +143.7% | +172.3% | +1764.1% | +1764.1% | MEASURED | OFFENSE_UPGRADE | yes |
+| Shockburst Rounds | +622.5% | +143.6% | +171.8% | +1761.1% | +1761.1% | MEASURED | OFFENSE_UPGRADE | yes |
 | Siege Cascade | +670.0% | +152.2% | +181.4% | +1838.6% | +1838.6% | MEASURED | OFFENSE_UPGRADE | yes |
-| Stormblast Bolts | +577.2% | +135.2% | +153.6% | +1588.5% | +1588.5% | MEASURED | OFFENSE_UPGRADE | yes |
+| Stormblast Bolts | +577.9% | +135.1% | +153.9% | +1590.4% | +1590.4% | MEASURED | OFFENSE_UPGRADE | yes |
 
 ## 3. Multi-effect families (every gem granting more than one effect)
 
@@ -61,23 +61,23 @@ Contexts: crossbow, bow+quiver, two-hand mace, one-hand mace+shield, staff caste
 
 | Class | Gem | Declared non-damaging selectable effect(s) | Damage-capable sibling(s) | Max PoB offense on the non-damaging effect | Evidence |
 | --- | --- | --- | --- | ---: | --- |
-| A | Armour Piercing Rounds | ArmourPiercingBoltsAmmoPlayer | ArmourPiercingBoltsPlayer | 340.446 | ammo load; bridge pairing OK |
-| A | Crossbow Shot | UnloadAmmoPlayer | MeleeCrossbowPlayer | 408.536 | ammo load; bridge pairing OK |
-| A | Explosive Shot | ExplosiveShotAmmoPlayer | ExplosiveShotPlayer | 136.179 | ammo load; bridge pairing OK |
-| A | Fragmentation Rounds | FragmentationRoundsAmmoPlayer | FragmentationRoundsPlayer | 255.335 | ammo load; bridge pairing OK |
-| A | Galvanic Shards | GalvanicShardsAmmoPlayer | GalvanicShardsPlayer | 340.446 | ammo load; bridge pairing OK |
-| A | Glacial Bolt | GlacialBoltAmmoPlayer | GlacialBoltPlayer | 204.268 | ammo load; bridge pairing OK |
-| A | Hailstorm Rounds | HailstormRoundsAmmoPlayer | HailstormRoundsPlayer | 204.268 | ammo load; bridge pairing OK |
-| A | High Velocity Rounds | HighVelocityRoundsAmmoPlayer | HighVelocityRoundsPlayer | 204.268 | ammo load; bridge pairing OK |
-| A | Ice Shards | IceShardsAmmoPlayer | IceShardsPlayer | 340.446 | ammo load; bridge pairing OK |
-| A | Incendiary Shot | IncendiaryShotAmmoPlayer | IncendiaryShotPlayer | 255.335 | ammo load; bridge pairing OK |
-| A | Permafrost Bolts | PermafrostBoltsAmmoPlayer | PermafrostBoltsPlayer | 255.335 | ammo load; bridge pairing OK |
-| A | Plasma Blast | PlasmaBlastAmmoPlayer | PlasmaBlastPlayer | 204.268 | ammo load; bridge pairing OK |
-| A | Rapid Shot | RapidShotAmmoPlayer | RapidShotPlayer | 170.223 | ammo load; bridge pairing OK |
-| A | Requiem | CrossbowRequiemAmmoPlayer | CrossbowRequiemPlayer | 204.268 | ammo load; bridge pairing OK |
-| A | Shockburst Rounds | ShockburstRoundsAmmoPlayer | ShockburstRoundsPlayer | 255.335 | ammo load; bridge pairing OK |
-| A | Siege Cascade | SiegeCascadeAmmoPlayer | SiegeCascadePlayer | 204.268 | ammo load; bridge pairing OK |
-| A | Stormblast Bolts | StormblastBoltsAmmoPlayer | StormblastBoltsPlayer | 204.268 | ammo load; bridge pairing OK |
+| A | Armour Piercing Rounds | ArmourPiercingBoltsAmmoPlayer | ArmourPiercingBoltsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Crossbow Shot | UnloadAmmoPlayer | MeleeCrossbowPlayer | 0 | ammo load; bridge pairing OK |
+| A | Explosive Shot | ExplosiveShotAmmoPlayer | ExplosiveShotPlayer | 0 | ammo load; bridge pairing OK |
+| A | Fragmentation Rounds | FragmentationRoundsAmmoPlayer | FragmentationRoundsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Galvanic Shards | GalvanicShardsAmmoPlayer | GalvanicShardsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Glacial Bolt | GlacialBoltAmmoPlayer | GlacialBoltPlayer | 0 | ammo load; bridge pairing OK |
+| A | Hailstorm Rounds | HailstormRoundsAmmoPlayer | HailstormRoundsPlayer | 0 | ammo load; bridge pairing OK |
+| A | High Velocity Rounds | HighVelocityRoundsAmmoPlayer | HighVelocityRoundsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Ice Shards | IceShardsAmmoPlayer | IceShardsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Incendiary Shot | IncendiaryShotAmmoPlayer | IncendiaryShotPlayer | 0 | ammo load; bridge pairing OK |
+| A | Permafrost Bolts | PermafrostBoltsAmmoPlayer | PermafrostBoltsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Plasma Blast | PlasmaBlastAmmoPlayer | PlasmaBlastPlayer | 0 | ammo load; bridge pairing OK |
+| A | Rapid Shot | RapidShotAmmoPlayer | RapidShotPlayer | 0 | ammo load; bridge pairing OK |
+| A | Requiem | CrossbowRequiemAmmoPlayer | CrossbowRequiemPlayer | 0 | ammo load; bridge pairing OK |
+| A | Shockburst Rounds | ShockburstRoundsAmmoPlayer | ShockburstRoundsPlayer | 0 | ammo load; bridge pairing OK |
+| A | Siege Cascade | SiegeCascadeAmmoPlayer | SiegeCascadePlayer | 0 | ammo load; bridge pairing OK |
+| A | Stormblast Bolts | StormblastBoltsAmmoPlayer | StormblastBoltsPlayer | 0 | ammo load; bridge pairing OK |
 | B | Animus Splinters | MetaAnimusSplintersPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
 | B | Archon of Chayula | ArchonOfChayulaPlayer | ArchonOfChayulaTornadoPlayer | 0 | declared non-damaging; PoB offense ~0; unique damage-capable sibling exists |
 | B | Azmerian Wolf | CommandPackleaderPlayer | SummonAzmerianWolfPlayer | 0 | declared non-damaging; PoB offense ~0; unique damage-capable sibling exists |
@@ -102,7 +102,7 @@ Contexts: crossbow, bow+quiver, two-hand mace, one-hand mace+shield, staff caste
 | B | Explosive Transmutation | ExplosiveTransmutationPlayer | TriggeredExplosiveTransmutationExplosionPlayer | 0 | declared non-damaging; PoB offense ~0; unique damage-capable sibling exists |
 | B | Fire Spell on Hit | MetaCastFireSpellOnHitPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
 | B | Grim Feast | GrimFeastPlayer, GrimFeastResummonPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
-| B | Hollow Form | MetaHollowFormPlayer | - | 215.17 | declared non-damaging; PoB reports offense 215.2 (weapon-dependent phantom) that only the damage-target guard refuses |
+| B | Hollow Form | MetaHollowFormPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
 | B | Iron Ward | IronWardPlayer | IronWardNovaPlayer | 0 | declared non-damaging; PoB offense ~0; unique damage-capable sibling exists |
 | B | Kelari's Malediction | CommandCorpseBeetleExplodePlayer, CorpseBeetlesPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
 | B | Kelari, the Tainted Sands | CommandSandDjinnKnifeThrowPlayer | - | 0 | declared non-damaging; PoB offense ~0 |
@@ -135,4 +135,4 @@ Contexts: crossbow, bow+quiver, two-hand mace, one-hand mace+shield, staff caste
 
 Effects PoB declares as dealing no damage yet reports weapon-dependent offense for. Without the guard they would be measured with high confidence exactly like the ammo load action.
 
-* Hollow Form: MetaHollowFormPlayer
+* none
