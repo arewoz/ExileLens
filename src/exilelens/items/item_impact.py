@@ -23,6 +23,7 @@ from typing import Any, Callable, Iterable, Mapping
 from exilelens.items.requirement_gates import ATTR_FIELDS
 from exilelens.items.guardrails import RES_MATERIAL_DEFICIT_POINTS
 from exilelens.items.value_profiles import CONTRIBUTION_SCALES
+from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ def _metric(profile: dict[str, Any], key: str) -> ImpactMetric:
     kind = str(entry.get("delta_kind") or "MEASURED")
     if kind == "UNSUPPORTED":
         support = "UNSUPPORTED"
-    elif kind in _UNMEASURED_OFFENSE or current is None or candidate is None or entry.get("availability") == "missing":
+    elif kind in _UNMEASURED_OFFENSE or current is None or candidate is None or entry.get("availability") in UNUSABLE_AVAILABILITY:
         support = "UNMEASURED"
     else:
         support = "MEASURED"

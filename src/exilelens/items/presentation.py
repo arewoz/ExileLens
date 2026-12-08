@@ -28,6 +28,7 @@ from exilelens.items.offense_coverage import (
     offense_delta_comparable,
 )
 from exilelens.items.upgrade_path import build_repair_steps
+from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
 class PopupDensity(str, Enum):
@@ -266,7 +267,7 @@ def build_presentation(
     candidates: list[dict[str, Any]] = []
     for key in ROW_PRIORITY:
         metric = metrics.get(key)
-        if not metric or metric.get("availability") == "missing":
+        if not metric or metric.get("availability") in UNUSABLE_AVAILABILITY:
             continue
         cap_state = None
         if key.endswith("_res"):
