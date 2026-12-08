@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.23.1",
- "pob_commit": "97cb973f8a114d32010bc1a4195c170628771714",
+ "pob_version": "0.24.0",
+ "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
  "schema_version": 1,
  "bases": {
   "Aberrant Sledge": {
@@ -1423,6 +1423,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "fire_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_lightning_spell_mods",
@@ -2743,6 +2744,7 @@
     "no_fire_spell_mods",
     "no_lightning_spell_mods",
     "onehand",
+    "physical_implicit_skill",
     "wand"
    ],
    "implicit": "Grants Skill: Level (1-20) Bone Blast",
@@ -8859,6 +8861,7 @@
    "class": "Wand",
    "sub_type": "",
    "tags": [
+    "cold_implicit_skill",
     "default",
     "no_chaos_spell_mods",
     "no_fire_spell_mods",
@@ -9087,6 +9090,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -9198,6 +9202,7 @@
    "class": "Staff",
    "sub_type": "",
    "tags": [
+    "cold_implicit_skill",
     "default",
     "no_chaos_spell_mods",
     "no_fire_spell_mods",
@@ -11715,6 +11720,7 @@
    "class": "Staff",
    "sub_type": "",
    "tags": [
+    "cold_implicit_skill",
     "default",
     "no_chaos_spell_mods",
     "no_fire_spell_mods",
@@ -14991,6 +14997,7 @@
     "no_fire_spell_mods",
     "no_lightning_spell_mods",
     "onehand",
+    "physical_implicit_skill",
     "wand"
    ],
    "implicit": "Grants Skill: Level (1-20) Exsanguinate",
@@ -15498,6 +15505,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -16500,6 +16508,7 @@
    "class": "Wand",
    "sub_type": "",
    "tags": [
+    "chaos_implicit_skill",
     "default",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -16636,6 +16645,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "fire_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_lightning_spell_mods",
@@ -16829,6 +16839,7 @@
    "tags": [
     "default",
     "onehand",
+    "physical_implicit_skill",
     "sceptre"
    ],
    "implicit": "Grants Skill: Level (1-20) Skeletal Warrior Minion",
@@ -17006,6 +17017,7 @@
     "no_cold_spell_mods",
     "no_fire_spell_mods",
     "no_lightning_spell_mods",
+    "physical_implicit_skill",
     "staff",
     "twohand"
    ],
@@ -17254,6 +17266,7 @@
    "class": "Staff",
    "sub_type": "",
    "tags": [
+    "chaos_implicit_skill",
     "default",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -36949,6 +36962,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "onehand",
     "sceptre"
    ],
@@ -36969,6 +36983,7 @@
    "class": "Sceptre",
    "sub_type": "",
    "tags": [
+    "cold_implicit_skill",
     "default",
     "onehand",
     "sceptre"
@@ -36991,6 +37006,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "fire_implicit_skill",
     "onehand",
     "sceptre"
    ],
@@ -37012,6 +37028,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "onehand",
     "sceptre"
    ],
@@ -41831,6 +41848,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "fire_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_lightning_spell_mods",
@@ -41856,6 +41874,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -42587,6 +42606,7 @@
    "class": "Wand",
    "sub_type": "",
    "tags": [
+    "chaos_implicit_skill",
     "default",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
@@ -42885,6 +42905,7 @@
    "sub_type": "",
    "tags": [
     "default",
+    "lightning_implicit_skill",
     "onehand",
     "sceptre"
    ],

@@ -1,14 +1,14 @@
 {
   "exilelens_version": "1.1.0",
   "game": {
-    "version": null,
-    "status": "UNVERIFIED",
-    "notes": "No verified Path of Exile 2 client version is recorded in this repository."
+    "version": "1.0.0",
+    "status": "PARTIALLY_SUPPORTED",
+    "notes": "PoE2 1.0.0 item changes (Targes and the other shield classes, Bladed Spear, 50% quality) are handled. PoB 0.24.0 has no 1.0 passive tree (its newest is 0_5), so stats from passives are approximate and attribute shortfalls are warnings to check in game. Item Check on 1.0 items was checked by the owner in the game client; there is no full 1.0 verification run."
   },
   "pob": {
-    "verified_commit": "97cb973f8a114d32010bc1a4195c170628771714",
+    "verified_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
     "status": "SUPPORTED",
-    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py (PoB 0.23.1, TESTED_POB_VERSION). Only a git checkout of PoB is refused at another revision; installer and portable installs have no git revision and are accepted at any version, with an informational note when their version differs from TESTED_POB_VERSION."
+    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py (PoB 0.24.0, TESTED_POB_VERSION). Only a git checkout of PoB is refused at another revision; installer and portable installs have no git revision and are accepted at any version, with an informational note when their version differs from TESTED_POB_VERSION."
   },
   "market": {
     "status": "VERIFIED",
