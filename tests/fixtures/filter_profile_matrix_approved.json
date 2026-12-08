@@ -24,6 +24,7 @@
   "currency_craft":             {"Relaxed": "SHOW+", "Recommended": "SHOW+", "Strict": "SHOW", "Very Strict": "SHOW", "Uber Strict": "SHOW"},
   "currency_utility":           {"Relaxed": "SHOW", "Recommended": "SHOW", "Strict": "SHOW", "Very Strict": "QUIET", "Uber Strict": "HIDE"},
   "currency_shards_low":        {"Relaxed": "SHOW", "Recommended": "SHOW", "Strict": "QUIET", "Very Strict": "HIDE", "Uber Strict": "HIDE"},
+  "currency_gold":              {"Relaxed": "QUIET", "Recommended": "QUIET", "Strict": "QUIET", "Very Strict": "QUIET", "Uber Strict": "QUIET"},
   "eq_normal_low":              {"Relaxed": "QUIET", "Recommended": "HIDE", "Strict": "HIDE", "Very Strict": "HIDE", "Uber Strict": "HIDE"},
   "eq_magic_low":               {"Relaxed": "QUIET", "Recommended": "HIDE", "Strict": "HIDE", "Very Strict": "HIDE", "Uber Strict": "HIDE"},
   "eq_normal_top":              {"Relaxed": "SHOW", "Recommended": "QUIET", "Strict": "HIDE", "Very Strict": "HIDE", "Uber Strict": "HIDE"},

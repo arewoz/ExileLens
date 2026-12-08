@@ -65,6 +65,9 @@ TIERS: tuple[Tier, ...] = (
     Tier("CURRENCY_LOW", "CURRENCY_LOW", "Minor currency", "currency_low", 11,
          ("Regal Shard", "Armourer's Scrap", *_LOW_COMMUNITY), OBSERVED, tuple((name, COMMUNITY_FILTER) for name in _LOW_COMMUNITY),
          row="currency_shards_low"),
+    # Gold piles: always shown, never announced. Their matrix row is QUIET at every level, so the label stays but there is no minimap
+    # icon, beam or sound (owner request 2026-12-08: gold needs no map icon). Observed: the owner sees "Gold" piles in game.
+    Tier("CURRENCY_GOLD", "CURRENCY_LOW", "Gold", "currency_low", 12, ("Gold",), OBSERVED, row="currency_gold"),
 )
 
 OBSERVED_ONLY = tuple(name for tier in TIERS for name in tier.names if tier.evidence_of(name) == OBSERVED)

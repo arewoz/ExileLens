@@ -58,6 +58,13 @@
    "Very Strict": "HIDE",
    "Uber Strict": "HIDE"
   },
+  "currency_gold": {
+   "Relaxed": "QUIET",
+   "Recommended": "QUIET",
+   "Strict": "QUIET",
+   "Very Strict": "QUIET",
+   "Uber Strict": "QUIET"
+  },
   "eq_normal_low": {
    "Relaxed": "QUIET",
    "Recommended": "HIDE",

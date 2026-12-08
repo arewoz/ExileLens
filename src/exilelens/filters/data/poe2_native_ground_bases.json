@@ -13,7 +13,7 @@
   "none": "no independent evidence"
  },
  "counts": {
-  "GROUND_FILTER_VALID": 1784,
+  "GROUND_FILTER_VALID": 1785,
   "NON_GROUND_GAME_OBJECT": 15,
   "POB_SYNTHETIC": 5,
   "STALE_OBSOLETE": 1
@@ -16047,6 +16047,15 @@
    "class": "Stackable Currency",
    "scope": "any",
    "drop_level": 25
+  },
+  "Gold": {
+   "pob_class": null,
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Stackable Currency",
+   "scope": "any",
+   "drop_level": 1
   },
   "Greater Chaos Orb": {
    "pob_class": null,

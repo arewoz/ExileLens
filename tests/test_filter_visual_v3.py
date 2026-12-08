@@ -74,7 +74,7 @@ def test_family_changes_hue_not_importance():
 def test_currency_has_an_explicit_evidenced_ladder():
     keys = [t.key for t in currency_tiers.TIERS]
     assert keys == ["CURRENCY_HERO", "CURRENCY_PREMIUM", "CURRENCY_ENHANCED", "CURRENCY_CRAFT", "CURRENCY_VALUABLE", "CURRENCY_UTILITY",
-                    "CURRENCY_LOW"]
+                    "CURRENCY_LOW", "CURRENCY_GOLD"]
     assert all(t.evidence in (currency_tiers.GGG_NOTICE, currency_tiers.OBSERVED) for t in currency_tiers.TIERS)
     assert all(t.evidence_of(n) in (currency_tiers.GGG_NOTICE, currency_tiers.OBSERVED, currency_tiers.COMMUNITY_FILTER)
                for t in currency_tiers.TIERS for n in t.names)
