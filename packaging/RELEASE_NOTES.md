@@ -10,6 +10,10 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 - **Sync with PoB2.** Overview, Settings and the tray reload your saved PoB2 build for free. If a save is incomplete, the previous valid build stays. Supporters can turn on Automatic PoB Sync (off by default) to reload whenever the build is saved.
 - **Copy Item from the browser.** Item Check also runs on items copied with the trade site's Copy Item button; Path of Exile 2 no longer has to be in front.
 - **Ready for game and PoB updates.** A different Path of Building version is named in Diagnostics, an item base ExileLens does not know yet gets a plain explanation, and More Info shows how many mod lines Path of Building could not read. Verdicts are unchanged.
+- **Ready for Path of Exile 2 1.0.** Item Check and Loot Filters know the 1.0 item changes: Targes, the renamed Bladed Spear and 50% quality. Path of Building has no 1.0 passive tree yet, so an attribute requirement it calls unmet is a warning to check in game, no longer NOT VIABLE.
+- **Campaign characters measured fairly.** Below endgame, items are measured against enemies of your character's level, and resistances use the campaign penalty for your level instead of the endgame -60%. Upgrades only searches for items you can equip. A new **My PoB config** enemy setting (Settings and tray) keeps the enemy you configured in Path of Building.
+- **Works with newer Path of Building releases** (after 0.23.1).
+- **Fix:** damage is measured when an item adds or removes a small ailment chance; an item that breaks a requirement of other gear or gems now says "Breaks requirement" instead of "Can't equip"; gold piles in loot filters keep their label but no longer get a minimap icon.
 - **Fix:** trade searches never fall back to the Standard league silently.
 
 ## Installation
@@ -26,6 +30,7 @@ Already on 1.0.0? Use **Settings → Updates → Check for updates** instead.
 
 - **Upgrades, Loot Filters and Analyze Build are Experimental.** ExileLens does not show prices; the trade site shows them in your browser. Generated loot filters pass offline checks; select or reload the filter in PoE2 yourself.
 - Some Path of Exile 2 mechanics are not fully modeled by Path of Building or ExileLens, so some results are partial or `UNCERTAIN`.
+- Path of Building does not have the Path of Exile 2 1.0 passive tree yet, so stats from passives, including attributes, can differ from the game until it does.
 - Jewels that change passive-tree connectivity cannot be evaluated.
 - Your Path of Building build is the comparison baseline, not your live in-game gear.
 

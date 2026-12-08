@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "1.1.0",
-      "released": "2026-12-10",
+      "released": "2026-12-08",
       "previous": "1.0.0",
       "highlights": [
         {
@@ -66,6 +66,11 @@
         {
           "id": "no-silent-standard",
           "text": "Trade searches never fall back to the Standard league silently; Upgrades asks for a league first.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "poe2-1-0-ready",
+          "text": "Ready for PoE2 1.0: Targes, Bladed Spear and 50% quality are known. PoB has no 1.0 passive tree yet, so an unmet attribute requirement is a warning to check in game, not NOT VIABLE.",
           "introduced": "1.1.0"
         }
       ],
