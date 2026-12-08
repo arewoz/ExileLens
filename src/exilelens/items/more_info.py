@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from exilelens.items.evaluation_outcome import potential_suffix
+
 MORE_INFO_TITLE = "MORE INFO"
 
 #: Player-facing order: verdict + replacement target, then the impact that
@@ -117,6 +119,11 @@ def _verdict_header(model: dict[str, Any], outcome: dict[str, Any]) -> dict[str,
     score = outcome.get("final_score")
     if score is not None:
         lines.append(f"Score {_num(score)} / 100")
+    potential = potential_suffix(outcome)
+    if potential:
+        potential_score = outcome.get("potential_score")
+        line = "Once usable: " + potential.split(": ", 1)[1]
+        lines.append(f"{line} · score {_num(potential_score)} / 100" if potential_score is not None else line)
     quality = _text(outcome.get("quality_label"))
     if quality:
         reasons = [

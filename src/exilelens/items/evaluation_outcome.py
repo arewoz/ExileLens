@@ -28,6 +28,7 @@ from typing import Any, Iterable
 
 from exilelens.items.guardrails import (
     MINOR_UPGRADE_CEILING,
+    TRANSIENT_NOT_VIABLE_CODES,
     AppliedGuardrail,
     apply_score_ceilings,
     evaluate_guardrails,
@@ -190,6 +191,10 @@ class EvaluationOutcome:
     main_skill_diagnostic: dict[str, Any] = field(default_factory=dict)
     # TRUST-01A: candidate-own equipability checks (PoB level / attribute requirements).
     equipability: dict[str, Any] = field(default_factory=dict)
+    # NOT VIABLE for a transient reason only (level / attributes / mana): the verdict and score the item gets once it
+    # is usable, from the same policy without the not-viable ceilings. Empty / None otherwise. Never the item's score.
+    potential_verdict: str = ""
+    potential_score: float | None = None
 
     @property
     def pre_guardrail_score(self) -> float | None:
@@ -213,7 +218,21 @@ class EvaluationOutcome:
         payload["verdict_label"] = self.verdict_label
         payload["verdict_class"] = self.verdict_class
         payload["quality_label"] = self.quality_label
+        payload["potential_verdict_label"] = (
+            VERDICT_LABELS[PublicVerdict(self.potential_verdict)] if self.potential_verdict else ""
+        )
         return payload
+
+
+def potential_suffix(outcome: dict[str, Any] | None) -> str:
+    """` · once usable: MINOR UPGRADE` for a transient NOT VIABLE outcome (level / attributes / mana), else ``."""
+    outcome = outcome or {}
+    if str(outcome.get("verdict") or "") != PublicVerdict.NOT_VIABLE.value:
+        return ""
+    label = str(outcome.get("potential_verdict_label") or "").strip()
+    if not label and outcome.get("potential_verdict"):
+        label = VERDICT_LABELS.get(PublicVerdict(str(outcome["potential_verdict"])), "")
+    return f" · once usable: {label}" if label else ""
 
 
 # ------------------------------------------------------------------ verdict policy
@@ -239,6 +258,7 @@ class VerdictDecision:
     verdict: PublicVerdict
     reason: str
     guardrails: list[dict[str, Any]]
+    potential: VerdictDecision | None = None
 
 
 def decide_verdict(
@@ -275,7 +295,11 @@ def decide_verdict(
     # incomplete, but only after a successful, supported evaluation.
     not_viable = [item for item in applied if item.not_viable]
     if not_viable:
-        return VerdictDecision(final, PublicVerdict.NOT_VIABLE, not_viable[0].reason, guardrail_rows)
+        potential = None
+        if all(item.code in TRANSIENT_NOT_VIABLE_CODES for item in not_viable):
+            usable = [item for item in applied if not item.not_viable]
+            potential = decide_verdict(raw, usable, quality, reasons, item_impact=item_impact)
+        return VerdictDecision(final, PublicVerdict.NOT_VIABLE, not_viable[0].reason, guardrail_rows, potential)
 
     band = classify_score_verdict(final)
     binding = [item for item in applied if raw > item.score_ceiling]
@@ -904,6 +928,8 @@ def build_evaluation_outcome(
         profile=str(value.get("profile") or ""),
         main_skill_diagnostic=dict(comparison.get("main_skill_diagnostic") or {}),
         equipability=dict(comparison.get("equipability") or {}),
+        potential_verdict=decision.potential.verdict.value if decision.potential else "",
+        potential_score=decision.potential.final_score if decision.potential else None,
     )
 
 

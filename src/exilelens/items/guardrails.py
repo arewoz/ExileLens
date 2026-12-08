@@ -76,6 +76,11 @@ GUARDRAIL_RULES: dict[str, GuardrailRule] = {
 }
 
 NOT_VIABLE_CODES = frozenset(code for code, rule in GUARDRAIL_RULES.items() if rule.not_viable)
+# Not-viable states the player usually grows out of (character level, attributes, mana sustain). For these the
+# outcome also carries the verdict the item would get once it is usable; a broken build or main skill has none.
+TRANSIENT_NOT_VIABLE_CODES = frozenset(
+    {"EQUIP_REQUIREMENT_NOT_MET", "ATTRIBUTE_REQUIREMENT_LOST", "RESOURCE_FAILURE", "RESOURCE_SUSTAIN_LOST"}
+)
 
 
 @dataclass(frozen=True)
