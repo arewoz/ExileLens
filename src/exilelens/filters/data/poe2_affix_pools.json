@@ -1,8 +1,8 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "source_path": "src/Data/ModItem.lua, ModJewel.lua, Bases/*.lua (generated from GGG data)",
- "pob_version": "0.23.1",
- "pob_commit": "97cb973f8a114d32010bc1a4195c170628771714",
+ "pob_version": "0.24.0",
+ "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+ "source_path": "src/Data/ModItem.lua, ModJewel.lua, Bases/*.lua",
  "semantics": "A family is eligible on a base when PoB's first-matching weight key gives a positive weight; levels are the required item levels of the eligible tiers. Eligibility is not possession.",
  "families": {
   "SPELL_SKILL_LEVELS": {
@@ -54021,6 +54021,293 @@
   },
   "S324": {
    "tags": [
+    "chaos_implicit_skill",
+    "default",
+    "no_cold_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "onehand",
+    "wand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      54,
+      60,
+      65,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      60,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Chaos": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S325": {
+   "tags": [
+    "chaos_implicit_skill",
+    "default",
+    "no_cold_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "staff",
+    "twohand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      48,
+      54,
+      60,
+      63,
+      65,
+      70,
+      79
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      48,
+      60,
+      63,
+      70,
+      79,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Chaos": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S326": {
+   "tags": [
     "claw",
     "default",
     "ezomyte_basetype",
@@ -54091,7 +54378,7 @@
     }
    }
   },
-  "S325": {
+  "S327": {
    "tags": [
     "claw",
     "default",
@@ -54163,7 +54450,7 @@
     }
    }
   },
-  "S326": {
+  "S328": {
    "tags": [
     "claw",
     "default",
@@ -54235,7 +54522,7 @@
     }
    }
   },
-  "S327": {
+  "S329": {
    "tags": [
     "claw",
     "default",
@@ -54306,7 +54593,373 @@
     }
    }
   },
-  "S328": {
+  "S330": {
+   "tags": [
+    "cold_implicit_skill",
+    "default",
+    "no_chaos_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "onehand",
+    "wand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      54,
+      60,
+      65,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      60,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Cold": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S331": {
+   "tags": [
+    "cold_implicit_skill",
+    "default",
+    "no_chaos_spell_mods",
+    "no_fire_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "staff",
+    "twohand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      48,
+      54,
+      60,
+      63,
+      65,
+      70,
+      79
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      48,
+      60,
+      63,
+      70,
+      79,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Cold": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S332": {
+   "tags": [
+    "cold_implicit_skill",
+    "default",
+    "onehand",
+    "sceptre"
+   ],
+   "families": {
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      25,
+      26,
+      33,
+      36,
+      38,
+      46,
+      48,
+      54,
+      58,
+      60,
+      65,
+      70
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MINION_SKILL_LEVELS": {
+     "levels": [
+      2,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S333": {
    "tags": [
     "crossbow",
     "default",
@@ -54405,7 +55058,7 @@
     }
    }
   },
-  "S329": {
+  "S334": {
    "tags": [
     "crossbow",
     "default",
@@ -54503,7 +55156,7 @@
     }
    }
   },
-  "S330": {
+  "S335": {
    "tags": [
     "crossbow",
     "default",
@@ -54601,498 +55254,498 @@
     }
    }
   },
-  "S331": {
-   "tags": [
-    "crossbow",
-    "default",
-    "maraketh_basetype",
-    "ranged",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S332": {
-   "tags": [
-    "crossbow",
-    "default",
-    "maraketh_basetype",
-    "ranged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S333": {
-   "tags": [
-    "crossbow",
-    "default",
-    "ranged",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "vaal_basetype",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S334": {
-   "tags": [
-    "crossbow",
-    "default",
-    "ranged",
-    "two_hand_weapon",
-    "twohand",
-    "vaal_basetype",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S335": {
-   "tags": [
-    "crossbow",
-    "default",
-    "ranged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
   "S336": {
+   "tags": [
+    "crossbow",
+    "default",
+    "maraketh_basetype",
+    "ranged",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S337": {
+   "tags": [
+    "crossbow",
+    "default",
+    "maraketh_basetype",
+    "ranged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S338": {
+   "tags": [
+    "crossbow",
+    "default",
+    "ranged",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S339": {
+   "tags": [
+    "crossbow",
+    "default",
+    "ranged",
+    "two_hand_weapon",
+    "twohand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S340": {
+   "tags": [
+    "crossbow",
+    "default",
+    "ranged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S341": {
    "tags": [
     "dagger",
     "default",
@@ -55180,7 +55833,7 @@
     }
    }
   },
-  "S337": {
+  "S342": {
    "tags": [
     "dagger",
     "default",
@@ -55268,7 +55921,7 @@
     }
    }
   },
-  "S338": {
+  "S343": {
    "tags": [
     "dagger",
     "default",
@@ -55356,7 +56009,7 @@
     }
    }
   },
-  "S339": {
+  "S344": {
    "tags": [
     "dagger",
     "default",
@@ -55444,7 +56097,7 @@
     }
    }
   },
-  "S340": {
+  "S345": {
    "tags": [
     "dagger",
     "default",
@@ -55531,13 +56184,13 @@
     }
    }
   },
-  "S341": {
+  "S346": {
    "tags": [
     "default"
    ],
    "families": {}
   },
-  "S342": {
+  "S347": {
    "tags": [
     "default",
     "demigods",
@@ -55819,7 +56472,7 @@
     }
    }
   },
-  "S343": {
+  "S348": {
    "tags": [
     "default",
     "dex_radius_jewel",
@@ -55976,7 +56629,7 @@
     }
    }
   },
-  "S344": {
+  "S349": {
    "tags": [
     "default",
     "dex_radius_jewel",
@@ -56050,7 +56703,7 @@
     }
    }
   },
-  "S345": {
+  "S350": {
    "tags": [
     "default",
     "dexjewel",
@@ -56206,7 +56859,7 @@
     }
    }
   },
-  "S346": {
+  "S351": {
    "tags": [
     "default",
     "dexjewel",
@@ -56278,7 +56931,7 @@
     }
    }
   },
-  "S347": {
+  "S352": {
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -56366,404 +57019,14 @@
     }
    }
   },
-  "S348": {
-   "tags": [
-    "default",
-    "ezomyte_basetype",
-    "mace",
-    "one_hand_weapon",
-    "onehand",
-    "runeforged",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S349": {
-   "tags": [
-    "default",
-    "ezomyte_basetype",
-    "mace",
-    "one_hand_weapon",
-    "onehand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S350": {
-   "tags": [
-    "default",
-    "ezomyte_basetype",
-    "mace",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S351": {
-   "tags": [
-    "default",
-    "ezomyte_basetype",
-    "mace",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S352": {
-   "tags": [
-    "default",
-    "ezomyte_basetype",
-    "one_hand_weapon",
-    "onehand",
-    "runeforged",
-    "spear",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
   "S353": {
    "tags": [
     "default",
     "ezomyte_basetype",
+    "mace",
     "one_hand_weapon",
     "onehand",
-    "spear",
+    "runeforged",
     "weapon"
    ],
    "families": {
@@ -56805,34 +57068,6 @@
       44,
       59,
       73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
      ],
      "groups": 1,
      "kinds": [
@@ -56861,6 +57096,424 @@
    "tags": [
     "default",
     "ezomyte_basetype",
+    "mace",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S355": {
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "mace",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S356": {
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "mace",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S357": {
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "spear",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S358": {
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "spear",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S359": {
+   "tags": [
+    "default",
+    "ezomyte_basetype",
     "one_hand_weapon",
     "onehand",
     "sword",
@@ -56945,7 +57598,7 @@
     }
    }
   },
-  "S355": {
+  "S360": {
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -57034,7 +57687,7 @@
     }
    }
   },
-  "S356": {
+  "S361": {
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -57122,7 +57775,7 @@
     }
    }
   },
-  "S357": {
+  "S362": {
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -57210,7 +57863,7 @@
     }
    }
   },
-  "S358": {
+  "S363": {
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -57298,7 +57951,373 @@
     }
    }
   },
-  "S359": {
+  "S364": {
+   "tags": [
+    "default",
+    "fire_implicit_skill",
+    "no_chaos_spell_mods",
+    "no_cold_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "onehand",
+    "wand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      54,
+      60,
+      65,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      60,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Fire": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S365": {
+   "tags": [
+    "default",
+    "fire_implicit_skill",
+    "no_chaos_spell_mods",
+    "no_cold_spell_mods",
+    "no_lightning_spell_mods",
+    "no_physical_spell_mods",
+    "staff",
+    "twohand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      48,
+      54,
+      60,
+      63,
+      65,
+      70,
+      79
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      48,
+      60,
+      63,
+      70,
+      79,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Fire": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S366": {
+   "tags": [
+    "default",
+    "fire_implicit_skill",
+    "onehand",
+    "sceptre"
+   ],
+   "families": {
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      25,
+      26,
+      33,
+      36,
+      38,
+      46,
+      48,
+      54,
+      58,
+      60,
+      65,
+      70
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MINION_SKILL_LEVELS": {
+     "levels": [
+      2,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S367": {
    "tags": [
     "default",
     "fishing_rod",
@@ -57307,7 +58326,7 @@
    ],
    "families": {}
   },
-  "S360": {
+  "S368": {
    "tags": [
     "default",
     "flail",
@@ -57395,7 +58414,7 @@
     }
    }
   },
-  "S361": {
+  "S369": {
    "tags": [
     "default",
     "flail",
@@ -57483,7 +58502,7 @@
     }
    }
   },
-  "S362": {
+  "S370": {
    "tags": [
     "default",
     "flail",
@@ -57570,7 +58589,7 @@
     }
    }
   },
-  "S363": {
+  "S371": {
    "tags": [
     "default",
     "flask",
@@ -57578,7 +58597,7 @@
    ],
    "families": {}
   },
-  "S364": {
+  "S372": {
    "tags": [
     "default",
     "flask",
@@ -57586,7 +58605,7 @@
    ],
    "families": {}
   },
-  "S365": {
+  "S373": {
    "tags": [
     "default",
     "flask",
@@ -57594,7 +58613,7 @@
    ],
    "families": {}
   },
-  "S366": {
+  "S374": {
    "tags": [
     "default",
     "genesis_tree_caster",
@@ -57874,7 +58893,7 @@
     }
    }
   },
-  "S367": {
+  "S375": {
    "tags": [
     "default",
     "int_radius_jewel",
@@ -57966,7 +58985,7 @@
     }
    }
   },
-  "S368": {
+  "S376": {
    "tags": [
     "default",
     "intjewel",
@@ -58056,7 +59075,7 @@
     }
    }
   },
-  "S369": {
+  "S377": {
    "tags": [
     "default",
     "jewel",
@@ -58085,7 +59104,7 @@
     }
    }
   },
-  "S370": {
+  "S378": {
    "tags": [
     "default",
     "jewel",
@@ -58112,652 +59131,13 @@
     }
    }
   },
-  "S371": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "mace",
-    "one_hand_weapon",
-    "onehand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S372": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "mace",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S373": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "mace",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S374": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "one_hand_weapon",
-    "onehand",
-    "spear",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S375": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "talisman",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S376": {
-   "tags": [
-    "default",
-    "karui_basetype",
-    "two_hand_weapon",
-    "twohand",
-    "warstaff",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S377": {
-   "tags": [
-    "default",
-    "mace",
-    "maraketh_basetype",
-    "one_hand_weapon",
-    "onehand",
-    "runeforged",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S378": {
-   "tags": [
-    "default",
-    "mace",
-    "maraketh_basetype",
-    "one_hand_weapon",
-    "onehand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
   "S379": {
    "tags": [
     "default",
+    "karui_basetype",
     "mace",
-    "maraketh_basetype",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
+    "one_hand_weapon",
+    "onehand",
     "weapon"
    ],
    "families": {
@@ -58826,8 +59206,9 @@
   "S380": {
    "tags": [
     "default",
+    "karui_basetype",
     "mace",
-    "maraketh_basetype",
+    "runeforged",
     "two_hand_weapon",
     "twohand",
     "weapon"
@@ -58898,10 +59279,10 @@
   "S381": {
    "tags": [
     "default",
+    "karui_basetype",
     "mace",
-    "one_hand_weapon",
-    "onehand",
-    "runeforged",
+    "two_hand_weapon",
+    "twohand",
     "weapon"
    ],
    "families": {
@@ -58970,10 +59351,10 @@
   "S382": {
    "tags": [
     "default",
-    "mace",
+    "karui_basetype",
     "one_hand_weapon",
     "onehand",
-    "vaal_basetype",
+    "spear",
     "weapon"
    ],
    "families": {
@@ -59015,6 +59396,34 @@
       44,
       59,
       73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
      ],
      "groups": 1,
      "kinds": [
@@ -59042,9 +59451,10 @@
   "S383": {
    "tags": [
     "default",
-    "mace",
-    "one_hand_weapon",
-    "onehand",
+    "karui_basetype",
+    "talisman",
+    "two_hand_weapon",
+    "twohand",
     "weapon"
    ],
    "families": {
@@ -59086,6 +59496,22 @@
       44,
       59,
       73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
      ],
      "groups": 1,
      "kinds": [
@@ -59113,11 +59539,10 @@
   "S384": {
    "tags": [
     "default",
-    "mace",
-    "runeforged",
+    "karui_basetype",
     "two_hand_weapon",
     "twohand",
-    "vaal_basetype",
+    "warstaff",
     "weapon"
    ],
    "families": {
@@ -59165,7 +59590,23 @@
       "item"
      ]
     },
-    "STRENGTH": {
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
      "levels": [
       1,
       11,
@@ -59186,44 +59627,45 @@
   "S385": {
    "tags": [
     "default",
-    "mace",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
+    "lightning_implicit_skill",
+    "no_chaos_spell_mods",
+    "no_cold_spell_mods",
+    "no_fire_spell_mods",
+    "no_physical_spell_mods",
+    "onehand",
+    "wand"
    ],
    "families": {
-    "ATTACK_SPEED": {
+    "CAST_SPEED": {
      "levels": [
       1,
-      11,
-      22,
+      15,
       30,
-      37,
       45,
       60,
-      77
+      70,
+      80
      ],
      "groups": 1,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_CHANCE_ATTACK": {
+    "CRIT_CHANCE_SPELL": {
      "levels": [
-      1,
-      20,
-      30,
-      44,
+      11,
+      21,
+      28,
+      41,
       59,
-      73
+      76
      ],
      "groups": 1,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_MULTIPLIER_ATTACK": {
+    "CRIT_MULTIPLIER_SPELL": {
      "levels": [
       8,
       21,
@@ -59237,7 +59679,7 @@
       "item"
      ]
     },
-    "STRENGTH": {
+    "INTELLIGENCE": {
      "levels": [
       1,
       11,
@@ -59247,6 +59689,74 @@
       55,
       66,
       74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      54,
+      60,
+      65,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      60,
+      70,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Lightning": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
      ],
      "groups": 1,
      "kinds": [
@@ -59258,44 +59768,45 @@
   "S386": {
    "tags": [
     "default",
-    "mace",
-    "two_hand_weapon",
-    "twohand",
-    "vaal_basetype",
-    "weapon"
+    "lightning_implicit_skill",
+    "no_chaos_spell_mods",
+    "no_cold_spell_mods",
+    "no_fire_spell_mods",
+    "no_physical_spell_mods",
+    "staff",
+    "twohand"
    ],
    "families": {
-    "ATTACK_SPEED": {
+    "CAST_SPEED": {
      "levels": [
       1,
-      11,
-      22,
+      15,
       30,
-      37,
       45,
       60,
-      77
+      70,
+      80
      ],
      "groups": 1,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_CHANCE_ATTACK": {
+    "CRIT_CHANCE_SPELL": {
      "levels": [
-      1,
-      20,
-      30,
-      44,
+      11,
+      21,
+      28,
+      41,
       59,
-      73
+      76
      ],
      "groups": 1,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_MULTIPLIER_ATTACK": {
+    "CRIT_MULTIPLIER_SPELL": {
      "levels": [
       8,
       21,
@@ -59309,7 +59820,7 @@
       "item"
      ]
     },
-    "STRENGTH": {
+    "INTELLIGENCE": {
      "levels": [
       1,
       11,
@@ -59324,56 +59835,137 @@
      "kinds": [
       "item"
      ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      48,
+      54,
+      60,
+      63,
+      65,
+      70,
+      79
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      48,
+      60,
+      63,
+      70,
+      79,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Lightning": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
     }
    }
   },
   "S387": {
    "tags": [
     "default",
-    "mace",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
+    "lightning_implicit_skill",
+    "onehand",
+    "sceptre"
    ],
    "families": {
-    "ATTACK_SPEED": {
+    "INTELLIGENCE": {
      "levels": [
       1,
       11,
       22,
-      30,
-      37,
-      45,
-      60,
-      77
+      33,
+      44,
+      55,
+      66,
+      74
      ],
      "groups": 1,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_CHANCE_ATTACK": {
+    "MANA": {
      "levels": [
       1,
-      20,
-      30,
-      44,
-      59,
-      73
+      2,
+      6,
+      11,
+      16,
+      25,
+      26,
+      33,
+      36,
+      38,
+      46,
+      48,
+      54,
+      58,
+      60,
+      65,
+      70
      ],
-     "groups": 1,
+     "groups": 2,
      "kinds": [
       "item"
      ]
     },
-    "CRIT_MULTIPLIER_ATTACK": {
+    "MINION_SKILL_LEVELS": {
      "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
+      2,
+      25,
+      55,
+      78
      ],
      "groups": 1,
      "kinds": [
@@ -59401,11 +59993,11 @@
   "S388": {
    "tags": [
     "default",
+    "mace",
     "maraketh_basetype",
     "one_hand_weapon",
     "onehand",
     "runeforged",
-    "spear",
     "weapon"
    ],
    "families": {
@@ -59447,34 +60039,6 @@
       44,
       59,
       73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
      ],
      "groups": 1,
      "kinds": [
@@ -59502,6 +60066,827 @@
   "S389": {
    "tags": [
     "default",
+    "mace",
+    "maraketh_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S390": {
+   "tags": [
+    "default",
+    "mace",
+    "maraketh_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S391": {
+   "tags": [
+    "default",
+    "mace",
+    "maraketh_basetype",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S392": {
+   "tags": [
+    "default",
+    "mace",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S393": {
+   "tags": [
+    "default",
+    "mace",
+    "one_hand_weapon",
+    "onehand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S394": {
+   "tags": [
+    "default",
+    "mace",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S395": {
+   "tags": [
+    "default",
+    "mace",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S396": {
+   "tags": [
+    "default",
+    "mace",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S397": {
+   "tags": [
+    "default",
+    "mace",
+    "two_hand_weapon",
+    "twohand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S398": {
+   "tags": [
+    "default",
+    "mace",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S399": {
+   "tags": [
+    "default",
+    "maraketh_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "spear",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S400": {
+   "tags": [
+    "default",
     "maraketh_basetype",
     "one_hand_weapon",
     "onehand",
@@ -59599,7 +60984,7 @@
     }
    }
   },
-  "S390": {
+  "S401": {
    "tags": [
     "default",
     "maraketh_basetype",
@@ -59687,7 +61072,7 @@
     }
    }
   },
-  "S391": {
+  "S402": {
    "tags": [
     "default",
     "maraketh_basetype",
@@ -59776,7 +61161,7 @@
     }
    }
   },
-  "S392": {
+  "S403": {
    "tags": [
     "default",
     "maraketh_basetype",
@@ -59864,7 +61249,7 @@
     }
    }
   },
-  "S393": {
+  "S404": {
    "tags": [
     "default",
     "maraketh_basetype",
@@ -59952,7 +61337,7 @@
     }
    }
   },
-  "S394": {
+  "S405": {
    "tags": [
     "default",
     "maraketh_basetype",
@@ -60040,7 +61425,7 @@
     }
    }
   },
-  "S395": {
+  "S406": {
    "tags": [
     "default",
     "no_chaos_spell_mods",
@@ -60048,6 +61433,7 @@
     "no_fire_spell_mods",
     "no_lightning_spell_mods",
     "onehand",
+    "physical_implicit_skill",
     "wand"
    ],
    "families": {
@@ -60180,13 +61566,14 @@
     }
    }
   },
-  "S396": {
+  "S407": {
    "tags": [
     "default",
     "no_chaos_spell_mods",
     "no_cold_spell_mods",
     "no_fire_spell_mods",
     "no_lightning_spell_mods",
+    "physical_implicit_skill",
     "staff",
     "twohand"
    ],
@@ -60325,1147 +61712,7 @@
     }
    }
   },
-  "S397": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_cold_spell_mods",
-    "no_fire_spell_mods",
-    "no_physical_spell_mods",
-    "onehand",
-    "wand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      54,
-      60,
-      65,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      60,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Lightning": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S398": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_cold_spell_mods",
-    "no_fire_spell_mods",
-    "no_physical_spell_mods",
-    "staff",
-    "twohand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      48,
-      54,
-      60,
-      63,
-      65,
-      70,
-      79
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      48,
-      60,
-      63,
-      70,
-      79,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Lightning": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S399": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_cold_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "onehand",
-    "wand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      54,
-      60,
-      65,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      60,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Fire": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S400": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_cold_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "staff",
-    "twohand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      48,
-      54,
-      60,
-      63,
-      65,
-      70,
-      79
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      48,
-      60,
-      63,
-      70,
-      79,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Fire": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S401": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_fire_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "onehand",
-    "wand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      54,
-      60,
-      65,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      60,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Cold": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S402": {
-   "tags": [
-    "default",
-    "no_chaos_spell_mods",
-    "no_fire_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "staff",
-    "twohand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      48,
-      54,
-      60,
-      63,
-      65,
-      70,
-      79
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      48,
-      60,
-      63,
-      70,
-      79,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Cold": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S403": {
-   "tags": [
-    "default",
-    "no_cold_spell_mods",
-    "no_fire_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "onehand",
-    "wand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      54,
-      60,
-      65,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      60,
-      70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Chaos": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S404": {
-   "tags": [
-    "default",
-    "no_cold_spell_mods",
-    "no_fire_spell_mods",
-    "no_lightning_spell_mods",
-    "no_physical_spell_mods",
-    "staff",
-    "twohand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      48,
-      54,
-      60,
-      63,
-      65,
-      70,
-      79
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      48,
-      60,
-      63,
-      70,
-      79,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Chaos": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S405": {
+  "S408": {
    "tags": [
     "default",
     "not_for_sale",
@@ -61553,7 +61800,7 @@
     }
    }
   },
-  "S406": {
+  "S409": {
    "tags": [
     "default",
     "not_for_sale",
@@ -61641,7 +61888,7 @@
     }
    }
   },
-  "S407": {
+  "S410": {
    "tags": [
     "default",
     "one_hand_weapon",
@@ -61742,299 +61989,13 @@
     }
    }
   },
-  "S408": {
-   "tags": [
-    "default",
-    "one_hand_weapon",
-    "onehand",
-    "spear",
-    "vaal_basetype",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S409": {
-   "tags": [
-    "default",
-    "one_hand_weapon",
-    "onehand",
-    "spear",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S410": {
-   "tags": [
-    "default",
-    "one_hand_weapon",
-    "onehand",
-    "sword",
-    "vaal_basetype",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
   "S411": {
    "tags": [
     "default",
     "one_hand_weapon",
     "onehand",
-    "sword",
+    "spear",
+    "vaal_basetype",
     "weapon"
    ],
    "families": {
@@ -62092,6 +62053,18 @@
       55,
       66,
       74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
      ],
      "groups": 1,
      "kinds": [
@@ -62117,6 +62090,359 @@
    }
   },
   "S412": {
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "spear",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S413": {
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "sword",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S414": {
+   "tags": [
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "sword",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S415": {
+   "tags": [
+    "default",
+    "onehand",
+    "physical_implicit_skill",
+    "sceptre"
+   ],
+   "families": {
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      25,
+      26,
+      33,
+      36,
+      38,
+      46,
+      48,
+      54,
+      58,
+      60,
+      65,
+      70
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MINION_SKILL_LEVELS": {
+     "levels": [
+      2,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S416": {
    "tags": [
     "default",
     "onehand",
@@ -62305,7 +62631,7 @@
     }
    }
   },
-  "S413": {
+  "S417": {
    "tags": [
     "default",
     "onehand",
@@ -62383,7 +62709,7 @@
     }
    }
   },
-  "S414": {
+  "S418": {
    "tags": [
     "default",
     "onehand",
@@ -62485,449 +62811,6 @@
       46,
       60,
       70,
-      80
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS": {
-     "levels": [
-      5,
-      25,
-      55,
-      78
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Chaos": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Cold": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Fire": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Lightning": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_SKILL_LEVELS@Physical": {
-     "levels": [
-      2,
-      18,
-      36,
-      55,
-      81
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S415": {
-   "tags": [
-    "default",
-    "quiver"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      22,
-      37,
-      60
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      5,
-      20,
-      30,
-      44,
-      58,
-      72
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      31,
-      45,
-      59,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "PROJECTILE_SKILL_LEVELS": {
-     "levels": [
-      5
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S416": {
-   "tags": [
-    "default",
-    "runeforged",
-    "talisman",
-    "two_hand_weapon",
-    "twohand",
-    "vaal_basetype",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S417": {
-   "tags": [
-    "default",
-    "runeforged",
-    "two_hand_weapon",
-    "twohand",
-    "warstaff",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S418": {
-   "tags": [
-    "default",
-    "staff",
-    "twohand"
-   ],
-   "families": {
-    "CAST_SPEED": {
-     "levels": [
-      1,
-      15,
-      30,
-      45,
-      60,
-      70,
-      80
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_SPELL": {
-     "levels": [
-      11,
-      21,
-      28,
-      41,
-      59,
-      76
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_SPELL": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "INTELLIGENCE": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "MANA": {
-     "levels": [
-      1,
-      2,
-      6,
-      11,
-      16,
-      23,
-      25,
-      33,
-      38,
-      46,
-      48,
-      54,
-      60,
-      63,
-      65,
-      70,
-      79
-     ],
-     "groups": 2,
-     "kinds": [
-      "item"
-     ]
-    },
-    "SPELL_DAMAGE": {
-     "levels": [
-      1,
-      2,
-      8,
-      11,
-      16,
-      23,
-      33,
-      38,
-      46,
-      48,
-      60,
-      63,
-      70,
-      79,
       80
      ],
      "groups": 2,
@@ -63017,7 +62900,81 @@
   "S419": {
    "tags": [
     "default",
-    "sword",
+    "quiver"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      22,
+      37,
+      60
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      5,
+      20,
+      30,
+      44,
+      58,
+      72
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      31,
+      45,
+      59,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "PROJECTILE_SKILL_LEVELS": {
+     "levels": [
+      5
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S420": {
+   "tags": [
+    "default",
+    "runeforged",
+    "talisman",
     "two_hand_weapon",
     "twohand",
     "vaal_basetype",
@@ -63068,94 +63025,7 @@
       "item"
      ]
     },
-    "DEXTERITY": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "STRENGTH": {
-     "levels": [
-      1,
-      11,
-      22,
-      33,
-      44,
-      55,
-      66,
-      74
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    }
-   }
-  },
-  "S420": {
-   "tags": [
-    "default",
-    "sword",
-    "two_hand_weapon",
-    "twohand",
-    "weapon"
-   ],
-   "families": {
-    "ATTACK_SPEED": {
-     "levels": [
-      1,
-      11,
-      22,
-      30,
-      37,
-      45,
-      60,
-      77
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_CHANCE_ATTACK": {
-     "levels": [
-      1,
-      20,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "CRIT_MULTIPLIER_ATTACK": {
-     "levels": [
-      8,
-      21,
-      30,
-      44,
-      59,
-      73
-     ],
-     "groups": 1,
-     "kinds": [
-      "item"
-     ]
-    },
-    "DEXTERITY": {
+    "INTELLIGENCE": {
      "levels": [
       1,
       11,
@@ -63192,6 +63062,462 @@
   "S421": {
    "tags": [
     "default",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S422": {
+   "tags": [
+    "default",
+    "staff",
+    "twohand"
+   ],
+   "families": {
+    "CAST_SPEED": {
+     "levels": [
+      1,
+      15,
+      30,
+      45,
+      60,
+      70,
+      80
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_SPELL": {
+     "levels": [
+      11,
+      21,
+      28,
+      41,
+      59,
+      76
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_SPELL": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "INTELLIGENCE": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "MANA": {
+     "levels": [
+      1,
+      2,
+      6,
+      11,
+      16,
+      23,
+      25,
+      33,
+      38,
+      46,
+      48,
+      54,
+      60,
+      63,
+      65,
+      70,
+      79
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_DAMAGE": {
+     "levels": [
+      1,
+      2,
+      8,
+      11,
+      16,
+      23,
+      33,
+      38,
+      46,
+      48,
+      60,
+      63,
+      70,
+      79,
+      80
+     ],
+     "groups": 2,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS": {
+     "levels": [
+      5,
+      25,
+      55,
+      78
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Chaos": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Cold": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Fire": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Lightning": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "SPELL_SKILL_LEVELS@Physical": {
+     "levels": [
+      2,
+      18,
+      36,
+      55,
+      81
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S423": {
+   "tags": [
+    "default",
+    "sword",
+    "two_hand_weapon",
+    "twohand",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S424": {
+   "tags": [
+    "default",
+    "sword",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "families": {
+    "ATTACK_SPEED": {
+     "levels": [
+      1,
+      11,
+      22,
+      30,
+      37,
+      45,
+      60,
+      77
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_CHANCE_ATTACK": {
+     "levels": [
+      1,
+      20,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "CRIT_MULTIPLIER_ATTACK": {
+     "levels": [
+      8,
+      21,
+      30,
+      44,
+      59,
+      73
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "DEXTERITY": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    },
+    "STRENGTH": {
+     "levels": [
+      1,
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      74
+     ],
+     "groups": 1,
+     "kinds": [
+      "item"
+     ]
+    }
+   }
+  },
+  "S425": {
+   "tags": [
+    "default",
     "talisman",
     "two_hand_weapon",
     "twohand",
@@ -63277,7 +63603,7 @@
     }
    }
   },
-  "S422": {
+  "S426": {
    "tags": [
     "default",
     "talisman",
@@ -63364,7 +63690,7 @@
     }
    }
   },
-  "S423": {
+  "S427": {
    "tags": [
     "default",
     "trap",
@@ -63431,7 +63757,7 @@
     }
    }
   },
-  "S424": {
+  "S428": {
    "tags": [
     "default",
     "two_hand_weapon",
@@ -63519,7 +63845,7 @@
     }
    }
   },
-  "S425": {
+  "S429": {
    "tags": [
     "default",
     "two_hand_weapon",
@@ -63608,12 +63934,12 @@
   }
  },
  "base_pool": {
-  "Aberrant Sledge": "S387",
+  "Aberrant Sledge": "S398",
   "Absent Amulet": "S000",
   "Abyssal Cuirass": "S058",
-  "Abyssal Flail": "S362",
-  "Abyssal Signet": "S366",
-  "Acrid Wand": "S414",
+  "Abyssal Flail": "S370",
+  "Abyssal Signet": "S374",
+  "Acrid Wand": "S418",
   "Adherent Bow": "S322",
   "Adherent Cuffs": "S225",
   "Adherent Leggings": "S126",
@@ -63621,17 +63947,17 @@
   "Adorned Gloves": "S212",
   "Adorned Wraps": "S164",
   "Aegis Buckler": "S136",
-  "Aegis Quarterstaff": "S425",
+  "Aegis Quarterstaff": "S429",
   "Aged Cuffs": "S231",
   "Aged Tower Shield": "S298",
-  "Akoyan Club": "S371",
-  "Akoyan Spear": "S374",
-  "Alloy Crossbow": "S332",
-  "Alpha Talisman": "S393",
+  "Akoyan Club": "S379",
+  "Akoyan Spear": "S382",
+  "Alloy Crossbow": "S337",
+  "Alpha Talisman": "S404",
   "Altar Robe": "S038",
   "Amber Amulet": "S000",
-  "Amethyst Charm": "S365",
-  "Amethyst Ring": "S366",
+  "Amethyst Charm": "S373",
+  "Amethyst Ring": "S374",
   "Ancestor Tower Shield": "S283",
   "Ancestral Mail": "S043",
   "Ancestral Tiara": "S247",
@@ -63639,36 +63965,36 @@
   "Ancient Buckler": "S136",
   "Ancient Cuffs": "S244",
   "Ancient Gauntlets": "S241",
-  "Ancient Greatblade": "S420",
+  "Ancient Greatblade": "S424",
   "Ancient Leggings": "S126",
   "Ancient Mail": "S063",
   "Ancient Mitts": "S239",
   "Ancient Visor": "S275",
-  "Anima Quarterstaff": "S425",
-  "Antidote Charm": "S365",
+  "Anima Quarterstaff": "S429",
+  "Antidote Charm": "S373",
   "Antler Focus": "S180",
-  "Anvil Maul": "S387",
+  "Anvil Maul": "S398",
   "Apostle Leggings": "S126",
-  "Arcane Dirk": "S340",
+  "Arcane Dirk": "S345",
   "Arcane Raiment": "S031",
-  "Arced Claw": "S326",
-  "Arced Longsword": "S392",
+  "Arced Claw": "S328",
+  "Arced Longsword": "S403",
   "Arched Greataxe": "S307",
   "Archon Crown": "S278",
-  "Arcing Quarterstaff": "S425",
+  "Arcing Quarterstaff": "S429",
   "Armoured Cap": "S152",
-  "Armoured Claw": "S327",
+  "Armoured Claw": "S329",
   "Armoured Vest": "S003",
-  "Aromatic Sceptre": "S413",
+  "Aromatic Sceptre": "S417",
   "Array Buckler": "S136",
   "Arrayed Focus": "S204",
   "Artillery Bow": "S317",
   "Ascetic Garb": "S013",
-  "Ashbark Talisman": "S357",
-  "Ashen Staff": "S400",
+  "Ashbark Talisman": "S362",
+  "Ashen Staff": "S365",
   "Assassin Garb": "S013",
   "Attuned Focus": "S204",
-  "Attuned Wand": "S414",
+  "Attuned Wand": "S418",
   "Aureate Targe": "S284",
   "Austere Garb": "S016",
   "Avian Mask": "S172",
@@ -63678,47 +64004,47 @@
   "Azure Amulet": "S000",
   "Bandage Wraps": "S164",
   "Bandit Hatchet": "S306",
-  "Bandit Mace": "S383",
+  "Bandit Mace": "S394",
   "Bandit Mask": "S172",
   "Bangled Sandals": "S094",
   "Barbarian Plate": "S058",
-  "Barbarous Quarterstaff": "S425",
+  "Barbarous Quarterstaff": "S429",
   "Barbed Bracers": "S144",
-  "Barbed Spear": "S408",
+  "Barbed Spear": "S411",
   "Baroque Gloves": "S212",
   "Baroque Targe": "S300",
   "Barricade Tower Shield": "S289",
-  "Barrier Quarterstaff": "S424",
+  "Barrier Quarterstaff": "S428",
   "Bastion Sabatons": "S123",
   "Battle Axe": "S309",
-  "Battle Pick": "S383",
+  "Battle Pick": "S394",
   "Beaded Circlet": "S249",
   "Bearded Axe": "S304",
   "Bearskin Mantle": "S063",
-  "Biostatic Ring": "S366",
-  "Blackfire Crossbow": "S330",
-  "Blacksmith Maul": "S387",
+  "Biostatic Ring": "S374",
+  "Blackfire Crossbow": "S335",
+  "Blacksmith Maul": "S398",
   "Blacksteel Crest Shield": "S285",
   "Blacksteel Gauntlets": "S224",
   "Blacksteel Sabatons": "S106",
   "Blacksteel Tower Shield": "S298",
-  "Bladed Quarterstaff": "S425",
+  "Bladed Quarterstaff": "S429",
   "Bladed Shoes": "S076",
-  "Bladed Trap": "S423",
+  "Bladed Trap": "S427",
   "Bladeguard Buckler": "S136",
   "Blazon Crest Shield": "S203",
-  "Bleak Crossbow": "S335",
-  "Blessed Claymore": "S356",
-  "Bloodletting Dagger": "S339",
+  "Bleak Crossbow": "S340",
+  "Blessed Claymore": "S361",
+  "Bloodletting Dagger": "S344",
   "Bloodstone Amulet": "S000",
-  "Blunt Quiver": "S415",
+  "Blunt Quiver": "S419",
   "Boarding Hatchet": "S309",
   "Bold Sabatons": "S123",
   "Bolstered Mitts": "S229",
-  "Bolting Quarterstaff": "S425",
-  "Bombard Crossbow": "S334",
+  "Bolting Quarterstaff": "S429",
+  "Bombard Crossbow": "S339",
   "Bone Raiment": "S034",
-  "Bone Wand": "S395",
+  "Bone Wand": "S406",
   "Bound Boots": "S066",
   "Bound Bracers": "S147",
   "Bound Cuffs": "S244",
@@ -63727,99 +64053,99 @@
   "Braced Sabatons": "S112",
   "Braced Tower Shield": "S201",
   "Braided Cuffs": "S244",
-  "Branched Spear": "S409",
-  "Breach Ring": "S366",
-  "Brigand Mace": "S382",
+  "Branched Spear": "S412",
+  "Breach Ring": "S374",
+  "Brigand Mace": "S393",
   "Brigand Mask": "S172",
   "Brimmed Helm": "S196",
-  "Broad Greatsword": "S392",
-  "Broad Spear": "S408",
-  "Broadhead Quiver": "S415",
-  "Broadsword": "S354",
+  "Broad Greatsword": "S403",
+  "Broad Spear": "S411",
+  "Broadhead Quiver": "S419",
+  "Broadsword": "S359",
   "Bronze Greaves": "S111",
   "Buckled Wraps": "S165",
   "Bulwark Greaves": "S121",
   "Bulwark Tower Shield": "S298",
   "Burnished Gauntlets": "S241",
   "Cabalist Helm": "S275",
-  "Calescent Hammer": "S383",
-  "Calm Leg": "S341",
+  "Calescent Hammer": "S394",
+  "Calm Leg": "S346",
   "Cambric Wraps": "S164",
-  "Cannonade Crossbow": "S335",
+  "Cannonade Crossbow": "S340",
   "Captain Gauntlets": "S241",
   "Carved Greaves": "S121",
   "Carved Targe": "S300",
   "Carving Hatchet": "S308",
   "Cassis Helm": "S275",
-  "Caster Arm": "S341",
+  "Caster Arm": "S346",
   "Cavalry Boots": "S066",
   "Cavalry Bow": "S322",
   "Ceremonial Halberd": "S311",
   "Ceremonial Robe": "S031",
-  "Chain Flail": "S347",
+  "Chain Flail": "S352",
   "Chain Mail": "S029",
   "Chain Tiara": "S249",
   "Chain Vestments": "S063",
   "Champion Cuirass": "S058",
   "Champion Helm": "S275",
-  "Changeling Talisman": "S357",
+  "Changeling Talisman": "S362",
   "Charmed Shoes": "S076",
-  "Charred Shortsword": "S390",
+  "Charred Shortsword": "S401",
   "Chieftain Cuirass": "S042",
-  "Chiming Staff": "S418",
+  "Chiming Staff": "S422",
   "Chiseled Targe": "S301",
   "Cinched Boots": "S066",
-  "Cinderbark Talisman": "S357",
-  "Cinquedea": "S340",
-  "Clamping Trap": "S423",
+  "Cinderbark Talisman": "S362",
+  "Cinquedea": "S345",
+  "Clamping Trap": "S427",
   "Clandestine Jacket": "S013",
-  "Clasped Sceptre": "S413",
-  "Clay Trap": "S423",
-  "Cleansing Charm": "S365",
+  "Clasped Sceptre": "S417",
+  "Clay Trap": "S427",
+  "Cleansing Charm": "S373",
   "Cleric Vestments": "S044",
   "Cloaked Mail": "S049",
   "Closed Helm": "S258",
   "Coiled Buckler": "S136",
-  "Coiled Trap": "S423",
-  "Colossal Life Flask": "S363",
-  "Colossal Mana Flask": "S364",
+  "Coiled Trap": "S427",
+  "Colossal Life Flask": "S371",
+  "Colossal Mana Flask": "S372",
   "Colosseum Plate": "S058",
-  "Combat Arm": "S341",
+  "Combat Arm": "S346",
   "Commander Gauntlets": "S241",
   "Commander Greathelm": "S257",
-  "Commander Sword": "S411",
-  "Commanding Arm": "S341",
+  "Commander Sword": "S414",
+  "Commanding Arm": "S346",
   "Composite Bow": "S319",
-  "Condemned Talisman": "S422",
+  "Condemned Talisman": "S426",
   "Conjurer Mantle": "S063",
   "Conqueror Plate": "S058",
-  "Construct Crossbow": "S334",
-  "Construct Hammer": "S382",
+  "Construct Crossbow": "S339",
+  "Construct Hammer": "S393",
   "Corona Amulet": "S000",
   "Corroded Greathelm": "S273",
-  "Corroded Longsword": "S356",
+  "Corroded Longsword": "S361",
   "Corsair Cap": "S153",
   "Corsair Coat": "S006",
   "Corsair Vest": "S006",
   "Corvus Mantle": "S063",
-  "Coursing Spear": "S409",
+  "Coursing Spear": "S412",
   "Covered Sabatons": "S106",
   "Covert Hood": "S152",
   "Cowled Helm": "S264",
-  "Crackling Quarterstaff": "S394",
+  "Crackling Quarterstaff": "S405",
   "Crescent Axe": "S306",
-  "Crescent Quarterstaff": "S394",
+  "Crescent Quarterstaff": "S405",
   "Crescent Targe": "S290",
   "Crimson Amulet": "S000",
-  "Critical Wand": "S414",
-  "Crone Knife": "S336",
-  "Crossblade Spear": "S374",
-  "Crown Mace": "S383",
+  "Critical Wand": "S418",
+  "Crone Knife": "S341",
+  "Crossblade Spear": "S382",
+  "Crown Mace": "S394",
   "Crucible Tower Shield": "S283",
   "Crude Bow": "S316",
-  "Crude Claw": "S324",
-  "Cruel Talisman": "S421",
-  "Crumbling Maul": "S386",
+  "Crude Claw": "S326",
+  "Cruel Talisman": "S425",
+  "Crumbling Maul": "S397",
   "Cryptic Crown": "S259",
   "Cryptic Helm": "S275",
   "Cryptic Leggings": "S107",
@@ -63828,64 +64154,64 @@
   "Cultist Crown": "S265",
   "Cultist Focus": "S204",
   "Cultist Gauntlets": "S241",
-  "Cultist Greathammer": "S380",
+  "Cultist Greathammer": "S391",
   "Cultist Tower Shield": "S298",
-  "Cumbrous Crossbow": "S335",
+  "Cumbrous Crossbow": "S340",
   "Cursespeaker's Robe": "S031",
-  "Cutlass": "S411",
+  "Cutlass": "S414",
   "Daggerfoot Shoes": "S079",
-  "Dark Blade": "S411",
-  "Dark Staff": "S418",
-  "Dart Trap": "S423",
+  "Dark Blade": "S414",
+  "Dark Staff": "S422",
+  "Dart Trap": "S427",
   "Dastard Armour": "S060",
   "Death Mail": "S060",
   "Death Mantle": "S063",
   "Death Mask": "S172",
   "Decorated Helm": "S275",
-  "Decrepifying Arm": "S341",
-  "Dedalian Crossbow": "S335",
+  "Decrepifying Arm": "S346",
+  "Dedalian Crossbow": "S340",
   "Deerstalker Hood": "S152",
   "Defiant Tower Shield": "S298",
-  "Deflective Arm": "S341",
+  "Deflective Arm": "S346",
   "Deified Crest Shield": "S302",
   "Dekharan Crest Shield": "S302",
   "Descry Crest Shield": "S302",
   "Desert Buckler": "S131",
   "Desert Cap": "S152",
   "Desert Circlet": "S246",
-  "Desolate Crossbow": "S335",
+  "Desolate Crossbow": "S340",
   "Detailed Mitts": "S223",
-  "Devotional Sceptre": "S413",
-  "Devouring Sceptre": "S413",
+  "Devotional Sceptre": "S417",
+  "Devouring Sceptre": "S417",
   "Devout Garb": "S013",
-  "Diamond": "S345",
-  "Disintegrating Maul": "S387",
+  "Diamond": "S350",
+  "Disintegrating Maul": "S398",
   "Distorted Amulet": "S000",
   "Divine Crown": "S278",
   "Domed Helm": "S275",
   "Double Belt": "S313",
   "Double Limb Bow": "S322",
   "Doubled Gauntlets": "S242",
-  "Dousing Charm": "S365",
+  "Dousing Charm": "S373",
   "Dragonscale Boots": "S066",
   "Drakeskin Boots": "S069",
   "Dread Hatchet": "S309",
-  "Dreaming Quarterstaff": "S376",
+  "Dreaming Quarterstaff": "S384",
   "Druidic Circlet": "S246",
   "Druidic Crown": "S278",
   "Druidic Focus": "S204",
   "Dualstring Bow": "S319",
-  "Dueling Wand": "S414",
+  "Dueling Wand": "S418",
   "Dull Hatchet": "S304",
   "Dunerunner Sandals": "S094",
   "Dusk Amulet": "S000",
-  "Dusk Ring": "S366",
-  "Dyad Crossbow": "S332",
+  "Dusk Ring": "S374",
+  "Dyad Crossbow": "S337",
   "Edged Buckler": "S137",
-  "Edged Claw": "S325",
+  "Edged Claw": "S327",
   "Effigial Tower Shield": "S289",
   "Elaborate Sandals": "S094",
-  "Elegant Crossbow": "S330",
+  "Elegant Crossbow": "S335",
   "Elegant Focus": "S204",
   "Elegant Glaive": "S307",
   "Elegant Greathelm": "S273",
@@ -63902,35 +64228,35 @@
   "Embossed Boots": "S071",
   "Embroidered Boots": "S066",
   "Embroidered Gloves": "S212",
-  "Emerald": "S346",
-  "Emerald Ring": "S366",
+  "Emerald": "S351",
+  "Emerald Ring": "S374",
   "Empyreal Crest Shield": "S302",
-  "Energy Blade One Handed": "S405",
-  "Energy Blade Two Handed": "S406",
+  "Energy Blade One Handed": "S408",
+  "Energy Blade Two Handed": "S409",
   "Engraved Bracers": "S144",
   "Engraved Crest Shield": "S302",
-  "Engraved Crossbow": "S335",
+  "Engraved Crossbow": "S340",
   "Engraved Focus": "S207",
   "Engraved Helm": "S275",
-  "Engraved Knife": "S337",
+  "Engraved Knife": "S342",
   "Enlightened Robe": "S031",
-  "Esoteric Crossbow": "S335",
-  "Ethereal Blade": "S338",
+  "Esoteric Crossbow": "S340",
+  "Ethereal Blade": "S343",
   "Evangelist Garb": "S013",
-  "Evasive Leg": "S341",
-  "Execratus Hammer": "S383",
+  "Evasive Leg": "S346",
+  "Execratus Hammer": "S394",
   "Executioner Greataxe": "S305",
   "Explorer Armour": "S061",
   "Exquisite Vest": "S003",
   "Extended Cleaver": "S306",
   "Face Mask": "S162",
   "Faithful Leggings": "S126",
-  "Falchion": "S410",
+  "Falchion": "S413",
   "Falconer's Jacket": "S013",
-  "Familial Talisman": "S393",
+  "Familial Talisman": "S404",
   "Fanatic Bow": "S322",
-  "Fanatic Greathammer": "S387",
-  "Fang Talisman": "S393",
+  "Fanatic Greathammer": "S398",
+  "Fang Talisman": "S404",
   "Faridun Mask": "S172",
   "Feathered Mitts": "S239",
   "Feathered Raiment": "S032",
@@ -63938,76 +64264,76 @@
   "Feathered Sandals": "S101",
   "Feathered Targe": "S301",
   "Feathered Tiara": "S253",
-  "Felled Greatclub": "S351",
+  "Felled Greatclub": "S356",
   "Felt Cap": "S142",
   "Fierce Greathelm": "S257",
   "Fine Belt": "S313",
   "Fine Bracers": "S145",
-  "Fire Quiver": "S415",
+  "Fire Quiver": "S419",
   "Firm Bracers": "S140",
-  "Fishing Rod": "S359",
+  "Fishing Rod": "S367",
   "Fists of Stone": "S164",
-  "Flanged Greatblade": "S420",
-  "Flanged Mace": "S383",
+  "Flanged Greatblade": "S424",
+  "Flanged Mace": "S394",
   "Flared Boots": "S069",
-  "Flared Mace": "S383",
+  "Flared Mace": "S394",
   "Flax Sandals": "S095",
-  "Flexed Crossbow": "S335",
+  "Flexed Crossbow": "S340",
   "Flexile Sabatons": "S123",
   "Flowing Raiment": "S031",
-  "Flying Spear": "S409",
+  "Flying Spear": "S412",
   "Forest Crown": "S278",
-  "Forge Maul": "S351",
-  "Forked Claw": "S325",
-  "Forked Spear": "S389",
+  "Forge Maul": "S356",
+  "Forked Claw": "S327",
+  "Forked Spear": "S400",
   "Forking Belt": "S313",
-  "Fortified Hammer": "S383",
+  "Fortified Hammer": "S394",
   "Fortress Sabatons": "S123",
   "Fortress Tower Shield": "S298",
   "Frayed Shoes": "S077",
   "Freebooter Cap": "S153",
-  "Frenzied Talisman": "S393",
-  "Frigid Wand": "S401",
+  "Frenzied Talisman": "S404",
+  "Frigid Wand": "S330",
   "Full Plate": "S059",
-  "Fungal Talisman": "S393",
+  "Fungal Talisman": "S404",
   "Fur Plate": "S028",
   "Fur-lined Targe": "S300",
   "Furtive Wraps": "S164",
   "Fury Cleaver": "S309",
-  "Fury Talisman": "S421",
+  "Fury Talisman": "S425",
   "Gallant Helm": "S275",
-  "Galvanic Wand": "S397",
-  "Gargantuan Life Flask": "S363",
-  "Gargantuan Mana Flask": "S364",
+  "Galvanic Wand": "S385",
+  "Gargantuan Life Flask": "S371",
+  "Gargantuan Mana Flask": "S372",
   "Garment": "S062",
   "Gauze Wraps": "S160",
-  "Gelid Staff": "S402",
+  "Gelid Staff": "S331",
   "Gemini Bow": "S322",
-  "Gemini Crossbow": "S335",
-  "Giant Life Flask": "S363",
-  "Giant Mana Flask": "S364",
-  "Giant Maul": "S387",
+  "Gemini Crossbow": "S340",
+  "Giant Life Flask": "S371",
+  "Giant Mana Flask": "S372",
+  "Giant Maul": "S398",
   "Gilded Vestments": "S063",
   "Gilt Leggings": "S126",
   "Glacial Fortress": "S298",
   "Gladiator Armour": "S060",
   "Gladiatorial Helm": "S258",
-  "Glass Shank": "S336",
+  "Glass Shank": "S341",
   "Gleaming Cuffs": "S244",
   "Gloam Amulet": "S000",
-  "Gloam Ring": "S366",
+  "Gloam Ring": "S374",
   "Glorious Plate": "S058",
   "Glowering Crest Shield": "S302",
   "Gold Amulet": "S000",
   "Gold Circlet": "S253",
   "Gold Gloves": "S212",
-  "Gold Ring": "S366",
+  "Gold Ring": "S374",
   "Goldcast Cuffs": "S245",
-  "Golden Blade": "S354",
+  "Golden Blade": "S359",
   "Golden Caligae": "S065",
-  "Golden Charm": "S365",
+  "Golden Charm": "S373",
   "Golden Flame": "S139",
-  "Golden Hoop": "S342",
+  "Golden Hoop": "S347",
   "Golden Mail": "S060",
   "Golden Mantle": "S002",
   "Golden Obi": "S312",
@@ -64017,42 +64343,42 @@
   "Goldwork Sabatons": "S123",
   "Goldworked Tower Shield": "S298",
   "Goliath Greathelm": "S273",
-  "Gothic Quarterstaff": "S358",
-  "Graceful Quarterstaff": "S425",
+  "Gothic Quarterstaff": "S363",
+  "Graceful Quarterstaff": "S429",
   "Grand Bracers": "S144",
   "Grand Cuisses": "S125",
-  "Grand Life Flask": "S363",
-  "Grand Mana Flask": "S364",
+  "Grand Life Flask": "S371",
+  "Grand Mana Flask": "S372",
   "Grand Manchettes": "S243",
   "Grand Mitts": "S239",
   "Grand Regalia": "S062",
-  "Grand Spear": "S409",
+  "Grand Spear": "S412",
   "Grand Targe": "S300",
   "Grand Visage": "S277",
   "Grasping Mail": "S062",
-  "Grasping Ring": "S366",
-  "Great Flail": "S362",
+  "Grasping Ring": "S374",
+  "Great Flail": "S370",
   "Greatbow": "S322",
-  "Greater Life Flask": "S363",
-  "Greater Mana Flask": "S364",
-  "Greatmace": "S387",
+  "Greater Life Flask": "S371",
+  "Greater Mana Flask": "S372",
+  "Greatmace": "S398",
   "Grim Gloves": "S212",
   "Grinning Mask": "S173",
-  "Grounding Charm": "S365",
-  "Guarded Flail": "S362",
+  "Grounding Charm": "S373",
+  "Guarded Flail": "S370",
   "Guarded Helm": "S196",
   "Guardian Bow": "S322",
   "Guardian Greathelm": "S273",
-  "Guardian Quarterstaff": "S425",
-  "Guardian Spear": "S374",
-  "Guarding Arm": "S341",
+  "Guardian Quarterstaff": "S429",
+  "Guardian Spear": "S382",
+  "Guarding Arm": "S346",
   "Gutspike Buckler": "S136",
   "Hallowed Crown": "S278",
   "Hallowed Focus": "S204",
-  "Hallowed Sceptre": "S413",
+  "Hallowed Sceptre": "S417",
   "Hardened Bracers": "S144",
   "Hardleather Coat": "S003",
-  "Hardwood Spear": "S353",
+  "Hardwood Spear": "S358",
   "Hardwood Targe": "S202",
   "Hatungo Garb": "S013",
   "Havoc Raiment": "S031",
@@ -64062,58 +64388,58 @@
   "Heavy Belt": "S313",
   "Heavy Bow": "S322",
   "Heavy Crown": "S279",
-  "Heavy Greathammer": "S387",
+  "Heavy Greathammer": "S398",
   "Heavy Plate": "S058",
-  "Hefty Quarterstaff": "S376",
+  "Hefty Quarterstaff": "S384",
   "Heirloom Cuffs": "S244",
-  "Helix Spear": "S409",
+  "Helix Spear": "S412",
   "Heraldric Tower Shield": "S299",
   "Hermit Garb": "S014",
   "Heroic Armour": "S060",
   "Hewn Mask": "S162",
   "Hexer's Robe": "S023",
-  "Holy Flail": "S347",
+  "Holy Flail": "S352",
   "Homeguard Greathelm": "S273",
   "Hooded Mask": "S175",
   "Hook Axe": "S304",
-  "Hooked Claw": "S326",
+  "Hooked Claw": "S328",
   "Horned Crown": "S197",
-  "Howling Talisman": "S393",
+  "Howling Talisman": "S404",
   "Hunter Hood": "S159",
   "Hunting Bracers": "S144",
   "Hunting Coat": "S003",
   "Hunting Shoes": "S085",
-  "Hunting Spear": "S353",
-  "Icicle Flail": "S362",
-  "Icicle Staff": "S402",
+  "Hunting Spear": "S358",
+  "Icicle Flail": "S370",
+  "Icicle Staff": "S331",
   "Imperial Greathelm": "S257",
   "Imperial Robe": "S031",
-  "Incense Trap": "S423",
+  "Incense Trap": "S427",
   "Inquisitor Crown": "S278",
   "Intricate Crest Shield": "S302",
   "Intricate Gloves": "S219",
-  "Intricate Trap": "S423",
+  "Intricate Trap": "S427",
   "Invoking Belt": "S313",
   "Iron Buckler": "S133",
   "Iron Crown": "S197",
   "Iron Cuirass": "S028",
-  "Iron Flail": "S360",
-  "Iron Greatsword": "S356",
+  "Iron Flail": "S368",
+  "Iron Greatsword": "S361",
   "Iron Greaves": "S091",
-  "Iron Ring": "S366",
+  "Iron Ring": "S374",
   "Ironclad Vestments": "S064",
-  "Ironhead Spear": "S353",
+  "Ironhead Spear": "S358",
   "Ironmail Gauntlets": "S241",
-  "Ironwood Greathammer": "S387",
+  "Ironwood Greathammer": "S398",
   "Ironwood Shortbow": "S322",
   "Ironwood Targe": "S300",
   "Itinerant Jacket": "S013",
   "Jade Amulet": "S000",
-  "Jade Club": "S371",
-  "Jade Talisman": "S375",
+  "Jade Club": "S379",
+  "Jade Talisman": "S383",
   "Jade Tiara": "S247",
   "Jagged Greataxe": "S310",
-  "Jagged Spear": "S409",
+  "Jagged Spear": "S412",
   "Jewelled Gloves": "S215",
   "Jingling Buckler": "S136",
   "Jingling Crest Shield": "S291",
@@ -64121,15 +64447,15 @@
   "Juggernaut Plate": "S042",
   "Jungle Tiara": "S246",
   "Kalguuran Cuffs": "S225",
-  "Kalguuran Forgehammer": "S383",
+  "Kalguuran Forgehammer": "S394",
   "Kamasan Tiara": "S246",
-  "Keen Greatsword": "S420",
+  "Keen Greatsword": "S424",
   "Keth Raiment": "S034",
-  "Keyblade": "S406",
-  "Kinetic Ring": "S366",
+  "Keyblade": "S409",
+  "Kinetic Ring": "S374",
   "Knight Armour": "S043",
   "Knightly Mitts": "S239",
-  "Kris Knife": "S340",
+  "Kris Knife": "S345",
   "Lace Hood": "S155",
   "Laced Boots": "S067",
   "Laced Sandals": "S094",
@@ -64141,15 +64467,15 @@
   "Lavish Crown": "S278",
   "Layered Gauntlets": "S230",
   "Layered Vest": "S003",
-  "Lazuli Ring": "S366",
-  "Lead Trap": "S423",
-  "Leaden Greathammer": "S386",
+  "Lazuli Ring": "S374",
+  "Lead Trap": "S427",
+  "Leaden Greathammer": "S397",
   "Leather Buckler": "S129",
   "Leather Vest": "S004",
   "Leatherbound Hood": "S153",
   "Leatherplate Boots": "S066",
-  "Lesser Life Flask": "S363",
-  "Lesser Mana Flask": "S364",
+  "Lesser Life Flask": "S371",
+  "Lesser Mana Flask": "S372",
   "Leyline Focus": "S204",
   "Light Halberd": "S305",
   "Linen Belt": "S313",
@@ -64158,75 +64484,75 @@
   "Lizardscale Boots": "S075",
   "Lizardscale Coat": "S003",
   "Long Belt": "S313",
-  "Long Quarterstaff": "S358",
-  "Lumbering Talisman": "S375",
-  "Lumen Mace": "S383",
+  "Long Quarterstaff": "S363",
+  "Lumbering Talisman": "S383",
+  "Lumen Mace": "S394",
   "Lunar Amulet": "S000",
-  "Lunar Quarterstaff": "S425",
-  "Lupine Sceptre": "S413",
+  "Lunar Quarterstaff": "S429",
+  "Lupine Sceptre": "S417",
   "Luxurious Robe": "S031",
   "Luxurious Slippers": "S094",
   "Magus Focus": "S204",
   "Magus Tiara": "S246",
   "Mail Belt": "S313",
-  "Mail Breaker": "S340",
+  "Mail Breaker": "S345",
   "Mail Coat": "S003",
   "Mail Sabatons": "S092",
   "Mail Vestments": "S050",
   "Mailed Crown": "S278",
-  "Maji Talisman": "S421",
-  "Makeshift Crossbow": "S329",
+  "Maji Talisman": "S425",
+  "Makeshift Crossbow": "S334",
   "Mammoth Targe": "S300",
   "Mantled Mail": "S060",
   "Marabout Garb": "S018",
   "Maraketh Cuirass": "S048",
-  "Marauding Mace": "S383",
-  "Marching Mace": "S383",
+  "Marauding Mace": "S394",
+  "Marching Mace": "S394",
   "Martyr Crown": "S265",
   "Masked Greathelm": "S273",
-  "Massive Greathammer": "S387",
+  "Massive Greathammer": "S398",
   "Massive Mitts": "S223",
-  "Massive Spear": "S409",
-  "Medallion Trap": "S423",
-  "Medium Life Flask": "S363",
-  "Medium Mana Flask": "S364",
+  "Massive Spear": "S412",
+  "Medallion Trap": "S427",
+  "Medium Life Flask": "S371",
+  "Medium Mana Flask": "S372",
   "Mercenary Greathelm": "S273",
   "Mercenary Targe": "S300",
-  "Messer": "S411",
+  "Messer": "S414",
   "Metalworked Tower Shield": "S298",
   "Militant Bow": "S322",
-  "Mnemonic Ring": "S366",
-  "Molten Hammer": "S383",
+  "Mnemonic Ring": "S374",
+  "Molten Hammer": "S394",
   "Monastic Garb": "S013",
   "Monument Greataxe": "S311",
   "Monument Greaves": "S121",
-  "Moon Dagger": "S337",
-  "Morning Star": "S371",
+  "Moon Dagger": "S342",
+  "Morning Star": "S379",
   "Mosaic Targe": "S284",
   "Moulded Mitts": "S240",
   "Mystic Raiment": "S032",
   "Narrow Hood": "S152",
-  "Nettle Talisman": "S357",
+  "Nettle Talisman": "S362",
   "Noble Circlet": "S246",
   "Noble Greathelm": "S273",
   "Noble Sabatons": "S123",
   "Noble Tower Shield": "S298",
   "Oak Buckler": "S136",
-  "Oak Greathammer": "S351",
+  "Oak Greathammer": "S356",
   "Oak Mask": "S172",
   "Obliterator Bow": "S317",
-  "Obsidian Dagger": "S339",
-  "Obsidian Greatsword": "S419",
+  "Obsidian Dagger": "S344",
+  "Obsidian Greatsword": "S423",
   "Occultist Mantle": "S063",
-  "Ochre Sceptre": "S413",
-  "Offering Wand": "S395",
+  "Ochre Sceptre": "S417",
+  "Offering Wand": "S406",
   "Oiled Jacket": "S013",
   "Omen Crest Shield": "S303",
-  "Omen Sceptre": "S413",
+  "Omen Sceptre": "S417",
   "Ominous Gloves": "S212",
-  "Oneiric Ring": "S366",
+  "Oneiric Ring": "S374",
   "Opulent Gloves": "S212",
-  "Orichalcum Spear": "S409",
+  "Orichalcum Spear": "S412",
   "Ornate Belt": "S313",
   "Ornate Buckler": "S136",
   "Ornate Cuffs": "S244",
@@ -64238,110 +64564,110 @@
   "Padded Leggings": "S093",
   "Painted Buckler": "S136",
   "Painted Crest Shield": "S302",
-  "Painted Crossbow": "S335",
+  "Painted Crossbow": "S340",
   "Painted Tower Shield": "S201",
   "Paragon Greathelm": "S273",
-  "Paralysing Staff": "S398",
+  "Paralysing Staff": "S386",
   "Pariah Mask": "S172",
-  "Parrying Dagger": "S340",
+  "Parrying Dagger": "S345",
   "Patchwork Vest": "S003",
   "Pathfinder Coat": "S004",
   "Pauascale Gloves": "S213",
   "Pearl Buckler": "S131",
-  "Pearl Ring": "S366",
+  "Pearl Ring": "S374",
   "Pearlescent Amulet": "S000",
   "Pelage Targe": "S202",
   "Pelt Leggings": "S127",
   "Pelt Mantle": "S030",
-  "Penetrating Quiver": "S415",
+  "Penetrating Quiver": "S419",
   "Penumbra Amulet": "S000",
-  "Penumbra Ring": "S366",
-  "Perching Staff": "S418",
-  "Permafrost Staff": "S418",
+  "Penumbra Ring": "S374",
+  "Perching Staff": "S422",
+  "Permafrost Staff": "S422",
   "Phalanx Tower Shield": "S298",
-  "Pict Claw": "S324",
-  "Piercing Claw": "S327",
-  "Piercing Crossbow": "S330",
+  "Pict Claw": "S326",
+  "Piercing Claw": "S329",
+  "Piercing Crossbow": "S335",
   "Pilgrim Vestments": "S030",
   "Pious Leggings": "S126",
-  "Pious Sceptre": "S413",
+  "Pious Sceptre": "S417",
   "Plate Belt": "S313",
   "Plate Gauntlets": "S224",
   "Plated Buckler": "S129",
-  "Plated Claw": "S325",
+  "Plated Claw": "S327",
   "Plated Greaves": "S121",
-  "Plated Mace": "S378",
+  "Plated Mace": "S389",
   "Plated Mitts": "S239",
   "Plated Raiment": "S031",
   "Plated Vestments": "S063",
   "Plumed Focus": "S211",
-  "Pointed Maul": "S373",
+  "Pointed Maul": "S381",
   "Polished Bracers": "S145",
   "Polished Targe": "S300",
   "Portent Amulet": "S000",
-  "Precise Greathammer": "S387",
+  "Precise Greathammer": "S398",
   "Primal Markings": "S013",
-  "Primal Talisman": "S393",
-  "Primed Quiver": "S415",
-  "Primordial Wand": "S403",
-  "Prismatic Ring": "S366",
+  "Primal Talisman": "S404",
+  "Primed Quiver": "S419",
+  "Primordial Wand": "S324",
+  "Prismatic Ring": "S374",
   "Profane Cleaver": "S309",
-  "Pronged Spear": "S409",
+  "Pronged Spear": "S412",
   "Protector Bow": "S322",
-  "Pyrophyte Staff": "S400",
+  "Pyrophyte Staff": "S365",
   "Quartered Crest Shield": "S302",
   "Quickslip Shoes": "S076",
   "Quilted Vest": "S004",
-  "Rabid Talisman": "S421",
+  "Rabid Talisman": "S425",
   "Raider Plate": "S048",
   "Rambler Jacket": "S013",
   "Rampart Tower Shield": "S289",
-  "Rattling Sceptre": "S413",
-  "Ravenous Staff": "S418",
+  "Rattling Sceptre": "S415",
+  "Ravenous Staff": "S422",
   "Rawhide Belt": "S313",
   "Rawhide Boots": "S067",
-  "Razor Quarterstaff": "S425",
-  "Razorglass Claw": "S327",
-  "Reaching Quarterstaff": "S425",
-  "Reaping Staff": "S396",
+  "Razor Quarterstaff": "S429",
+  "Razorglass Claw": "S329",
+  "Reaching Quarterstaff": "S429",
+  "Reaping Staff": "S407",
   "Reaver Glaive": "S311",
   "Recurve Bow": "S319",
   "Reefsteel Greaves": "S105",
   "Refined Bracers": "S144",
-  "Refined Breach Ring": "S366",
-  "Refined Trap": "S423",
-  "Reflecting Staff": "S418",
-  "Regalia Longsword": "S420",
+  "Refined Breach Ring": "S374",
+  "Refined Trap": "S427",
+  "Reflecting Staff": "S422",
+  "Regalia Longsword": "S424",
   "Rending Halberd": "S310",
-  "Rending Staff": "S404",
-  "Restorative Leg": "S341",
+  "Rending Staff": "S325",
+  "Restorative Leg": "S346",
   "Revered Vestments": "S063",
   "Rhoahide Coat": "S008",
   "Rider Bow": "S322",
   "Ridged Buckler": "S133",
   "Riding Coat": "S003",
   "Righteous Cuffs": "S244",
-  "Ring": "S366",
-  "Ring Flail": "S361",
+  "Ring": "S374",
+  "Ring Flail": "S369",
   "Ring Mail": "S060",
   "Ringed Buckler": "S137",
   "Ringmail Gauntlets": "S188",
-  "Rippled Greatsword": "S392",
+  "Rippled Greatsword": "S403",
   "River Raiment": "S031",
   "Riveted Mitts": "S187",
-  "Roaring Staff": "S418",
-  "Roaring Talisman": "S422",
-  "Robust Crossbow": "S335",
+  "Roaring Staff": "S422",
+  "Roaring Talisman": "S426",
+  "Robust Crossbow": "S340",
   "Rogue Armour": "S029",
   "Rope Cuffs": "S189",
   "Rotted Hood": "S152",
   "Rough Greaves": "S091",
   "Royal Tower Shield": "S298",
-  "Ruby": "S370",
-  "Ruby Charm": "S365",
-  "Ruby Ring": "S366",
+  "Ruby": "S378",
+  "Ruby Charm": "S373",
+  "Ruby Ring": "S374",
   "Rugged Cuirass": "S058",
-  "Ruination Maul": "S387",
+  "Ruination Maul": "S398",
   "Runed Focus": "S205",
   "Runefather's Grasping Mail": "S055",
   "Runeforged Abyssal Cuirass": "S051",
@@ -64375,7 +64701,7 @@
   "Runeforged Avian Mask": "S177",
   "Runeforged Avian Targe": "S294",
   "Runeforged Barbed Bracers": "S149",
-  "Runeforged Barbed Spear": "S407",
+  "Runeforged Barbed Spear": "S410",
   "Runeforged Baroque Gloves": "S217",
   "Runeforged Baroque Targe": "S294",
   "Runeforged Barricade Tower Shield": "S286",
@@ -64390,7 +64716,7 @@
   "Runeforged Blazon Crest Shield": "S200",
   "Runeforged Bold Sabatons": "S116",
   "Runeforged Bolstered Mitts": "S226",
-  "Runeforged Bombard Crossbow": "S333",
+  "Runeforged Bombard Crossbow": "S338",
   "Runeforged Bone Raiment": "S035",
   "Runeforged Bound Bracers": "S148",
   "Runeforged Bound Cuffs": "S237",
@@ -64413,7 +64739,7 @@
   "Runeforged Chain Tiara": "S250",
   "Runeforged Champion Cuirass": "S051",
   "Runeforged Champion Helm": "S268",
-  "Runeforged Changeling Talisman": "S355",
+  "Runeforged Changeling Talisman": "S360",
   "Runeforged Charmed Shoes": "S083",
   "Runeforged Chieftain Cuirass": "S039",
   "Runeforged Chiseled Targe": "S295",
@@ -64438,7 +64764,7 @@
   "Runeforged Crescent Targe": "S287",
   "Runeforged Crucible Tower Shield": "S280",
   "Runeforged Crude Bow": "S315",
-  "Runeforged Crumbling Maul": "S384",
+  "Runeforged Crumbling Maul": "S395",
   "Runeforged Cryptic Crown": "S256",
   "Runeforged Cryptic Helm": "S268",
   "Runeforged Cryptic Leggings": "S104",
@@ -64446,7 +64772,7 @@
   "Runeforged Cultist Crown": "S262",
   "Runeforged Cultist Focus": "S209",
   "Runeforged Cultist Gauntlets": "S234",
-  "Runeforged Cultist Greathammer": "S379",
+  "Runeforged Cultist Greathammer": "S390",
   "Runeforged Daggerfoot Shoes": "S080",
   "Runeforged Dastard Armour": "S053",
   "Runeforged Death Mail": "S053",
@@ -64469,7 +64795,7 @@
   "Runeforged Druidic Focus": "S209",
   "Runeforged Dualstring Bow": "S318",
   "Runeforged Dunerunner Sandals": "S099",
-  "Runeforged Dyad Crossbow": "S331",
+  "Runeforged Dyad Crossbow": "S336",
   "Runeforged Edged Buckler": "S135",
   "Runeforged Effigial Tower Shield": "S286",
   "Runeforged Elaborate Sandals": "S099",
@@ -64494,7 +64820,7 @@
   "Runeforged Face Mask": "S163",
   "Runeforged Faithful Leggings": "S119",
   "Runeforged Falconer's Jacket": "S020",
-  "Runeforged Familial Talisman": "S391",
+  "Runeforged Familial Talisman": "S402",
   "Runeforged Faridun Mask": "S177",
   "Runeforged Feathered Mitts": "S232",
   "Runeforged Feathered Raiment": "S033",
@@ -64502,7 +64828,7 @@
   "Runeforged Feathered Sandals": "S100",
   "Runeforged Feathered Targe": "S295",
   "Runeforged Feathered Tiara": "S252",
-  "Runeforged Felled Greatclub": "S350",
+  "Runeforged Felled Greatclub": "S355",
   "Runeforged Felt Cap": "S143",
   "Runeforged Fierce Greathelm": "S254",
   "Runeforged Fine Bracers": "S146",
@@ -64512,8 +64838,8 @@
   "Runeforged Flax Sandals": "S096",
   "Runeforged Flexile Sabatons": "S116",
   "Runeforged Flowing Raiment": "S036",
-  "Runeforged Forge Maul": "S350",
-  "Runeforged Forked Spear": "S388",
+  "Runeforged Forge Maul": "S355",
+  "Runeforged Forked Spear": "S399",
   "Runeforged Fortress Sabatons": "S116",
   "Runeforged Fortress Tower Shield": "S292",
   "Runeforged Frayed Shoes": "S078",
@@ -64555,7 +64881,7 @@
   "Runeforged Hallowed Focus": "S209",
   "Runeforged Hardened Bracers": "S149",
   "Runeforged Hardleather Coat": "S010",
-  "Runeforged Hardwood Spear": "S352",
+  "Runeforged Hardwood Spear": "S357",
   "Runeforged Hardwood Targe": "S199",
   "Runeforged Hatungo Garb": "S020",
   "Runeforged Havoc Raiment": "S036",
@@ -64572,7 +64898,7 @@
   "Runeforged Horned Crown": "S194",
   "Runeforged Hunter Hood": "S158",
   "Runeforged Hunting Shoes": "S084",
-  "Runeforged Hunting Spear": "S352",
+  "Runeforged Hunting Spear": "S357",
   "Runeforged Imperial Greathelm": "S254",
   "Runeforged Imperial Robe": "S036",
   "Runeforged Inquisitor Crown": "S271",
@@ -64583,7 +64909,7 @@
   "Runeforged Iron Cuirass": "S025",
   "Runeforged Iron Greaves": "S088",
   "Runeforged Ironclad Vestments": "S057",
-  "Runeforged Ironhead Spear": "S352",
+  "Runeforged Ironhead Spear": "S357",
   "Runeforged Itinerant Jacket": "S020",
   "Runeforged Jade Tiara": "S248",
   "Runeforged Jewelled Gloves": "S216",
@@ -64592,7 +64918,7 @@
   "Runeforged Juggernaut Plate": "S039",
   "Runeforged Jungle Tiara": "S251",
   "Runeforged Kalguuran Cuffs": "S222",
-  "Runeforged Kalguuran Forgehammer": "S381",
+  "Runeforged Kalguuran Forgehammer": "S392",
   "Runeforged Kamasan Tiara": "S251",
   "Runeforged Keth Raiment": "S035",
   "Runeforged Knight Armour": "S040",
@@ -64605,7 +64931,7 @@
   "Runeforged Lavish Crown": "S271",
   "Runeforged Layered Gauntlets": "S227",
   "Runeforged Layered Vest": "S010",
-  "Runeforged Leaden Greathammer": "S384",
+  "Runeforged Leaden Greathammer": "S395",
   "Runeforged Leather Buckler": "S128",
   "Runeforged Leather Vest": "S005",
   "Runeforged Leatherbound Hood": "S154",
@@ -64620,27 +64946,27 @@
   "Runeforged Mail Coat": "S010",
   "Runeforged Mail Sabatons": "S089",
   "Runeforged Mail Vestments": "S047",
-  "Runeforged Makeshift Crossbow": "S328",
+  "Runeforged Makeshift Crossbow": "S333",
   "Runeforged Mammoth Targe": "S294",
   "Runeforged Mantled Mail": "S053",
   "Runeforged Marabout Garb": "S019",
   "Runeforged Maraketh Cuirass": "S045",
-  "Runeforged Marching Mace": "S381",
+  "Runeforged Marching Mace": "S392",
   "Runeforged Martyr Crown": "S262",
   "Runeforged Masked Greathelm": "S266",
   "Runeforged Massive Mitts": "S220",
   "Runeforged Monastic Garb": "S020",
   "Runeforged Monument Greaves": "S114",
-  "Runeforged Morning Star": "S371",
+  "Runeforged Morning Star": "S379",
   "Runeforged Mosaic Targe": "S281",
   "Runeforged Moulded Mitts": "S233",
   "Runeforged Mystic Raiment": "S033",
-  "Runeforged Nettle Talisman": "S355",
+  "Runeforged Nettle Talisman": "S360",
   "Runeforged Noble Circlet": "S251",
   "Runeforged Noble Greathelm": "S266",
   "Runeforged Noble Sabatons": "S116",
   "Runeforged Noble Tower Shield": "S292",
-  "Runeforged Oak Greathammer": "S350",
+  "Runeforged Oak Greathammer": "S355",
   "Runeforged Occultist Mantle": "S056",
   "Runeforged Omen Crest Shield": "S297",
   "Runeforged Opulent Gloves": "S217",
@@ -64668,7 +64994,7 @@
   "Runeforged Plated Raiment": "S036",
   "Runeforged Plated Vestments": "S056",
   "Runeforged Plumed Focus": "S210",
-  "Runeforged Pointed Maul": "S372",
+  "Runeforged Pointed Maul": "S380",
   "Runeforged Polished Bracers": "S146",
   "Runeforged Polished Targe": "S294",
   "Runeforged Primal Markings": "S020",
@@ -64736,7 +65062,7 @@
   "Runeforged Skycrown Tiara": "S251",
   "Runeforged Slayer Armour": "S053",
   "Runeforged Sleek Jacket": "S020",
-  "Runeforged Slim Mace": "S348",
+  "Runeforged Slim Mace": "S353",
   "Runeforged Slipstrike Vest": "S010",
   "Runeforged Smuggler Coat": "S007",
   "Runeforged Soaring Mask": "S177",
@@ -64748,7 +65074,7 @@
   "Runeforged Sorcerous Tiara": "S251",
   "Runeforged Spiked Bracers": "S149",
   "Runeforged Spiked Buckler": "S132",
-  "Runeforged Spiked Club": "S377",
+  "Runeforged Spiked Club": "S388",
   "Runeforged Spikeward Buckler": "S134",
   "Runeforged Spined Bracers": "S150",
   "Runeforged Spiral Wraps": "S170",
@@ -64772,11 +65098,11 @@
   "Runeforged Straw Sandals": "S087",
   "Runeforged Strider Vest": "S010",
   "Runeforged Studded Boots": "S073",
-  "Runeforged Studded Greatclub": "S379",
+  "Runeforged Studded Greatclub": "S390",
   "Runeforged Studded Sandals": "S099",
   "Runeforged Studded Targe": "S287",
   "Runeforged Studded Vest": "S009",
-  "Runeforged Sturdy Crossbow": "S328",
+  "Runeforged Sturdy Crossbow": "S333",
   "Runeforged Suede Bracers": "S141",
   "Runeforged Swathed Cap": "S156",
   "Runeforged Swiftstalker Coat": "S010",
@@ -64785,8 +65111,8 @@
   "Runeforged Tattered Robe": "S024",
   "Runeforged Tawhoan Tower Shield": "S280",
   "Runeforged Tempered Mitts": "S226",
-  "Runeforged Temple Maul": "S379",
-  "Runeforged Tense Crossbow": "S328",
+  "Runeforged Temple Maul": "S390",
+  "Runeforged Tense Crossbow": "S333",
   "Runeforged Thane Mail": "S040",
   "Runeforged Threaded Shoes": "S082",
   "Runeforged Tideseer Mantle": "S041",
@@ -64820,21 +65146,21 @@
   "Runeforged Venerated Mantle": "S056",
   "Runeforged Vermeil Circlet": "S248",
   "Runeforged Veteran Sabatons": "S116",
-  "Runeforged Vicious Talisman": "S416",
+  "Runeforged Vicious Talisman": "S420",
   "Runeforged Vile Robe": "S036",
   "Runeforged Viper Cap": "S158",
   "Runeforged Visored Helm": "S261",
   "Runeforged Voodoo Focus": "S210",
   "Runeforged Votive Raiment": "S037",
   "Runeforged Wanderer Shoes": "S083",
-  "Runeforged War Spear": "S388",
+  "Runeforged War Spear": "S399",
   "Runeforged War Wraps": "S169",
   "Runeforged Warded Helm": "S268",
   "Runeforged Warden Bow": "S316",
   "Runeforged Warlock Leggings": "S119",
   "Runeforged Warlord Cuirass": "S039",
   "Runeforged Warmonger Greathelm": "S266",
-  "Runeforged Warpick": "S377",
+  "Runeforged Warpick": "S388",
   "Runeforged Warrior Greathelm": "S267",
   "Runeforged Waxed Jacket": "S015",
   "Runeforged Wayfarer Jacket": "S019",
@@ -64842,10 +65168,10 @@
   "Runeforged Weaver Leggings": "S104",
   "Runeforged Whorl Focus": "S206",
   "Runeforged Wicker Tiara": "S191",
-  "Runeforged Winged Spear": "S388",
+  "Runeforged Winged Spear": "S399",
   "Runeforged Wolfskin Mantle": "S056",
   "Runeforged Wooden Buckler": "S128",
-  "Runeforged Wooden Club": "S348",
+  "Runeforged Wooden Club": "S353",
   "Runeforged Woven Cap": "S157",
   "Runeforged Woven Focus": "S181",
   "Runeforged Wrapped Cap": "S157",
@@ -64855,7 +65181,7 @@
   "Runeforged Zealot Bow": "S320",
   "Runeforged Zealot Gauntlets": "S234",
   "Runeforged Zenith Vestments": "S056",
-  "Runemastered Aberrant Sledge": "S385",
+  "Runemastered Aberrant Sledge": "S396",
   "Runemastered Aged Cuffs": "S228",
   "Runemastered Altar Robe": "S037",
   "Runemastered Ancestral Mail": "S040",
@@ -64896,7 +65222,7 @@
   "Runemastered Death Mask": "S177",
   "Runemastered Decorated Helm": "S268",
   "Runemastered Doubled Gauntlets": "S235",
-  "Runemastered Dyad Crossbow": "S331",
+  "Runemastered Dyad Crossbow": "S336",
   "Runemastered Effigial Tower Shield": "S286",
   "Runemastered Elementalist Robe": "S033",
   "Runemastered Elite Greathelm": "S267",
@@ -64908,11 +65234,11 @@
   "Runemastered Explorer Armour": "S054",
   "Runemastered Exquisite Vest": "S010",
   "Runemastered Face Mask": "S163",
-  "Runemastered Familial Talisman": "S391",
+  "Runemastered Familial Talisman": "S402",
   "Runemastered Feathered Robe": "S024",
   "Runemastered Feathered Sandals": "S100",
   "Runemastered Feathered Tiara": "S252",
-  "Runemastered Felled Greatclub": "S350",
+  "Runemastered Felled Greatclub": "S355",
   "Runemastered Felt Cap": "S143",
   "Runemastered Fierce Greathelm": "S254",
   "Runemastered Fine Bracers": "S146",
@@ -64951,7 +65277,7 @@
   "Runemastered Iron Cuirass": "S025",
   "Runemastered Iron Greaves": "S088",
   "Runemastered Ironclad Vestments": "S057",
-  "Runemastered Ironhead Spear": "S352",
+  "Runemastered Ironhead Spear": "S357",
   "Runemastered Jade Tiara": "S248",
   "Runemastered Jewelled Gloves": "S216",
   "Runemastered Jingling Crest Shield": "S288",
@@ -64972,8 +65298,8 @@
   "Runemastered Maraketh Cuirass": "S045",
   "Runemastered Martyr Crown": "S262",
   "Runemastered Moulded Mitts": "S233",
-  "Runemastered Nettle Talisman": "S355",
-  "Runemastered Oak Greathammer": "S350",
+  "Runemastered Nettle Talisman": "S360",
+  "Runemastered Oak Greathammer": "S355",
   "Runemastered Omen Crest Shield": "S297",
   "Runemastered Ornate Buckler": "S134",
   "Runemastered Ornate Ringmail": "S056",
@@ -64997,7 +65323,7 @@
   "Runemastered Rogue Armour": "S026",
   "Runemastered Rope Cuffs": "S186",
   "Runemastered Rough Greaves": "S088",
-  "Runemastered Runic Fork": "S412",
+  "Runemastered Runic Fork": "S416",
   "Runemastered Rusted Cuirass": "S025",
   "Runemastered Rusted Greathelm": "S192",
   "Runemastered Sacrificial Mantle": "S057",
@@ -65033,18 +65359,18 @@
   "Runemastered Stone Greaves": "S115",
   "Runemastered Straw Sandals": "S087",
   "Runemastered Strider Vest": "S010",
-  "Runemastered Studded Greatclub": "S379",
+  "Runemastered Studded Greatclub": "S390",
   "Runemastered Studded Vest": "S009",
   "Runemastered Suede Bracers": "S141",
   "Runemastered Tattered Robe": "S024",
   "Runemastered Tempered Mitts": "S226",
   "Runemastered Tenebrous Crown": "S271",
-  "Runemastered Tense Crossbow": "S328",
+  "Runemastered Tense Crossbow": "S333",
   "Runemastered Threaded Shoes": "S082",
   "Runemastered Tideseer Mantle": "S041",
   "Runemastered Titan Mitts": "S232",
   "Runemastered Tonal Focus": "S208",
-  "Runemastered Torment Club": "S381",
+  "Runemastered Torment Club": "S392",
   "Runemastered Torn Gloves": "S183",
   "Runemastered Tribal Mask": "S178",
   "Runemastered Trimmed Greaves": "S108",
@@ -65066,44 +65392,44 @@
   "Runemastered Visored Helm": "S261",
   "Runemastered Voodoo Focus": "S210",
   "Runemastered Votive Raiment": "S037",
-  "Runemastered Warding Quarterstaff": "S417",
+  "Runemastered Warding Quarterstaff": "S421",
   "Runemastered Warrior Greathelm": "S267",
   "Runemastered Waxed Jacket": "S015",
   "Runemastered Wayfarer Jacket": "S019",
   "Runemastered Wicker Tiara": "S191",
   "Runemastered Wooden Buckler": "S128",
-  "Runemastered Wooden Club": "S348",
+  "Runemastered Wooden Club": "S353",
   "Runemastered Woven Focus": "S181",
   "Runemastered Wrapped Greathelm": "S260",
   "Runemastered Wrapped Sandals": "S087",
-  "Runic Fork": "S414",
-  "Runic Shortsword": "S411",
+  "Runic Fork": "S418",
+  "Runic Shortsword": "S414",
   "Runner Vest": "S003",
   "Rusted Cuirass": "S028",
   "Rusted Greathelm": "S195",
-  "Sacral Quiver": "S415",
+  "Sacral Quiver": "S419",
   "Sacramental Robe": "S031",
   "Sacred Focus": "S204",
-  "Sacred Maul": "S387",
+  "Sacred Maul": "S398",
   "Sacrificial Axe": "S308",
   "Sacrificial Mantle": "S064",
   "Sacrificial Regalia": "S062",
   "Saintly Crown": "S278",
-  "Sanctified Staff": "S418",
+  "Sanctified Staff": "S422",
   "Sandsworn Cuirass": "S058",
   "Sandsworn Sandals": "S094",
   "Sandsworn Tiara": "S246",
-  "Sapphire": "S368",
-  "Sapphire Charm": "S365",
-  "Sapphire Ring": "S366",
+  "Sapphire": "S376",
+  "Sapphire Charm": "S373",
+  "Sapphire Ring": "S374",
   "Savage Greataxe": "S307",
   "Scale Mail": "S061",
   "Scalper's Jacket": "S022",
-  "Scimitar": "S390",
+  "Scimitar": "S401",
   "Scoundrel Armour": "S060",
   "Scoundrel Jacket": "S016",
   "Scout's Vest": "S012",
-  "Seaglass Spear": "S374",
+  "Seaglass Spear": "S382",
   "Seastorm Mantle": "S044",
   "Sectarian Crest Shield": "S303",
   "Sectioned Bracers": "S147",
@@ -65115,169 +65441,169 @@
   "Sentinel Greathelm": "S273",
   "Serpentscale Boots": "S066",
   "Serpentscale Coat": "S012",
-  "Serrated Quiver": "S415",
+  "Serrated Quiver": "S419",
   "Shabby Hood": "S142",
   "Shaded Mask": "S172",
   "Shaman Mantle": "S050",
   "Shamanistic Leggings": "S126",
-  "Sharktooth Claw": "S327",
+  "Sharktooth Claw": "S329",
   "Shielded Helm": "S276",
   "Shortbow": "S316",
-  "Shortsword": "S354",
-  "Shrapnel Trap": "S423",
-  "Shrine Sceptre": "S413",
-  "Shrine Sceptre (Purity of Cold)": "S413",
-  "Shrine Sceptre (Purity of Fire)": "S413",
-  "Shrine Sceptre (Purity of Lighting)": "S413",
+  "Shortsword": "S359",
+  "Shrapnel Trap": "S427",
+  "Shrine Sceptre": "S387",
+  "Shrine Sceptre (Purity of Cold)": "S332",
+  "Shrine Sceptre (Purity of Fire)": "S366",
+  "Shrine Sceptre (Purity of Lighting)": "S387",
   "Shrouded Mail": "S060",
   "Shrouded Vest": "S008",
-  "Sickle Sword": "S390",
-  "Siege Crossbow": "S335",
+  "Sickle Sword": "S401",
+  "Siege Crossbow": "S340",
   "Sigil Crest Shield": "S203",
   "Signet Cuffs": "S244",
   "Silk Robe": "S034",
   "Silk Slippers": "S097",
-  "Silver Charm": "S365",
+  "Silver Charm": "S373",
   "Silverbuckled Shoes": "S076",
-  "Simple Dagger": "S336",
+  "Simple Dagger": "S341",
   "Sinew Belt": "S313",
-  "Sinister Quarterstaff": "S425",
-  "Siphoning Wand": "S414",
+  "Sinister Quarterstaff": "S429",
+  "Siphoning Wand": "S418",
   "Sirenscale Gloves": "S213",
-  "Skinning Knife": "S337",
+  "Skinning Knife": "S342",
   "Skulking Mask": "S172",
-  "Skullcrusher Quarterstaff": "S376",
+  "Skullcrusher Quarterstaff": "S384",
   "Skycrown Tiara": "S246",
   "Slayer Armour": "S060",
   "Sleek Boots": "S066",
   "Sleek Jacket": "S013",
-  "Slender Flail": "S360",
-  "Slicing Quarterstaff": "S424",
-  "Slim Mace": "S349",
+  "Slender Flail": "S368",
+  "Slicing Quarterstaff": "S428",
+  "Slim Mace": "S354",
   "Slipstrike Vest": "S003",
-  "Smithing Hammer": "S349",
-  "Smooth Quarterstaff": "S376",
+  "Smithing Hammer": "S354",
+  "Smooth Quarterstaff": "S384",
   "Smuggler Coat": "S006",
-  "Snakewood Greathammer": "S387",
+  "Snakewood Greathammer": "S398",
   "Snakewood Shortbow": "S322",
   "Soaring Mask": "S172",
-  "Soaring Spear": "S389",
+  "Soaring Spear": "S400",
   "Soaring Targe": "S300",
   "Solar Amulet": "S000",
   "Soldier Cuirass": "S058",
   "Soldier Greathelm": "S195",
   "Soldier Helm": "S275",
   "Soldiering Sabatons": "S123",
-  "Solemn Maul": "S387",
+  "Solemn Maul": "S398",
   "Solid Mask": "S173",
   "Sombre Gloves": "S182",
   "Sorcerous Tiara": "S246",
-  "Spike Trap": "S423",
+  "Spike Trap": "S427",
   "Spiked Bracers": "S144",
   "Spiked Buckler": "S133",
-  "Spiked Club": "S378",
-  "Spiked Spear": "S409",
+  "Spiked Club": "S389",
+  "Spiked Spear": "S412",
   "Spikeward Buckler": "S136",
   "Spined Bracers": "S151",
-  "Spiny Talisman": "S357",
+  "Spiny Talisman": "S362",
   "Spiral Wraps": "S171",
   "Spired Greathelm": "S263",
   "Spiritbone Crown": "S259",
-  "Splintered Flail": "S347",
+  "Splintered Flail": "S352",
   "Splintered Tower Shield": "S201",
   "Splitting Greataxe": "S305",
-  "Spriggan Staff": "S418",
-  "Sprinters Leg": "S341",
+  "Spriggan Staff": "S422",
+  "Sprinters Leg": "S346",
   "Stacked Sabatons": "S124",
   "Staghorn Focus": "S204",
   "Stalking Belt": "S313",
   "Stalking Bracers": "S144",
-  "Stalking Spear": "S409",
-  "Staunching Charm": "S365",
+  "Stalking Spear": "S412",
+  "Staunching Charm": "S373",
   "Steel Plate": "S048",
-  "Steelhead Spear": "S409",
+  "Steelhead Spear": "S412",
   "Steelmail Gauntlets": "S241",
-  "Steelpoint Quarterstaff": "S394",
+  "Steelpoint Quarterstaff": "S405",
   "Steelpoint Shoes": "S079",
   "Steeltoe Boots": "S071",
   "Stellar Amulet": "S000",
   "Stitched Gloves": "S215",
   "Stocky Mitts": "S187",
   "Stoic Crest Shield": "S302",
-  "Stoic Sceptre": "S413",
-  "Stone Charm": "S365",
+  "Stoic Sceptre": "S417",
+  "Stone Charm": "S373",
   "Stone Cuirass": "S058",
-  "Stone Flail": "S361",
-  "Stone Greatsword": "S419",
+  "Stone Flail": "S369",
+  "Stone Greatsword": "S423",
   "Stone Greaves": "S122",
   "Stone Targe": "S300",
   "Stone Tower Shield": "S299",
-  "Stout Crossbow": "S335",
+  "Stout Crossbow": "S340",
   "Stratified Targe": "S300",
   "Straw Sandals": "S086",
   "Strider Vest": "S003",
-  "Strife Pick": "S383",
-  "Striking Quarterstaff": "S425",
-  "Striking Spear": "S409",
-  "Structured Hammer": "S383",
+  "Strife Pick": "S394",
+  "Striking Quarterstaff": "S429",
+  "Striking Spear": "S412",
+  "Structured Hammer": "S394",
   "Studded Boots": "S066",
-  "Studded Greatclub": "S380",
+  "Studded Greatclub": "S391",
   "Studded Sandals": "S094",
   "Studded Targe": "S290",
   "Studded Vest": "S008",
-  "Sturdy Crossbow": "S329",
-  "Sturdy Leg": "S341",
+  "Sturdy Crossbow": "S334",
+  "Sturdy Leg": "S346",
   "Suede Bracers": "S140",
-  "Surefooted Leg": "S341",
+  "Surefooted Leg": "S346",
   "Swathed Cap": "S155",
   "Swift Bracers": "S144",
-  "Swift Spear": "S409",
+  "Swift Spear": "S412",
   "Swiftstalker Coat": "S003",
-  "Sword Spear": "S409",
-  "Talon Claw": "S327",
+  "Sword Spear": "S412",
+  "Talon Claw": "S329",
   "Tasalian Focus": "S205",
   "Tasalian Greaves": "S105",
   "Tattered Robe": "S023",
-  "Taut Crossbow": "S335",
-  "Tawhoan Greatclub": "S373",
+  "Taut Crossbow": "S340",
+  "Tawhoan Greatclub": "S381",
   "Tawhoan Tower Shield": "S283",
-  "Tearing Flail": "S362",
+  "Tearing Flail": "S370",
   "Tempered Mitts": "S229",
   "Templar Vestments": "S063",
-  "Temple Maul": "S380",
+  "Temple Maul": "S391",
   "Tenebrous Amulet": "S000",
   "Tenebrous Crown": "S278",
-  "Tenebrous Ring": "S366",
-  "Tense Crossbow": "S329",
+  "Tenebrous Ring": "S374",
+  "Tense Crossbow": "S334",
   "Tethering Bands": "S225",
   "Thane Mail": "S043",
-  "Thawing Charm": "S365",
+  "Thawing Charm": "S373",
   "Threaded Shoes": "S081",
-  "Thunder Talisman": "S375",
+  "Thunder Talisman": "S383",
   "Tideseer Mantle": "S044",
-  "Time-Lost Diamond": "S343",
-  "Time-Lost Emerald": "S344",
-  "Time-Lost Ruby": "S369",
-  "Time-Lost Sapphire": "S367",
-  "Timeless Jewel": "S345",
+  "Time-Lost Diamond": "S348",
+  "Time-Lost Emerald": "S349",
+  "Time-Lost Ruby": "S377",
+  "Time-Lost Sapphire": "S375",
+  "Timeless Jewel": "S350",
   "Titan Mitts": "S239",
   "Tonal Focus": "S207",
-  "Topaz Charm": "S365",
-  "Topaz Ring": "S366",
-  "Torment Club": "S383",
+  "Topaz Charm": "S373",
+  "Topaz Ring": "S374",
+  "Torment Club": "S394",
   "Torment Jacket": "S013",
   "Torn Gloves": "S182",
-  "Torture Wand": "S414",
-  "Totemic Greatclub": "S373",
+  "Torture Wand": "S418",
+  "Totemic Greatclub": "S381",
   "Totemic Greaves": "S121",
   "Tournament Mail": "S060",
-  "Toxic Quiver": "S415",
+  "Toxic Quiver": "S419",
   "Trailblazer Armour": "S060",
-  "Transcendent Life Flask": "S363",
-  "Transcendent Mana Flask": "S364",
+  "Transcendent Life Flask": "S371",
+  "Transcendent Mana Flask": "S372",
   "Trapper Hood": "S152",
   "Trarthan Cannon": "S323",
-  "Treasured Blade": "S410",
+  "Treasured Blade": "S413",
   "Treerunner Shoes": "S076",
   "Tribal Bow": "S317",
   "Tribal Mask": "S179",
@@ -65286,17 +65612,17 @@
   "Twig Focus": "S180",
   "Twilight Tiara": "S246",
   "Twin Bow": "S322",
-  "Twin Crossbow": "S335",
-  "Twin Flail": "S360",
+  "Twin Crossbow": "S340",
+  "Twin Flail": "S368",
   "Twisted Amulet": "S000",
-  "Twisted Wand": "S414",
-  "Two-Point Quiver": "S415",
-  "Two-Stone Ring": "S366",
-  "Ultimate Life Flask": "S363",
-  "Ultimate Mana Flask": "S364",
-  "Ultra Greatsword": "S420",
-  "Unset Ring": "S366",
-  "Urn Trap": "S423",
+  "Twisted Wand": "S418",
+  "Two-Point Quiver": "S419",
+  "Two-Stone Ring": "S374",
+  "Ultimate Life Flask": "S371",
+  "Ultimate Mana Flask": "S372",
+  "Ultra Greatsword": "S424",
+  "Unset Ring": "S374",
+  "Urn Trap": "S427",
   "Utility Belt": "S313",
   "Utility Wraps": "S164",
   "Utzaal Cuirass": "S058",
@@ -65308,8 +65634,8 @@
   "Vaal Tower Shield": "S298",
   "Vaal Wraps": "S164",
   "Vagabond Armour": "S049",
-  "Vampiric Blade": "S354",
-  "Varnished Crossbow": "S332",
+  "Vampiric Blade": "S359",
+  "Varnished Crossbow": "S337",
   "Veiled Mask": "S175",
   "Velour Shoes": "S076",
   "Velvet Cap": "S152",
@@ -65318,34 +65644,34 @@
   "Veridical Chain": "S000",
   "Vermeil Circlet": "S247",
   "Veteran Sabatons": "S123",
-  "Vicious Talisman": "S421",
+  "Vicious Talisman": "S425",
   "Vile Greataxe": "S311",
   "Vile Robe": "S031",
   "Viper Cap": "S159",
-  "Visceral Quiver": "S415",
+  "Visceral Quiver": "S419",
   "Visored Helm": "S264",
-  "Vitalic Ring": "S366",
-  "Volant Quiver": "S415",
-  "Volatile Wand": "S399",
-  "Voltaic Staff": "S398",
-  "Voltfang Talisman": "S375",
+  "Vitalic Ring": "S374",
+  "Volant Quiver": "S419",
+  "Volatile Wand": "S364",
+  "Voltaic Staff": "S386",
+  "Voltfang Talisman": "S383",
   "Voodoo Focus": "S211",
   "Votive Raiment": "S038",
   "Wanderer Armour": "S060",
   "Wanderer Shoes": "S076",
-  "War Spear": "S389",
+  "War Spear": "S400",
   "War Wraps": "S164",
   "Warded Helm": "S275",
   "Warden Bow": "S316",
-  "Warding Quarterstaff": "S425",
+  "Warding Quarterstaff": "S429",
   "Warlock Leggings": "S126",
   "Warlord Cuirass": "S042",
   "Warmonger Bow": "S322",
   "Warmonger Greathelm": "S273",
-  "Warpick": "S378",
+  "Warpick": "S389",
   "Warrior Greathelm": "S274",
   "Waxed Jacket": "S014",
-  "Waxing Quarterstaff": "S425",
+  "Waxing Quarterstaff": "S429",
   "Wayfarer Jacket": "S018",
   "Wayfarer Shoes": "S076",
   "Wayward Crest Shield": "S285",
@@ -65353,29 +65679,29 @@
   "Whorl Focus": "S205",
   "Wicker Tiara": "S190",
   "Wide Belt": "S313",
-  "Wildwood Talisman": "S421",
-  "Wingbeat Talisman": "S422",
-  "Winged Spear": "S389",
-  "Withered Wand": "S403",
-  "Wolfbone Claw": "S324",
+  "Wildwood Talisman": "S425",
+  "Wingbeat Talisman": "S426",
+  "Winged Spear": "S400",
+  "Withered Wand": "S324",
+  "Wolfbone Claw": "S326",
   "Wolfskin Mantle": "S063",
   "Wooden Buckler": "S129",
-  "Wooden Club": "S349",
+  "Wooden Club": "S354",
   "Wool Cap": "S152",
   "Woven Cap": "S152",
   "Woven Focus": "S180",
   "Wrapped Cap": "S152",
   "Wrapped Greathelm": "S263",
-  "Wrapped Quarterstaff": "S358",
+  "Wrapped Quarterstaff": "S363",
   "Wrapped Sandals": "S086",
-  "Wrath Sceptre": "S413",
+  "Wrath Sceptre": "S387",
   "Wreath Focus": "S204",
-  "Wyrm Quarterstaff": "S425",
+  "Wyrm Quarterstaff": "S429",
   "Wyrmscale Coat": "S003",
   "Zealot Bow": "S321",
   "Zealot Crown": "S278",
   "Zealot Gauntlets": "S241",
-  "Zealot Greathammer": "S387",
+  "Zealot Greathammer": "S398",
   "Zenith Vestments": "S063"
  }
 }

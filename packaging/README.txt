@@ -23,7 +23,7 @@ REQUIREMENTS
 
 Path of Building is NOT included with ExileLens and must be installed separately.
 
-Tested with Path of Building for Path of Exile 2 version 0.23.1. Newer PoB
+Tested with Path of Building for Path of Exile 2 version 0.24.0. Newer PoB
 versions usually work too; Diagnostics tells you when your version differs.
 
 The PoB desktop app does NOT need to stay open while using ExileLens.

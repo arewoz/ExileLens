@@ -55,16 +55,21 @@ def test_no_declared_non_damaging_effect_is_left_as_a_damage_target(audited) -> 
 def test_every_phantom_is_refused_by_the_damage_target_guard(audited) -> None:
     gems, rows, _ = audited
     declared = {(g["gem_id"], e["id"]) for g in gems for e in g["effects"] if audit.declared_no_damage(e)}
-    phantoms = 0
+    measured_damage = 0
     leaked = []
     for context, context_rows in rows.items():
         for row in context_rows:
-            if (row["gem_id"], row["effect_id"]) not in declared or audit.offense_of(row["output"]) <= audit.EPS:
+            if audit.offense_of(row["output"]) <= audit.EPS:
                 continue
-            phantoms += 1
+            if (row["gem_id"], row["effect_id"]) not in declared:
+                measured_damage += 1
+                continue
             if row["damage_target"] is not False:
                 leaked.append((context, row["gem"], row["effect_id"], audit.offense_of(row["output"])))
-    assert phantoms > 0, "the audit found no phantom at all: the oracle is not exercising weapon-dependent skills"
+    # PoB 0.24.0 reports zero offense for every declared-no-damage effect (ammo loads, Hollow Form), so there may be no
+    # phantom left to refuse (re-baselined 2026-12-08, see docs/AMMO-01-GEM-EFFECT-AUDIT.md). The oracle must still
+    # calculate real damage, and any phantom a later PoB brings back must be refused.
+    assert measured_damage > 0, "the audit measured no damaging effect: the oracle is not exercising skills"
     assert leaked == [], f"declared-no-damage effects with PoB offense that are still damage targets: {leaked}"
     reasons = {row["damage_target_reason"] for context_rows in rows.values() for row in context_rows if row["damage_target"] is False}
     assert reasons <= {"AMMO_LOAD_DEALS_NO_DAMAGE", "DECLARES_NO_DAMAGE"}, reasons

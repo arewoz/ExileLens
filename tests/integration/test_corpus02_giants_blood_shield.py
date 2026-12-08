@@ -50,6 +50,11 @@ REPLACEMENT_CHARACTER = chr(0xFFFD)
 DIRECTIONAL_UPGRADES = {"MINOR_UPGRADE", "MEANINGFUL_UPGRADE", "MAJOR_UPGRADE"}
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob, pytest.mark.itemcheck]
 
+# PoB 0.24.0 returns a non-monotonic TotalEHP: its accelerated hit count in numberOfHitsToDie lowers EHP when only
+# Life or resistances go up (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/issues/2656). These
+# expectations hold on PoB 0.23.1. strict=True: remove the mark when the pin moves to a PoB with the fix.
+POB_0_24_EHP_BUG = pytest.mark.xfail(strict=True, reason="PoB 0.24.0 non-monotonic TotalEHP, PathOfBuilding-PoE2#2656")
+
 
 def _equipped_item(path: Path, slot: str) -> str:
     root = ElementTree.parse(path).getroot()
@@ -268,6 +273,7 @@ def test_giants_blood_two_hand_candidate_keeps_shield_and_matches_pob(real_pob_e
     assert result["presentation"]["verdict"] == outcome["verdict"]
 
 
+@POB_0_24_EHP_BUG
 def test_chernobog_shield_loss_is_measured_on_combined_dps(real_pob_engine, tmp_path: Path) -> None:
     """Replacing the unique shield: PoB shows a large loss and Item Check measures it.
 

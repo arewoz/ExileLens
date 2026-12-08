@@ -101,7 +101,7 @@ def fetch(cache: Path, retrieved: str, extra_names: list[str]) -> None:
                        "listed_in": sorted(p for p, v in listing.items() if name in v), **(record or {"page": "absent"})}
     evidence = {"source": BASE_URL, "retrieved": retrieved, "kind": "PoE2DB item-class listings + item pages (game BaseItemTypes)",
                 "class_pages": list(CLASS_PAGES), "items": items}
-    (DATA / "poe2_native_base_evidence.json").write_text(json.dumps(evidence, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (DATA / "poe2_native_base_evidence.json").write_text(json.dumps(evidence, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"evidence: {len(items)} names, {sum(1 for v in items.values() if v.get('page') == 'absent')} absent")
 
 
@@ -135,11 +135,13 @@ def main() -> int:
     text = json.dumps(registry, indent=1, ensure_ascii=False) + "\n"
     target = DATA / "poe2_native_ground_bases.json"
     if args.cmd == "build":
-        target.write_text(text, encoding="utf-8")
+        # LF like the checkout (.gitattributes eol=lf): a CRLF write on Windows leaves the tree dirty.
+        target.write_text(text, encoding="utf-8", newline="\n")
         from collections import Counter
         print(Counter(e["status"] for e in registry["entries"].values()))
         return 0
-    same = target.exists() and target.read_text(encoding="utf-8") == text
+    # Bytes, not text: reading as text hides CRLF.
+    same = target.exists() and target.read_bytes() == text.encode("utf-8")
     print("registry is up to date" if same else "registry differs from a rebuild of the committed evidence")
     return 0 if same else 1
 

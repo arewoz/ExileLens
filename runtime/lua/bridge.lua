@@ -325,8 +325,24 @@ end
 -- reasoning about the player's logical "Weapon 1"/"Weapon 2" without ever knowing
 -- PoB's physical storage slot names. A no-op for every non-weapon slot and for any
 -- build using its primary weapon set (the common case).
+--
+-- The weapon set PoB calculates with. Up to 97cb973 it is the item set's
+-- `useSecondWeaponSet` flag. From v0.24.0 every skill group carries its own sets
+-- (`set1`/`set2`; both = follow the flag) and CalcSetup uses the main group's set
+-- (`env.weaponSet = skillsTab:GetSocketGroupWeaponSet(main group)`), so a main
+-- skill pinned to Set 2 calculates with the swap weapons even while the flag says
+-- Set 1.
+local function calc_weapon_set()
+	local skills = build.skillsTab
+	if skills and skills.GetSocketGroupWeaponSet then
+		local main = skills.socketGroupList and skills.socketGroupList[build.mainSocketGroup]
+		return skills:GetSocketGroupWeaponSet(main)
+	end
+	return build.itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1
+end
+
 local function active_weapon_slot(slot_name)
-	if (slot_name == "Weapon 1" or slot_name == "Weapon 2") and build.itemsTab.activeItemSet.useSecondWeaponSet then
+	if (slot_name == "Weapon 1" or slot_name == "Weapon 2") and calc_weapon_set() == 2 then
 		return slot_name .. " Swap"
 	end
 	return slot_name
@@ -339,8 +355,9 @@ local function slot_item_raw(slot_name)
 	return item and item.raw or nil
 end
 
--- Slice 3: weapon-set calculation contexts. The local PoB revision
--- (97cb973f) exposes no `weaponSetEnvs`/`usingSkillSet` API; the weapon set
+-- Slice 3: weapon-set calculation contexts. Written against PoB 97cb973f, which
+-- had no `weaponSetEnvs`/`usingSkillSet` API (v0.24.0 adds both, plus per-skill
+-- set1/set2, see calc_weapon_set above); there the weapon set
 -- is the per-active-item-set `useSecondWeaponSet` boolean. Its calculation
 -- effects all flow through a full recalc: CalcSetup.lua reads the flag for
 -- the Condition:WeaponSet1/2 flag, weapon-slot inclusion (skipping the
@@ -355,7 +372,7 @@ local PHYSICAL_WEAPON_SLOTS = {
 }
 
 local function weapon_set_number()
-	return (build.itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1)
+	return calc_weapon_set()
 end
 
 local function weapon_set_context()
@@ -376,19 +393,46 @@ end
 local function apply_weapon_set(target)
 	local want_second = (target == 2)
 	local it = build.itemsTab
-	if ((it.activeItemSet.useSecondWeaponSet and true or false) == want_second) then
+	if calc_weapon_set() == target then
 		return false
 	end
-	it.activeItemSet.useSecondWeaponSet = want_second
+	if (it.activeItemSet.useSecondWeaponSet and true or false) ~= want_second then
+		it.activeItemSet.useSecondWeaponSet = want_second
+	end
 	build.buildFlag = true
-	local main = build.skillsTab.socketGroupList[build.mainSocketGroup]
-	if main and main.slot and it.slots[main.slot] and it.slots[main.slot].weaponSet
-		and it.slots[main.slot].weaponSet ~= target then
-		for index, grp in ipairs(build.skillsTab.socketGroupList) do
-			if grp.slot and it.slots[grp.slot] and it.slots[grp.slot].weaponSet == target then
+	local skills = build.skillsTab
+	-- A group's own weapon set: its set1/set2 pin (v0.24.0) or the set of the
+	-- weapon slot that grants it; nil when it has neither. From v0.24.0 a group
+	-- set to both follows the flag just set, so it resolves to `target`.
+	local function pinned_set(grp)
+		if skills.GetSocketGroupWeaponSet and (grp.set1 == false or grp.set2 == false) then
+			return skills:GetSocketGroupWeaponSet(grp)
+		end
+		return grp.slot and it.slots[grp.slot] and it.slots[grp.slot].weaponSet or nil
+	end
+	local function group_set(grp)
+		local pinned = pinned_set(grp)
+		if pinned == nil and skills.GetSocketGroupWeaponSet then
+			return skills:GetSocketGroupWeaponSet(grp)
+		end
+		return pinned
+	end
+	local main = skills.socketGroupList[build.mainSocketGroup]
+	local main_set = main and group_set(main)
+	if main_set and main_set ~= target then
+		-- Prefer a group that belongs to the target set; else one set to both.
+		local fallback
+		for index, grp in ipairs(skills.socketGroupList) do
+			if pinned_set(grp) == target then
+				fallback = nil
 				build.mainSocketGroup = index
 				break
+			elseif fallback == nil and group_set(grp) == target then
+				fallback = index
 			end
+		end
+		if fallback then
+			build.mainSocketGroup = fallback
 		end
 	end
 	return true
@@ -2622,7 +2666,9 @@ end
 -- the original group tables (which PoB re-matches), and verify semantic equality.
 
 -- Per-group state that changes what PoB calculates.
-local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount" }
+-- set1/set2/forcedBoth: PoB v0.24.0 per-skill weapon sets, which BuildOutput can
+-- rewrite (SkillsTab:ReconcileSocketGroupWeaponSets); nil on older PoB.
+local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount", "set1", "set2", "forcedBoth" }
 
 local function snapshot_skill_state()
 	local list = build.skillsTab.socketGroupList
@@ -2641,6 +2687,9 @@ local function snapshot_skill_state()
 		states = states,
 		main_index = build.mainSocketGroup,
 		main_identity = main_skill_identity(),
+		-- From v0.24.0 the calc weapon set can differ from this flag, so a restore
+		-- through apply_weapon_set alone would not bring the flag back.
+		use_second_weapon_set = build.itemsTab.activeItemSet.useSecondWeaponSet,
 	}
 end
 
@@ -2658,6 +2707,10 @@ local function restore_skill_state(snap)
 		end
 	end
 	build.mainSocketGroup = snap.main_index
+	if snap.use_second_weapon_set ~= build.itemsTab.activeItemSet.useSecondWeaponSet then
+		build.itemsTab.activeItemSet.useSecondWeaponSet = snap.use_second_weapon_set
+		build.buildFlag = true
+	end
 end
 
 -- Order-independent calculation state used to verify a restore.

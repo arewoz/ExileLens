@@ -1,8 +1,8 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
+ "pob_version": "0.24.0",
+ "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
  "source_path": "src/Data/Skills/*.lua",
- "pob_version": "0.23.1",
- "pob_commit": "97cb973f8a114d32010bc1a4195c170628771714",
  "skills": {
   "ABTTProcessionBannerDrain": {
    "name": "Banner",
@@ -7117,7 +7117,6 @@
   "MeleeCrossbowPlayer": {
    "name": "Crossbow Shot",
    "types": [
-    "Area",
     "Attack",
     "CrossbowSkill",
     "Mineable",
@@ -11907,10 +11906,10 @@
     "CreatesMinion",
     "Duration",
     "HasReservation",
-    "Limit",
     "Minion",
     "OngoingSkill",
     "Persistent",
+    "UnlimitedTotems",
     "UsableWhileMoving"
    ],
    "weapon_types": []

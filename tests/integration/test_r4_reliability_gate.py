@@ -22,6 +22,11 @@ ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "fixtures" / "builds" / "public_corpus" / "core04_melee_weapon.xml"
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob, pytest.mark.itemcheck]
 
+# PoB 0.24.0 returns a non-monotonic TotalEHP: its accelerated hit count in numberOfHitsToDie lowers EHP when only
+# Life or resistances go up (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/issues/2656). These
+# expectations hold on PoB 0.23.1. strict=True: remove the mark when the pin moves to a PoB with the fix.
+POB_0_24_EHP_BUG = pytest.mark.xfail(strict=True, reason="PoB 0.24.0 non-monotonic TotalEHP, PathOfBuilding-PoE2#2656")
+
 GEAR_SLOTS = ("Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2")
 UPGRADES = {"MINOR_UPGRADE", "MEANINGFUL_UPGRADE", "MAJOR_UPGRADE"}
 
@@ -39,6 +44,7 @@ def _equipped_item(path: Path, slot: str) -> str:
 
 
 @pytest.mark.parametrize("slot", GEAR_SLOTS)
+@POB_0_24_EHP_BUG
 def test_every_gear_slot_is_measured_in_its_own_slot_and_restored(real_pob_engine, slot: str) -> None:
     """The equipped item plus one Life line, in each slot: resolved to that slot, FULL, a measured defence gain, restored."""
     equipped = _equipped_item(BUILD, slot)

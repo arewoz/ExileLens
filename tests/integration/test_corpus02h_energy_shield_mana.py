@@ -164,7 +164,9 @@ def test_more_energy_shield_raises_mana_damage_and_effective_hp(real_pob_engine,
 def test_less_energy_shield_lowers_mana_damage_and_effective_hp(real_pob_engine, tmp_path: Path) -> None:
     row, outcome, reference = _evaluate(real_pob_engine, tmp_path, "es_down", "Helmet", HELMETS["es_down"])
     baseline = row["baseline"]["metrics"]
-    assert reference["Mana"] < baseline["Mana"] and reference["TotalDPS"] < baseline["TotalDPS"] * 0.9
+    # PoB 0.24.0 (mana cost rounding / cost conversion fixes): Mana 12670 -> 12169, TotalDPS -8.0%; PoB 0.23.1 lost more
+    # than 10%. Re-baselined 2026-12-08: the loss stays a measured, clearly negative change.
+    assert reference["Mana"] < baseline["Mana"] and reference["TotalDPS"] < baseline["TotalDPS"] * 0.95
     assert reference["TotalEHP"] < baseline["TotalEHP"]
     assert outcome["evaluation_quality"] == "FULL" and outcome["verdict"] == "MEANINGFUL_DOWNGRADE"
     axes = outcome["item_impact"]["axes"]
@@ -185,7 +187,9 @@ def test_the_same_flat_energy_shield_is_worth_more_on_the_helmet_than_the_amulet
     baseline = helmet_row["baseline"]["metrics"]
     helmet_mana = helmet_ref["Mana"] - baseline["Mana"]
     amulet_mana = amulet_ref["Mana"] - baseline["Mana"]
-    assert amulet_mana > 0 and helmet_mana > 3 * amulet_mana
+    # PoB 0.24.0 measures +1429 Mana on the helmet and +486 on the amulet (2.94x); PoB 0.23.1 measured over 3x.
+    # Re-baselined 2026-12-08 to 2.5x: the claim is that the helmet multiplies the flat value, not the exact factor.
+    assert amulet_mana > 0 and helmet_mana > 2.5 * amulet_mana
     assert helmet_outcome["evaluation_quality"] == amulet_outcome["evaluation_quality"] == "FULL"
     assert helmet_outcome["final_score"] > amulet_outcome["final_score"]
 

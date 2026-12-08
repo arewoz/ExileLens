@@ -455,7 +455,16 @@ function M.trade_weights(params, deps)
 		}
 	end
 	local query = nil
-	if captured.query_json then
+	-- PoB up to 97cb973 handed the callback a JSON string; from 8913dc6 (TradeQueryGenerator
+	-- "requesterCallback(context, queryTable, errMsg)") it hands over the query table itself.
+	-- The table is also only the inner `query` now (PoB wraps it with `sort` when it searches),
+	-- so it is wrapped back into the shape the old JSON string had.
+	if type(captured.query_json) == "table" then
+		query = captured.query_json
+		if query.query == nil and query.stats ~= nil then
+			query = { query = query, sort = { ["statgroup.0"] = "desc" }, engine = "new" }
+		end
+	elseif type(captured.query_json) == "string" then
 		local decoded = deps.json.decode(captured.query_json)
 		if type(decoded) == "table" then query = decoded end
 	end
