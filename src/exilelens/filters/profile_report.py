@@ -121,7 +121,7 @@ def effects_in_rules(rules) -> dict[str, int]:
                 counts["sound_rules"] += 1
             elif line.startswith("PlayEffect "):
                 counts["temp_beam_rules" if line.endswith("Temp") else "persistent_beam_rules"] += 1
-            elif line.startswith("MinimapIcon "):
+            elif line.startswith("MinimapIcon ") and line != "MinimapIcon -1":  # -1 removes the icon
                 counts["minimap_rules"] += 1
     return dict(counts)
 
