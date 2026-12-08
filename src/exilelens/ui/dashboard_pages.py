@@ -1012,6 +1012,10 @@ class DiagnosticsPage(ColumnPage):
         self._enemy_row = HealthGridRow("Enemy", h_pad=SetupCard.PAD)
         self._enemy_row.setVisible(False)
         card.add_row(self._enemy_row)
+        # The passive tree PoB calculates the build on (PoE2 1.0 needs PoB's 1.0 tree).
+        self._tree_row = HealthGridRow("Passive tree", h_pad=SetupCard.PAD)
+        self._tree_row.setVisible(False)
+        card.add_row(self._tree_row)
         # The optional elevation row only exists when the product reports something about it.
         self._elevation_row = HealthGridRow("Hotkey access", h_pad=SetupCard.PAD)
         self._elevation_row.setVisible(False)
@@ -1383,6 +1387,11 @@ class DiagnosticsPage(ColumnPage):
         self._enemy_row.setVisible(bool(enemy_value))
         if enemy_value:
             self._enemy_row.set_item(enemy_value, "ok", enemy_detail)
+        passive_tree = getattr(self.controller, "passive_tree", None)
+        tree_value, tree_status, tree_detail = passive_tree() if callable(passive_tree) else ("", "", "")
+        self._tree_row.setVisible(bool(tree_value))
+        if tree_value:
+            self._tree_row.set_item(tree_value, tree_status, tree_detail)
         elevation = health.elevation
         self._elevation_row.setVisible(elevation is not None and elevation.status in ("warn", "error"))
         if elevation is not None and self._elevation_row.isVisibleTo(self):

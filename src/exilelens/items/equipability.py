@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping
 
-from exilelens.items.pob_tree import STALE_TREE_NOTE, pob_tree_predates_game
+from exilelens.items.pob_tree import stale_tree_note
 
 EQUIP_WARNING_CODE = "EQUIP_REQUIREMENT_NOT_MET"
 EQUIP_UNVERIFIED_CODE = "EQUIP_REQUIREMENT_UNVERIFIED"
@@ -77,7 +77,7 @@ def _level_check(item: Mapping[str, Any], raw_current: Mapping[str, Any]) -> dic
 
 def _attribute_check(
     kind: str, label: str, item_field: str, metric: str,
-    item: Mapping[str, Any], raw_candidate: Mapping[str, Any], stale_tree: bool = False,
+    item: Mapping[str, Any], raw_candidate: Mapping[str, Any], stale_tree: str = "",
 ) -> dict[str, Any]:
     source = f"pob:item.requirements.{item_field[4:]}Mod vs output.{metric} (candidate equipped)"
     required = _number(item.get(item_field))
@@ -93,7 +93,7 @@ def _attribute_check(
         return _check(kind, PASS, required, available, source, "")
     detail = f"Requires {int(required)} {label} · Character has {int(available)}"
     if stale_tree:
-        return _check(kind, UNVERIFIED, required, available, source, f"{detail} ({STALE_TREE_NOTE})")
+        return _check(kind, UNVERIFIED, required, available, source, f"{detail} ({stale_tree})")
     return _check(kind, FAIL, required, available, source, detail)
 
 
@@ -106,7 +106,7 @@ def build_equipability(
     item = item or {}
     raw_current = raw_current or {}
     raw_candidate = raw_candidate or {}
-    stale_tree = pob_tree_predates_game(raw_current, raw_candidate)
+    stale_tree = stale_tree_note(raw_current, raw_candidate)
     checks = [_level_check(item, raw_current)]
     checks.extend(
         _attribute_check(kind, label, item_field, metric, item, raw_candidate, stale_tree)

@@ -487,6 +487,7 @@ class OverviewPage(ColumnPage):
             self._notice.set_value(build.detail, build.status)
             self._notice.setVisible(True)
         self._apply_freshness_notice(build)
+        self._apply_passive_tree_notice()
         import time
 
         sync = self.controller.build_sync.status()
@@ -513,6 +514,18 @@ class OverviewPage(ColumnPage):
         text = " ".join(part for part in (freshness.get("title"), freshness.get("detail")) if part)
         self._notice.set_value(text, severity)
         self._notice.setVisible(True)
+
+    def _apply_passive_tree_notice(self) -> None:
+        """A build calculated on a pre-1.0 passive tree, unless a more specific build problem is already shown."""
+        if self._notice.isVisible():
+            return
+        try:
+            _value, status, detail = self.controller.passive_tree()
+        except Exception:  # noqa: BLE001 - never break Overview
+            return
+        if status == "warn" and detail:
+            self._notice.set_value(detail, "warn")
+            self._notice.setVisible(True)
 
     def _refresh_fix_first(self) -> None:
         """The Current focus headline from the cached Analyze Build result, or nothing."""
