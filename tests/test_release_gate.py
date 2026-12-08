@@ -297,6 +297,8 @@ def test_whats_new_release_date_in_the_future_warns_before_the_build_and_blocks_
     from exilelens.ops.release_gate import _whats_new_release_date
 
     root = _notes_root(tmp_path, "2026-12-10")
+    # a day ahead is UTC vs local midnight, not a future date
+    assert _whats_new_release_date(root, required=True, today=date(2026, 12, 9)).status == GateVerdict.PASS
     today = date(2026, 12, 8)
     assert _whats_new_release_date(root, today=today).status == GateVerdict.WARN
     blocked = _whats_new_release_date(root, required=True, today=today)
