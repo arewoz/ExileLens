@@ -12,7 +12,8 @@ from collections import defaultdict
 
 
 from exilelens.filters.base_match import PARTIAL_MARKER
-from exilelens.filters.verified_bases import FILTER_TO_POB_CLASS, SPECIAL_BASES as PINNED_SPECIAL_BASES, load_verified_bases, native_class
+from exilelens.filters.verified_bases import (FILTER_TO_POB_CLASS, SHIELD_CLASSES_1_0, SPECIAL_BASES as PINNED_SPECIAL_BASES,
+                                              load_verified_bases, native_class)
 
 
 def _quoted_values(params: str) -> list[str] | None:
@@ -56,7 +57,7 @@ def validate_base_types(filter_text: str) -> ValidationResult:
                                          f"(use BaseType == for base identities)")
         expected = set()
         for cls in classes:
-            mapped = FILTER_TO_POB_CLASS.get(cls)
+            mapped = FILTER_TO_POB_CLASS.get(cls) or SHIELD_CLASSES_1_0.get(cls)
             if mapped is None:
                 if base_lines and cls not in PINNED_SPECIAL_BASES.values():
                     result.add_error(f"Class '{cls}' has no verified PoE2 equipment mapping")
@@ -142,7 +143,7 @@ VALID_ACTIONS = {
 }
 
 VALID_RARITIES = {"Normal", "Magic", "Rare", "Unique"}
-VALID_CLASSES = set(FILTER_TO_POB_CLASS) | {
+VALID_CLASSES = set(FILTER_TO_POB_CLASS) | set(SHIELD_CLASSES_1_0) | {
     "Currency", "Stackable Currency", "Augment", "Tablet", "Quest Items",
     "Instance Local Items", "Waystone", "Waystones", "Omen",
     "Map Fragments", "Pinnacle Keys", "Skill Gems", "Support Gems",

@@ -464,7 +464,7 @@ _CLASS_TOKENS: tuple[tuple[ItemClassKey, tuple[str, ...]], ...] = (
     (ItemClassKey.RING, ("ring",)),
     (ItemClassKey.AMULET, ("amulet",)),
     (ItemClassKey.BELT, ("belt", "sash")),
-    (ItemClassKey.OFFHAND, ("shield", "buckler", "focus", "foci", "quiver")),
+    (ItemClassKey.OFFHAND, ("shield", "buckler", "targe", "focus", "foci", "quiver")),   # Targes: own class since PoE2 1.0.0
     # Attack weapons are matched first so "Quarterstaves" cannot be read as a caster
     # "staves"; no attack token is a substring of a caster class name.
     (

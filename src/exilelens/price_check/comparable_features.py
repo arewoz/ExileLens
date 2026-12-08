@@ -287,7 +287,7 @@ def _market_importance(family: str, *, category: str | None, value: float = 0.0)
     weapon_signal = any(token in category_lower for token in ("staff", "wand", "bow", "crossbow", "weapon"))
     armor_signal = any(
         token in category_lower
-        for token in ("gloves", "boots", "helmet", "body", "cuirass", "shield", "greaves", "sabatons", "buckle")
+        for token in ("gloves", "boots", "helmet", "body", "cuirass", "shield", "targe", "greaves", "sabatons", "buckle")
     )
 
     high_families = {

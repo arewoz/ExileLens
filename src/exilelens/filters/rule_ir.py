@@ -32,8 +32,8 @@ from exilelens.filters.verified_bases import SPECIAL_BASES as PINNED_SPECIAL_BAS
 NON_CONDITION_PREFIX = ("Show", "Hide", "Set", "Play", "MinimapIcon", "Continue", "DisableDropSound", "#")
 PROTECTIVE_CATEGORIES = frozenset({"PROTECTIVE", "TRADE_HERO", "TRADE_SPECIAL", "CURRENCY_TOP", "CURRENCY_PREMIUM", "CURRENCY_CRAFT",
                                    "CURRENCY_VALUABLE", "CURRENCY_LOW"})
-# axis name -> (item attribute used by preview, default value, (lo, hi) clamp)
-NUMERIC = {"ItemLevel": ("item_level", 82, (1, 100)), "AreaLevel": ("area_level", 82, (1, 100)), "Quality": ("quality", 0, (0, 30)),
+# axis name -> (item attribute used by preview, default value, (lo, hi) clamp). Quality: the item cap is 50% since PoE2 1.0.0.
+NUMERIC = {"ItemLevel": ("item_level", 82, (1, 100)), "AreaLevel": ("area_level", 82, (1, 100)), "Quality": ("quality", 0, (0, 50)),
            "Sockets": ("sockets", 0, (0, 6)), "LinkedSockets": ("linked_sockets", 0, (0, 6)),
            "UnidentifiedItemTier": ("unidentified_item_tier", 0, (0, 5)), "WaystoneTier": ("waystone_tier", 0, (0, 17)),
            "GemLevel": ("gem_level", 0, (0, 21))}

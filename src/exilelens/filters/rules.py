@@ -30,6 +30,7 @@ from exilelens.filters.decision import DecisionEvidence, MarketContext, evidence
 from exilelens.filters.priorities import BASE_TIERS, SKILL_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES, get_weapon_classes_for_skill
 from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfile, FilterTheme, ProductSlot, SlotPriority, get_theme
 from exilelens.filters.style_system import HIDDEN_DROP_SOUND, native_style
+from exilelens.filters.verified_bases import widen_shield_class_line
 
 # Endgame build-opportunity rules need the top modifier tier of a measured stat family to unlock at this item level or higher.
 OPPORTUNITY_MIN_UNLOCK = 75
@@ -213,7 +214,7 @@ class RuleGenerator:
         out = []
         for state, area in contexts:
             hide = state == "HIDE"
-            lines = ["Hide" if hide else "Show", *body]
+            lines = ["Hide" if hide else "Show", *(widen_shield_class_line(line) for line in body)]
             if area:
                 lines.append(f"\t{area}")
             suffix = "" if area is None else (" [campaign]" if "<=" in area else " [maps]")
