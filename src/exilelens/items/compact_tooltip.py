@@ -95,8 +95,12 @@ _NOT_VIABLE_CODES = frozenset(
         "EQUIP_REQUIREMENT_NOT_MET",
     }
 )
-# Only these literally mean "you cannot wear it"; other hard blockers (main skill, sustain) keep their own wording.
-_CANNOT_EQUIP_CODES = frozenset({"ATTRIBUTE_REQUIREMENT_LOST", "EQUIP_REQUIREMENT_NOT_MET"})
+# Only this literally means "you cannot wear it". ATTRIBUTE_REQUIREMENT_LOST is the candidate being worn while
+# OTHER gear or gems lose their attribute requirement, so it says so; other hard blockers keep their own wording.
+_CANNOT_EQUIP_CODES = frozenset({"EQUIP_REQUIREMENT_NOT_MET"})
+_BLOCKER_LABELS = {"ATTRIBUTE_REQUIREMENT_LOST": "Breaks requirement"}
+# Attribute shortfalls PoB reports on a passive tree older than the game's (`pob_tree`): shown, never blocking.
+_UNVERIFIED_REQUIREMENT_CODES = frozenset({"ATTRIBUTE_REQUIREMENT_UNVERIFIED", "EQUIP_REQUIREMENT_UNVERIFIED"})
 _REQUIREMENT_CODES = frozenset({"ATTRIBUTE_REQUIREMENT_LOST", "REQUIRED_DEFENCE_THRESHOLD"})
 
 # Ranker buckets — lower is more important. Not a fixed Damage/EHP/Max Hit trio.
@@ -460,7 +464,7 @@ def rows_from_outcome_deltas(outcome: dict[str, Any]) -> list[dict[str, Any]]:
             rows.append(
                 {
                     "key": "cannot_equip",
-                    "label": "Can't equip" if code in _CANNOT_EQUIP_CODES else "Not viable",
+                    "label": "Can't equip" if code in _CANNOT_EQUIP_CODES else _BLOCKER_LABELS.get(code, "Not viable"),
                     "delta_text": str(item.get("reason") or "Not viable"),
                     "direction": "negative",
                     "emphasis": "critical",
@@ -656,6 +660,9 @@ def _semantic_notes(model: dict[str, Any], impact_rows: list[dict[str, Any]]) ->
                 add("⚠ Build does not resolve with this item")
             elif code == "RESOURCE_FAILURE":
                 add("⚠ Resource reservation fails")
+            elif code in _UNVERIFIED_REQUIREMENT_CODES:
+                text = str(item.get("text") or "").strip()
+                add(f"◐ {text}" if text else "")
 
     for row in impact_rows:
         key = str(row.get("key") or "")

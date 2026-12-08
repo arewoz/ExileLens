@@ -9,7 +9,9 @@ Candidate-own requirement checks built only from Path of Building's own numbers:
   candidate build -- the item's own attribute bonuses count, exactly as in PoB's requirement check).
 
 Nothing is estimated. A requirement PoB did not report is `UNKNOWN`, which is never a failure and
-never a pass. Post-swap breakage of *other* equipped items stays with `ATTRIBUTE_REQUIREMENT_LOST`
+never a pass. While PoB has no passive tree for the current game version (`pob_tree`), an attribute shortfall is
+`UNVERIFIED`: a warning to check in game, never a failure (the character level is not tree-derived and still fails).
+Post-swap breakage of *other* equipped items stays with `ATTRIBUTE_REQUIREMENT_LOST`
 (`requirement_gates`); this module only answers whether the candidate itself can be worn.
 """
 
@@ -18,11 +20,15 @@ from __future__ import annotations
 import math
 from typing import Any, Mapping
 
+from exilelens.items.pob_tree import STALE_TREE_NOTE, pob_tree_predates_game
+
 EQUIP_WARNING_CODE = "EQUIP_REQUIREMENT_NOT_MET"
+EQUIP_UNVERIFIED_CODE = "EQUIP_REQUIREMENT_UNVERIFIED"
 
 PASS = "PASS"
 FAIL = "FAIL"
 UNKNOWN = "UNKNOWN"
+UNVERIFIED = "UNVERIFIED"
 
 EQUIPPABLE = "EQUIPPABLE"
 NOT_EQUIPPABLE = "NOT_EQUIPPABLE"
@@ -71,7 +77,7 @@ def _level_check(item: Mapping[str, Any], raw_current: Mapping[str, Any]) -> dic
 
 def _attribute_check(
     kind: str, label: str, item_field: str, metric: str,
-    item: Mapping[str, Any], raw_candidate: Mapping[str, Any],
+    item: Mapping[str, Any], raw_candidate: Mapping[str, Any], stale_tree: bool = False,
 ) -> dict[str, Any]:
     source = f"pob:item.requirements.{item_field[4:]}Mod vs output.{metric} (candidate equipped)"
     required = _number(item.get(item_field))
@@ -86,6 +92,8 @@ def _attribute_check(
     if required <= available:
         return _check(kind, PASS, required, available, source, "")
     detail = f"Requires {int(required)} {label} · Character has {int(available)}"
+    if stale_tree:
+        return _check(kind, UNVERIFIED, required, available, source, f"{detail} ({STALE_TREE_NOTE})")
     return _check(kind, FAIL, required, available, source, detail)
 
 
@@ -98,15 +106,16 @@ def build_equipability(
     item = item or {}
     raw_current = raw_current or {}
     raw_candidate = raw_candidate or {}
+    stale_tree = pob_tree_predates_game(raw_current, raw_candidate)
     checks = [_level_check(item, raw_current)]
     checks.extend(
-        _attribute_check(kind, label, item_field, metric, item, raw_candidate)
+        _attribute_check(kind, label, item_field, metric, item, raw_candidate, stale_tree)
         for kind, label, item_field, metric in _ATTRIBUTES
     )
     failed = [check for check in checks if check["status"] == FAIL]
     if failed:
         status = NOT_EQUIPPABLE
-    elif any(check["status"] == UNKNOWN for check in checks):
+    elif any(check["status"] in (UNKNOWN, UNVERIFIED) for check in checks):
         status = PARTIAL
     else:
         status = EQUIPPABLE
@@ -122,10 +131,24 @@ _COMPACT_MAX_REASONS = 2
 
 
 def equipability_warnings(equipability: Mapping[str, Any] | None) -> list[dict[str, Any]]:
-    """One blocking warning (feeds the canonical guardrail) when any candidate-own check FAILs."""
-    failed = [check for check in (equipability or {}).get("checks") or [] if check.get("status") == FAIL]
+    """One blocking warning (feeds the canonical guardrail) when any candidate-own check FAILs; otherwise one
+    non-blocking warning when an attribute check is UNVERIFIED (PoB's passive tree predates the game's)."""
+    checks = (equipability or {}).get("checks") or []
+    failed = [check for check in checks if check.get("status") == FAIL]
     if not failed:
-        return []
+        unverified = [check for check in checks if check.get("status") == UNVERIFIED]
+        if not unverified:
+            return []
+        return [
+            {
+                "code": EQUIP_UNVERIFIED_CODE,
+                "severity": "warning",
+                "metric": ",".join(str(check["kind"]) for check in unverified),
+                "before": unverified[0].get("available"),
+                "after": unverified[0].get("required"),
+                "detail": "; ".join(str(check["detail"]) for check in unverified[:_COMPACT_MAX_REASONS]),
+            }
+        ]
     reasons = [str(check["detail"]) for check in failed][:_COMPACT_MAX_REASONS]
     return [
         {

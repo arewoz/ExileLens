@@ -24,6 +24,7 @@ from xml.sax.saxutils import escape
 import pytest
 
 from exilelens.items.evaluation import evaluate_item
+from exilelens.items.pob_tree import pob_tree_predates_game
 from exilelens.items.more_info import build_more_info
 
 
@@ -179,8 +180,13 @@ def test_player_defense_ring_is_a_minion_offense_versus_defense_tradeoff(real_po
         if entry["pob_slot"] == "Ring 2":
             # CORPUS-02G: this ring costs 20 Dexterity (52 -> 32), below the 45 Dexterity PoB reports as
             # required by an equipped item or gem. The requirement guard now reads PoB's real fields.
-            assert entry["evaluation_outcome"]["verdict"] == "NOT_VIABLE"
-            assert "ATTRIBUTE_REQUIREMENT_LOST" in {g["code"] for g in entry["evaluation_outcome"]["guardrails_applied"]}
+            # While PoB has no passive tree for the current game (`pob_tree`), the shortfall is a warning to check in game.
+            if pob_tree_predates_game(entry["candidate"]["metrics"]):
+                assert entry["evaluation_outcome"]["verdict"] != "NOT_VIABLE"
+                assert "ATTRIBUTE_REQUIREMENT_UNVERIFIED" in {w["code"] for w in entry["warnings"]}
+            else:
+                assert entry["evaluation_outcome"]["verdict"] == "NOT_VIABLE"
+                assert "ATTRIBUTE_REQUIREMENT_LOST" in {g["code"] for g in entry["evaluation_outcome"]["guardrails_applied"]}
         else:
             # SCORING-01b: -10.6% minion offense for +5.3% EHP is a material trade-off with a net score of -6.5. A
             # conflict holds an upgrade back but never softens a downgrade the score reads: MINOR DOWNGRADE.

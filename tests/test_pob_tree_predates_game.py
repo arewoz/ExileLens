@@ -1,0 +1,107 @@
+"""Attribute requirements while PoB has no passive tree for the current game version.
+
+PoE2 1.0.0 reworked the passive tree. Until PoB ships its `1_0` tree, a 1.0 character is calculated on an
+older tree, so the attributes PoB reports are not the character's. Two owner-reported cases:
+- a glove needing 36 Dexterity read "Can't equip" at 31 Dexterity, while the game shows the requirement met;
+- an amulet swap that drops +12 Intelligence read "Can't equip" because a gem needs 21 Intelligence.
+An attribute shortfall on an older tree is a warning to check in game, never NOT VIABLE. And the amulet itself
+can always be worn: a lost requirement of OTHER gear or gems never says "Can't equip".
+"""
+from __future__ import annotations
+
+import pytest
+
+from exilelens.items.compact_tooltip import apply_compact_tooltip
+from exilelens.items.consequences import build_warnings
+from exilelens.items.equipability import build_equipability
+from exilelens.items.evaluation_outcome import build_evaluation_outcome
+from exilelens.items.guardrails import evaluate_guardrails
+from exilelens.items.pob_tree import pob_tree_predates_game
+from exilelens.items.requirement_gates import attribute_requirement_warnings
+
+pytestmark = pytest.mark.itemcheck
+
+OLD_TREE = {"PobTreeVersion": 5.0, "BuildTreeVersion": 5.0}
+CUR = {"CharacterLevel": 29.0, "Str": 86.0, "Dex": 31.0, "Int": 29.0, "ReqStr": 28.0, "ReqDex": 28.0, "ReqInt": 21.0}
+
+
+def _outcome(raw_current, raw_candidate, equipability):
+    comparison = {
+        "pob_slot": "Gloves",
+        "product_slot": "gloves",
+        "baseline": {"metrics": dict(raw_current)},
+        "candidate": {"metrics": dict(raw_candidate)},
+        "equipability": equipability,
+    }
+    metric_profile = {
+        "ehp": {
+            "label": "EHP", "availability": "ok", "current": 1000.0, "candidate": 1082.0,
+            "absolute_delta": 82.0, "percent_delta": 8.2, "direction": "up",
+        },
+    }
+    warnings = build_warnings(metric_profile, {}, raw_current, raw_candidate, equipability=equipability)
+    value = {"raw_rating": 70.0, "rating": 70.0, "contributions": {}}
+    return warnings, build_evaluation_outcome(comparison, value=value, metric_profile=metric_profile, resist={}, warnings=warnings)
+
+
+def _tooltip(outcome, warnings):
+    items = [{"code": w["code"], "severity": w["severity"], "text": w["detail"], "metric": w["metric"]} for w in warnings]
+    model = {"evaluation_outcome": outcome.to_dict(), "rows": [],
+             "warning_groups": [{"severity": "warning", "title": "WARNING", "items": items}]}
+    apply_compact_tooltip(model)
+    return model
+
+
+def test_tree_version_rule():
+    assert pob_tree_predates_game({"PobTreeVersion": 5})
+    assert not pob_tree_predates_game({"PobTreeVersion": 100})
+    assert not pob_tree_predates_game({}, None, {"PobTreeVersion": True})
+
+
+def test_own_attribute_shortfall_on_an_older_tree_is_a_warning_not_a_blocker():
+    raw = {**CUR, **OLD_TREE}
+    # With the glove on, PoB's Dexterity requirement is the glove's own 36: one shortfall, said once.
+    cand = {**raw, "ReqDex": 36.0}
+    equip = build_equipability({"level_req": 28, "req_dex": 36}, raw, cand)
+    check = next(c for c in equip["checks"] if c["kind"] == "dexterity")
+    assert check["status"] == "UNVERIFIED" and equip["status"] == "PARTIAL" and equip["blocking_reasons"] == []
+    warnings, outcome = _outcome(raw, cand, equip)
+    assert {w["code"]: w["severity"] for w in warnings} == {"EQUIP_REQUIREMENT_UNVERIFIED": "warning"}
+    assert evaluate_guardrails([w["code"] for w in warnings], warnings=warnings) == []
+    assert outcome.verdict != "NOT_VIABLE"
+    model = _tooltip(outcome, warnings)
+    assert not any(r["key"] == "cannot_equip" for r in model["impact_rows"])
+    assert any(note.startswith("◐ Requires 36 Dexterity · Character has 31") and "1.0" in note for note in model["critical_notes"])
+    section = next(s for s in model["more_info"]["sections"] if s["id"] == "equipability")
+    assert section["title"] == "CHECK IN GAME"
+
+
+def test_the_same_shortfall_on_the_current_tree_still_blocks():
+    raw = {**CUR, "PobTreeVersion": 100.0}
+    equip = build_equipability({"level_req": 28, "req_dex": 36}, raw, raw)
+    assert equip["status"] == "NOT_EQUIPPABLE"
+    _, outcome = _outcome(raw, raw, equip)
+    assert outcome.verdict == "NOT_VIABLE"
+
+
+def test_level_requirement_is_not_tree_derived_and_still_blocks_on_an_older_tree():
+    raw = {**CUR, **OLD_TREE}
+    equip = build_equipability({"level_req": 30, "req_dex": 36}, raw, raw)
+    assert equip["status"] == "NOT_EQUIPPABLE"
+    assert [c["status"] for c in equip["checks"] if c["kind"] in ("level", "dexterity")] == ["FAIL", "UNVERIFIED"]
+
+
+def test_other_gear_or_gem_shortfall_after_swap():
+    before = {**CUR, **OLD_TREE}
+    after = {**before, "Int": 17.0}
+    warnings = attribute_requirement_warnings(before, after)
+    assert [(w["code"], w["severity"]) for w in warnings] == [("ATTRIBUTE_REQUIREMENT_UNVERIFIED", "warning")]
+    assert warnings[0]["detail"].startswith("Requires 21 Intelligence — current 17")
+    # On the current tree it is a lost requirement of OTHER gear or gems: the candidate itself can be worn.
+    before, after = {**CUR, "PobTreeVersion": 100.0}, {**CUR, "PobTreeVersion": 100.0, "Int": 17.0}
+    assert [w["code"] for w in attribute_requirement_warnings(before, after)] == ["ATTRIBUTE_REQUIREMENT_LOST"]
+    equip = build_equipability({"level_req": 26}, before, after)
+    warnings, outcome = _outcome(before, after, equip)
+    assert outcome.verdict == "NOT_VIABLE"
+    row = next(r for r in _tooltip(outcome, warnings)["impact_rows"] if r["key"] == "cannot_equip")
+    assert row["label"] == "Breaks requirement"

@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from exilelens.items.pob_tree import STALE_TREE_NOTE, pob_tree_predates_game
+
 ATTR_FIELDS = (
     ("Str", "strength"),
     ("Dex", "dexterity"),
@@ -51,6 +53,9 @@ def attribute_requirement_warnings(
     """Requirement shortfalls on the simulated candidate build (authoritative after swap)."""
     warnings: list[dict[str, Any]] = []
     seen: set[str] = set()
+    # Attributes PoB computes on an older passive tree than the game's are not the character's: a shortfall is
+    # then reported for checking in game (`ATTRIBUTE_REQUIREMENT_UNVERIFIED`), never as a lost requirement.
+    stale_tree = pob_tree_predates_game(raw_current, raw_candidate)
     for field, metric in ATTR_FIELDS:
         if metric in seen:
             continue
@@ -71,14 +76,15 @@ def attribute_requirement_warnings(
         # A shortfall the build already had is not something the candidate causes.
         if missing_cand > _ATTR_EPS and (missing_cur is None or missing_cand > missing_cur + _ATTR_EPS):
             required = req_cand if req_cand is not None else req_cur
+            detail = _attribute_requirement_detail(metric, required, cand)
             warnings.append(
                 {
-                    "code": "ATTRIBUTE_REQUIREMENT_LOST",
-                    "severity": "critical",
+                    "code": "ATTRIBUTE_REQUIREMENT_UNVERIFIED" if stale_tree else "ATTRIBUTE_REQUIREMENT_LOST",
+                    "severity": "warning" if stale_tree else "critical",
                     "metric": metric,
                     "before": cur,
                     "after": cand,
-                    "detail": _attribute_requirement_detail(metric, required, cand),
+                    "detail": f"{detail} ({STALE_TREE_NOTE})" if stale_tree else detail,
                 }
             )
         elif (missing_cur or 0.0) > _ATTR_EPS and missing_cand <= _ATTR_EPS:

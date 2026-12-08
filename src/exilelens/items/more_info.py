@@ -175,6 +175,11 @@ def _equipability_section(outcome: dict[str, Any]) -> dict[str, Any] | None:
     lines = [_text(line) for line in equip.get("blocking_reasons") or []]
     lines = [line for line in lines if line]
     if not lines:
+        # PoB's passive tree predates the game's: attribute shortfalls are to be checked in game, never a blocker.
+        unverified = [_text(check.get("detail")) for check in equip.get("checks") or [] if check.get("status") == "UNVERIFIED"]
+        unverified = [line for line in unverified if line]
+        if unverified:
+            return {"id": "equipability", "title": "CHECK IN GAME", "lines": unverified}
         return None
     return {"id": "equipability", "title": "CAN'T EQUIP", "lines": lines}
 

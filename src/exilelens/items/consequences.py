@@ -236,8 +236,12 @@ def build_warnings(
                 }
             )
 
-    warnings.extend(attribute_requirement_warnings(raw_current, raw_candidate))
+    requirement = attribute_requirement_warnings(raw_current, raw_candidate)
     # TRUST-01A: the candidate itself cannot be worn (level / attributes from PoB).
-    warnings.extend(equipability_warnings(equipability))
+    equip = equipability_warnings(equipability)
+    # An unverified shortfall the candidate's own requirement already names is said once (older PoB tree).
+    own = {metric for w in equip if w.get("code") == "EQUIP_REQUIREMENT_UNVERIFIED" for metric in str(w.get("metric") or "").split(",")}
+    warnings.extend(w for w in requirement if not (w.get("code") == "ATTRIBUTE_REQUIREMENT_UNVERIFIED" and w.get("metric") in own))
+    warnings.extend(equip)
 
     return warnings
