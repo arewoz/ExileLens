@@ -133,8 +133,8 @@ describe("retention", () => {
       ins("INSERT INTO metrics_daily VALUES (?1, 'm', '', 1)", monthsAgo(NOW, 14)),
       ins("INSERT INTO metrics_daily VALUES (?1, 'm', '', 1)", monthsAgo(NOW, 12)),
       // error_groups: 12 months after last_seen
-      ins("INSERT INTO error_groups VALUES ('old', 'EL-X-001', 'WRK', 'E', '[]', ?1, ?1, '1', '1', 1)", monthsAgo(NOW, 13)),
-      ins("INSERT INTO error_groups VALUES ('new', 'EL-X-001', 'WRK', 'E', '[]', ?1, ?1, '1', '1', 1)", monthsAgo(NOW, 11)),
+      ins("INSERT INTO error_groups (fingerprint, error_code, component, exception_type, frames, first_seen_day, last_seen_day, first_version, last_version, occurrences) VALUES ('old', 'EL-X-001', 'WRK', 'E', '[]', ?1, ?1, '1', '1', 1)", monthsAgo(NOW, 13)),
+      ins("INSERT INTO error_groups (fingerprint, error_code, component, exception_type, frames, first_seen_day, last_seen_day, first_version, last_version, occurrences) VALUES ('new', 'EL-X-001', 'WRK', 'E', '[]', ?1, ?1, '1', '1', 1)", monthsAgo(NOW, 11)),
       // error_group_days: 13 months
       ins("INSERT INTO error_group_days VALUES ('g', ?1, '1', 1)", monthsAgo(NOW, 14)),
       ins("INSERT INTO error_group_days VALUES ('g', ?1, '1', 1)", monthsAgo(NOW, 12)),

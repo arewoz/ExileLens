@@ -6,7 +6,7 @@ import { all, db, makeEnv, resetDb } from "./helpers";
 beforeEach(resetDb);
 
 const HOOK = "https://discord.com/api/webhooks/123/test-token";
-const env = (url: string | undefined = HOOK) => telemetryEnv(makeEnv(url === undefined ? {} : { ERROR_ALERT_WEBHOOK_URL: url }));
+const env = (url: string | null = HOOK) => telemetryEnv(makeEnv(url === null ? {} : { ERROR_ALERT_WEBHOOK_URL: url }));
 
 async function group(fp: string, occurrences: number, alerted: number, code = "EL-CHK-013", installs: string[] = []) {
   await db
@@ -35,7 +35,7 @@ describe("error-group alerts", () => {
   it("are off without a Discord webhook URL and never touch the database", async () => {
     await group("a", 3, 0);
     const { calls, fetcher } = recorder();
-    expect(await runErrorAlerts(env(undefined), fetcher)).toEqual({ status: "disabled", groups: 0, queries: 0 });
+    expect(await runErrorAlerts(env(null), fetcher)).toEqual({ status: "disabled", groups: 0, queries: 0 });
     expect(await runErrorAlerts(env("https://example.com/api/webhooks/1/x"), fetcher)).toMatchObject({ status: "disabled" });
     expect(calls).toEqual([]);
     expect(isDiscordWebhook("https://discordapp.com/api/webhooks/1/x")).toBe(true);
