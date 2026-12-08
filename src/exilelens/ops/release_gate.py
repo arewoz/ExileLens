@@ -215,6 +215,43 @@ def _whats_new(root: Path) -> CheckResult:
     return CheckResult("whats_new", GateVerdict.PASS, detail=f"entry for {candidate} is valid")
 
 
+#: A "released" date this many days before publishing is probably left over from an earlier plan.
+WHATS_NEW_DATE_MAX_AGE_DAYS = 14
+
+
+def _whats_new_release_date(root: Path, *, required: bool = False, today: Any = None) -> CheckResult:
+    """The What's New "Released" date players see must not be in the future when the release is published.
+
+    Before the build (PR CI, preparing notes) a future date is only a warning: notes are often written for the planned
+    day. With the built artifact (the release workflow) it blocks.
+    """
+    import json
+    from datetime import date, datetime, timezone
+
+    from exilelens.whats_new import content
+
+    path = root / "src" / "exilelens" / "whats_new" / content.CONTENT_FILE
+    try:
+        catalog = content.parse_document(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, UnicodeError):
+        return CheckResult("whats_new_date", GateVerdict.PASS, detail="reported by the whats_new check")
+    entry = next((release for release in catalog.releases if str(release.version) == __version__), None)
+    if entry is None:
+        return CheckResult("whats_new_date", GateVerdict.PASS, detail="reported by the whats_new check")
+    day: date = today or datetime.now(timezone.utc).date()
+    if entry.released > day:
+        detail = f"What's New says {__version__} was released {entry.released}, but today is {day}"
+        if required:
+            return CheckResult("whats_new_date", GateVerdict.BLOCKED, Severity.P1, detail)
+        return CheckResult("whats_new_date", GateVerdict.WARN, Severity.P2, detail + " (set it to the publishing day)")
+    if (day - entry.released).days > WHATS_NEW_DATE_MAX_AGE_DAYS:
+        return CheckResult(
+            "whats_new_date", GateVerdict.WARN, Severity.P2,
+            f"What's New says {__version__} was released {entry.released}, {(day - entry.released).days} days ago",
+        )
+    return CheckResult("whats_new_date", GateVerdict.PASS, detail=f"released {entry.released}")
+
+
 def _release_tag_coherent(root: Path) -> CheckResult:
     tag = _git(root, "describe", "--tags", "--exact-match")
     if not tag:
@@ -874,6 +911,7 @@ def evaluate_release_gate(
         _version_files_coherent(base),
         _release_tag_coherent(base),
         _whats_new(base),
+        _whats_new_release_date(base, required=require_artifact),
         *_compatibility(base),
         _p0_registry(base),
         _dirty_tree(base, allow_dirty=allow_dirty),
