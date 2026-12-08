@@ -179,7 +179,7 @@ def preview_decision(rules: list[GeneratedRule], item: PreviewItem) -> PreviewDe
             elif parts and parts[0] == "PlayEffect" and len(parts) >= 2:
                 effect = " ".join(parts[1:]) if parts[1] != "None" else ""
             elif parts and parts[0] == "MinimapIcon":
-                minimap_icon = " ".join(parts[1:])
+                minimap_icon = " ".join(parts[1:]) if parts[1:] != ["-1"] else ""  # -1 removes the icon
             elif parts and parts[0] == "PlayAlertSound":
                 sound = " ".join(parts[1:])
         hidden = action == "Hide"

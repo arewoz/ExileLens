@@ -65,6 +65,13 @@
    "Very Strict": "QUIET",
    "Uber Strict": "QUIET"
   },
+  "currency_wisdom": {
+   "Relaxed": "SHOW",
+   "Recommended": "SHOW",
+   "Strict": "HIDE",
+   "Very Strict": "HIDE",
+   "Uber Strict": "HIDE"
+  },
   "eq_normal_low": {
    "Relaxed": "QUIET",
    "Recommended": "HIDE",

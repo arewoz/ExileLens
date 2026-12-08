@@ -226,7 +226,7 @@ def _whats_new_release_date(root: Path, *, required: bool = False, today: Any = 
     day. With the built artifact (the release workflow) it blocks.
     """
     import json
-    from datetime import date, datetime, timezone
+    from datetime import date, datetime, timedelta, timezone
 
     from exilelens.whats_new import content
 
@@ -239,7 +239,9 @@ def _whats_new_release_date(root: Path, *, required: bool = False, today: Any = 
     if entry is None:
         return CheckResult("whats_new_date", GateVerdict.PASS, detail="reported by the whats_new check")
     day: date = today or datetime.now(timezone.utc).date()
-    if entry.released > day:
+    # One day of slack: CI runs on UTC, the owner dates notes in local time (Poland is UTC+1/+2), so a release published just
+    # after local midnight already carries tomorrow's UTC date.
+    if entry.released > day + timedelta(days=1):
         detail = f"What's New says {__version__} was released {entry.released}, but today is {day}"
         if required:
             return CheckResult("whats_new_date", GateVerdict.BLOCKED, Severity.P1, detail)

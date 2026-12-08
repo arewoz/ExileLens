@@ -40,7 +40,7 @@ class Tier:
 _UTILITY_COMMUNITY = ("Orb of Transmutation", "Orb of Augmentation", "Blacksmith's Whetstone", "Arcanist's Etcher", "Gnawed Collarbone",
                       "Gnawed Jawbone", "Gnawed Rib", "Preserved Jawbone", "Vaal Siphoner")
 # "Alchemy Shard" was in the community filter text but is "Not in game" (PoE2DB acquisition); the native registry marks it STALE_OBSOLETE.
-_LOW_COMMUNITY = ("Artificer's Shard", "Transmutation Shard", "Scroll of Wisdom")
+_LOW_COMMUNITY = ("Artificer's Shard", "Transmutation Shard")
 
 TIERS: tuple[Tier, ...] = (
     # MYTHIC (white / red, 45 pt, persistent pillar, sound 6 @ 300). Mirror of Kalandra: the game's rarest currency by design (V4).
@@ -68,6 +68,11 @@ TIERS: tuple[Tier, ...] = (
     # Gold piles: always shown, never announced. Their matrix row is QUIET at every level, so the label stays but there is no minimap
     # icon, beam or sound (owner request 2026-12-08: gold needs no map icon). Observed: the owner sees "Gold" piles in game.
     Tier("CURRENCY_GOLD", "CURRENCY_LOW", "Gold", "currency_low", 12, ("Gold",), OBSERVED, row="currency_gold"),
+    # Scroll of Wisdom: shown while levelling and on the looser profiles, hidden from Strict up (owner request 2026-12-08). It used to
+    # share currency_shards_low, which keeps shards and scraps QUIET at Strict. The name keeps its own COMMUNITY_FILTER evidence through
+    # the per-name override, the same way the hero tier records Mirror of Kalandra; the tier default is only the ladder's convention.
+    Tier("CURRENCY_WISDOM", "CURRENCY_LOW", "Scroll of Wisdom", "currency_low", 13, ("Scroll of Wisdom",), OBSERVED,
+         (("Scroll of Wisdom", COMMUNITY_FILTER),), row="currency_wisdom"),
 )
 
 OBSERVED_ONLY = tuple(name for tier in TIERS for name in tier.names if tier.evidence_of(name) == OBSERVED)

@@ -74,7 +74,7 @@ def test_family_changes_hue_not_importance():
 def test_currency_has_an_explicit_evidenced_ladder():
     keys = [t.key for t in currency_tiers.TIERS]
     assert keys == ["CURRENCY_HERO", "CURRENCY_PREMIUM", "CURRENCY_ENHANCED", "CURRENCY_CRAFT", "CURRENCY_VALUABLE", "CURRENCY_UTILITY",
-                    "CURRENCY_LOW", "CURRENCY_GOLD"]
+                    "CURRENCY_LOW", "CURRENCY_GOLD", "CURRENCY_WISDOM"]
     assert all(t.evidence in (currency_tiers.GGG_NOTICE, currency_tiers.OBSERVED) for t in currency_tiers.TIERS)
     assert all(t.evidence_of(n) in (currency_tiers.GGG_NOTICE, currency_tiers.OBSERVED, currency_tiers.COMMUNITY_FILTER)
                for t in currency_tiers.TIERS for n in t.names)
@@ -112,6 +112,35 @@ def test_build_and_craft_opportunities_say_inspect_me_not_jackpot():
         belt = native_style(theme, "craft_relevant")
         assert belt["level"] == "UTILITY" and contrast(_rgb("#" + "".join(f"{int(v):02x}" for v in belt["text_color"].split()[:3])),
                                                        _rgb("#" + "".join(f"{int(v):02x}" for v in belt["bg_color"].split()[:3]))) >= 7.0
+
+
+# -- gold piles ----------------------------------------------------------------------------------------------------------------------------
+def test_gold_piles_keep_their_label_and_remove_the_games_own_minimap_icon(generated):
+    # The game draws a minimap icon for gold by itself: a rule without MinimapIcon still shows one in game, only -1 removes it.
+    gold = PreviewItem("Gold", "t", "Stackable Currency", "Gold")
+    for theme in THEMES:
+        rules = generated[theme].rules
+        d = preview_decision(rules, gold)
+        assert not d.hidden and d.row == "currency_gold" and d.minimap_icon == "" and not d.effect
+        gold_rules = [r for r in rules if r.row == "currency_gold"]
+        assert gold_rules
+        for rule in gold_rules:
+            icons = [line.strip() for line in rule.lines if line.strip().startswith("MinimapIcon")]
+            assert icons == ["MinimapIcon -1"]
+
+
+def test_the_app_stamps_the_real_generation_time_and_the_rules_stay_the_same(needs):
+    # The installed file said "Generated: 2026-01-01T00:00:00Z" (the deterministic default) whenever the app saved it.
+    from datetime import datetime, timezone
+
+    from exilelens.filters.intel_generate import filter_body_sha256
+
+    stamped = generate(needs, "Recommended", FilterThemeName.VOID_GOLD, intel=True,
+                       generated_at=datetime(2026, 12, 8, 18, 30, tzinfo=timezone.utc)).text
+    default = generate(needs, "Recommended", FilterThemeName.VOID_GOLD, intel=True).text
+    assert "# Generated: 2026-12-08T18:30:00Z" in stamped
+    assert "# Generated: 2026-01-01T00:00:00Z" in default
+    assert filter_body_sha256(stamped) == filter_body_sha256(default)
 
 
 # -- stack size ----------------------------------------------------------------------------------------------------------------------------
