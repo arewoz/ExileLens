@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from exilelens.items.build_intel.models import AxisDelta, AxisId
+from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
 def _entry(profile: dict[str, Any], key: str) -> dict[str, Any]:
@@ -43,7 +44,7 @@ def _axis_from_metric(
     default_kind: str = "MEASURED",
 ) -> AxisDelta:
     availability = str(metric.get("availability") or "available")
-    if availability == "missing":
+    if availability in UNUSABLE_AVAILABILITY:
         return AxisDelta(axis=axis, label=label, availability="missing", delta_kind="MISSING")
     current = metric.get("current")
     candidate = metric.get("candidate")

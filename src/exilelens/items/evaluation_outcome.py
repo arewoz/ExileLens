@@ -39,7 +39,7 @@ from exilelens.items.item_impact import (
     negligible_opposition_note,
 )
 from exilelens.items.value_profiles import CONTRIBUTION_LABELS, SCORE_SCALE, rating_band
-from exilelens.metrics import RAW_METRIC_FIELDS
+from exilelens.metrics import RAW_METRIC_FIELDS, UNUSABLE_AVAILABILITY
 
 
 class EvaluationQuality(str, Enum):
@@ -356,7 +356,7 @@ def _finite(value: Any) -> bool:
 
 def _unavailable(metric: dict[str, Any] | None) -> bool:
     """Whether PoB omitted an axis, distinct from a known numeric zero."""
-    if not metric or metric.get("availability") == "missing":
+    if not metric or metric.get("availability") in UNUSABLE_AVAILABILITY:
         return True
     try:
         current = float(metric.get("current"))
@@ -645,7 +645,15 @@ def assess_quality(
             )
     if str(primary_confidence or "").lower() == "low":
         partial.append(_reason("PRIMARY_METRIC_LOW_CONFIDENCE", "the main damage metric could not be identified with confidence"))
-    if _unavailable(metric_profile.get("ehp")):
+    if (metric_profile.get("ehp") or {}).get("availability") == "unreliable":
+        partial.append(
+            _reason(
+                "EHP_UNRELIABLE",
+                "Path of Building's effective hit pool moved against its own defensive components "
+                "(a known Path of Building 0.24 calculation issue), so the EHP change is not scored",
+            )
+        )
+    elif _unavailable(metric_profile.get("ehp")):
         partial.append(_reason("EHP_UNAVAILABLE", "effective hit pool was not reported"))
     if _unavailable(metric_profile.get("worst_max_hit")):
         partial.append(_reason("MAX_HIT_UNAVAILABLE", "maximum hit taken was not reported"))
@@ -880,7 +888,7 @@ def build_evaluation_outcome(
         all_deltas=[
             _delta_row(key, metric)
             for key, metric in metric_profile.items()
-            if isinstance(metric, dict) and metric.get("availability") != "missing"
+            if isinstance(metric, dict) and metric.get("availability") not in UNUSABLE_AVAILABILITY
         ],
         critical_tradeoffs=_critical_tradeoffs(metric_profile, decision.guardrails),
         unsupported_or_unmodeled=_unsupported_or_unmodeled(quality_reasons, metric_profile, comparison),

@@ -91,6 +91,13 @@ _EVALUATION_LIMITATIONS: tuple[EvaluationLimitationDefinition, ...] = (
         "Defensive tradeoffs may be incomplete in the presentation.",
     ),
     EvaluationLimitationDefinition(
+        "EHP_UNRELIABLE",
+        "Effective hit pool not trusted",
+        "Path of Building's effective hit pool moved against every defensive stat that changed "
+        "(a known Path of Building 0.24 calculation issue), so ExileLens does not score the EHP change.",
+        "Judge defence from life, energy shield, resistances and maximum hit taken instead.",
+    ),
+    EvaluationLimitationDefinition(
         "MAX_HIT_UNAVAILABLE",
         "Maximum hit unavailable",
         "Maximum hit taken was not reported.",
