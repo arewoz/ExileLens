@@ -8,8 +8,9 @@ that says what a strictness level does to an item family. Five levels, four stat
   QUIET   still visible: one V4 importance level lower, no sound, no beam, no minimap icon
   HIDE    native Hide
 
-Context is automatic: AreaLevel <= CAMPAIGN_MAX_AREA_LEVEL (campaign) behaves like the Relaxed column at every level, so a stricter level never
-starves a levelling character; AreaLevel >= 65 (maps) uses the chosen level. There is no separate context setting.
+Context is automatic: AreaLevel <= CAMPAIGN_MAX_AREA_LEVEL (campaign) behaves like the Relaxed column at every level, except that Normal /
+Magic equipment follows the campaign ladder (`campaign_pieces`: past the early floor, outdated bases and at the strictest levels current low
+bases are capped); AreaLevel >= 65 (maps) uses the chosen level. There is no separate context setting.
 
 Several rows can describe the same item (a premium craft base that is also a Rare top base): an item takes the MOST VISIBLE state of the rows it
 belongs to (`most_visible`). Build Intelligence is a modifier, not a row of the same kind: see `build_modified`.
@@ -78,7 +79,8 @@ def state(row: str, level: str) -> str:
 
 
 def campaign_state(row: str) -> str:
-    """The state a row takes in the campaign at ANY level: the Relaxed column."""
+    """The state a row takes in the campaign at ANY level: the Relaxed column (rows of the campaign ladder are further capped for Normal /
+    Magic generic equipment: `campaign_pieces`)."""
     return rows()[row][LEVELS[0]]
 
 
@@ -96,6 +98,78 @@ def build_modified(generic: str, build_row_state: str) -> str:
     if VISIBILITY_RANK[generic] <= VISIBILITY_RANK["QUIET"]:
         return least_visible((generic, build_row_state))
     return least_visible((generic, "QUIET" if build_row_state == "HIDE" else build_row_state))
+
+
+# -- campaign ladder: strictness for Normal / Magic equipment while levelling (matrix section `campaign_ladder`) ------------------------
+# The campaign keeps the Relaxed column, but Normal / Magic non-jewellery equipment is CAPPED by a per-level ceiling: a base is "outdated"
+# once the area passed its drop level by the level's gap. The filter language cannot compare DropLevel with AreaLevel, so each drop-level
+# group carries its own AreaLevel threshold (the group's highest drop level + gap: never early).
+CampaignPiece = tuple[int, int, str]          # (area level from, area level to, state), covering 1..CAMPAIGN_MAX_AREA_LEVEL
+
+
+def campaign_ladder() -> dict:
+    return _data()["campaign_ladder"]
+
+
+def ladder_rows() -> frozenset[str]:
+    return frozenset(campaign_ladder()["applies_to_rows"])
+
+
+def drop_group_max(drop_level: int | None) -> int | None:
+    """Highest drop level of the group that holds ``drop_level`` (None: no group, never outdated)."""
+    if drop_level is None:
+        return None
+    for lo, hi in campaign_ladder()["drop_level_groups"]:
+        if lo <= drop_level <= hi:
+            return hi
+    return None
+
+
+def outdated_threshold(level: str, drop_level: int | None) -> int | None:
+    """First AreaLevel at which a base of ``drop_level`` counts as outdated at ``level`` (None: never)."""
+    gap = campaign_ladder()["outdated_gap"][level]
+    top = drop_group_max(drop_level)
+    if gap is None or top is None:
+        return None
+    return top + gap
+
+
+def campaign_ceiling(level: str, rarity: str, *, top: bool, boots: bool, drop_level: int | None, area_level: int) -> str:
+    """The most visible state the campaign allows a Normal / Magic equipment base at ``area_level`` (SHOW+ = no ceiling)."""
+    ladder = campaign_ladder()
+    if area_level <= ladder["floor_area_level"] or area_level > CAMPAIGN_MAX_AREA_LEVEL:
+        return "SHOW+"
+    ceilings = ladder["ceilings"]
+    magic = rarity == "Magic"
+    if top:
+        keys = ["top"]
+    else:
+        threshold = outdated_threshold(level, drop_level)
+        age = "outdated" if threshold is not None and area_level >= threshold else "current"
+        keys = [f"{'magic' if magic else 'normal'}_{age}"]
+    if magic and boots:
+        keys.append("magic_boots")
+    return most_visible(ceilings[key][level] for key in keys)
+
+
+@lru_cache(maxsize=None)
+def campaign_pieces(level: str, rarity: str, relaxed: str, top: bool, boots: bool, drop_level: int | None) -> tuple[CampaignPiece, ...]:
+    """The campaign state of a capped row as AreaLevel intervals: least visible of (its Relaxed state, the ceiling), adjacent equal merged."""
+    floor = campaign_ladder()["floor_area_level"]
+    points = {1, floor + 1}
+    threshold = None if top else outdated_threshold(level, drop_level)
+    if threshold is not None and floor + 1 < threshold <= CAMPAIGN_MAX_AREA_LEVEL:
+        points.add(threshold)
+    starts = sorted(p for p in points if p <= CAMPAIGN_MAX_AREA_LEVEL)
+    pieces: list[list] = []
+    for i, start in enumerate(starts):
+        end = starts[i + 1] - 1 if i + 1 < len(starts) else CAMPAIGN_MAX_AREA_LEVEL
+        value = least_visible((relaxed, campaign_ceiling(level, rarity, top=top, boots=boots, drop_level=drop_level, area_level=start)))
+        if pieces and pieces[-1][2] == value:
+            pieces[-1][1] = end
+        else:
+            pieces.append([start, end, value])
+    return tuple((a, b, s) for a, b, s in pieces)
 
 
 @dataclass(frozen=True)

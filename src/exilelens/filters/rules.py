@@ -3,7 +3,8 @@
 Profile system V2. Every generated rule belongs to ONE matrix row and carries its state (SHOW+ / SHOW / QUIET / HIDE). Rules are ordered by
 state, most visible first, so first-match gives an item the MOST VISIBLE state among the rows it belongs to (a premium craft base that is also
 a Rare top base takes the better of the two). Context is automatic: every row is emitted once for the campaign (AreaLevel <= 64, the Relaxed
-column at every level) and once for maps (AreaLevel >= 65, the chosen level) whenever the two states differ.
+column at every level) and once for maps (AreaLevel >= 65, the chosen level) whenever the two states differ. Normal / Magic equipment rows of
+the campaign ladder (`_emit_nm`) split the campaign further into disjoint AreaLevel intervals per drop-level group (pp.campaign_pieces).
 
 Lanes (independent evidence, never merged into one score):
   GENERAL    verified-base quality tiers (build-independent): Normal / Magic / Rare equipment, jewellery, unidentified tiers
@@ -140,6 +141,30 @@ def generic_sets() -> _GenericSets:
     return _GenericSets(tuple(top_eq), tuple(low_eq), tuple(top_jw), tuple(low_jw))
 
 
+@lru_cache(maxsize=None)
+def ladder_facts(base: str) -> tuple[bool, bool, int | None] | None:
+    """(top, boots, drop level) of a base the campaign ladder caps (a generic non-jewellery equipment base); None for every other base."""
+    from exilelens.filters.verified_bases import native_class
+    if base in _top_eq_set():
+        top = True
+    elif base in _low_eq_set():
+        top = False
+    else:
+        return None
+    entry = native_bases.entry_of(base)
+    return top, native_class(base) == "Boots", entry.drop_level if entry else None
+
+
+@lru_cache(maxsize=1)
+def _top_eq_set() -> frozenset[str]:
+    return frozenset(generic_sets().top_eq)
+
+
+@lru_cache(maxsize=1)
+def _low_eq_set() -> frozenset[str]:
+    return frozenset(generic_sets().low_eq)
+
+
 @lru_cache(maxsize=1)
 def all_verified_bases() -> tuple[str, ...]:
     from exilelens.filters.verified_bases import load_base_properties, native_class
@@ -235,6 +260,84 @@ class RuleGenerator:
             out.append(GeneratedRule(category=cat, name=name + suffix, lines=lines, priority=priority,
                                      base_types=[b for b in base_types if native_bases.is_ground_base(b)],
                                      tier=tier, row=row, state=state, role=role, **meta_here))
+        return out
+
+    def _emit_nm(self, contexts, bases, role: str, *, category: str, name: str, priority: int, row: str, rarities=("Normal", "Magic"),
+                 dominated: bool = False, **meta) -> List[GeneratedRule]:
+        """A Normal / Magic rule of a campaign-ladder row. `_emit` unchanged when the ladder caps nothing at this level; otherwise:
+
+          * visible campaign states: disjoint rules per (rarity, AreaLevel interval, state) from `pp.campaign_pieces`;
+          * every HIDE (campaign pieces, and the maps context when it is HIDE): ONE Hide rule over the union. Hide rules sit after every
+            visible rule (state order), and every (base, rarity, area) of this row that must stay visible has its own visible rule above, so
+            the union hides exactly the HIDE pieces;
+          * the maps context otherwise: one `AreaLevel >= 65` rule, as before.
+
+        ``dominated``: a row whose campaign state can never beat the generic Normal / Magic row on a ladder base (craft_low / craft_unknown:
+        Relaxed QUIET under the same ceiling, lower priority on a tie) emits no campaign rule for those bases; the generic rows decide them."""
+        def rarity_line(names) -> str:
+            return "\tRarity " + " ".join(names)
+
+        bases = list(bases)
+        if not bases:
+            return []
+        maps_state, camp_state = (contexts[0][0], contexts[0][0]) if len(contexts) == 1 else (contexts[1][0], contexts[0][0])
+        level = self.profile.name.value
+        whole = ((1, pp.CAMPAIGN_MAX_AREA_LEVEL, camp_state),)
+        ladder_row = row in pp.ladder_rows()
+        visible: Dict[tuple, List[str]] = defaultdict(list)            # (rarity, from, to, state) -> bases
+        hide_bases: set[str] = set()
+        hide_rarities: set[str] = set()
+        hide_from = None
+        capped = False
+        for base in bases:
+            facts = ladder_facts(base) if ladder_row else None
+            for rarity in rarities:
+                pieces = whole if facts is None else pp.campaign_pieces(level, rarity, camp_state, *facts)
+                capped = capped or pieces != whole
+                if facts is not None and dominated:
+                    continue
+                for lo, hi, state in pieces:
+                    if state == "HIDE":
+                        hide_bases.add(base)
+                        hide_rarities.add(rarity)
+                        hide_from = lo if hide_from is None else min(hide_from, lo)
+                    else:
+                        visible[(rarity, lo, hi, state)].append(base)
+        if not capped:
+            return self._emit(contexts, [rarity_line(rarities), self._bt(_names(bases))], role, category=category, name=name,
+                              priority=priority, row=row, base_types=bases, **meta)
+        out: List[GeneratedRule] = []
+        with_maps = maps_state == "HIDE" and bool(hide_bases)
+        if not with_maps:
+            out += self._emit(((maps_state, f"AreaLevel >= {pp.MAPS_MIN_AREA_LEVEL}"),), [rarity_line(rarities), self._bt(_names(bases))], role,
+                              category=category, name=name, priority=priority, row=row, base_types=bases, **meta)
+        # Normal and Magic share a rule wherever they share the same bases in the same interval and state
+        merged: Dict[tuple, List[str]] = {}
+        for (rarity, lo, hi, state), names in sorted(visible.items(), key=lambda kv: (kv[0][1], kv[0][3], kv[0][0])):
+            other = next((key for key in merged if key[1:] == (lo, hi, state) and merged[key] == sorted(names)), None)
+            if other is not None:
+                merged[(tuple(r for r in rarities if r in (*other[0], rarity)), lo, hi, state)] = merged.pop(other)
+            else:
+                merged[((rarity,), lo, hi, state)] = sorted(names)
+        tag = {("Normal",): "N", ("Magic",): "M", ("Normal", "Magic"): "NM"}
+        for (rars, lo, hi, state), names in merged.items():
+            names = [n for n in names if native_bases.is_ground_base(n)]
+            if names:
+                area = ([f"\tAreaLevel >= {lo}"] if lo > 1 else []) + [f"\tAreaLevel <= {hi}"]
+                out += self._emit(((state, None),), [rarity_line(rars), self._bt(_names(names)), *area], role, category=category,
+                                  name=f"{name}_{tag[rars]}_AL{lo}-{hi}_{state} [campaign]", priority=priority, row=row, base_types=names,
+                                  **meta)
+        if hide_bases:
+            names = sorted(bases) if with_maps else sorted(n for n in hide_bases if native_bases.is_ground_base(n))
+            rars = rarities if with_maps else tuple(r for r in rarities if r in hide_rarities)
+            area = [f"\tAreaLevel >= {hide_from}"] + ([] if with_maps else [f"\tAreaLevel <= {pp.CAMPAIGN_MAX_AREA_LEVEL}"])
+            note = {} if meta.get("justification") else {
+                "justification": f"profile matrix campaign_ladder: {row} capped to HIDE at {level} from AreaLevel {hide_from}"
+                                 + (f"; maps: {row} is HIDE at {level}" if with_maps else "")}
+            out += self._emit((("HIDE", None),), [rarity_line(rars), self._bt(_names(names)), *area], role, category=category,
+                              name=f"{name}_Hide_AL{hide_from}-{'up' if with_maps else pp.CAMPAIGN_MAX_AREA_LEVEL}"
+                                   + (" [campaign+maps]" if with_maps else " [campaign]"),
+                              priority=priority, row=row, base_types=[n for n in names], **meta, **note)
         return out
 
     # -- build lane helpers (FILTER-08B) ----------------------------------------------------------------------------------------------
@@ -603,14 +706,13 @@ class RuleGenerator:
             if any(pp.state(row_n, lv) != pp.state(row_m, lv) for lv in pp.LEVELS):    # the matrix pairs them; split per rarity if it stops
                 raise RuntimeError(f"{row_n} / {row_m} must share a state at every level (profile matrix)")
             if keep:
-                rules += self._emit(self._contexts(row_n), ["\tRarity Normal Magic", self._bt(_names(keep))], role, category="GENERIC_EQUIPMENT",
-                                    name=f"Generic_NM_{label}", priority=priority, row=row_n, base_types=keep)
+                rules += self._emit_nm(self._contexts(row_n), keep, role, category="GENERIC_EQUIPMENT", name=f"Generic_NM_{label}",
+                                       priority=priority, row=row_n)
             if drop:
                 contexts = self._derived_contexts(lambda get, r=row_n: pp.build_modified(get(r), get("build_irrelevant_generic_nm")))
                 basis = sorted({irrelevant[b] for b in drop})[0]
-                rules += self._emit(contexts, ["\tRarity Normal Magic", self._bt(_names(drop))], role, category="GENERIC_EQUIPMENT",
-                                    name=f"Generic_NM_{label}_BuildIrrelevant", priority=priority, row="build_irrelevant_generic_nm",
-                                    base_types=drop, justification=f"MEASURED BUILD EVIDENCE: {basis}")
+                rules += self._emit_nm(contexts, drop, role, category="GENERIC_EQUIPMENT", name=f"Generic_NM_{label}_BuildIrrelevant",
+                                       priority=priority, row="build_irrelevant_generic_nm", justification=f"MEASURED BUILD EVIDENCE: {basis}")
         # Rare equipment
         rules += self._emit(self._contexts("eq_rare_low"), ["\tRarity Rare", self._bt(_names(sets.low_eq))], "generic_rare", category="GENERIC_EQUIPMENT",
                             name="Generic_Rare_Low", priority=602, row="eq_rare_low", base_types=sets.low_eq)
@@ -699,13 +801,12 @@ class RuleGenerator:
                                 base_types=bases, **meta)
         low_meta = {"class_reasons": (Reason(EvidenceKind.CRAFTING_OPPORTUNITY, "LOW crafting substrate: no top band, generic implicit or "
                                                                                  "intrinsic strength (pinned catalog)"),)}
-        rules += self._emit(self._contexts("craft_low"), ["\tRarity Normal Magic", self._bt(_names(low))], "craft_relevant",
-                            category="CRAFT_OPPORTUNITY", name="Craft_LOW", priority=630, row="craft_low", base_types=sorted(low), **low_meta)
+        rules += self._emit_nm(self._contexts("craft_low"), sorted(low), "craft_relevant", category="CRAFT_OPPORTUNITY", name="Craft_LOW",
+                               priority=630, row="craft_low", dominated=True, **low_meta)
         unknown_meta = {"class_reasons": (Reason(EvidenceKind.CRAFTING_OPPORTUNITY, "crafting value UNKNOWN (special-mechanic base or no pool "
                                                                                      "data): kept quietly visible by the matrix, never guessed"),)}
-        rules += self._emit(self._contexts("craft_unknown"), ["\tRarity Normal Magic", self._bt(_names(unknown))], "craft_relevant",
-                            category="CRAFT_OPPORTUNITY", name="Craft_UNKNOWN", priority=631, row="craft_unknown", base_types=sorted(unknown),
-                            **unknown_meta)
+        rules += self._emit_nm(self._contexts("craft_unknown"), sorted(unknown), "craft_relevant", category="CRAFT_OPPORTUNITY",
+                               name="Craft_UNKNOWN", priority=631, row="craft_unknown", dominated=True, **unknown_meta)
         return rules
 
     # -- known generic (KNOWN but unspecialised) ---------------------------------------------------------------------------------------

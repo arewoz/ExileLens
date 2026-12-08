@@ -146,9 +146,24 @@ def classify(item: PreviewItem, level: str) -> Classification:
         if native_class(base) and native_class(base) == item.item_class:
             return Classification((KNOWN_GENERIC_ROW,), "SHOW", campaign)
         return Classification((UNKNOWN_ROW,), "SHOW+", campaign)
-    pick = pp.campaign_state if campaign else (lambda row: pp.state(row, level))
+    pick = (lambda row: campaign_row_state(item, row, level)) if campaign else (lambda row: pp.state(row, level))
     # a waystone row is already area-relative: in the campaign its Relaxed column applies like every other row
     return Classification(tuple(rows), pp.most_visible(pick(row) for row in rows), campaign)
+
+
+def campaign_row_state(item: PreviewItem, row: str, level: str) -> str:
+    """A row's campaign state for this item: the Relaxed column, capped by the campaign ladder for Normal / Magic generic equipment."""
+    relaxed = pp.campaign_state(row)
+    if row not in pp.ladder_rows() or item.rarity not in ("Normal", "Magic"):
+        return relaxed
+    from exilelens.filters.rules import ladder_facts
+    facts = ladder_facts(item.base_type or item.name)
+    if facts is None:
+        return relaxed
+    top, boots, drop_level = facts
+    level, _ = pp.normalize_level(level)
+    ceiling = pp.campaign_ceiling(level, item.rarity, top=top, boots=boots, drop_level=drop_level, area_level=item.area_level)
+    return pp.least_visible((relaxed, ceiling))
 
 
 def expected_state(item: PreviewItem, level: str) -> str:

@@ -95,6 +95,7 @@ def test_the_shipped_matrix_is_the_approved_matrix():
     shipped = json.loads((pp.DATA).read_text(encoding="utf-8"))
     assert shipped["levels"] == approved["levels"] == LEVELS and shipped["default"] == approved["default"] == "Recommended"
     assert shipped["rows"] == approved["rows"] and shipped["protected_floor"] == approved["protected_floor"]
+    assert shipped["campaign_ladder"] == approved["campaign_ladder"]
     for name, row in shipped["rows"].items():                          # states are the four of the contract, one per level
         assert set(row) == set(LEVELS) and set(row.values()) <= set(RANK), name
 
@@ -211,21 +212,91 @@ def test_protected_items_are_never_hidden_at_any_level_or_context(key, generated
 
 
 # -- campaign --------------------------------------------------------------------------------------------------------------------------
-def test_campaign_behaves_like_relaxed_at_every_level(generated, sample):
-    campaign = [replace(i, area_level=40) for i in sample]
-    baseline = [state_of(d) for d in decisions(generated[("no_build", "Relaxed")].rules, campaign)]
-    for level in LEVELS[1:]:
-        got = [state_of(d) for d in decisions(generated[("no_build", level)].rules, campaign)]
-        assert got == baseline, level
+CAMPAIGN_AREAS = (5, 15, 16, 17, 18, 23, 26, 31, 38, 50, 60, 64)
+
+
+def _ladder_item(base: str, rarity: str, area: int) -> PreviewItem:
+    return replace(make_item(base, rarity=rarity, item_level=10), area_level=area)
+
+
+def test_campaign_ladder_contract_in_the_matrix():
+    ladder = pp.campaign_ladder()
+    ceilings, gaps = ladder["ceilings"], ladder["outdated_gap"]
     assert pp.CAMPAIGN_MAX_AREA_LEVEL == 64 and pp.MAPS_MIN_AREA_LEVEL == 65
+    assert set(gaps) == set(LEVELS) and gaps["Relaxed"] is None and gaps["Recommended"] is None
+    for name, row in ceilings.items():
+        assert set(row) == set(LEVELS) and set(row.values()) <= set(RANK), name
+        assert row["Relaxed"] == row["Recommended"] == "SHOW+", name                     # Relaxed and Recommended: no ceiling
+        ranks = [RANK[row[level]] for level in LEVELS]
+        assert ranks == sorted(ranks, reverse=True), name                               # a stricter level never raises the ceiling
+    groups = ladder["drop_level_groups"]
+    assert all(lo <= hi for lo, hi in groups) and all(a[1] < b[0] for a, b in zip(groups, groups[1:]))
+    assert pp.ladder_rows() <= set(pp.rows()) and not pp.ladder_rows() & set(pp.protected_floor())
+    for level in LEVELS:                                                                 # no base is outdated inside the early floor
+        assert all(pp.outdated_threshold(level, lo) is None or pp.outdated_threshold(level, lo) > ladder["floor_area_level"] for lo, _ in groups)
 
 
-def test_campaign_hides_only_the_relaxed_column(generated, sample):
-    campaign = [replace(i, area_level=40) for i in sample]
-    for level in LEVELS:
-        for item, d in zip(campaign, decisions(generated[("no_build", level)].rules, campaign)):
-            if d.hidden:
-                assert oracle.classify(item, "Relaxed").state == "HIDE", (level, item.name)
+def test_campaign_relaxed_and_recommended_are_unchanged_and_the_floor_is_relaxed(generated, sample):
+    floor = pp.campaign_ladder()["floor_area_level"]
+    for area in CAMPAIGN_AREAS:
+        items = [replace(i, area_level=area) for i in sample]
+        baseline = [state_of(d) for d in decisions(generated[("no_build", "Relaxed")].rules, items)]
+        for level in LEVELS[1:] if area <= floor else ("Recommended",):
+            got = [state_of(d) for d in decisions(generated[("no_build", level)].rules, items)]
+            assert got == baseline, (level, area)
+
+
+def test_campaign_hides_only_ladder_equipment_and_is_monotonic(generated, sample):
+    from exilelens.filters.rules import ladder_facts
+    for area in CAMPAIGN_AREAS:
+        items = [replace(i, area_level=area) for i in sample]
+        per_level = {level: [state_of(d) for d in decisions(generated[("no_build", level)].rules, items)] for level in LEVELS}
+        for index, item in enumerate(items):
+            ranks = [RANK[per_level[level][index]] for level in LEVELS]
+            assert ranks == sorted(ranks, reverse=True), (area, item.name, item.rarity, ranks)
+            for level in LEVELS:
+                if per_level[level][index] == "HIDE" and oracle.classify(item, "Relaxed").state != "HIDE":
+                    assert item.rarity in ("Normal", "Magic") and ladder_facts(item.base_type or item.name), (level, area, item.name)
+
+
+def test_generated_campaign_ladder_equals_the_oracle(generated, sample):
+    mismatches = []
+    for area in CAMPAIGN_AREAS:
+        items = [replace(i, area_level=area) for i in sample]
+        for level in LEVELS:
+            for item, decision in zip(items, decisions(generated[("no_build", level)].rules, items)):
+                want = oracle.expected_state(item, level)
+                if state_of(decision) != want:
+                    mismatches.append((level, area, item.name, item.rarity, want, state_of(decision), decision.rule_name))
+    assert not mismatches, mismatches[:10]
+
+
+@pytest.mark.parametrize("key", ["no_build", "spark"])
+def test_outdated_base_is_hidden_exactly_from_its_threshold(key, generated):
+    """Rusted Cuirass (drop level 1, group 1-8): outdated from AreaLevel 8 + 15 = 23 at Strict, 8 + 10 = 18 at Very Strict."""
+    def got(level, rarity, area):
+        return state_of(preview_decision(generated[(key, level)].rules, _ladder_item("Rusted Cuirass", rarity, area)))
+
+    assert pp.outdated_threshold("Strict", 1) == 23 and pp.outdated_threshold("Very Strict", 1) == 18
+    for rarity in ("Normal", "Magic"):
+        assert got("Strict", rarity, 22) != "HIDE" and got("Strict", rarity, 23) == "HIDE", rarity
+        assert got("Strict", rarity, 15) != "HIDE" and got("Very Strict", rarity, 15) != "HIDE", rarity
+    assert got("Very Strict", "Normal", 16) == "HIDE"                                    # current Normal low bases go after the floor
+    assert got("Very Strict", "Magic", 17) != "HIDE" and got("Very Strict", "Magic", 18) == "HIDE"
+    assert got("Uber Strict", "Magic", 16) == "HIDE"
+    for level in ("Relaxed", "Recommended"):
+        assert all(got(level, rarity, area) != "HIDE" for rarity in ("Normal", "Magic") for area in CAMPAIGN_AREAS), level
+
+
+def test_magic_boots_stay_visible_in_the_campaign_at_every_level(generated):
+    """Movement speed is not observable by an emitted condition: magic boots of any drop level stay (QUIET) in the campaign."""
+    for key in ("no_build", "spark"):
+        for level in LEVELS:
+            for area in CAMPAIGN_AREAS:
+                d = preview_decision(generated[(key, level)].rules, _ladder_item("Rawhide Boots", "Magic", area))
+                assert not d.hidden, (key, level, area, d.rule_name)
+        normal = preview_decision(generated[(key, "Very Strict")].rules, _ladder_item("Rawhide Boots", "Normal", 40))
+        assert normal.hidden, (key, normal.rule_name)
 
 
 # -- unknown-item catch-all ------------------------------------------------------------------------------------------------------------
@@ -339,9 +410,15 @@ def test_build_never_hides_craft_or_campaign_items(spark):
         for rule in rules:
             if rule.row == "build_irrelevant_generic_nm":
                 assert rule.category == "GENERIC_EQUIPMENT"
-                assert all(l.strip() != "Hide" or any("AreaLevel >= 65" in x for x in rule.lines) for l in rule.lines[:1]), rule.name
         crafts = [i for i in (make_item("Utility Belt", rarity=r, item_level=82) for r in ("Normal", "Magic"))]
         base = generate(BuildNeedsSnapshot.unavailable("g", "none"), level, "Void Gold", intel=True).rules
+        # in the campaign the build never hides what the general filter shows (a campaign Hide is the ladder's, never the build's)
+        for base_name in ("Rusted Cuirass", "Rawhide Boots", "Garment", "Iron Crown"):
+            for rarity in ("Normal", "Magic"):
+                for area in (10, 16, 30, 64):
+                    item = _ladder_item(base_name, rarity, area)
+                    if preview_decision(rules, item).hidden:
+                        assert preview_decision(base, item).hidden, (level, base_name, rarity, area)
         for item in crafts:
             assert state_of(preview_decision(rules, item)) == state_of(preview_decision(base, item))
 
