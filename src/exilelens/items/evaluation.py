@@ -37,7 +37,11 @@ from exilelens.items.native_metric_discovery import (
 from exilelens.items.ailment_intel import ailment_breakdown
 from exilelens.items.main_skill_diagnostics import build_main_skill_diagnostic, selected_skill_has_no_offense
 from exilelens.items.primary_metric import DamageOwner, DamageQuantity, MetricScope, resolve_primary_metric
-from exilelens.items.offense_coverage import OffenseCoverageAuditor, infer_offense_coverage
+from exilelens.items.offense_coverage import (
+    OffenseCoverageAuditor,
+    align_incidental_ailment_pair,
+    infer_offense_coverage,
+)
 from exilelens.items.ranking import rank_slot_comparisons
 from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import ItemClassification
@@ -684,6 +688,7 @@ def _evaluate_item_steps(
             ).to_dict(),
             "eval_ms": timings.per_slot_eval_ms[pob_slot],
         }
+        align_incidental_ailment_pair(comparison)
         comparison["equipability"] = build_equipability(
             pob_parse.item, baseline_block.get("metrics"), (entry.get("candidate") or {}).get("metrics")
         )

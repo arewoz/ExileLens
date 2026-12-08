@@ -404,6 +404,85 @@ def _primary_metric_semantics_equivalent(
     return True
 
 
+# A damaging ailment is incidental while it is at most this share of the skill's CombinedDPS: the same 15%
+# bound below which the resolver already treats DoT as negligible (primary_metric: ``dot < hit * 0.15``).
+INCIDENTAL_AILMENT_SHARE = 0.15
+_HIT_SIGNATURE = ("TotalDPS", DamageQuantity.HIT_DPS.value, "PRIMARY_SKILL")
+_HIT_PLUS_AILMENT_SIGNATURE = ("CombinedDPS", DamageQuantity.HIT_PLUS_AILMENT.value, "STAT_SET_PART")
+_ALIGNED_METRIC_KEYS = (
+    "pob_field", "source_field", "metric_path", "selected", "semantic_quantity", "metric_scope", "damage_reference",
+)
+
+
+def align_incidental_ailment_pair(comparison: dict[str, Any]) -> bool:
+    """Measure both sides on CombinedDPS when the item only adds or removes a small damaging ailment.
+
+    The resolver picks TotalDPS for a side without a damaging ailment and CombinedDPS (hit plus
+    ailment) for a side with one, so an item that adds fire damage to a non-igniting build crosses
+    from one field to the other and the primary-skill guard would call the damage unmeasured. On
+    the side without the ailment PoB's CombinedDPS is its hit alone, so CombinedDPS on both sides
+    is one quantity: hit plus ailment, with the ailment at zero on one side. That holds only while
+    the ailment is incidental; when it is a large share of the damage (a shield that makes the
+    build ignite), the guard keeps the comparison unmeasured.
+
+    Rewrites the hit side's primary metric and ``primary_metric_field`` in place and returns True
+    when it aligned the pair.
+    """
+    before = comparison.get("baseline_primary_metric") or {}
+    after = comparison.get("candidate_primary_metric") or {}
+    if not before or not after:
+        return False
+    if any(before.get(key) != after.get(key) for key in ("metric_source", "output_table", "value_type", "ailment")):
+        return False
+    if str(before.get("metric_source") or "") != DamageOwner.PLAYER.value:
+        return False
+    if before.get("low_confidence") or after.get("low_confidence"):
+        return False
+
+    def signature(metric: dict[str, Any]) -> tuple[str, str, str]:
+        return (
+            str(metric.get("source_field") or metric.get("pob_field") or ""),
+            str(metric.get("semantic_quantity") or ""),
+            str(metric.get("metric_scope") or ""),
+        )
+
+    if {signature(before), signature(after)} != {_HIT_SIGNATURE, _HIT_PLUS_AILMENT_SIGNATURE}:
+        return False
+    hit_key, ailment_key = (
+        ("baseline", "candidate") if signature(before) == _HIT_SIGNATURE else ("candidate", "baseline")
+    )
+
+    def outputs(phase: str) -> tuple[float | None, float | None]:
+        metrics = (comparison.get(phase) or {}).get("metrics") or {}
+        return _finite_number(metrics.get("CombinedDPS")), _finite_number(metrics.get("TotalDPS"))
+
+    hit_combined, hit_total = outputs(hit_key)
+    ailment_combined, ailment_total = outputs(ailment_key)
+    if None in (hit_combined, hit_total, ailment_combined, ailment_total):
+        return False
+    if abs(hit_combined - hit_total) > RESPONSE_ABS_EPS:
+        return False
+    ailment_share = (ailment_combined - ailment_total) / ailment_combined if ailment_combined > 0 else 1.0
+    if ailment_share > INCIDENTAL_AILMENT_SHARE:
+        return False
+
+    hit_metric_key = f"{hit_key}_primary_metric"
+    ailment_metric = comparison[f"{ailment_key}_primary_metric"]
+    comparison[hit_metric_key] = {
+        **comparison[hit_metric_key],
+        **{key: ailment_metric.get(key) for key in _ALIGNED_METRIC_KEYS},
+        "reason": "the other side adds an incidental damaging ailment; both sides use PoB's CombinedDPS",
+    }
+    comparison["primary_metric_field"] = str(ailment_metric.get("pob_field") or "CombinedDPS")
+    comparison["offense_metric_alignment"] = {
+        "field": comparison["primary_metric_field"],
+        "aligned_side": hit_key,
+        "ailment_share": round(ailment_share, 4),
+        "max_share": INCIDENTAL_AILMENT_SHARE,
+    }
+    return True
+
+
 def offense_delta_comparable(
     comparison: dict[str, Any],
     offense: dict[str, Any],
