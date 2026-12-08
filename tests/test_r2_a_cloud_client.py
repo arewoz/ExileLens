@@ -590,10 +590,20 @@ def test_recording_a_structured_error_forwards_only_when_registered_and_opted_in
     assert http.calls and http.calls[0][1]["reports"][0]["exception_type"] == "ValueError"
 
 
-def _handled_failure_site(store) -> None:
-    from exilelens.error_catalog.integration import record_generic_failure
+_FAILURE_SITE_SOURCE = (
+    "def handled_failure_site(store):\n"
+    "    from exilelens.error_catalog.integration import record_generic_failure\n"
+    "    record_generic_failure(store, 'Could not analyze C:/Users/someone/item', el_code='EL-CHK-013', subsystem='item_check')\n"
+)
 
-    record_generic_failure(store, "Could not analyze C:\\Users\\someone\\item", el_code="EL-CHK-013", subsystem="item_check")
+
+def _handled_failure_site(store) -> None:
+    """Record the failure from an ``exilelens.*`` module: only those frames carry a function name in a report."""
+    import types
+
+    site = types.ModuleType("exilelens.test_failure_site")
+    exec(compile(_FAILURE_SITE_SOURCE, "failure_site", "exec"), site.__dict__)  # noqa: S102 - fixed test source
+    site.handled_failure_site(store)
 
 
 def test_a_failure_without_traceback_reports_where_it_was_recorded(tmp_path: Path) -> None:
@@ -610,7 +620,7 @@ def test_a_failure_without_traceback_reports_where_it_was_recorded(tmp_path: Pat
     report = http.calls[0][1]["reports"][0]
     assert report["error_code"] == "EL-CHK-013" and report["exception_type"] == "Failure"
     # The caller's frame comes first; the reporting plumbing in between is skipped.
-    assert report["frames"][0]["function"] == "_handled_failure_site"
+    assert report["frames"][0] == {"module": "exilelens.test_failure_site", "function": "handled_failure_site", "line": 3}
     assert not [f for f in report["frames"] if f["module"].startswith(("exilelens.cloud", "exilelens.error_catalog"))]
     text = json.dumps(report)
     assert "someone" not in text and ".py" not in text and "C:" not in text
