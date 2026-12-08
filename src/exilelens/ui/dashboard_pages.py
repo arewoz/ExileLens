@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSignalBlocker, QTimer
+from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -963,6 +963,8 @@ class DiagnosticsPage(ColumnPage):
         "Nothing is sent automatically."
     )
     SUPPORT_ID_HINT = "Include it in the issue to match events."
+    #: Result of a background "Send to developer" upload, delivered on the UI thread.
+    _support_send_done = Signal(object)
     ADVANCED_PREVIEW = "Logs, event history, technical report"
 
     def __init__(
@@ -1082,6 +1084,14 @@ class DiagnosticsPage(ColumnPage):
         self._export_bundle_btn = make_button("Export support package…", "secondary", compact=True)
         self._export_bundle_btn.setToolTip("Save a reviewed ZIP bundle for support (logs and diagnostics).")
         self._export_bundle_btn.clicked.connect(self._export_support_bundle)
+        # Sends the same reviewed package to the developer; shown only when this build has the cloud service.
+        from exilelens.cloud.support_report import available as support_sending_available
+
+        self._send_report_btn = make_button("Send to developer…", "secondary", compact=True)
+        self._send_report_btn.setToolTip("Send the reviewed support package to the ExileLens developer.")
+        self._send_report_btn.clicked.connect(self._send_support_report)
+        self._send_report_btn.setVisible(support_sending_available())
+        self._support_send_done.connect(self._on_support_report_sent)
         # The GitHub mark, not a generic external-link icon: it says where this goes.
         self._report_issue_btn = make_button("Open a GitHub issue", "tertiary", compact=True, icon="github")
         self._report_issue_btn.setToolTip("Open the ExileLens issue tracker on GitHub.")
@@ -1089,6 +1099,7 @@ class DiagnosticsPage(ColumnPage):
         actions = FlowLayout(spacing=8)  # wraps at larger Windows text sizes instead of widening the page
         actions.addWidget(self._copy_btn)
         actions.addWidget(self._export_bundle_btn)
+        actions.addWidget(self._send_report_btn)
         actions.addTrailingWidget(self._report_issue_btn)   # right-aligned: the only control that leaves the app
         body_column.addLayout(actions)
         self._report_status = WrapLabel("")
@@ -1331,6 +1342,62 @@ class DiagnosticsPage(ColumnPage):
             return
         self._set_report_status(f"Support package saved to {destination.name}")
         self.refresh()
+
+    def _send_support_report(self) -> None:
+        import threading
+
+        from exilelens.cloud.support_report import send_support_report
+        from exilelens.diagnostics.bundle import SupportBundleError, build_support_bundle_bytes
+        from exilelens.ui.support_bundle_dialog import SupportBundleReviewDialog
+
+        dialog = SupportBundleReviewDialog(self, send=True)
+        if dialog.exec() != dialog.DialogCode.Accepted:
+            return
+        notes = self._repro_notes.toPlainText()
+        try:
+            payload = build_support_bundle_bytes(
+                self.controller,
+                self.settings,
+                update_service=self.update_service,
+                reproduction_notes=notes,
+            )
+        except SupportBundleError as exc:
+            from exilelens.error_catalog.integration import record_generic_failure
+
+            record_generic_failure(
+                self.controller.error_context,
+                str(exc),
+                el_code="EL-DIAG-001",
+                subsystem="diagnostics",
+                stage="send_bundle",
+            )
+            self._set_report_status(str(exc))
+            return
+        self._send_report_btn.setEnabled(False)
+        self._set_report_status("Sending the report…")
+        done = self._support_send_done
+
+        def upload() -> None:
+            result = send_support_report(payload, notes)
+            try:
+                done.emit(result)  # queued to the UI thread
+            except RuntimeError:
+                pass  # the page was closed while sending; the result has nowhere to go
+
+        threading.Thread(
+            target=upload,
+            name="exilelens-support-report",
+            daemon=True,
+        ).start()
+
+    def _on_support_report_sent(self, result) -> None:
+        self._send_report_btn.setEnabled(True)
+        if getattr(result, "ok", False):
+            self._set_report_status(
+                f"Report sent to the developer. Reference: {result.reference}. Mention it if you also open a GitHub issue."
+            )
+        else:
+            self._set_report_status(getattr(result, "message", "") or "The report could not be sent.")
 
     def _clear_diagnostic_history(self) -> None:
         from exilelens.diagnostics import clear_event_history

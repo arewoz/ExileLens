@@ -64,8 +64,11 @@ class CloudHttp:
 
     def post_json(self, path: str, body: dict[str, Any], *, headers: dict[str, str] | None = None) -> PostResult:
         data = json.dumps(body, separators=(",", ":")).encode("utf-8")
+        return self.post_bytes(path, data, "application/json", headers=headers)
+
+    def post_bytes(self, path: str, data: bytes, content_type: str, *, headers: dict[str, str] | None = None) -> PostResult:
         request_headers = {
-            "Content-Type": "application/json",
+            "Content-Type": content_type,
             "Accept": "application/json",
             "User-Agent": f"ExileLens/{__version__}",
             "X-ExileLens-Client": __version__,

@@ -12,6 +12,7 @@ import { handleErrorBatch } from "./telemetry/errors";
 import { handleForget } from "./telemetry/forget";
 import { handleUsageBatch } from "./telemetry/ingest";
 import { runScheduled } from "./telemetry/maintenance";
+import { handleSupportReport } from "./telemetry/support";
 import type { PatreonDeps } from "./patreon/common";
 import { handleRefresh, handleUnlink } from "./patreon/entitlement";
 import { handleCallback, handleLinkCancel, handleLinkStart, handleLinkStatus } from "./patreon/link";
@@ -39,6 +40,10 @@ const ROUTES: Record<string, { method: "GET" | "POST" | "DELETE"; handler: Handl
   "/v1/errors/forget": {
     method: "POST",
     handler: (env, req) => handleForget(telemetryEnv(env), req, "errors"),
+  },
+  "/v1/support/report": {
+    method: "POST",
+    handler: (env, req, nowMs) => handleSupportReport(telemetryEnv(env), req, nowMs),
   },
   "/v1/patreon/link/start": {
     method: "POST",
