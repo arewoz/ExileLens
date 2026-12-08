@@ -10,7 +10,7 @@
   "HIDE": "hidden (native Hide, DisableDropSound True)"
  },
  "context": {
-  "campaign": "AreaLevel <= 64: every level behaves like Relaxed for equipment (leveling needs gear); currency / gems / flasks follow their lane; no equipment Hide rule applies",
+  "campaign": "AreaLevel <= 64: the Relaxed column, capped for Normal / Magic non-jewellery equipment by campaign_ladder (from AreaLevel 16: outdated bases and, at the strictest levels, current low bases); currency / gems / flasks follow their lane",
   "maps": "AreaLevel >= 65: the matrix below applies",
   "waystone_relative": "waystone rows are evaluated against the current area: a waystone 'low' = WaystoneTier more than N tiers below the area's waystone tier, expressed natively with paired WaystoneTier / AreaLevel bands"
  },
@@ -79,5 +79,111 @@
   "craft_relevant_normal": "the Utility Belt reference (CRAFT_RELEVANT): visible through Strict, QUIET at Very Strict, hidden only at Uber Strict; today Very Strict already hides it",
   "waystones_far_below_area": "relative to the current area, not an absolute tier floor: low waystones fade (QUIET) before they hide",
   "unknown_new_items": "a terminal catch-all Show with a distinct 'unclassified' style at every level (community filter A's safety layer); an unmatched item must never fall into a Hide"
+ },
+ "campaign_ladder": {
+  "approved": "2026-12-08 (owner: docs/FILTER-CAMPAIGN-LADDER-PROPOSAL.md, variant A)",
+  "applies_to_rows": [
+   "eq_normal_low",
+   "eq_magic_low",
+   "eq_normal_top",
+   "eq_magic_top",
+   "build_irrelevant_generic_nm",
+   "craft_low",
+   "craft_unknown"
+  ],
+  "applies_to_bases": "Normal / Magic non-jewellery equipment bases of the generic sets (rules.generic_sets: top_eq + low_eq); every other base keeps the Relaxed column",
+  "floor_area_level": 15,
+  "outdated_gap": {
+   "Relaxed": null,
+   "Recommended": null,
+   "Strict": 15,
+   "Very Strict": 10,
+   "Uber Strict": 10
+  },
+  "drop_level_groups": [
+   [
+    1,
+    8
+   ],
+   [
+    10,
+    16
+   ],
+   [
+    20,
+    28
+   ],
+   [
+    33,
+    40
+   ],
+   [
+    43,
+    50
+   ],
+   [
+    51,
+    56
+   ],
+   [
+    57,
+    63
+   ],
+   [
+    65,
+    100
+   ]
+  ],
+  "ceilings": {
+   "normal_current": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "QUIET",
+    "Very Strict": "HIDE",
+    "Uber Strict": "HIDE"
+   },
+   "normal_outdated": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "HIDE",
+    "Very Strict": "HIDE",
+    "Uber Strict": "HIDE"
+   },
+   "magic_current": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "QUIET",
+    "Very Strict": "QUIET",
+    "Uber Strict": "HIDE"
+   },
+   "magic_outdated": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "HIDE",
+    "Very Strict": "HIDE",
+    "Uber Strict": "HIDE"
+   },
+   "top": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "SHOW",
+    "Very Strict": "SHOW",
+    "Uber Strict": "QUIET"
+   },
+   "magic_boots": {
+    "Relaxed": "SHOW+",
+    "Recommended": "SHOW+",
+    "Strict": "QUIET",
+    "Very Strict": "QUIET",
+    "Uber Strict": "QUIET"
+   }
+  },
+  "notes": {
+   "ceiling": "campaign state of a capped row = least visible of (its Relaxed column, the ceiling); SHOW+ = no ceiling. An item still takes the most visible state of its rows; the build lane and craft_premium / craft_relevant rows are not capped",
+   "outdated": "a base is outdated when the area reached (max drop level of its group) + outdated_gap; the filter language cannot compare DropLevel with AreaLevel, so each group carries its own AreaLevel threshold (highest drop level of the group, never early)",
+   "floor": "AreaLevel <= floor_area_level: no ceiling (every level = Relaxed)",
+   "magic_boots": "Magic Boots: movement speed is not observable by an emitted condition, so magic boots stay visible below Uber Strict hides",
+   "top": "a top base is never outdated"
+  }
  }
 }
