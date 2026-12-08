@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushBut
 from exilelens.ui.overlay_detail_drawer import DetailAnalysisDrawer
 
 from exilelens.branding import APP_NAME
+from exilelens.items.evaluation_outcome import potential_suffix
 from exilelens.items.presentation import SurfaceMode
 from exilelens.ui.styles import (
     CAP_STATE_COLOR,
@@ -855,7 +856,7 @@ class ItemOverlayPanel(QWidget):
         verdict = model.get("verdict") or "UNRESOLVED"
         css_class = VERDICT_CLASS.get(verdict, "neutral")
         color = VERDICT_COLOR.get(css_class, "#b0a890")
-        headline = model.get("verdict_label") or verdict
+        headline = f"{model.get('verdict_label') or verdict}{potential_suffix(model.get('evaluation_outcome'))}"
         if compact_surface:
             self._verdict.setText(str(model.get("overall_line") or headline))
         else:

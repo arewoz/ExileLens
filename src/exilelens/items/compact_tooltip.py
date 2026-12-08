@@ -15,6 +15,7 @@ import re
 from typing import Any
 
 from exilelens.items.companion import build_companion_analysis, prune_companion_duplicates
+from exilelens.items.evaluation_outcome import potential_suffix
 from exilelens.items.presentation_copy import fact_id_for_metric_row
 from exilelens.items.score_bands import score_band, score_text
 from exilelens.items.slots import is_jewel_socket_pob_slot
@@ -816,6 +817,8 @@ def slot_verdict_lines(model: dict[str, Any]) -> list[dict[str, Any]]:
             text = f"{slot}: Equip to empty slot"
         else:
             label = str(choice.get("verdict_label") or "").strip() or str(choice.get("verdict") or "").replace("_", " ")
+            if label:
+                label += potential_suffix(choice.get("evaluation_outcome") or choice)
             text = f"{slot}: {label}" if label else slot
         lines.append(
             {
@@ -839,8 +842,8 @@ def verdict_headline(model: dict[str, Any]) -> str:
     if str(outcome.get("evaluation_quality") or "") == "PARTIAL":
         quality = str(outcome.get("quality_label") or "").strip()
         if label and quality:
-            return f"{label} · {quality}"
-    return label
+            return f"{label} · {quality}{potential_suffix(outcome)}"
+    return f"{label}{potential_suffix(outcome)}" if label else label
 
 
 def apply_compact_tooltip(model: dict[str, Any]) -> None:
