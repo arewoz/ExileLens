@@ -379,10 +379,15 @@ Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45
 
 `POST /v1/support/report` takes a multipart upload from the desktop's Diagnostics → *Send to developer…*: a `meta`
 JSON part (`schema`, a fresh random `report_id`, `app_version`, optional `note` up to 500 characters) and a `bundle`
-ZIP (at most 5 MiB, must start with the ZIP signature `PK`). The Worker does not open or store the ZIP; it forwards it as an
-attachment to Discord (`SUPPORT_WEBHOOK_URL`, else `ERROR_ALERT_WEBHOOK_URL`) and keeps only `report_id` + day in
-`support_reports` for 7 days (migration `0003_support_reports.sql`): at most 40 reports per UTC day across all users,
-a retried upload is answered once, a refused Discord post frees the slot. `SUPPORT_REPORTS_ENABLED = "false"` turns it
+ZIP (at most 5 MiB). The Worker does not decompress or store the ZIP. It reads the central directory
+(`src/telemetry/zipcheck.ts`) and accepts only the files the app packs (`manifest.json`, `summary.json`, `events.json`,
+`reproduction.txt`, `application.log.tail.txt`; `manifest.json` required), stored or deflated, unencrypted, no ZIP64,
+no data around the archive, at most 16 MiB declared unpacked. It forwards it as an attachment to Discord
+(`SUPPORT_WEBHOOK_URL`, else `ERROR_ALERT_WEBHOOK_URL`) and keeps only `report_id` + day in `support_reports` for
+7 days (migrations `0003_support_reports.sql`, `0004_support_report_source.sql`): at most 40 reports per UTC day across
+all users and 3 per sender (`429 source_daily_cap`), a retried upload is answered once, a refused Discord post frees
+the slot. The sender is `HMAC-SHA256(DIAGNOSTIC_PEPPER, "support-source:<day>:<CF-Connecting-IP>")`, kept only for the
+current UTC day and then cleared; the address itself is never stored. `SUPPORT_REPORTS_ENABLED = "false"` turns it
 off (503). Optional separate channel:
 
 ```

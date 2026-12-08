@@ -5,7 +5,7 @@
  * of one UUID can never be correlated.
  */
 
-export type HashDomain = "analytics" | "diagnostic";
+export type HashDomain = "analytics" | "diagnostic" | "support-source";
 
 const encoder = new TextEncoder();
 

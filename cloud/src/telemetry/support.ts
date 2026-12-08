@@ -4,7 +4,10 @@
  * The desktop app sends the same reviewed, sanitized ZIP it can export locally (multipart: `meta` JSON + `bundle` file).
  * The Worker does not open or store the ZIP: it checks size and format, applies the caps and forwards it as an
  * attachment to the maintainer's Discord channel. D1 keeps only the client's random report id and the UTC day
- * (daily cap, idempotent retries), deleted after 7 days. No IP address, user agent or diagnostic id is stored.
+ * (daily cap, idempotent retries), deleted after 7 days. For the per-sender cap it also keeps, for the current UTC
+ * day only, HMAC-SHA256(DIAGNOSTIC_PEPPER, "support-source:<day>:<ip>"): keyed, so it cannot be reversed without the
+ * secret, and salted with the day, so two days cannot be linked; it is cleared once the day is over. No IP address,
+ * user agent or diagnostic id is stored.
  *
  * Off unless a Discord webhook is configured (SUPPORT_WEBHOOK_URL, else ERROR_ALERT_WEBHOOK_URL);
  * SUPPORT_REPORTS_ENABLED = "false" is the kill switch.
@@ -12,6 +15,8 @@
 import type { TelemetryEnv } from "../env";
 import { failure, guardDb, json, secondsUntilNextUtcMidnight, unavailable, utcDay } from "../http";
 import { clean, isDiscordWebhook } from "./alerts";
+import { hmacHex } from "./hash";
+import { supportBundleProblem } from "./zipcheck";
 
 /** The desktop caps a bundle at 5 MiB; Discord webhooks accept up to 10 MiB per message. */
 export const SUPPORT_MAX_BUNDLE_BYTES = 5 * 1024 * 1024;
@@ -19,6 +24,8 @@ export const SUPPORT_MAX_BUNDLE_BYTES = 5 * 1024 * 1024;
 export const SUPPORT_MAX_REQUEST_BYTES = SUPPORT_MAX_BUNDLE_BYTES + 64 * 1024;
 /** Reports accepted per UTC day across all users: a bound on what an abusive client can push into the channel. */
 export const SUPPORT_DAILY_CAP = 40;
+/** Reports accepted per UTC day from one sender (keyed hash of the connecting IP, see above). */
+export const SUPPORT_SOURCE_DAILY_CAP = 3;
 export const SUPPORT_NOTE_MAX = 500;
 const KEEP_DAYS = 7;
 const DAY_MS = 86_400_000;
@@ -95,29 +102,35 @@ export async function handleSupportReport(
   if (!(bundle instanceof Blob) || bundle.size === 0) return failure(400, "invalid_bundle");
   if (bundle.size > SUPPORT_MAX_BUNDLE_BYTES) return failure(413, "payload_too_large");
   const bytes = new Uint8Array(await bundle.arrayBuffer());
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) return failure(400, "invalid_bundle");
+  if (supportBundleProblem(bytes)) return failure(400, "invalid_bundle");
 
   const db = env.TELEMETRY_DB;
   const today = utcDay(nowMs);
   const reference = meta.report_id.slice(0, 8);
+  const ip = request.headers.get("cf-connecting-ip");
+  const source = ip ? (await hmacHex(env.DIAGNOSTIC_PEPPER, "support-source", `${today}:${ip}`)).slice(0, 32) : null;
   const state = await guardDb(() =>
     db
       .prepare(
         `SELECT (SELECT 1 FROM support_reports WHERE report_id = ?1) AS dup,
-                (SELECT COUNT(*) FROM support_reports WHERE day = ?2) AS used`,
+                (SELECT COUNT(*) FROM support_reports WHERE day = ?2) AS used,
+                (SELECT COUNT(*) FROM support_reports WHERE day = ?2 AND source = ?3) AS mine`,
       )
-      .bind(meta.report_id, today)
-      .first<{ dup: number | null; used: number }>(),
+      .bind(meta.report_id, today, source)
+      .first<{ dup: number | null; used: number; mine: number }>(),
   );
   if (state?.dup) return json(200, { ok: true, duplicate: true, reference });
-  if ((state?.used ?? 0) >= SUPPORT_DAILY_CAP) {
-    return failure(429, "daily_cap", { "retry-after": String(secondsUntilNextUtcMidnight(nowMs)) });
-  }
+  const retryTomorrow = { "retry-after": String(secondsUntilNextUtcMidnight(nowMs)) };
+  if ((state?.used ?? 0) >= SUPPORT_DAILY_CAP) return failure(429, "daily_cap", retryTomorrow);
+  if (source && (state?.mine ?? 0) >= SUPPORT_SOURCE_DAILY_CAP) return failure(429, "source_daily_cap", retryTomorrow);
   // Claim the slot before forwarding, so parallel uploads cannot pass the cap; released again if Discord refuses.
   await guardDb(() =>
     db.batch([
-      db.prepare("INSERT OR IGNORE INTO support_reports (report_id, day) VALUES (?1, ?2)").bind(meta.report_id, today),
+      db
+        .prepare("INSERT OR IGNORE INTO support_reports (report_id, day, source) VALUES (?1, ?2, ?3)")
+        .bind(meta.report_id, today, source),
       db.prepare("DELETE FROM support_reports WHERE day < ?1").bind(utcDay(nowMs - KEEP_DAYS * DAY_MS)),
+      db.prepare("UPDATE support_reports SET source = NULL WHERE day < ?1 AND source IS NOT NULL").bind(today),
     ]),
   );
 

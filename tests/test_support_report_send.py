@@ -66,6 +66,8 @@ def test_failures_become_plain_messages_and_never_raise() -> None:
     assert not _send(PostResult(status=0, code="network"))[0].ok
     capped = _send(PostResult(status=429, code="daily_cap"))[0]
     assert not capped.ok and "tomorrow" in capped.message
+    mine = _send(PostResult(status=429, code="source_daily_cap"))[0]
+    assert not mine.ok and "tomorrow" in mine.message
     off = _send(PostResult(status=503, code="not_configured"))[0]
     assert "GitHub issue" in off.message
 
