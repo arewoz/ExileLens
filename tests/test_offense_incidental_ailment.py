@@ -4,7 +4,8 @@ Case from a player report: a non-igniting crossbow build compared with a crossbo
 damage. PoB adds a 2.3 DPS ignite, so the resolver picks TotalDPS for the equipped crossbow and
 CombinedDPS for the candidate, and the primary-skill guard called the damage unmeasured. Both sides
 are now compared on CombinedDPS while the ailment stays incidental (at most 15% of CombinedDPS).
-A large ailment share (a shield that makes the build ignite) stays unmeasured.
+The same holds when an item removes a small ignite (the Chernobog's Pillar shield, about 2%).
+A large ailment share stays unmeasured.
 """
 from __future__ import annotations
 
@@ -98,7 +99,7 @@ def test_losing_a_small_ailment_aligns_the_candidate_side() -> None:
 @pytest.mark.parametrize(
     ("before", "after"),
     [
-        # Losing an ignite that is a large share of the damage (the Chernobog shield case) stays unmeasured.
+        # Losing an ignite that is a large share of the damage stays unmeasured.
         (_metrics(800.0, ignite=600.0), _metrics(700.0)),
         # Gaining a large ignite stays unmeasured too.
         (_metrics(500.0), _metrics(500.0, ignite=200.0)),

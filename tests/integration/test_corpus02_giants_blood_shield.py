@@ -250,28 +250,33 @@ def test_giants_blood_two_hand_candidate_keeps_shield_and_matches_pob(real_pob_e
     assert main["candidate"]["primary_skill"]["skill_name"] == "Supercharged Slam"
     assert main["restore"]["pass"] is True
 
-    # PoB also accepts a Giant's Blood two-hander in the off hand. That placement
-    # drops the shield and with it the ignite component, so it must stay non-directional.
+    # PoB also accepts a Giant's Blood two-hander in the off hand. That placement drops
+    # the shield and with it the small ignite (about 2% of CombinedDPS). The ignite is
+    # incidental, so both sides are compared on CombinedDPS and the loss is measured.
     offhand = _row(result, "Weapon 2")
     offhand_expected = _fresh_metrics(real_pob_engine, tmp_path, "two_hand_offhand", {"Weapon 2": candidate})
     assert offhand_expected.get("IgniteDPS", 0) == 0 and baseline["IgniteDPS"] > 0
     assert _close(offhand["candidate"]["metrics"]["CombinedDPS"], offhand_expected["CombinedDPS"])
-    assert offhand["evaluation_outcome"]["evaluation_quality"] == "PARTIAL"
-    assert offhand["evaluation_outcome"]["verdict"] == "UNCERTAIN"
-    assert _axes(offhand)["OFFENSE"] == "UNKNOWN"
+    assert offhand_expected["CombinedDPS"] < baseline["CombinedDPS"]
+    assert offhand["offense_metric_alignment"]["aligned_side"] == "candidate"
+    assert offhand["evaluation_outcome"]["evaluation_quality"] == "FULL"
+    assert offhand["evaluation_outcome"]["verdict"] not in DIRECTIONAL_UPGRADES
+    assert _axes(offhand)["OFFENSE"] == "NEGATIVE"
     assert offhand["restore"]["pass"] is True
 
     assert result["recommendation"]["pob_slot"] == "Weapon 1"
     assert result["presentation"]["verdict"] == outcome["verdict"]
 
 
-def test_chernobog_shield_loss_is_measured_by_pob_but_stays_uncertain(real_pob_engine, tmp_path: Path) -> None:
-    """Replacing the unique shield: PoB shows a large loss, the damage semantics change.
+def test_chernobog_shield_loss_is_measured_on_combined_dps(real_pob_engine, tmp_path: Path) -> None:
+    """Replacing the unique shield: PoB shows a large loss and Item Check measures it.
 
     Chernobog's Pillar converts block chance into extra fire damage, which is also
-    what lets the build ignite. A plain tower shield removes both, so baseline
-    CombinedDPS (hit + ignite) and candidate CombinedDPS (hit only) no longer denote
-    the same quantity. The truthful public answer is PARTIAL/UNCERTAIN.
+    what lets the build ignite. A plain tower shield removes both. The ignite is only
+    about 2% of the baseline CombinedDPS, so it is incidental (owner decision
+    2026-12-08): both sides are compared on CombinedDPS and the loss is a measured
+    downgrade. A large ailment share would still be SEMANTIC_METRIC_CHANGED, see
+    tests/test_offense_incidental_ailment.py.
     """
     candidate = _plain_tower_shield()
     baseline = _fresh_metrics(real_pob_engine, tmp_path, "baseline", {})
@@ -294,16 +299,18 @@ def test_chernobog_shield_loss_is_measured_by_pob_but_stays_uncertain(real_pob_e
 
     outcome = row["evaluation_outcome"]
     offense = row["metric_profile"]["primary_offense"]
-    assert offense["delta_kind"] == "UNMEASURED"
-    assert offense["coverage_state"] == "SEMANTIC_METRIC_CHANGED"
+    assert offense["delta_kind"] == "MEASURED"
+    assert offense["pob_field"] == "CombinedDPS"
     assert row["baseline_primary_metric"]["semantic_quantity"] == "HIT_PLUS_AILMENT"
-    assert row["candidate_primary_metric"]["semantic_quantity"] == "HIT_DPS"
-    assert outcome["evaluation_quality"] == "PARTIAL"
-    assert "OFFENSE_UNMEASURED" in {reason["code"] for reason in outcome["evaluation_quality_reasons"]}
-    assert _axes(row)["OFFENSE"] == "UNKNOWN"
+    assert row["candidate_primary_metric"]["semantic_quantity"] == "HIT_PLUS_AILMENT"
+    alignment = row["offense_metric_alignment"]
+    assert alignment["aligned_side"] == "candidate"
+    assert 0 < alignment["ailment_share"] < 0.05
+    assert outcome["evaluation_quality"] == "FULL"
+    assert _axes(row)["OFFENSE"] == "NEGATIVE"
     assert _axes(row)["DEFENSE"] == "MIXED"
-    assert outcome["verdict"] == "UNCERTAIN"
-    assert result["presentation"]["verdict"] == "UNCERTAIN"
+    assert outcome["verdict"] not in DIRECTIONAL_UPGRADES and outcome["verdict"] != "UNCERTAIN"
+    assert result["presentation"]["verdict"] == outcome["verdict"]
     assert row["restore"]["pass"] is True
 
 
