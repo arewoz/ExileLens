@@ -355,8 +355,9 @@ local function slot_item_raw(slot_name)
 	return item and item.raw or nil
 end
 
--- Slice 3: weapon-set calculation contexts. The local PoB revision
--- (97cb973f) exposes no `weaponSetEnvs`/`usingSkillSet` API; the weapon set
+-- Slice 3: weapon-set calculation contexts. Written against PoB 97cb973f, which
+-- had no `weaponSetEnvs`/`usingSkillSet` API (v0.24.0 adds both, plus per-skill
+-- set1/set2, see calc_weapon_set above); there the weapon set
 -- is the per-active-item-set `useSecondWeaponSet` boolean. Its calculation
 -- effects all flow through a full recalc: CalcSetup.lua reads the flag for
 -- the Condition:WeaponSet1/2 flag, weapon-slot inclusion (skipping the
@@ -400,22 +401,38 @@ local function apply_weapon_set(target)
 	end
 	build.buildFlag = true
 	local skills = build.skillsTab
-	-- A group's own weapon set: from v0.24.0 its set1/set2 pin (both = follow the
-	-- flag just set), otherwise the set of the weapon slot that grants it.
-	local function group_set(grp)
+	-- A group's own weapon set: its set1/set2 pin (v0.24.0) or the set of the
+	-- weapon slot that grants it; nil when it has neither. From v0.24.0 a group
+	-- set to both follows the flag just set, so it resolves to `target`.
+	local function pinned_set(grp)
 		if skills.GetSocketGroupWeaponSet and (grp.set1 == false or grp.set2 == false) then
 			return skills:GetSocketGroupWeaponSet(grp)
 		end
 		return grp.slot and it.slots[grp.slot] and it.slots[grp.slot].weaponSet or nil
 	end
+	local function group_set(grp)
+		local pinned = pinned_set(grp)
+		if pinned == nil and skills.GetSocketGroupWeaponSet then
+			return skills:GetSocketGroupWeaponSet(grp)
+		end
+		return pinned
+	end
 	local main = skills.socketGroupList[build.mainSocketGroup]
 	local main_set = main and group_set(main)
 	if main_set and main_set ~= target then
+		-- Prefer a group that belongs to the target set; else one set to both.
+		local fallback
 		for index, grp in ipairs(skills.socketGroupList) do
-			if group_set(grp) == target then
+			if pinned_set(grp) == target then
+				fallback = nil
 				build.mainSocketGroup = index
 				break
+			elseif fallback == nil and group_set(grp) == target then
+				fallback = index
 			end
+		end
+		if fallback then
+			build.mainSocketGroup = fallback
 		end
 	end
 	return true
