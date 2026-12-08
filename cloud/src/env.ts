@@ -21,6 +21,8 @@ export interface TelemetryEnv {
   INGEST_ENABLED?: string;
   /** Optional coarse outer guard keyed by CF-Connecting-IP (never stored). */
   RL_INGEST?: RateLimiter;
+  /** Optional secret: Discord webhook URL for owner error-group alerts (src/telemetry/alerts.ts). Unset = no alerts. */
+  ERROR_ALERT_WEBHOOK_URL?: string;
 }
 
 /**
@@ -71,6 +73,7 @@ export function telemetryEnv(env: Env): TelemetryEnv {
   };
   if (env.INGEST_ENABLED !== undefined) narrowed.INGEST_ENABLED = env.INGEST_ENABLED;
   if (env.RL_INGEST !== undefined) narrowed.RL_INGEST = env.RL_INGEST;
+  if (env.ERROR_ALERT_WEBHOOK_URL !== undefined) narrowed.ERROR_ALERT_WEBHOOK_URL = env.ERROR_ALERT_WEBHOOK_URL;
   return narrowed;
 }
 

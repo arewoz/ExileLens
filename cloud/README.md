@@ -356,6 +356,25 @@ event-based metrics by the event's own hour. Events that arrive after the nightl
 (late client flushes) are visible in raw tables for 30 days but are not added to that day's
 aggregate. Diagnostic and usage ids are unrelated, so error and usage numbers can never be joined.
 
+## Error alerts on Discord (optional)
+
+Once per scheduled run (hourly) the Worker posts the error groups that are **new or have grown** since the last alert to a
+Discord channel, as one message with at most 10 groups (the rest follow next hour). It is off until the owner sets the secret:
+
+```
+# Discord: channel settings -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL
+npx wrangler secret put ERROR_ALERT_WEBHOOK_URL --env production    # paste the webhook URL
+```
+
+Only `https://discord.com/api/webhooks/...` (or `discordapp.com`) URLs are accepted; anything else leaves alerts off. Remove the
+secret (`wrangler secret delete ERROR_ALERT_WEBHOOK_URL --env production`) to turn them off. A message carries only aggregates:
+error code, component, exception type, the first normalised frame, first/last app version, first/last day, occurrence counts
+and the number of distinct diagnostic installs seen in the last 60 days. Never a hashed id or batch id. Mentions are disabled.
+
+Migration `0002_error_alerts.sql` adds `error_groups.alerted_occurrences` and marks every existing group as already alerted,
+so turning alerts on does not post the backlog. If Discord refuses a post, nothing is marked and the next run retries.
+Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45 heavy / 20 light).
+
 ## D1 Free budget notes
 
 * Each indexed row costs extra "rows written"; the raw events table has two secondary indexes.

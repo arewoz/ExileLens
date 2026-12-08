@@ -208,6 +208,13 @@ provider (Cloudflare) necessarily sees network addresses for any web
 request and keeps its own short-lived operational logs, which are not used
 for statistics.
 
+**Error alerts to the maintainer.** The service may post a short summary of
+new or growing error groups to the maintainer's private Discord channel:
+error code, component, exception type, the first normalised stack frame,
+app versions, days, occurrence counts and how many installations saw the
+group. It never includes an ID, hashed or not, or anything from the "never
+collected" list above.
+
 **If the service is unreachable or over its free quota**, ExileLens keeps a
 small bounded queue (500 items, 7 days), backs off, and eventually discards
 old items. Nothing about the app depends on it.
