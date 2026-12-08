@@ -43,7 +43,8 @@ def state_of(decision) -> str:
 
 
 def effects(rule) -> list[str]:
-    return [line.strip() for line in rule.lines if line.strip().startswith(EFFECT_LINES)]
+    # MinimapIcon -1 removes the game's own icon (gold piles): it is the absence of an effect, not one.
+    return [line.strip() for line in rule.lines if line.strip().startswith(EFFECT_LINES) and line.strip() != "MinimapIcon -1"]
 
 
 # -- fixtures --------------------------------------------------------------------------------------------------------------------------

@@ -80,6 +80,9 @@ _SHOW_ONLY_CATEGORIES = frozenset({"PROTECTIVE", "TRADE_HERO", "TRADE_SPECIAL", 
 _STATE_BAND = {"SHOW+": 0, "SHOW": 1, "QUIET": 2, "HIDE": 3, "SAFETY": 4}
 _PURE_LAYERS = (("armour", "ARMOUR", "BaseArmour", "Armour"), ("evasion", "EVASION", "BaseEvasion", "Evasion"),
                 ("energy_shield", "ENERGY_SHIELD", "BaseEnergyShield", "EnergyShield"))
+# Matrix rows whose drops must not show on the minimap at all. Gold piles get a minimap icon from the game itself, so a rule without
+# MinimapIcon still shows one (owner report 2026-12-08, after the icon was dropped from the Gold rule); MinimapIcon -1 removes it.
+_NO_GAME_MINIMAP_ICON_ROWS = frozenset({"currency_gold"})
 _HIDDEN_LABEL = ("\tSetFontSize 18", "\tSetTextColor 100 105 105 180", "\tSetBackgroundColor 20 22 22 40")
 
 
@@ -223,6 +226,9 @@ class RuleGenerator:
                 meta_here = {**meta, "justification": meta.get("justification") or f"profile matrix: {row} is HIDE at {self.profile.name.value}"}
             else:
                 lines = self._apply_theme_style(lines, role, tier, state)
+                if row in _NO_GAME_MINIMAP_ICON_ROWS and not any(line.lstrip().startswith("MinimapIcon") for line in lines):
+                    # The game draws its own minimap icon for these drops; leaving MinimapIcon out keeps it, -1 removes it.
+                    lines.append("\tMinimapIcon -1")
                 meta_here = dict(meta)
             # a Hide is never "protective": the rule IR (and a reader of the filter) reads PROTECTIVE categories as Show rules
             cat = "HIDDEN_CLUTTER" if hide and category in _SHOW_ONLY_CATEGORIES else category

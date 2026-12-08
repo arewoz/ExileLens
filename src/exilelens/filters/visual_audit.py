@@ -193,7 +193,7 @@ def natives_from_rules(rules, items) -> list[tuple[str, Native]]:
         role = decision.style_role
         design = ROLE_DESIGNS.get(role)
         effect = actions.get("PlayEffect", "")
-        icon = actions.get("MinimapIcon", "").split()
+        icon = [] if actions.get("MinimapIcon") == "-1" else actions.get("MinimapIcon", "").split()  # -1 removes the icon
         treatment = design.variant if design else _infer_treatment(actions)
         out.append((item.label, Native(
             role, _LEVEL_BY_FONT[int(actions["SetFontSize"])], design.family if design else "?", treatment,
