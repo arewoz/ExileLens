@@ -315,6 +315,111 @@ def _worst_max_hit(metrics: dict[str, Any]) -> tuple[float | None, str]:
     return worst_value, worst_field
 
 
+# Availability states that carry no usable delta. "unreliable" keeps current/candidate
+# for display but drops the delta, so scoring and verdicts treat it like "missing".
+UNUSABLE_AVAILABILITY = frozenset({"missing", "unreliable"})
+
+# Defensive components that feed Path of Building's Effective Hit Pool. Every one of
+# them is "higher is better" for survivability. Max-hit-taken already folds in
+# resistances, damage reduction and "less damage taken", so together with the pools
+# and avoidance stats it covers what a gear swap can legitimately move EHP with.
+EHP_COMPONENT_FIELDS = (
+    "Life",
+    "LifeUnreserved",
+    "EnergyShield",
+    "Mana",
+    "ManaUnreserved",
+    "Ward",
+    "FireResist",
+    "ColdResist",
+    "LightningResist",
+    "ChaosResist",
+    "PhysicalMaximumHitTaken",
+    "FireMaximumHitTaken",
+    "ColdMaximumHitTaken",
+    "LightningMaximumHitTaken",
+    "ChaosMaximumHitTaken",
+    "Armour",
+    "Evasion",
+    "BlockChance",
+    "SpellBlockChance",
+)
+
+# Components whose opposite move is strong evidence against an EHP move: pools, resistances and avoidance.
+# Max-hit-taken alone is not: PoB computes it per damage type with conversion and shifts that EHP weighs
+# differently, so a max-hit drop next to an EHP gain can be legitimate. Max hit still counts as agreeing evidence.
+EHP_STRONG_COMPONENT_FIELDS = frozenset(
+    field for field in EHP_COMPONENT_FIELDS if not field.endswith("MaximumHitTaken")
+)
+
+# Smallest EHP move the contradiction guard looks at, in percent.
+EHP_CONTRADICTION_MIN_PCT = 3.0
+
+EHP_UNRELIABLE_REASON = "EHP_CONTRADICTS_COMPONENTS"
+
+
+def metric_unusable(entry: dict[str, Any] | None) -> bool:
+    """True when a metric-profile entry has no delta that may be scored."""
+    return not entry or entry.get("availability") in UNUSABLE_AVAILABILITY
+
+
+def _component_sign(before: float | None, after: float | None) -> int:
+    if before is None or after is None:
+        return 0
+    diff = after - before
+    if abs(diff) <= max(1e-6, abs(before) * 1e-6):
+        return 0
+    return 1 if diff > 0 else -1
+
+
+def ehp_contradicts_components(
+    current: dict[str, Any],
+    candidate: dict[str, Any],
+    *,
+    min_pct: float = EHP_CONTRADICTION_MIN_PCT,
+) -> bool:
+    """Detect an EHP move that none of its own defensive components explain.
+
+    Path of Building 0.24 can return a non-monotonic TotalEHP: its accelerated
+    hit count in ``numberOfHitsToDie`` makes "+20 maximum Life" lower EHP by 31%
+    on some builds (PathOfBuilding-PoE2#2656). The guard fires when TotalEHP moves
+    by at least ``min_pct`` percent, no reported defensive component moved the same
+    way, and at least one pool, resistance or avoidance stat moved the opposite way.
+    When nothing else moved, or only max hit taken moved against it, the change is
+    left alone: effects outside the component list may explain it.
+    """
+    before = _optional_raw(current, "TotalEHP")
+    after = _optional_raw(candidate, "TotalEHP")
+    if before is None or after is None or before <= 0:
+        return False
+    ehp_pct = (after - before) / before * 100.0
+    if not math.isfinite(ehp_pct) or abs(ehp_pct) < min_pct:
+        return False
+    direction = 1 if ehp_pct > 0 else -1
+    agrees = opposes = False
+    for field in EHP_COMPONENT_FIELDS:
+        sign = _component_sign(_optional_raw(current, field), _optional_raw(candidate, field))
+        if sign == direction:
+            agrees = True
+        elif sign == -direction and field in EHP_STRONG_COMPONENT_FIELDS:
+            opposes = True
+    return opposes and not agrees
+
+
+def _unreliable_entry(entry: dict[str, Any], reason: str) -> dict[str, Any]:
+    return {
+        **entry,
+        "absolute_delta": None,
+        "percent_delta": None,
+        "absolute": None,
+        "percent": None,
+        "direction": "neutral",
+        "availability": "unreliable",
+        "confidence": "low",
+        "unreliable_reason": reason,
+    }
+
+
 def build_metric_profile(
     current: dict[str, Any],
     candidate: dict[str, Any],
@@ -411,4 +516,6 @@ def build_metric_profile(
         "armour": _metric_entry("armour", _optional_raw(current, "Armour"), _optional_raw(candidate, "Armour"), pob_field="Armour"),
         "evasion": _metric_entry("evasion", _optional_raw(current, "Evasion"), _optional_raw(candidate, "Evasion"), pob_field="Evasion"),
     }
+    if profile["ehp"]["availability"] == "available" and ehp_contradicts_components(current, candidate):
+        profile["ehp"] = _unreliable_entry(profile["ehp"], EHP_UNRELIABLE_REASON)
     return profile

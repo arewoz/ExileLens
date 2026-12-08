@@ -356,6 +356,44 @@ event-based metrics by the event's own hour. Events that arrive after the nightl
 (late client flushes) are visible in raw tables for 30 days but are not added to that day's
 aggregate. Diagnostic and usage ids are unrelated, so error and usage numbers can never be joined.
 
+## Error alerts on Discord (optional)
+
+Once per scheduled run (hourly) the Worker posts the error groups that are **new or have grown** since the last alert to a
+Discord channel, as one message with at most 10 groups (the rest follow next hour). It is off until the owner sets the secret:
+
+```
+# Discord: channel settings -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL
+npx wrangler secret put ERROR_ALERT_WEBHOOK_URL --env production    # paste the webhook URL
+```
+
+Only `https://discord.com/api/webhooks/...` (or `discordapp.com`) URLs are accepted; anything else leaves alerts off. Remove the
+secret (`wrangler secret delete ERROR_ALERT_WEBHOOK_URL --env production`) to turn them off. A message carries only aggregates:
+error code, component, exception type, the first three normalised frames, first/last app version, first/last day, occurrence counts
+and the number of distinct diagnostic installs seen in the last 60 days. Never a hashed id or batch id. Mentions are disabled.
+
+Migration `0002_error_alerts.sql` adds `error_groups.alerted_occurrences` and marks every existing group as already alerted,
+so turning alerts on does not post the backlog. If Discord refuses a post, nothing is marked and the next run retries.
+Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45 heavy / 20 light).
+
+## Support reports (user-sent)
+
+`POST /v1/support/report` takes a multipart upload from the desktop's Diagnostics → *Send to developer…*: a `meta`
+JSON part (`schema`, a fresh random `report_id`, `app_version`, optional `note` up to 500 characters) and a `bundle`
+ZIP (at most 5 MiB). The Worker does not decompress or store the ZIP. It reads the central directory
+(`src/telemetry/zipcheck.ts`) and accepts only the files the app packs (`manifest.json`, `summary.json`, `events.json`,
+`reproduction.txt`, `application.log.tail.txt`; `manifest.json` required), stored or deflated, unencrypted, no ZIP64,
+no data around the archive, at most 16 MiB declared unpacked. It forwards it as an attachment to Discord
+(`SUPPORT_WEBHOOK_URL`, else `ERROR_ALERT_WEBHOOK_URL`) and keeps only `report_id` + day in `support_reports` for
+7 days (migrations `0003_support_reports.sql`, `0004_support_report_source.sql`): at most 40 reports per UTC day across
+all users and 3 per sender (`429 source_daily_cap`), a retried upload is answered once, a refused Discord post frees
+the slot. The sender is `HMAC-SHA256(DIAGNOSTIC_PEPPER, "support-source:<day>:<CF-Connecting-IP>")`, kept only for the
+current UTC day and then cleared; the address itself is never stored. `SUPPORT_REPORTS_ENABLED = "false"` turns it
+off (503). Optional separate channel:
+
+```
+npx wrangler secret put SUPPORT_WEBHOOK_URL --env production
+```
+
 ## D1 Free budget notes
 
 * Each indexed row costs extra "rows written"; the raw events table has two secondary indexes.

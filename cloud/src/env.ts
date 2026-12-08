@@ -21,6 +21,12 @@ export interface TelemetryEnv {
   INGEST_ENABLED?: string;
   /** Optional coarse outer guard keyed by CF-Connecting-IP (never stored). */
   RL_INGEST?: RateLimiter;
+  /** Optional secret: Discord webhook URL for owner error-group alerts (src/telemetry/alerts.ts). Unset = no alerts. */
+  ERROR_ALERT_WEBHOOK_URL?: string;
+  /** Optional secret: Discord webhook URL for user-sent support reports; falls back to ERROR_ALERT_WEBHOOK_URL. */
+  SUPPORT_WEBHOOK_URL?: string;
+  /** "false" turns POST /v1/support/report off (503 support_disabled). */
+  SUPPORT_REPORTS_ENABLED?: string;
 }
 
 /**
@@ -71,6 +77,9 @@ export function telemetryEnv(env: Env): TelemetryEnv {
   };
   if (env.INGEST_ENABLED !== undefined) narrowed.INGEST_ENABLED = env.INGEST_ENABLED;
   if (env.RL_INGEST !== undefined) narrowed.RL_INGEST = env.RL_INGEST;
+  if (env.ERROR_ALERT_WEBHOOK_URL !== undefined) narrowed.ERROR_ALERT_WEBHOOK_URL = env.ERROR_ALERT_WEBHOOK_URL;
+  if (env.SUPPORT_WEBHOOK_URL !== undefined) narrowed.SUPPORT_WEBHOOK_URL = env.SUPPORT_WEBHOOK_URL;
+  if (env.SUPPORT_REPORTS_ENABLED !== undefined) narrowed.SUPPORT_REPORTS_ENABLED = env.SUPPORT_REPORTS_ENABLED;
   return narrowed;
 }
 

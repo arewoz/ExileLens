@@ -10,6 +10,7 @@
 import { schema } from "../contract";
 import type { TelemetryEnv } from "../env";
 import { utcDay } from "../http";
+import { runErrorAlerts } from "./alerts";
 
 const DAY_MS = 86_400_000;
 export const DELETE_CHUNK = 2000;
@@ -153,5 +154,15 @@ export async function runScheduled(env: TelemetryEnv, scheduledTimeMs: number): 
     );
   } catch {
     console.log(JSON.stringify({ route: "scheduled", status: 500, ms: Date.now() - started, code: "maintenance_failed" }));
+  }
+  // Separate try: a failed maintenance pass must not stop alerts, and a failed alert never touches maintenance.
+  // Budget: maintenance uses at most 45 (heavy) or 20 (light) queries, alerts at most 2, under the Free plan's 50.
+  try {
+    const alert = await runErrorAlerts(env);
+    if (alert.status !== "disabled") {
+      console.log(JSON.stringify({ route: "scheduled_alerts", status: alert.status === "post_failed" ? 502 : 200, code: alert.status, groups: alert.groups }));
+    }
+  } catch {
+    console.log(JSON.stringify({ route: "scheduled_alerts", status: 500, code: "alerts_failed" }));
   }
 }

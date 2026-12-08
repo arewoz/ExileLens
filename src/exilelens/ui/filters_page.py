@@ -198,7 +198,7 @@ class _GenerationTask:
             # CPython's GIL is shared with Qt callbacks. Yield between bounded
             # generation batches so timer/input events can acquire it promptly.
             outcome = generate_filter(needs, profile, selected_theme, intel=True, fingerprint=fingerprint,
-                                      cooperate=lambda: sleep(.001))
+                                      cooperate=lambda: sleep(.001), generated_at=datetime.now(timezone.utc))
         except Exception as exc:
             outcome = exc
         self.signals.completed.emit(self.inputs, outcome)
@@ -221,7 +221,7 @@ class FiltersPage(QWidget):
         self._rules = []
         self._filter_text = ""
         self._validation = None
-        self._last_generated: tuple[str, str, str] | None = None
+        self._last_generated: tuple[str, str, str, str] | None = None  # profile, theme, file SHA-256, rules-body SHA-256
         self._generated_inputs = None
         self._background_generation = background_generation
         self._generation_task = None
@@ -583,7 +583,8 @@ class FiltersPage(QWidget):
         if self._filter_text and inputs == self._generated_inputs:
             return False
         profile_value, theme_value, needs, fingerprint, _generation = inputs
-        result = generate_filter(needs, profile_value, theme_value, intel=True, fingerprint=fingerprint)
+        result = generate_filter(needs, profile_value, theme_value, intel=True, fingerprint=fingerprint,
+                                 generated_at=datetime.now(timezone.utc))
         self._apply_generation(inputs, result)
         return True
 
@@ -600,6 +601,8 @@ class FiltersPage(QWidget):
             getattr(profile_value, "value", profile_value),
             getattr(theme_value, "value", theme_value),
             hashlib.sha256(self._filter_text.encode("utf-8")).hexdigest(),
+            # The header carries the generation time, so "is this installed?" compares the rules only.
+            filter_body_sha256(self._filter_text),
         )
         self._intelligence_note.setText(
             "Market: HEURISTIC · no live price used for filter generation. Build relevance: candidate bases, not confirmed upgrades. "
@@ -847,7 +850,7 @@ class FiltersPage(QWidget):
                           if info else "none")
         if not self._filter_text or not generated or selected != generated[:2]:
             pending = "Selected configuration has not been generated."
-        elif not info or generated[2] != info["sha256"]:
+        elif not info or generated[3] != info.get("body_sha256"):
             pending = "Selected generated configuration awaits installation."
         else:
             pending = "Generated file matches the installed file."
@@ -863,7 +866,7 @@ class FiltersPage(QWidget):
             f"Generated: {generated[0] + ' / ' + generated[1] if generated and self._filter_text else 'unavailable'}\n"
             f"Installed: {info.get('profile', 'Unknown') + ' / ' + info.get('theme', 'Unknown') if info else 'none'}")
         if (self._filter_text and info and generated and
-                info.get("sha256") == generated[2]):
+                info.get("body_sha256") == generated[3]):
             short_state = "Installed file matches this preview. Confirm refresh in PoE2."
         elif info:
             short_state = (f"Installed file is {info.get('profile', 'Unknown')} / "

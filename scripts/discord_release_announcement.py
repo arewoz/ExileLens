@@ -24,14 +24,41 @@ def _safe_text(value: str) -> str:
     return _MENTION.sub(lambda match: "@\u200b" + match.group(1), value.replace("\r", " ").strip())
 
 
-def extract_highlights(changelog: Path, version: str, *, limit: int = 4) -> list[str]:
-    """Extract up to ``limit`` deterministic bullets from a plain-text section."""
+#: Discord caps an embed field value at 1024 characters; the list stays under it with room for the bullets.
+FIELD_BUDGET = 1000
+MAX_HIGHLIGHTS = 8
+_SHORT = 160
+_TITLE = re.compile(r"^\*\*(.+?)\*\*")
+_GENERIC_TITLES = {"fix", "fixes"}
+
+
+def _shorten(text: str, limit: int = _SHORT) -> str:
+    """Cut at a word boundary with an ellipsis, never in the middle of a word."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return cut + "…"
+
+
+def _headline(text: str) -> str:
+    """The bold title of a changelog bullet ("**Sync with PoB2:** ..."), or the shortened bullet without a useful one."""
+    title = _TITLE.match(text)
+    if title:
+        name = title.group(1).strip().rstrip(":").strip()
+        if name and name.lower() not in _GENERIC_TITLES:
+            return f"**{name}**"
+    return _shorten(text)
+
+
+def extract_highlights(changelog: Path, version: str, *, limit: int = MAX_HIGHLIGHTS, budget: int = FIELD_BUDGET) -> list[str]:
+    """Up to ``limit`` headlines of a plain-text section, in changelog order, within ``budget`` characters."""
     try:
         lines = changelog.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
     active = False
     highlights: list[str] = []
+    used = 0
     for line in lines:
         heading = _HEADING.match(line)
         if heading:
@@ -45,7 +72,12 @@ def extract_highlights(changelog: Path, version: str, *, limit: int = 4) -> list
         if bullet:
             text = _safe_text(bullet.group(1))
             if text:
-                highlights.append(text[:220])
+                headline = _headline(text)
+                cost = len(headline) + 3  # "• " and the newline
+                if used + cost > budget:
+                    break
+                highlights.append(headline)
+                used += cost
         if len(highlights) >= limit:
             break
     return highlights

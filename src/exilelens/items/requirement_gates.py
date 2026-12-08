@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from exilelens.items.pob_tree import STALE_TREE_NOTE, pob_tree_predates_game
+from exilelens.items.pob_tree import stale_tree_note
 
 ATTR_FIELDS = (
     ("Str", "strength"),
@@ -55,7 +55,7 @@ def attribute_requirement_warnings(
     seen: set[str] = set()
     # Attributes PoB computes on an older passive tree than the game's are not the character's: a shortfall is
     # then reported for checking in game (`ATTRIBUTE_REQUIREMENT_UNVERIFIED`), never as a lost requirement.
-    stale_tree = pob_tree_predates_game(raw_current, raw_candidate)
+    stale_tree = stale_tree_note(raw_current, raw_candidate)
     for field, metric in ATTR_FIELDS:
         if metric in seen:
             continue
@@ -84,7 +84,7 @@ def attribute_requirement_warnings(
                     "metric": metric,
                     "before": cur,
                     "after": cand,
-                    "detail": f"{detail} ({STALE_TREE_NOTE})" if stale_tree else detail,
+                    "detail": f"{detail} ({stale_tree})" if stale_tree else detail,
                 }
             )
         elif (missing_cur or 0.0) > _ATTR_EPS and missing_cand <= _ATTR_EPS:

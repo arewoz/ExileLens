@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any
 
 from exilelens.items.guardrails import GUARDRAIL_RULES, apply_score_ceilings, evaluate_guardrails
+from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
 class ValueProfile(str, Enum):
@@ -121,7 +122,7 @@ def _signed_unit(value: float, scale: float) -> float:
 
 
 def _metric_pct(metric: dict[str, Any] | None) -> float:
-    if not metric or metric.get("availability") == "missing":
+    if not metric or metric.get("availability") in UNUSABLE_AVAILABILITY:
         return 0.0
     pct = metric.get("percent_delta")
     if pct is not None:

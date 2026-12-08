@@ -276,3 +276,33 @@ def test_packaging_version_info_matches_generator() -> None:
 
     on_disk = (ROOT / "packaging" / "version_info.txt").read_text(encoding="utf-8")
     assert on_disk == render_version_info()
+
+
+def _notes_root(tmp_path: Path, released: str) -> Path:
+    from exilelens import __version__
+
+    source = ROOT / "src" / "exilelens" / "whats_new" / "whats_new.json"
+    document = json.loads(source.read_text(encoding="utf-8"))
+    entry = next(row for row in document["releases"] if row["version"] == __version__)
+    entry["released"] = released
+    target = tmp_path / "src" / "exilelens" / "whats_new" / "whats_new.json"
+    target.parent.mkdir(parents=True)
+    target.write_text(json.dumps(document), encoding="utf-8")
+    return tmp_path
+
+
+def test_whats_new_release_date_in_the_future_warns_before_the_build_and_blocks_the_release(tmp_path):
+    from datetime import date
+
+    from exilelens.ops.release_gate import _whats_new_release_date
+
+    root = _notes_root(tmp_path, "2026-12-10")
+    # a day ahead is UTC vs local midnight, not a future date
+    assert _whats_new_release_date(root, required=True, today=date(2026, 12, 9)).status == GateVerdict.PASS
+    today = date(2026, 12, 8)
+    assert _whats_new_release_date(root, today=today).status == GateVerdict.WARN
+    blocked = _whats_new_release_date(root, required=True, today=today)
+    assert blocked.status == GateVerdict.BLOCKED and "2026-12-10" in blocked.detail
+    assert _whats_new_release_date(root, required=True, today=date(2026, 12, 10)).status == GateVerdict.PASS
+    stale = _whats_new_release_date(root, required=True, today=date(2027, 1, 30))
+    assert stale.status == GateVerdict.WARN and "days ago" in stale.detail

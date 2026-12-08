@@ -6,6 +6,8 @@ times. It is constructed field by field from the exception object:
 
 * the exception message is never read, so it cannot leak a path, an item or a name;
 * frames use ``module.__name__`` and ``co_qualname`` — ``co_filename`` is never touched;
+* an error recorded without a raised exception (a handled failure, or an engine error built from a worker reply)
+  takes its frames from the code that recorded it, with the same normalisation, so groups say *where* it failed;
 * modules outside ExileLens collapse to ``lib.<package>`` / ``stdlib.<module>`` (no function, no line);
 * locals, environment variables and arguments are never examined.
 
@@ -18,7 +20,7 @@ import re
 import sys
 import threading
 import time
-from types import TracebackType
+from types import FrameType, TracebackType
 from typing import Any, Callable
 
 from exilelens.cloud import contract
@@ -36,6 +38,8 @@ _SAFE_EXCEPTION_MODULES = {
 }
 _STDLIB = set(getattr(sys, "stdlib_module_names", ()))
 UNEXPECTED_SESSION_END_CODE = "EL-APP-100"
+# Reporting plumbing between the failing code and the reporter; its frames say nothing about the failure.
+_PLUMBING_MODULES = ("exilelens.cloud", "exilelens.error_catalog")
 
 
 def component_for(code: str) -> str:
@@ -110,6 +114,30 @@ def frames_from_traceback(tb: TracebackType | None) -> list[dict[str, Any]]:
     return frames
 
 
+def _is_plumbing(module: str) -> bool:
+    return any(module == prefix or module.startswith(prefix + ".") for prefix in _PLUMBING_MODULES)
+
+
+def frames_from_stack(frame: FrameType | None) -> list[dict[str, Any]]:
+    """Innermost-first normalised frames of the calling code, for an error recorded without a traceback.
+
+    Same rules as ``frames_from_traceback``: module ``__name__`` and ``co_qualname`` only, never a file name or a
+    local; reporting plumbing (``exilelens.cloud``, ``exilelens.error_catalog``) is skipped.
+    """
+    frames: list[dict[str, Any]] = []
+    node = frame
+    while node is not None and len(frames) < MAX_FRAMES:
+        module = node.f_globals.get("__name__")
+        module = module if isinstance(module, str) else None
+        if not (module and _is_plumbing(module)):
+            code = node.f_code
+            entry = _frame_for(module, getattr(code, "co_qualname", None) or code.co_name, node.f_lineno)
+            if entry is not None and not (frames and frames[-1] == entry and "function" not in entry):
+                frames.append(entry)
+        node = node.f_back
+    return frames
+
+
 def build_report(
     code: str,
     exc_type: type | None,
@@ -118,13 +146,14 @@ def build_report(
     now: float,
     pob_version: str | None = None,
     count: int = 1,
+    frames: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     hour = hour_string(now)
     report: dict[str, Any] = {
         "error_code": code if _EL_CODE.fullmatch(code or "") else "EL-APP-099",
         "component": component_for(code),
         "exception_type": exception_type_name(exc_type),
-        "frames": frames_from_traceback(tb),
+        "frames": frames if frames is not None else frames_from_traceback(tb),
         "count": count,
         "first_t": hour,
         "last_t": hour,
@@ -155,13 +184,20 @@ class ErrorReporter:
     def active(self) -> bool:
         return bool(self.sink.active)
 
-    def capture(self, code: str, exc_type: type | None = None, tb: TracebackType | None = None) -> bool:
+    def capture(
+        self,
+        code: str,
+        exc_type: type | None = None,
+        tb: TracebackType | None = None,
+        *,
+        frames: list[dict[str, Any]] | None = None,
+    ) -> bool:
         """Record one error occurrence. Safe to call from any thread; never raises."""
         if not self.sink.active:
             return False
         try:
             now = self._clock()
-            report = build_report(code, exc_type, tb, now=now, pob_version=self.pob_version)
+            report = build_report(code, exc_type, tb, now=now, pob_version=self.pob_version, frames=frames)
             key = _key(report)
             day = time.strftime("%Y-%m-%d", time.gmtime(now))
             with self._lock:
@@ -181,9 +217,17 @@ class ErrorReporter:
             return False
 
     def capture_exception(self, code: str, exc: BaseException | None) -> bool:
-        if exc is None:
-            return self.capture(code, None, None)
-        return self.capture(code, type(exc), exc.__traceback__)
+        """Record a registered error. Without a traceback the frames come from the code that recorded it."""
+        if not self.sink.active:
+            return False
+        tb = exc.__traceback__ if exc is not None else None
+        stack: list[dict[str, Any]] | None = None
+        if tb is None:
+            try:
+                stack = frames_from_stack(sys._getframe(1))
+            except Exception:  # noqa: BLE001 - error reporting must never raise into the app
+                stack = []
+        return self.capture(code, type(exc) if exc is not None else None, tb, frames=stack)
 
     def unexpected_session_end(self) -> bool:
         """The previous session ended without a clean shutdown (power loss, kill, native crash, ...)."""

@@ -107,7 +107,10 @@ def _default_data_status() -> DataStatus:
 def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = "Recommended",
              theme: str | FilterThemeName = FilterThemeName.VOID_GOLD, *, intel: bool = True,
              fingerprint: BuildFingerprint | None = None, data_status: DataStatus | None = None,
-             optimize: bool = False, cooperate: Callable[[], None] | None = None) -> GenerationResult:
+             optimize: bool = False, cooperate: Callable[[], None] | None = None,
+             generated_at: datetime | None = None) -> GenerationResult:
+    """generated_at stamps the header's "Generated:" line. Leave it out for deterministic output (tests, corpus diffs); the app passes the
+    real time, so a file installed in the game says when it was made instead of the fixed 2026-01-01 stamp."""
     status = data_status or _default_data_status()
     if status.blocks and intel:
         raise DataIncompatible("Generation blocked: " + status.headline)
@@ -131,6 +134,8 @@ def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = 
         context = None
     rules = generator.generate_all()
     metadata = create_metadata_from_fingerprint(fp, profile)
+    if generated_at is not None:
+        metadata = replace(metadata, generated_at=generated_at)
     if intel:
         metadata = replace(metadata, **intelligence_header(needs), data_state=data_header(status))
     if optimize:
