@@ -75,6 +75,20 @@ FILTER_TO_POB_CLASS = {
 }
 
 
+# PoE2 1.0.0 (official patch notes, Content Update 1.0.0): Shields were split into the item classes Tower Shields, Crest Shields and
+# Targes; Bucklers stay. A filter `Class` condition is a substring match, so "Shields" still matches Tower and Crest Shields but not
+# "Targes". Every generated Class condition that names "Shields" therefore also names "Targes" (`widen_shield_class_line`). The base
+# registry keeps the pre-1.0 class "Shields" for these bases until its evidence is refreshed.
+SHIELD_CLASSES_1_0 = {"Tower Shields": "Shield", "Crest Shields": "Shield", "Targes": "Shield"}
+
+
+def widen_shield_class_line(line: str) -> str:
+    """`Class "Shields" ...` -> `Class "Shields" ... "Targes"`; any other line is returned unchanged."""
+    if line.lstrip().startswith("Class") and '"Shields"' in line and '"Targes"' not in line:
+        return line + ' "Targes"'
+    return line
+
+
 def native_class(base: str) -> str | None:
     """Native filter Class of a verified base. Bucklers are PoB2 'Shield' bases with their own native class."""
     record = load_base_properties().get(base)

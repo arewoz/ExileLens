@@ -46,6 +46,12 @@ POB_SYNTHETIC = {
     "Shrine Sceptre (Purity of Lighting)": ("Shrine Sceptre", "same as `Shrine Sceptre (Purity of Cold)`"),
 }
 
+# Bases the game renamed (official patch notes). The old name is gone from the game, so it stays STALE_OBSOLETE even while PoB2 and the
+# PoE2DB evidence still carry it. The new name becomes ground-valid only through refreshed evidence, never by hand.
+RENAMED_IN_GAME = {
+    "Sword Spear": ("Bladed Spear", "Content Update 1.0.0: \"Renamed the Spear base type Sword Spear to Bladed Spear\""),
+}
+
 # Names the repository once declared (community filter text) that are no longer in the game; kept in the registry so they stay STALE_OBSOLETE
 # instead of silently becoming UNKNOWN.
 HISTORICAL_SPECIAL_NAMES = ("Alchemy Shard",)
@@ -275,6 +281,7 @@ SOURCES = {
     "curated:non-ground": "PoE2DB item page shows a real BaseItemTypes name that no item carries on the ground (see note)",
     "poe2db:page-absent": "PoE2DB has no page for the name; PoB2 builds it in code",
     "poe2db:acquisition": "PoE2DB item page: Acquisition = Not in game",
+    "official:patch-notes": "Official Path of Exile 2 patch notes rename or remove the base (see note)",
     "none": "no independent evidence",
 }
 
@@ -312,6 +319,10 @@ def classify_pob_base(name: str, pob_class: str, pob_tags: list[str], ev: dict |
     if name in POB_SYNTHETIC:
         real, why = POB_SYNTHETIC[name]
         return done(Status.POB_SYNTHETIC, "poe2db:page-absent" if absent else "none", "high" if absent else "medium", note=why, real=real)
+    if name in RENAMED_IN_GAME:
+        new_name, why = RENAMED_IN_GAME[name]
+        return done(Status.STALE_OBSOLETE, "official:patch-notes", "high", note=f"renamed to `{new_name}`: {why}",
+                    drop=None if absent else ev.get("drop_level"))
     if absent:
         return done(Status.UNKNOWN, "none", "low", note="no game item page and not a known PoB synthetic name")
     if ev.get("acquisition") == "Not in game":

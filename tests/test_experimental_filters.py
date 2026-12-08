@@ -253,10 +253,11 @@ def test_mixed_defence_units_do_not_trigger_pure_layer_hides():
 
 def test_pinned_base_properties_explain_implicit_and_impossible_floor_is_removed():
     bases = load_base_properties()
-    # the PoB2 universe is 1769 names; only the native ground-valid subset (1749) is the filter's universe (see test_filter_native_basetype)
+    # the PoB2 universe is 1769 names; only the native ground-valid subset (1748) is the filter's universe (see test_filter_native_basetype).
+    # 1748 = 1749 before PoE2 1.0.0 minus Sword Spear (renamed to Bladed Spear in-game, now STALE_OBSOLETE)
     from exilelens.filters.verified_bases import load_pob_bases
     assert len(load_pob_bases()) == 1769
-    assert len(bases) == len(load_verified_bases()) == 1749
+    assert len(bases) == len(load_verified_bases()) == 1748
     assert "Firebolt" in bases["Ashen Staff"]["implicit"]
     assert bases["Vile Robe"]["energy_shield"] == 171
     rules = _sample_rules(FilterProfileName.RECOMMENDED, FilterThemeName.VOID_GOLD)

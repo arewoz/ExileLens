@@ -10,13 +10,14 @@
   "curated:non-ground": "PoE2DB item page shows a real BaseItemTypes name that no item carries on the ground (see note)",
   "poe2db:page-absent": "PoE2DB has no page for the name; PoB2 builds it in code",
   "poe2db:acquisition": "PoE2DB item page: Acquisition = Not in game",
+  "official:patch-notes": "Official Path of Exile 2 patch notes rename or remove the base (see note)",
   "none": "no independent evidence"
  },
  "counts": {
-  "GROUND_FILTER_VALID": 1785,
+  "GROUND_FILTER_VALID": 1784,
   "NON_GROUND_GAME_OBJECT": 15,
   "POB_SYNTHETIC": 5,
-  "STALE_OBSOLETE": 1
+  "STALE_OBSOLETE": 2
  },
  "entries": {
   "Aberrant Sledge": {
@@ -14633,11 +14634,10 @@
   },
   "Sword Spear": {
    "pob_class": "Spear",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "official:patch-notes",
    "confidence": "high",
-   "class": "Spears",
-   "scope": "any",
+   "note": "renamed to `Bladed Spear`: Content Update 1.0.0: \"Renamed the Spear base type Sword Spear to Bladed Spear\"",
    "drop_level": 52
   },
   "Talon Claw": {

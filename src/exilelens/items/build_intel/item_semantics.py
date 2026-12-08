@@ -73,7 +73,7 @@ _ITEM_CLASS_NEEDLES: list[tuple[str, tuple[str, ...]]] = [
     ("AMULET", ("amulet", "talisman")),
     ("RING", ("ring",)),
     ("JEWEL", ("jewel",)),
-    ("OFFHAND", ("focus", "shield", "buckler", "quiver")),
+    ("OFFHAND", ("focus", "shield", "buckler", "targe", "quiver")),   # Targes: own class since PoE2 1.0.0
     ("ATTACK_WEAPON", ("bow", "crossbow", "sword", "axe", "mace", "spear", "quarterstaff", "claw", "dagger", "flail")),
     ("CASTER_WEAPON", ("wand", "staff", "sceptre")),
 ]

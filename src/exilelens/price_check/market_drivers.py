@@ -127,6 +127,7 @@ _ARMOUR_TOKENS = (
     "armor",
     "shield",
     "buckler",
+    "targe",   # Targes: own item class since PoE2 1.0.0
     "vestment",
     "cuirass",
 )
