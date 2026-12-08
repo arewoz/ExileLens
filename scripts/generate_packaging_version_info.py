@@ -30,7 +30,8 @@ def main(argv: list[str] | None = None) -> int:
                 stale = True
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(rendered, encoding="utf-8")
+        # LF like the checkout (.gitattributes eol=lf): a CRLF write on Windows leaves the release tree dirty.
+        target.write_text(rendered, encoding="utf-8", newline="\n")
         print(f"wrote {identity.version_file} ({__version__})")
     return 1 if stale else 0
 
