@@ -229,7 +229,11 @@ and the sanitized end of the application log, with paths and user names
 removed. It travels through the ExileLens cloud service to the
 maintainer's private Discord channel, as a file with the start of your
 note. The service does not store the file; it keeps only a random report
-ID and the day, for 7 days, to limit how many reports arrive per day.
+ID and the day, for 7 days, to limit how many reports arrive per day. To
+limit how many reports one sender can send per day, it also keeps, until
+the end of that day only, a keyed one-way hash of your IP address mixed
+with the date. Your IP address itself is not stored, and the hash cannot
+be linked across days.
 The report ID is new for every report and is not linked to the usage or
 error-report IDs. Nothing is sent without that click, and the button is
 not shown in builds without the cloud service.

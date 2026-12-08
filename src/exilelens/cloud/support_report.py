@@ -52,6 +52,7 @@ _MESSAGES = {
     "not_configured": "Sending reports is not available right now. Export the support package and attach it to a GitHub issue instead.",
     "support_disabled": "Sending reports is switched off right now. Export the support package and attach it to a GitHub issue instead.",
     "daily_cap": "Too many reports were sent today. Please try again tomorrow, or export the package instead.",
+    "source_daily_cap": "You have already sent several reports today. Please try again tomorrow, or export the package instead.",
     "rate_limited": "Please wait a minute before sending another report.",
     "payload_too_large": "The support package is too large to send. Export it instead.",
 }
