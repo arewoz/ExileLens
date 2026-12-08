@@ -105,3 +105,28 @@ def test_other_gear_or_gem_shortfall_after_swap():
     assert outcome.verdict == "NOT_VIABLE"
     row = next(r for r in _tooltip(outcome, warnings)["impact_rows"] if r["key"] == "cannot_equip")
     assert row["label"] == "Breaks requirement"
+
+
+def test_a_build_left_on_an_older_tree_stays_unverified_after_pob_ships_the_1_0_tree():
+    # PoB has the 1.0 tree, but the build was not converted: its attributes are still from the old tree.
+    raw = {**CUR, "PobTreeVersion": 100.0, "BuildTreeVersion": 5.0}
+    equip = build_equipability({"level_req": 28, "req_dex": 36}, raw, {**raw, "ReqDex": 36.0})
+    check = next(c for c in equip["checks"] if c["kind"] == "dexterity")
+    assert check["status"] == "UNVERIFIED" and "convert it" in check["detail"]
+    after = {**raw, "Int": 17.0}
+    (warning,) = attribute_requirement_warnings(raw, after)
+    assert warning["code"] == "ATTRIBUTE_REQUIREMENT_UNVERIFIED" and "convert it" in warning["detail"]
+    # Converted build on PoB's 1.0 tree: a shortfall is real again.
+    current = {**CUR, "PobTreeVersion": 100.0, "BuildTreeVersion": 100.0}
+    assert build_equipability({"level_req": 28, "req_dex": 36}, current, current)["status"] == "NOT_EQUIPPABLE"
+
+
+def test_passive_tree_description_for_diagnostics_and_overview():
+    from exilelens.items.pob_tree import describe_passive_tree
+
+    assert describe_passive_tree({}) == ("", "", "")
+    value, status, detail = describe_passive_tree(OLD_TREE)
+    assert value == "Build tree 0.5 · newest in PoB 0.5" and status == "warn" and "no PoE2 1.0 passive tree" in detail
+    value, status, detail = describe_passive_tree({"PobTreeVersion": 100.0, "BuildTreeVersion": 5.0})
+    assert status == "warn" and "Convert it" in detail
+    assert describe_passive_tree({"PobTreeVersion": 100.0, "BuildTreeVersion": 100.0}) == ("Build tree 1.0 · newest in PoB 1.0", "ok", "")

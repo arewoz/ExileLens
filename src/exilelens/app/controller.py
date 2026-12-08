@@ -590,6 +590,12 @@ class EvaluationController(
             if components.get(key) is not None
         }
 
+    def passive_tree(self) -> tuple[str, str, str]:
+        """(value, status, detail) for the loaded baseline's passive tree; empty strings until PoB reported it."""
+        from exilelens.items.pob_tree import describe_passive_tree
+
+        return describe_passive_tree(getattr(self.baseline_state, "metrics", None) or {})
+
     @property
     def baseline_generation(self) -> int:
         return self._baseline_generation
