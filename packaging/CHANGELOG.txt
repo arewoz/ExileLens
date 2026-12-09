@@ -1,6 +1,18 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.1
+-------
+
+- **Works with Path of Building 0.24.0:** Upgrades works again with Path of Building 0.24.0, and ExileLens is now tested against it. PoB still has no PoE2 1.0 passive tree, so 1.0 support stays partial.
+- **NOT VIABLE still shows a verdict:** when an item is blocked only by character level, attributes or mana, Item Check also shows the verdict it gets once you can use it, for example "NOT VIABLE · once usable: MINOR UPGRADE".
+- **Loot filters show rarity:** equipment labels show the item's rarity in the text colour: white for Normal, blue for Magic, yellow for Rare, tinted toward the label's own colour. A ninth theme, Toxic Mire, adds acid-green plates and lime frames. Which items are shown or hidden does not change.
+- **Stricter filter levels in the campaign:** from area level 16, Strict, Very Strict and Uber Strict hide white and blue gear whose base is well below the area level; Very Strict also hides current white gear and Uber Strict current blue gear. Blue boots always stay. Relaxed and Recommended are unchanged.
+- **Send to developer:** Diagnostics → Send to developer… uploads the same reviewed support package you can export, with an optional note, and shows a reference id.
+- **Old passive tree flagged:** a build on the pre-1.0 passive tree gets a notice in Overview and a Passive tree row in Diagnostics that says whether to wait for PoB or to convert the tree in PoB.
+- **Fix:** Item Check no longer calls an item a downgrade because of a Path of Building effective-HP value that contradicts the item's own life, resistance and defence changes.
+- **Fix:** gold piles in loot filters no longer show a minimap icon; Scroll of Wisdom is hidden in maps from Strict up; saved filters show when they were generated.
+
 1.1.0
 -------
 

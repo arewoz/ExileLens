@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 _STAMP_NAME = "build_stamp.json"
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}")

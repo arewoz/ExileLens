@@ -2,8 +2,8 @@
 # Regenerate: python scripts/generate_packaging_version_info.py
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 1, 0, 0),
-    prodvers=(1, 1, 0, 0),
+    filevers=(1, 1, 1, 0),
+    prodvers=(1, 1, 1, 0),
     mask=0x3f,
     flags=0x2,
     OS=0x40004,
@@ -18,11 +18,11 @@ VSVersionInfo(
         [
           StringStruct('CompanyName', 'ExileLens'),
           StringStruct('FileDescription', 'ExileLens Updater'),
-          StringStruct('FileVersion', '1.1.0'),
+          StringStruct('FileVersion', '1.1.1'),
           StringStruct('InternalName', 'ExileLensUpdater'),
           StringStruct('OriginalFilename', 'ExileLensUpdater.exe'),
           StringStruct('ProductName', 'ExileLens'),
-          StringStruct('ProductVersion', '1.1.0'),
+          StringStruct('ProductVersion', '1.1.1'),
         ])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
