@@ -22,7 +22,7 @@ Core infrastructure (PoB bridge, baseline lifecycle, tray, settings shell, sched
 - `PARKED_MODULES` in `app/modules/registry.py` is stripped by `resolve_enabled_modules()` unless unparked.
 - Dashboard/tray nav hides parked sections automatically via MOD-01 module gates.
 - Overview stays visible in minimal form (build health + active features). Build Analysis has its own "Analyze Build" page and tray entry.
-- To re-enable parked modules locally (development only): set environment variable `POE2VALUE_UNPARK_MODULES=1` before launch, then use Settings → Features (Full/Custom).
+- To re-enable parked modules locally (development only): set environment variable `POE2VALUE_UNPARK_MODULES=1` before launch, then use Settings → Features (Full/Custom). The variable works in source runs only: a packaged `ExileLens.exe` ignores it (`parking_enforced()` returns True when `sys.frozen`), because the parked modules were not reviewed against GGG's third-party policy.
 
 ## Tests
 

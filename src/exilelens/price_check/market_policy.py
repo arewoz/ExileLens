@@ -12,7 +12,8 @@ Order of precedence (first match wins):
                               only the resources in its API Reference / Data Exports, so live trade2 stays production-disabled
                               until GGG explicitly documents or authorizes the access (`LIVE_TRADE2_AUTHORIZED`).
   4. AVAILABLE
-So with the current constant, `network_permitted` is False for every setting combination and no market request is ever initiated.
+So with the current constants, `network_permitted` is False for every setting combination and no market request is ever initiated,
+and the Upgrades tab listings (`UPGRADE_LISTINGS_AUTHORIZED`) are off as well: ExileLens makes no request to the trade site.
 The environment variables can only DISABLE; nothing in the environment can enable market networking.
 """
 
@@ -31,9 +32,12 @@ _LIVE_CHAIN_PROVIDER_IDS = frozenset({"live_trade2", "cached_live_trade2"})
 # docs/R5-MARKET-INTELLIGENCE-PLAN.md. The required User-Agent/identification format is likewise unresolved.
 LIVE_TRADE2_AUTHORIZATION = "BLOCKED_PENDING_PROVIDER_AUTHORIZATION"
 LIVE_TRADE2_AUTHORIZED = False
-# The Upgrades tab may search the trade site and fetch the top listings of one search per click (owner decision
-# 2026-12-06; limits in exilelens.upgrade.listings). It never opens the price check provider above.
-UPGRADE_LISTINGS_AUTHORIZED = True
+# The Upgrades tab listings ("Find and check listings", and "Open on trade site" sorted by Sum) call the same undocumented
+# trade2 website API as the price check provider. They were on in 1.1.0 and 1.1.1 (owner decision 2026-12-06) and are OFF
+# since the GGG compliance audit of 2026-12-09: GGG supports only the resources in its API Reference and Data Exports, and
+# the trade API is in neither. Flip only when GGG documents or authorizes this access. While it is False the Upgrades tab
+# hides the listings button and opens the plain search link in the player's browser; ExileLens sends nothing.
+UPGRADE_LISTINGS_AUTHORIZED = False
 
 # ONE kill switch for every trade2 request ExileLens can make: price check, the startup league list and the Upgrades
 # listings. Any of these set to 0/false/no/off/disabled turns all of them off. The two older names stay honoured.
@@ -58,6 +62,12 @@ def trade2_feature_authorized(feature: Trade2Feature) -> bool:
     if feature is Trade2Feature.UPGRADE_LISTINGS:
         return bool(UPGRADE_LISTINGS_AUTHORIZED)
     return bool(LIVE_TRADE2_AUTHORIZED)
+
+
+def upgrade_listings_offered() -> bool:
+    """Whether the Upgrades tab may show its trade-request controls at all (the policy constant only; the kill switch and
+    the no-network build keep answering at click time)."""
+    return trade2_feature_authorized(Trade2Feature.UPGRADE_LISTINGS)
 
 # Bumped when the data statement the user consents to changes.
 MARKET_CONSENT_VERSION = 1

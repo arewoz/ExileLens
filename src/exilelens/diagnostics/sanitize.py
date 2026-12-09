@@ -74,12 +74,19 @@ def sanitize_value(value: Any, *, depth: int = 0) -> Any:
     return sanitize_text(str(value), max_len=256)
 
 
+# Lines that older versions wrote and that a kept log file can still hold: the name of a copied item
+# ("clipboard_item accepted base_type=...") and the last key events before an Item Check ("recent_events").
+_LEGACY_PRIVATE_LINE = re.compile(r"(?i)(\bbase_type=|recent_events)")
+
+
 def _sanitize_log_line(line: str) -> str:
     stripped = line.strip()
     if not stripped:
         return ""
     if re.search(r"(?i)\b(rarity:|item class:|<item>|clipboard=)", line):
         return "<redacted-item-or-clipboard>"
+    if _LEGACY_PRIVATE_LINE.search(line):
+        return "<redacted-item-or-key-history>"
     if "=" not in stripped and re.search(r"[A-Za-z]{3,}", stripped):
         return "<redacted-log-line>"
     return sanitize_text(line.rstrip("\n"), max_len=2000)

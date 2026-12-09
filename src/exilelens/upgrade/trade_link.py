@@ -1,6 +1,6 @@
 """The official trade site link for a compiled search. Nothing here fetches anything.
 
-The player opens the link in their own browser; ExileLens never contacts the trade site.
+The player opens the link in their own browser; building it contacts nothing.
 Both link formats are undocumented by GGG, so this module is the only place that knows them.
 
 Forms:

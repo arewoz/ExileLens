@@ -79,7 +79,9 @@ Path of Building 2 is not bundled with ExileLens.
 
 ExileLens uses the Windows clipboard as part of item capture.
 
-Its clipboard listener may remain active while the application is running, not only at the exact moment the hotkey is pressed.
+The clipboard is read once per key press of one of two shortcuts: Item Check (`Shift+C` by default, after the game answered the copy) and Check copied item (`Alt+Shift+C` by default, for Copy Item on the trade site). ExileLens does not read the clipboard at startup or in the background.
+
+An optional setting, **Check copied items automatically**, is off by default. Only while it is on does ExileLens register a clipboard listener and read the clipboard each time it changes, from any application; one change is read at most once.
 
 The intended workflow is to process copied Path of Exile 2 item text. For the exact rules around what is read, retained, logged, or transmitted, see:
 
@@ -93,7 +95,7 @@ Do not assume that the system clipboard is private from other applications runni
 
 Normal ExileLens item evaluation runs locally.
 
-ExileLens does not contact the Path of Exile trade service in this build. Market prices are off by default, and the live market provider is production-disabled while Grinding Gear Games' authorization for that access is unresolved (the central policy is `price_check/market_policy.py`; a transport guard re-checks it on every request, so even a configuration error cannot send one). No session cookie or account credential is used or accepted.
+ExileLens does not contact the Path of Exile trade service in this build. Upgrades searches open as a link in your own browser. Versions 1.1.0 and 1.1.1 could send an Upgrades search themselves; that path is disabled by the same policy since the GGG compliance audit of 2026-12-09 (`UPGRADE_LISTINGS_AUTHORIZED`). Market prices are off by default, and the live market provider is production-disabled while Grinding Gear Games' authorization for that access is unresolved (the central policy is `price_check/market_policy.py`; a transport guard re-checks it on every request, so even a configuration error cannot send one). No session cookie or account credential is used or accepted.
 
 If a market provider is ever enabled, a lookup would send only structured search information derived from the item being evaluated, such as:
 
@@ -114,13 +116,14 @@ For the precise privacy behavior of network requests, see:
 
 Based on the current source code, ExileLens uses:
 
-- a global hotkey, `Shift+C` by default
-- clipboard-based item capture
+- a global hotkey for Item Check, `Shift+C` by default (a low-level keyboard hook that keeps no key history)
+- a second global hotkey, Check copied item, `Alt+Shift+C` by default (a registered Windows hotkey; it sends nothing to the game)
+- clipboard-based item capture: one read per key press, plus the optional automatic listener described above
 - one synthetic `Ctrl+C` input for item capture
 - foreground-window checks so item capture only acts while Path of Exile 2 is focused
 - a local Path of Building 2 installation for build calculations
 - an overlay window for results
-- optional HTTPS requests to the official Path of Exile trade service
+- no requests to the Path of Exile trade service (the code for it exists and is disabled by policy; see "Network access")
 - local application logs for diagnostics
 - Windows input hooks used for overlay and hotkey behavior
 

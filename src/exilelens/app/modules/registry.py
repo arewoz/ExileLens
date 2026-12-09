@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from enum import Enum
 
 
@@ -24,6 +25,14 @@ PARKED_MODULES = frozenset(set(FeatureModule) - set(SUPPORTED_MODULES))
 
 
 def parking_enforced() -> bool:
+    """Parked modules stay parked in every packaged build, whatever the environment says.
+
+    ``POE2VALUE_UNPARK_MODULES`` is a development switch for source runs only. The parked modules (market assistant,
+    live tree overlay, gear optimizer) are not part of the product and were not reviewed against GGG's third-party
+    policy, so a released ExileLens.exe must not be able to switch them on.
+    """
+    if getattr(sys, "frozen", False):
+        return True
     return os.environ.get("POE2VALUE_UNPARK_MODULES", "").strip().lower() not in {
         "1",
         "true",

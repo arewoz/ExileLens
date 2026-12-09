@@ -48,6 +48,9 @@ from exilelens.price_check.service import PriceCheckService
 # Same logger name as before the split: log records and filters stay unchanged.
 logger = logging.getLogger("exilelens.app.controller")
 
+COPIED_ITEM_HOTKEY_DECISION = "copied_item_hotkey"
+COPIED_ITEM_EMPTY_MESSAGE = "No item on the clipboard. Click Copy Item on a listing, then press the shortcut again."
+
 
 class ItemCheckEntry(Protocol):
     """What Price Check needs from Item Check: the Shift+C capture hands the copied item over to it."""
@@ -772,6 +775,31 @@ class PriceCheckFeature(QObject):
             clipboard_sequence=sequence,
         )
         return True
+
+    def check_copied_item(
+        self,
+        text: str,
+        *,
+        sequence: int | None,
+        anchor_screen_px: tuple[int, int] | None = None,
+    ) -> int | None:
+        """The "check copied item" shortcut: Item Check on the clipboard text read ONCE for this key press.
+
+        The caller (the app shell) read the clipboard exactly once; nothing here reads it again and nothing is sent to
+        the game. The clipboard change is marked as read, so the automatic watcher (when the player turned it on)
+        does not read the same change a second time. An explicit key press is never dropped as a duplicate: pressing
+        the shortcut again shows the result again."""
+        self.price_check_capture.mark_hotkey_consumed_sequence(sequence)
+        self._external_clipboard_counts[COPIED_ITEM_HOTKEY_DECISION] = (
+            self._external_clipboard_counts.get(COPIED_ITEM_HOTKEY_DECISION, 0) + 1
+        )
+        self._last_external_clipboard_decision = f"{COPIED_ITEM_HOTKEY_DECISION} sequence={sequence}"
+        logger.info("copied_item_hotkey sequence=%s len=%s", sequence, len(text or ""))
+        if not str(text or "").strip():
+            request_id = self.lane.next_request_id()
+            self._items.fail_owned_capture(request_id, COPIED_ITEM_EMPTY_MESSAGE)
+            return request_id
+        return self._items.submit_clipboard_text(text, copy_anchor_screen_px=anchor_screen_px, clipboard_sequence=None)
 
     def on_capture_started(self, request_id: int) -> None:
         anchor = self.price_check_capture.active_session

@@ -5,7 +5,8 @@ the slot page: what the search asks for (neutral weight bars), what a replacemen
 switch, and the link to the official trade site. PoB runs the generator on the worker lane (the controller's
 scheduler, below Item Check and Analyze Build); composing the search and the link is pure and runs here.
 
-Nothing on this page contacts the trade site. The player opens the link in their own browser.
+Nothing on this page contacts the trade site while market_policy.UPGRADE_LISTINGS_AUTHORIZED is False (the shipped
+state): the player opens the link in their own browser.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from PySide6.QtCore import QRectF, QSize, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from exilelens.price_check.market_policy import upgrade_listings_offered
 from exilelens.ui import theme
 from exilelens.ui.components import SegmentedControl, StatusValue, make_button, make_link_button
 from exilelens.ui.dashboard_widgets import (
@@ -46,7 +48,6 @@ from exilelens.upgrade.view import (
     BEAT_CURRENT_HELPER,
     auto_league_label,
     FIX_MINIMUM_HELPER,
-    INTRO,
     LEAGUE_TOOLTIP,
     LISTINGS_BUTTON,
     LISTINGS_HELPER,
@@ -59,7 +60,9 @@ from exilelens.upgrade.view import (
     OPENING_SORTED,
     SORT_HINT,
     best_elsewhere_text,
+    copy_item_step,
     failure_state,
+    intro_text,
     jewel_caption,
     listings_status_text,
     opened_search_text,
@@ -214,7 +217,7 @@ class UpgradesPage(ColumnPage):
         self._header.setWordWrap(True)
         self.column.setSpacing(theme.SECTION_GAP)
 
-        self._intro = WrapLabel(INTRO)
+        self._intro = WrapLabel(self._intro_text())
         self._intro.setObjectName("bodyText")
         self._intro.setMaximumWidth(640)
         self.column.addWidget(self._intro)
@@ -370,12 +373,15 @@ class UpgradesPage(ColumnPage):
         self._fetch_helper.setObjectName("helperText")
         self._fetch_helper.setWordWrap(True)
         actions.addWidget(self._fetch_helper)
-        fetch_supported = callable(getattr(controller, "fetch_upgrade_listings", None))
+        # Both trade-request controls exist only while market_policy allows them. With the policy off (the shipped
+        # state) the button is hidden and "Open on trade site" opens the plain link: this page sends nothing.
+        listings_offered = upgrade_listings_offered()
+        fetch_supported = listings_offered and callable(getattr(controller, "fetch_upgrade_listings", None))
         self._fetch_btn.setVisible(fetch_supported)
         self._fetch_helper.setVisible(fetch_supported)
         self._listing_run: dict[str, Any] = {}
         # "Open on trade site" sends the search first so the page keeps the Sum sort; the hint is for the plain link.
-        self._sorted_open = callable(getattr(controller, "open_upgrade_search", None))
+        self._sorted_open = listings_offered and callable(getattr(controller, "open_upgrade_search", None))
         self._opening: str | None = None
         self._sort_hint = Notice(SORT_HINT, "info")
         actions.addWidget(self._sort_hint)
@@ -544,6 +550,7 @@ class UpgradesPage(ColumnPage):
         self._list_host.setVisible(self._view == LIST)
         self._slot_host.setVisible(self._view == SLOT)
         # The how-to steps describe the slot map; on a slot's results they only push the search down.
+        self._intro.setText(self._intro_text())  # the shortcut and the automatic-check setting can change
         self._intro.setVisible(self._view == LIST)
         self._render_map()
 
@@ -1017,6 +1024,20 @@ class UpgradesPage(ColumnPage):
 
     # --- actions ------------------------------------------------------------------------------------
 
+    def _automatic_copy_checks(self) -> bool:
+        return bool(getattr(getattr(self.controller, "settings", None), "passive_clipboard_capture", False))
+
+    def _copy_step(self) -> str:
+        """Copy Item, then the "check copied item" shortcut (or Copy Item alone with automatic checks on)."""
+        from exilelens.platform.windows.hotkey_binding import hotkey_display
+
+        settings = getattr(self.controller, "settings", None)
+        return copy_item_step(hotkey_display(getattr(settings, "copied_item_hotkey", "")),
+                              automatic=self._automatic_copy_checks())
+
+    def _intro_text(self) -> str:
+        return intro_text(self._copy_step(), listings_offered=upgrade_listings_offered())
+
     def trade_url(self) -> str:
         return str((self._composed or {}).get("url") or "")
 
@@ -1029,7 +1050,7 @@ class UpgradesPage(ColumnPage):
         opener = getattr(self.controller, "open_upgrade_search", None)
         composed = self._composed or {}
         slot = str((self._slot or {}).get("slot") or "")
-        if callable(opener) and slot and composed.get("body") and opener(
+        if self._sorted_open and callable(opener) and slot and composed.get("body") and opener(
                 slot=slot, league=str(self._context().get("league") or ""), body=composed["body"], fallback_url=url):
             self._opening = slot
             self._open_btn.setEnabled(False)
@@ -1181,7 +1202,7 @@ class UpgradesPage(ColumnPage):
             return
         self._session_host.setVisible(True)
         self._session_meta.setText(session_meta_text(session))
-        text, tone = session_watch_text(session)
+        text, tone = session_watch_text(session, automatic=self._automatic_copy_checks())
         self._watch_status.set_value(text, tone)
         self._stop_watch.setVisible(bool(session.get("watching")))
         stale = session.get("state") == "STALE"
@@ -1201,7 +1222,7 @@ class UpgradesPage(ColumnPage):
         self._session_info_button.setVisible(bool(action))
         self._session_info.setVisible(bool(info))
         groups = [group for group in session.get("groups") or [] if group.get("rows")]
-        self._session_empty.setText(session_empty_text(session))
+        self._session_empty.setText(session_empty_text(session, self._copy_step()))
         self._session_empty.setVisible(not groups)
         mode = str(session.get("mode") or "")
         for group in groups:

@@ -2,11 +2,13 @@
 
 GetAsyncKeyState can disagree with WH_KEYBOARD_LL when swallowed chord events never
 reach the normal input path. Release detection must follow what the hook actually saw.
+
+Privacy: the hook sees every key event, so this tracker keeps NO key history. It holds only which
+modifiers are down and whether the bound key is down; any other key is forgotten as soon as it is seen.
 """
 
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass, field
 
 from exilelens.platform.windows.hotkey_binding import MODIFIER_VKS, HotkeyBinding
@@ -25,13 +27,11 @@ class HotkeyChordTracker:
     _armed: bool = False
     _key_down: bool = False
     _modifiers_down: set[str] = field(default_factory=set)
-    _recent_events: deque[tuple[int, bool]] = field(default_factory=lambda: deque(maxlen=16))
 
     def reset(self) -> None:
         self._armed = False
         self._key_down = False
         self._modifiers_down.clear()
-        self._recent_events.clear()
 
     def arm(self) -> None:
         self._armed = True
@@ -52,8 +52,7 @@ class HotkeyChordTracker:
         return frozenset(self._modifiers_down)
 
     def observe(self, *, vk: int, is_down: bool) -> bool:
-        """Record a hook key event. Returns True when the armed chord fully released."""
-        self._recent_events.append((int(vk), bool(is_down)))
+        """Update chord state from a hook key event. Returns True when the armed chord fully released."""
         mod = modifier_name_for_vk(vk)
         if mod is not None:
             if is_down:
@@ -88,5 +87,4 @@ class HotkeyChordTracker:
             "armed": self._armed,
             "key_down": self._key_down,
             "modifiers_down": sorted(self._modifiers_down),
-            "recent_events": list(self._recent_events),
         }

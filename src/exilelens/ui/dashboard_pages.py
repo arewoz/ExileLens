@@ -52,11 +52,14 @@ from exilelens.ui.styles import apply_scroll_area_theme
 class HotkeyCaptureDialog(QDialog):
     """Capture one keyboard chord without installing another global hook."""
 
-    def __init__(self, refine_hotkey: str, parent: QWidget | None = None) -> None:
+    def __init__(self, refine_hotkey: str, parent: QWidget | None = None, *, title: str = "Change Item Check hotkey",
+                 taken: dict[str, str] | None = None) -> None:
         super().__init__(parent)
         self.refine_hotkey = refine_hotkey
+        #: canonical chord -> the message shown when the player presses a chord another shortcut already uses.
+        self.taken = dict(taken or {})
         self.binding = ""
-        self.setWindowTitle("Change Item Check hotkey")
+        self.setWindowTitle(title)
         self._label = QLabel("Press the new shortcut…")
         self._label.setWordWrap(True)
         layout = QVBoxLayout(self)
@@ -88,6 +91,8 @@ class HotkeyCaptureDialog(QDialog):
         from exilelens.platform.windows.hotkey_binding import validate_hotkey
 
         canonical, error = validate_hotkey("+".join([*parts, token]), refine_hotkey=self.refine_hotkey)
+        if not error and canonical in self.taken:
+            error = self.taken[canonical]
         if error:
             self._label.setText(error)
             return
@@ -96,6 +101,16 @@ class HotkeyCaptureDialog(QDialog):
 
 
 from exilelens.price_check.market_policy import market_capability  # noqa: E402  (pure policy read; no network stack)
+from exilelens.app.input_notice import NON_AFFILIATION_NOTICE  # noqa: E402
+
+COPIED_HOTKEY_LABEL = "Check copied item"
+COPIED_HOTKEY_HELPER = "After Copy Item on the trade site. One press reads the clipboard once; nothing is sent to the game."
+PASSIVE_CAPTURE_LABEL = "Check copied items automatically"
+PASSIVE_CAPTURE_HELPER = (
+    "Off by default. When on, ExileLens reads the clipboard every time it changes, from any program, and checks it "
+    "if it is a Path of Exile 2 item, without a key press."
+)
+INPUT_NOTICE_BUTTON = "What ExileLens reads"
 
 MARKET_PRICES_COPY = (
     "Market prices sends the item's searchable properties and your selected league to the market provider to find comparable "
@@ -278,6 +293,19 @@ class SettingsPage(ColumnPage):
         self._hotkey_health.setStyleSheet(f"color: {theme.WARN};")
         self._hotkey_health.setVisible(False)
         self.controller.price_check_hotkey.hotkey_tested.connect(self._hotkey_test_succeeded)
+
+        # "Check copied item": one key press reads the clipboard once (Copy Item on the trade site).
+        from exilelens.platform.windows.hotkey_binding import hotkey_display
+
+        self._copied_hotkey_label = KeycapDisplay(hotkey_display(getattr(settings, "copied_item_hotkey", "")) or "—")
+        self._copied_hotkey_status = WrapLabel("")
+        self._copied_hotkey_status.setObjectName("helperText")
+        self._copied_hotkey_status.setVisible(False)
+        # Opt-in, off by default: check a copied item without a key press (starts the clipboard listener).
+        self._passive_capture = ThemedSwitch(PASSIVE_CAPTURE_LABEL)
+        self._passive_capture.setAccessibleName(PASSIVE_CAPTURE_LABEL)
+        self._passive_capture.setChecked(bool(getattr(settings, "passive_clipboard_capture", False)))
+        self._passive_capture.toggled.connect(self._on_passive_capture_toggled)
 
         self._build_league_controls()
         self._build_market_prices_control()
@@ -507,6 +535,30 @@ class SettingsPage(ColumnPage):
         row.add_control(self._change_hotkey_btn)
         row.add_control(self._test_hotkey_btn)
         section.add_row(row)
+
+        self._change_copied_hotkey_btn = make_button("Change", "secondary", compact=True)
+        self._change_copied_hotkey_btn.setObjectName("changeCopiedItemHotkey")
+        self._change_copied_hotkey_btn.clicked.connect(self._change_copied_hotkey)
+        row = SettingsRow(COPIED_HOTKEY_LABEL, COPIED_HOTKEY_HELPER)
+        row.add_left(self._copied_hotkey_status)
+        row.add_control(self._copied_hotkey_label)
+        row.add_control(self._change_copied_hotkey_btn)
+        section.add_row(row)
+        self._copied_hotkey_row = row
+
+        row = SettingsRow(PASSIVE_CAPTURE_LABEL, PASSIVE_CAPTURE_HELPER)
+        row.add_control(self._passive_capture)
+        section.add_row(row)
+        self._passive_capture_row = row
+
+        self._input_notice_btn = make_button(INPUT_NOTICE_BUTTON, "secondary", compact=True)
+        self._input_notice_btn.setObjectName("openInputNotice")
+        self._input_notice_btn.clicked.connect(self._open_input_notice)
+        row = SettingsRow("", NON_AFFILIATION_NOTICE)
+        row.add_control(self._input_notice_btn)
+        section.add_row(row)
+        self._input_notice_row = row
+        self._sync_copied_hotkey_status()
         return section
 
     def _build_updates_section(self):
@@ -960,16 +1012,62 @@ class SettingsPage(ColumnPage):
         save_settings(self.settings)
 
     def _change_hotkey(self) -> None:
-        dialog = HotkeyCaptureDialog(self.settings.price_check_refine_hotkey, self)
+        from exilelens.platform.windows.hotkey_binding import validate_hotkey
+
+        copied, _error = validate_hotkey(str(getattr(self.settings, "copied_item_hotkey", "") or ""))
+        dialog = HotkeyCaptureDialog(
+            self.settings.price_check_refine_hotkey, self,
+            taken={copied: "That shortcut is already used by Check copied item."} if copied else None,
+        )
         if dialog.exec() != QDialog.DialogCode.Accepted or not dialog.binding:
             return
         self.settings.price_check_hotkey = dialog.binding
         save_settings(self.settings)
         self.controller.price_check_hotkey.reconfigure(dialog.binding)
+        copied = getattr(self.controller, "copied_item_hotkey", None)
+        if copied is not None:
+            copied.set_item_check_hotkey(dialog.binding)  # a collision turns the other shortcut off, never steals
+            self._sync_copied_hotkey_status()
         from exilelens.platform.windows.hotkey_binding import HotkeyBinding
 
         self._hotkey_label.setText(HotkeyBinding.parse(dialog.binding).display)
         self._hotkey_test_status.setText("Saved")
+
+    def _change_copied_hotkey(self) -> None:
+        from exilelens.app.copied_item_hotkey import COLLISION_MESSAGE
+        from exilelens.platform.windows.hotkey_binding import hotkey_display, validate_hotkey
+
+        item_check, _error = validate_hotkey(self.settings.price_check_hotkey)
+        dialog = HotkeyCaptureDialog("", self, title="Change the Check copied item shortcut",
+                                     taken={item_check: COLLISION_MESSAGE} if item_check else None)
+        if dialog.exec() != QDialog.DialogCode.Accepted or not dialog.binding:
+            return
+        self.settings.copied_item_hotkey = dialog.binding
+        save_settings(self.settings)
+        self.controller.copied_item_hotkey.reconfigure(dialog.binding)
+        self._copied_hotkey_label.setText(hotkey_display(dialog.binding))
+        self._sync_copied_hotkey_status()
+
+    def _sync_copied_hotkey_status(self) -> None:
+        """Say why the shortcut is off (another program holds the chord, or it equals the Item Check chord)."""
+        hotkey = getattr(self.controller, "copied_item_hotkey", None)
+        reason = str(getattr(hotkey, "error", "") or "")
+        self._copied_hotkey_status.setText(reason)
+        self._copied_hotkey_status.setStyleSheet(f"color: {theme.WARN};" if reason else "")
+        self._copied_hotkey_status.setVisible(bool(reason))
+
+    def _on_passive_capture_toggled(self, enabled: bool) -> None:
+        setter = getattr(self.controller, "set_passive_clipboard_capture", None)
+        if callable(setter):
+            setter(bool(enabled))
+        else:
+            self.settings.passive_clipboard_capture = bool(enabled)
+            save_settings(self.settings)
+
+    def _open_input_notice(self) -> None:
+        from exilelens.ui.input_notice_dialog import open_input_notice
+
+        open_input_notice(self.settings, self)
 
     def _test_hotkey(self) -> None:
         from exilelens.platform.windows.hotkey_binding import HotkeyBinding

@@ -16,6 +16,9 @@ CURRENT_SCHEMA_VERSION = 25
 ONBOARDING_VERSION = 1
 DEFAULT_PRICE_CHECK_HOTKEY = "shift+c"
 DEFAULT_REFINE_PRICE_HOTKEY = "ctrl+shift+r"
+DEFAULT_COPIED_ITEM_HOTKEY = "alt+shift+c"
+# Bumped when the first-run statement of what ExileLens reads and sends to the game changes (app/input_notice.py).
+INPUT_NOTICE_VERSION = 1
 DEFAULT_POB_PATH = (os.environ.get("POB2_PATH") or "").strip()
 APP_DATA_DIRECTORY = "ExileLens"
 LEGACY_APP_DATA_DIRECTORY = "poe2-value-overlay"
@@ -165,6 +168,14 @@ class AppSettings:
     price_check_enabled: bool = True
     price_check_hotkey: str = DEFAULT_PRICE_CHECK_HOTKEY
     price_check_refine_hotkey: str = DEFAULT_REFINE_PRICE_HOTKEY
+    # "Check copied item": one key press reads the clipboard once (for Copy Item on the trade site). Sends nothing.
+    copied_item_hotkey: str = DEFAULT_COPIED_ITEM_HOTKEY
+    # Opt-in, OFF by default: check a copied item as soon as the clipboard changes, without a key press. While off,
+    # ExileLens has no clipboard listener and reads the clipboard only for a shortcut the player presses.
+    passive_clipboard_capture: bool = False
+    # The INPUT_NOTICE_VERSION the player confirmed. The keyboard hook, the shortcuts and the clipboard features start
+    # only after the current notice was confirmed.
+    input_notice_version: int = 0
     price_check_capture_timeout_ms: int = 600
     price_check_release_wait_ms: int = 500
     price_check_diagnostic_mode: str = ""
@@ -297,6 +308,12 @@ class AppSettings:
             price_check_enabled=_as_bool(data.get("price_check_enabled"), True),
             price_check_hotkey=_normalize_price_check_hotkey(data.get("price_check_hotkey"), version=version),
             price_check_refine_hotkey=_normalize_refine_price_hotkey(data.get("price_check_refine_hotkey")),
+            copied_item_hotkey=_normalize_copied_item_hotkey(
+                data.get("copied_item_hotkey"),
+                item_check_hotkey=_normalize_price_check_hotkey(data.get("price_check_hotkey"), version=version),
+            ),
+            passive_clipboard_capture=data.get("passive_clipboard_capture") is True,
+            input_notice_version=_as_int(data.get("input_notice_version"), 0, minimum=0),
             price_check_capture_timeout_ms=_as_int(data.get("price_check_capture_timeout_ms"), 600, minimum=0),
             price_check_release_wait_ms=_as_int(data.get("price_check_release_wait_ms"), 500, minimum=0),
             price_check_diagnostic_mode=_as_str(data.get("price_check_diagnostic_mode"), ""),
@@ -476,6 +493,20 @@ def _normalize_refine_price_hotkey(raw: Any) -> str:
     return str(raw).strip().lower()
 
 
+def _normalize_copied_item_hotkey(raw: Any, *, item_check_hotkey: str) -> str:
+    """A valid stored chord that differs from the Item Check chord; otherwise the default."""
+    from exilelens.platform.windows.hotkey_binding import validate_hotkey
+
+    default = DEFAULT_COPIED_ITEM_HOTKEY
+    if raw is None or str(raw).strip() == "":
+        return default
+    canonical, error = validate_hotkey(str(raw).strip().lower())
+    if error or canonical == item_check_hotkey:
+        logging.getLogger(__name__).warning("invalid stored copied-item hotkey; using %s", default)
+        return default
+    return canonical
+
+
 def _normalize_price_check_hotkey(raw: Any, *, version: int) -> str:
     """Migrate the old default and reject unsafe or malformed stored bindings."""
     if raw is None or str(raw).strip() == "":
@@ -615,6 +646,16 @@ def save_settings(settings: AppSettings) -> None:
 
 def onboarding_required(settings: AppSettings) -> bool:
     return int(getattr(settings, "onboarding_version_completed", 0) or 0) < ONBOARDING_VERSION
+
+
+def input_notice_required(settings: AppSettings) -> bool:
+    """True until the player confirmed the current statement of what ExileLens reads and sends to the game."""
+    return int(getattr(settings, "input_notice_version", 0) or 0) < INPUT_NOTICE_VERSION
+
+
+def acknowledge_input_notice(settings: AppSettings) -> None:
+    settings.input_notice_version = INPUT_NOTICE_VERSION
+    save_settings(settings)
 
 
 def complete_onboarding(settings: AppSettings) -> None:

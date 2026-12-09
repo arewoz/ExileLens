@@ -236,7 +236,7 @@ class UpgradesFeature(QObject):
         logger.info("upgrade_watch_stopped")
         self.upgrade_session_changed.emit(self.upgrade_session())
 
-    # --- Upgrades "Find and check listings" (owner decision 2026-12-06) -----------------------------
+    # --- Upgrades "Find and check listings": dormant while market_policy.UPGRADE_LISTINGS_AUTHORIZED is False ---
 
     def upgrade_listings_state(self) -> dict[str, Any]:
         return dict(self._upgrade_state()["listing_run"])
