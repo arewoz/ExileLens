@@ -81,7 +81,7 @@ def test_tray_rebuild_menu_uses_settings_for_icons(monkeypatch, tmp_path) -> Non
         menu = tray.contextMenu()
         assert menu is not None
         labels = [action.text() for action in menu.actions() if not action.isSeparator()]
-        assert any(text == "Check for Updates" for text in labels)
+        assert any(text == "Check for updates" for text in labels)
         assert tray._update_action is not None
         assert tray._check_updates_action is not None
     finally:
