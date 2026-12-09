@@ -2,6 +2,90 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.1",
+      "released": "2026-12-09",
+      "previous": "1.1.0",
+      "highlights": [
+        {
+          "id": "pob-0-24",
+          "title": "Works with Path of Building 0.24.0",
+          "text": "Upgrades works again with Path of Building 0.24.0, and ExileLens is now tested against it. PoB still has no PoE2 1.0 passive tree, so 1.0 support stays partial.",
+          "introduced": "1.1.1",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "not-viable-once-usable",
+          "title": "NOT VIABLE still shows a verdict",
+          "text": "When an item is blocked only by level, attributes or mana, Item Check also shows the verdict it gets once you can use it, for example \"once usable: MINOR UPGRADE\".",
+          "introduced": "1.1.1",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "filter-rarity-colours",
+          "title": "Loot filters show rarity",
+          "text": "Equipment labels show the rarity in the text colour: white Normal, blue Magic, yellow Rare. A ninth theme, Toxic Mire, is new. What is shown or hidden does not change.",
+          "introduced": "1.1.1",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "filter-campaign-levels",
+          "title": "Stricter filter levels in the campaign",
+          "text": "From area level 16, Strict and stricter levels hide white and blue gear whose base is well below the area. Blue boots always stay; Relaxed and Recommended are unchanged.",
+          "introduced": "1.1.1",
+          "priority": 4,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "send-to-developer",
+          "text": "Diagnostics → Send to developer… uploads the same reviewed support package you can export, with an optional note, and shows a reference id.",
+          "introduced": "1.1.1"
+        },
+        {
+          "id": "old-passive-tree",
+          "text": "A build on the pre-1.0 passive tree gets a notice in Overview and a Passive tree row in Diagnostics that says whether to wait for PoB or convert the tree in PoB.",
+          "introduced": "1.1.1"
+        },
+        {
+          "id": "ehp-contradiction",
+          "text": "Item Check no longer calls an item a downgrade because of a Path of Building effective-HP value that contradicts the item's own life, resistance and defence changes.",
+          "introduced": "1.1.1"
+        },
+        {
+          "id": "gold-minimap-icon",
+          "text": "Gold piles in loot filters no longer show a minimap icon, and saved filters show when they were generated.",
+          "introduced": "1.1.1"
+        },
+        {
+          "id": "scroll-of-wisdom",
+          "text": "Scroll of Wisdom is hidden in maps from the Strict level up.",
+          "introduced": "1.1.1"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "experimental-filter-acceptance",
+          "text": "Loot Filters is Experimental. Live PoE2 client acceptance is unverified. Select or reload the installed filter in PoE2 yourself.",
+          "introduced": "1.0.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.1.0",
       "released": "2026-12-08",
       "previous": "1.0.0",

@@ -204,7 +204,7 @@ def test_the_current_public_copy_has_no_ai_marketing_phrases():
 def test_the_application_version_is_the_1_1_release():
     from exilelens._version import __version__ as version
 
-    assert version == "1.1.0"
+    assert version == "1.1.1"
 
 
 # ------------------------------------------------------------------------------------------------- 1.0 drafts (not active)
@@ -239,11 +239,11 @@ def test_the_live_notes_chain_1_1_after_1_0_and_the_unpublished_0_7_candidate_st
     import json
 
     live = json.loads((ROOT / "src" / "exilelens" / "whats_new" / "whats_new.json").read_text(encoding="utf-8"))
-    assert [row["version"] for row in live["releases"]] == ["1.1.0", "1.0.0"]
-    assert live["releases"][0]["previous"] == "1.0.0" and live["releases"][1]["previous"] == "0.6.0"
-    assert (ROOT / "packaging" / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()[0] == "# ExileLens 1.1.0"
+    assert [row["version"] for row in live["releases"]] == ["1.1.1", "1.1.0", "1.0.0"]
+    assert [row["previous"] for row in live["releases"]] == ["1.1.0", "1.0.0", "0.6.0"]
+    assert (ROOT / "packaging" / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()[0] == "# ExileLens 1.1.1"
     changelog = (ROOT / "packaging" / "CHANGELOG.txt").read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert "\n1.1.0\n" in changelog and "\n1.0.0\n" in changelog and "\n0.7.0b1\n" not in changelog
+    assert "\n1.1.1\n" in changelog and "\n1.1.0\n" in changelog and "\n1.0.0\n" in changelog and "\n0.7.0b1\n" not in changelog
 
 
 def test_the_drafts_pass_the_same_copy_rules_and_do_not_advertise_the_market():
