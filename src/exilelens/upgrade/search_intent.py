@@ -299,8 +299,13 @@ def build_intent(
     margin_pct: float = 0.0,
     max_filters: int = MAX_FILTERS,
     max_weights: int | None = None,
+    judge_profile: str | None = None,
+    learned_weights: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """One Upgrade Search Intent v2 for one slot and mode. ``generator`` is a parsed ``trade_weights`` result.
+
+    ``judge_profile`` (the player's Item Check value profile) re-weighs Stronger build with Item Check's own slopes
+    (:mod:`exilelens.upgrade.judge_weights`); without it, or without per-mod measurements, PoB's weights are used.
 
     ``max_weights`` asks for a smaller search (the trade site said "too complex"): only the strongest weights are
     kept and the minimum is dropped, because the current item's score counts every weight of the full search.
@@ -334,6 +339,28 @@ def build_intent(
         min_sum, minimum, min_notes = better_minimum(generator, beat_current=beat_current, margin_pct=margin_pct)
         notes += min_notes
         retrieval_source = "POB_TRADE_QUERY_GENERATOR"
+        if judge_profile is not None:
+            from exilelens.upgrade.judge_weights import judge_minimum, judge_weights
+            from exilelens.upgrade.slot_map import damage_axis
+
+            axis = damage_axis(generator)
+            aligned = judge_weights(generator, damage_axis=axis, profile=judge_profile)
+            if aligned:
+                weights = aligned
+                min_sum, minimum = judge_minimum(generator, damage_axis=axis, profile=judge_profile,
+                                                 margin_pct=margin_pct, beat_current=beat_current)
+                minimum = {**minimum, "equipped_score": generator.get("equipped_score"),
+                           "pob_default": generator.get("pob_minimum")}
+                retrieval_source = "ITEM_CHECK_ALIGNED"
+                if learned_weights:
+                    # Layer D: the same stats, re-weighed by the listings Item Check has judged in this search.
+                    weights = sorted(
+                        ({**w, "weight": float(learned_weights.get(w["trade_id"], w["weight"])),
+                          "prior_weight": w["weight"], "provenance": "LEARNED_FROM_CHECKED_LISTINGS"} for w in weights),
+                        key=lambda w: -float(w["weight"]) * float(w.get("roll") or 1.0))
+                    retrieval_source = "ITEM_CHECK_LEARNED"
+            else:
+                notes.append("no per-mod measurements: PoB's own weights are used")
         status_code = "READY" if weights else "NO_WEIGHTS"
     and_filters = [f["trade_filter"] for f in floors if in_trade_filter(f)]
     # PoB counts its level-requirement filter as one more extra filter (TradeQueryGenerator num_extra).

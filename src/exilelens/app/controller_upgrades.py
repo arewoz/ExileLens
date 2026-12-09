@@ -152,6 +152,8 @@ class UpgradesFeature(QObject):
             "league_source": league_source,
             **self.upgrade_league_options(),
             "baseline_generation": self._build.baseline_generation,
+            # Item Check's value profile: Stronger build weighs its search the way Item Check will judge it.
+            "value_profile": str(getattr(self.settings, "value_profile", "") or "BALANCED"),
         }
 
     def upgrade_league_options(self) -> dict[str, Any]:
@@ -202,6 +204,13 @@ class UpgradesFeature(QObject):
         return request.request_id
 
     # --- UF-02 active search ---------------------------------------------------------------
+
+    def upgrade_learning_rows(self, slot: str, mode: str) -> list[dict[str, Any]]:
+        """Listings Item Check judged in the search for this slot and mode (layer D). Memory only."""
+        session = self._upgrade_state()["sessions"].session
+        if session is None or session.slot != slot or session.mode != mode or session.state == "STALE":
+            return []
+        return session.learning_rows()
 
     def upgrade_session(self) -> dict[str, Any] | None:
         session = self._upgrade_state()["sessions"].session
@@ -565,6 +574,7 @@ class UpgradesFeature(QObject):
                     slot_row=run.slot_row(slot),
                     fields=data.get("slot_facts") or {},
                     priorities=context.get("priorities"),
+                    profile=context.get("value_profile"),
                 )
                 run.record(slot, row)
             except Exception:  # noqa: BLE001 - one slot never stops the map

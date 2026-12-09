@@ -473,6 +473,7 @@ class EvaluationController(
     set_upgrade_league = forward("upgrades", UpgradesFeature.set_upgrade_league)
     submit_upgrade_search = forward("upgrades", UpgradesFeature.submit_upgrade_search)
     upgrade_session = forward("upgrades", UpgradesFeature.upgrade_session)
+    upgrade_learning_rows = forward("upgrades", UpgradesFeature.upgrade_learning_rows)
     start_upgrade_watch = forward("upgrades", UpgradesFeature.start_upgrade_watch)
     stop_upgrade_watch = forward("upgrades", UpgradesFeature.stop_upgrade_watch)
     upgrade_listings_state = forward("upgrades", UpgradesFeature.upgrade_listings_state)

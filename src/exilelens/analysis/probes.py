@@ -51,7 +51,11 @@ def score_probe_metrics(
     resist = analyze_resistances(baseline_raw, probed_raw)
     warnings = build_warnings(metric_profile, resist, baseline_raw, probed_raw)
     value = score_profile(metric_profile, resist, warnings, profile)
+    from exilelens.items.evaluation_outcome import classify_score_verdict
+
     return {
+        # Public verdict of the probed item, from the same score bands Item Check uses (guardrail ceilings included).
+        "verdict": classify_score_verdict(float(value.get("rating") or 0.0)).value,
         "metric_profile": metric_profile,
         "resist_caps": resist,
         "warnings": warnings,

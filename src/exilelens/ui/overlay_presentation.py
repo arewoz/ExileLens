@@ -746,6 +746,11 @@ class ItemOverlayPanel(QWidget):
             if context_lines and not why:
                 reasons_title = "BUILD CONTEXT"
             why = why + [{**line, "context": True} for line in context_lines]
+            # Recommendation: what would make this item an upgrade, measured in PoB. Last, after the evidence.
+            next_lines = list(model.get("next_step_lines") or [])
+            if next_lines and not why:
+                reasons_title = "NEXT STEP"
+            why = why + [{**line, "next_step": True} for line in next_lines]
         self._populate_why(why)
         self._why_host.setVisible(bool(why))
         self._reasons_title.setText(reasons_title)
@@ -1190,11 +1195,14 @@ class ItemOverlayPanel(QWidget):
             if not text:
                 continue
             # Build context explains why a stat matters; it reads quieter than the measured reasons above it.
-            lbl = QLabel(f"{'◦' if reason.get('context') else '•'} {text}")
+            marker = "→" if reason.get("next_step") else ("◦" if reason.get("context") else "•")
+            lbl = QLabel(f"{marker} {text}")
             lbl.setObjectName("whyLabel")
             lbl.setWordWrap(True)
             severity = str(reason.get("severity") or "")
-            if reason.get("context"):
+            if reason.get("next_step"):
+                lbl.setStyleSheet("color: #c9a227;")
+            elif reason.get("context"):
                 lbl.setStyleSheet("color: #9c9a95;")
             elif severity in {"critical", "high"}:
                 lbl.setStyleSheet("color: #e8d7b0;")
