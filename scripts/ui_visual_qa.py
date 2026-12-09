@@ -39,11 +39,13 @@ SIZES = {
 
 
 def _health(**over):
+    from exilelens import TESTED_POB_VERSION, __version__
     from exilelens.ui.health import AppHealth, HealthItem
 
     items = {
-        "app": HealthItem("app", "ExileLens", "0.7.0b1", "ok"),
-        "pob": HealthItem("pob", "Path of Building", "Connected · v0.23.1", "ok"),
+        # The versions this checkout ships and was tested with, never frozen sample numbers.
+        "app": HealthItem("app", "ExileLens", __version__, "ok"),
+        "pob": HealthItem("pob", "Path of Building", f"Connected · v{TESTED_POB_VERSION}", "ok"),
         "build": HealthItem("build", "Build", "Spark Stormweaver · loaded 3 min ago", "ok"),
         "hotkey": HealthItem("hotkey", "Item check hotkey", "Shift + C · active", "ok"),
         "market": HealthItem("market", "Market", "Live", "neutral", "Availability is checked per lookup."),
@@ -65,7 +67,7 @@ def health_for(state: str):
         return _health(pob=HealthItem("pob", "Path of Building", "Connecting…", "warn"))
     if state == "disconnected":
         return _health(
-            pob=HealthItem("pob", "Path of Building", "Not connected", "error", "The Path of Building worker stopped.", "Reconnect"),
+            pob=HealthItem("pob", "Path of Building", "Not connected", "error", "Path of Building stopped responding.", "Reconnect"),
             build=HealthItem("build", "Build", "Spark Stormweaver · not loaded", "warn", "", "Refresh"),
             hotkey=HealthItem("hotkey", "Item check hotkey", "Not active", "warn", "ExileLens is not listening for the Item Check shortcut.", "Open Diagnostics"),
         )
@@ -190,6 +192,21 @@ class Harness:
         self.settings = AppSettings()
         self.settings.pob_path = r"C:\PoB2\Path of Building Community (PoE2)"
         self.settings.build_path = r"C:\PoB2\Builds\Spark_Stormweaver_v3.xml"
+        # The sample PoB folder does not exist on this machine either: like the build file below, the real folder
+        # check must not report "This folder does not exist" next to a "Connected" PoB.
+        import exilelens.app.diagnostics as diagnostics_mod
+        import exilelens.app.readiness as readiness_mod
+        import exilelens.app.setup_status as setup_status
+
+        real_pob_check = getattr(setup_status, "_qa_real_check_pob_folder", setup_status.check_pob_folder)
+        setup_status._qa_real_check_pob_folder = real_pob_check
+        fake_pob = self.settings.pob_path
+
+        def _pob_check(value, _real=real_pob_check, _fake=fake_pob):
+            return setup_status.SetupCheck(True, "FOUND") if str(value) == _fake else _real(value)
+
+        for module in (setup_status, readiness_mod, diagnostics_mod):
+            module.check_pob_folder = _pob_check
         self.settings.privacy_card_resolved = True  # the one-time consent card is shown only when a state asks for it
         from exilelens.app.settings import ONBOARDING_VERSION
 
@@ -197,17 +214,17 @@ class Harness:
         self.controller = EvaluationController(self.settings)
         from exilelens.ui.dashboard_window import DashboardWindow
 
-        self.window = DashboardWindow(self.settings, self.controller)
-        if text_scale != 1.0:
-            # Text-only scaling (Windows "Text size"): grow every pixel font in the sheet, leave geometry alone.
-            import re
+        # Windows "Text size" goes through the app's own path (theme.apply_text_scale: fonts, control heights and the
+        # rail width), so a 125%/150% shot shows what the app shows. Scaling only the fonts here used to leave the
+        # rail at 232px and report clipping the app does not have.
+        from exilelens.ui import theme
 
-            self.window.setStyleSheet(
-                re.sub(r"font-size:\s*(\d+(?:\.\d+)?)px", lambda m: f"font-size: {round(float(m.group(1)) * text_scale)}px", self.window.styleSheet())
-            )
-            font = self.app.font()
-            font.setPointSizeF(font.pointSizeF() * text_scale)
-            self.app.setFont(font)
+        real_scale = theme.system_text_scale
+        theme.system_text_scale = lambda: float(text_scale)
+        try:
+            self.window = DashboardWindow(self.settings, self.controller)
+        finally:
+            theme.system_text_scale = real_scale  # tests share the process: never leave the stub behind
         self.window.show_dashboard()
         self.state = "ready"
         self.set_state("ready")
@@ -218,7 +235,14 @@ class Harness:
 
         self.state = state
         health = health_for(state)
-        health_mod.derive_health = lambda controller, settings, _h=health: _h  # type: ignore[assignment]
+        # The stub answers only for this harness's controller: tests share the process, and a plain replacement
+        # leaked a staged health into unrelated tests that call the real derive_health later.
+        real_derive = getattr(health_mod, "_qa_real_derive_health", health_mod.derive_health)
+        health_mod._qa_real_derive_health = real_derive
+        health_mod.derive_health = (  # type: ignore[assignment]
+            lambda controller, settings, _h=health, _mine=self.controller, _real=real_derive:
+            _h if controller is _mine else _real(controller, settings)
+        )
         has_build = (state not in ("setup",)) if build is None else build
         path = r"C:\PoB2\Builds\Spark_Stormweaver_v3.xml" if has_build else ""
         # The sample build file does not exist on this machine; the real file check must not flag it.
@@ -256,6 +280,16 @@ class Harness:
     def update(self, state: str, version: str = "", *, download: str | None = None, percent: int | None = None) -> None:
         service = self.window.update_service
         service.download_state_changed.emit("")  # every update state starts without a download in flight
+        # "" is not a state the app emits, so the panel keeps the last message ("Downloading update… 42%") and the
+        # Restart button: clear what a real cancel or restart would have replaced, or states leak into the next one.
+        panel = getattr(self.window._settings_page, "_updates_panel", None)
+        if panel is not None:
+            panel._progress.setText("")
+            panel._progress.setVisible(False)
+            panel._bar.setValue(0)
+            panel._bar.setVisible(False)
+            panel._restart_btn.setVisible(False)
+            panel._cancel_btn.setVisible(False)
         service.state_changed.emit(state, version)
         if download is not None:
             service.download_state_changed.emit(download)

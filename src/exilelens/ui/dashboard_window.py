@@ -415,6 +415,12 @@ class DashboardWindow(ManagedToolWindow):
         super().resizeEvent(event)
         self._apply_responsive(event.size().width())
 
+    def hasHeightForWidth(self) -> bool:  # noqa: N802
+        # The window's height never depends on its width. A page with wrapping text in its header (Analyze's
+        # subtitle) made the whole window height-for-width, and Windows then grew it while resizing, measured
+        # against the wide rail before the resize switched to the compact one: 720x560 at 150% text became 720x730.
+        return False
+
     # --- progress ---------------------------------------------------------------------------
 
     def _on_progress(self, payload: dict) -> None:
@@ -537,7 +543,7 @@ class DashboardWindow(ManagedToolWindow):
             return
         self._update_notice_title.setText(view["title"])
         self._update_notice_detail.setText(view["detail"])
-        self._update_notice_action.setText(view["action"].replace("Download update", "Download && install").replace("Restart & Update", "Restart && update"))
+        self._update_notice_action.setText(view["action"].replace("Download update", "Download && install").replace("Restart & Update", "Restart to update"))
         self._update_notice_action.setEnabled(view["action_enabled"])
         self._update_notice_later.setVisible(view["later_visible"])
         release_url = getattr(self.update_service, "release_url", lambda: "")()

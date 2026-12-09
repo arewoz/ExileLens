@@ -87,19 +87,32 @@ import time as _time
 
 _GRACE_UNTIL = int(_time.mktime((2026, 10, 10, 12, 0, 0, 0, 0, -1)))
 
+def _versions() -> tuple[str, str, str]:
+    """Remote versions relative to the version this checkout ships (older / same / newer), never frozen numbers."""
+    from exilelens import __version__
+
+    parts = [int(part) for part in __version__.split(".")[:2] if part.isdigit()] + [0, 0]
+    major, minor = parts[0], parts[1]
+    older = f"{major}.{minor - 1}.0" if minor else f"{max(major - 1, 0)}.9.0"
+    return older, __version__, f"{major}.{minor + 1}.0"
+
+
+_OLDER, _INSTALLED, _NEWER = _versions()
+
+
 STATE_REGISTRY = {
     "overview-consent": lambda h: (h.set_state("setup"), h.consent_card(True), h.window.navigate("overview")),
     "settings-general": _settings(None),
     "settings-privacy": _settings("Privacy"),
-    "settings-updates-ahead": _settings("Updates", update=("ahead", "0.6.0")),
-    "settings-updates-current": _settings("Updates", update=("current", "0.7.0b1")),
-    "settings-updates-available": _settings("Updates", update=("available", "0.7.0")),
-    "settings-updates-downloading": _settings("Updates", update=("available", "0.7.0", {"download": "downloading", "percent": 42})),
-    "settings-updates-ready": _settings("Updates", update=("available", "0.7.0", {"download": "ready"})),
+    "settings-updates-ahead": _settings("Updates", update=("ahead", _OLDER)),
+    "settings-updates-current": _settings("Updates", update=("current", _INSTALLED)),
+    "settings-updates-available": _settings("Updates", update=("available", _NEWER)),
+    "settings-updates-downloading": _settings("Updates", update=("available", _NEWER, {"download": "downloading", "percent": 42})),
+    "settings-updates-ready": _settings("Updates", update=("available", _NEWER, {"download": "ready"})),
     "settings-updates-failed": _settings("Updates", update=("failed", "")),
     "settings-patreon-not-linked": _settings("Updates"),
     "settings-patreon-linking": _settings("Updates", patreon=("linking",)),
-    "settings-patreon-active": _settings("Updates", update=("ahead", "0.6.0"), patreon=("active",)),
+    "settings-patreon-active": _settings("Updates", update=("ahead", _OLDER), patreon=("active",)),
     "settings-patreon-not-eligible": _settings("Updates", patreon=("not_eligible",)),
     "settings-patreon-grace": _settings("Updates", patreon=("offline_grace", {"expires_at": _GRACE_UNTIL})),
     "settings-patreon-expired": _settings("Updates", patreon=("expired",)),
@@ -107,8 +120,8 @@ STATE_REGISTRY = {
     "settings-patreon-unavailable": _settings("Updates", patreon=("service_unavailable",)),
     "settings-supporter": _settings("__supporter__"),
     "settings-supporter-unavailable": _settings("__supporter__", linking=False),
-    "settings-updates-top": _settings("Updates", update=("ahead", "0.6.0")),
-    "settings-supporter-active": _settings("__supporter__", update=("ahead", "0.6.0"), patreon=("active",)),
+    "settings-updates-top": _settings("Updates", update=("ahead", _OLDER)),
+    "settings-supporter-active": _settings("__supporter__", update=("ahead", _OLDER), patreon=("active",)),
     "settings-supporter-grace": _settings("__supporter__", patreon=("offline_grace", {"expires_at": _GRACE_UNTIL})),
     "settings-pob-down": _settings(None, state="disconnected"),
     "settings-pob-setup": _settings(None, state="setup"),

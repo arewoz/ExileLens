@@ -566,6 +566,10 @@ def test_patreon_panel_states_and_actions(tmp_path: Path) -> None:
     assert panel.auto_download.isChecked() and panel.install_on_exit.isChecked()
     panel.install_on_exit.setChecked(False)
     assert settings.updates_install_on_exit is False
+    panel._confirm_disconnect = lambda: False   # declined: still linked
+    panel.disconnect_button.click()
+    assert panel.disconnect_button.isVisibleTo(panel)
+    panel._confirm_disconnect = lambda: True
     panel.disconnect_button.click()
     assert not panel.disconnect_button.isVisibleTo(panel) and not panel.auto_download.isEnabled()
     assert app is not None

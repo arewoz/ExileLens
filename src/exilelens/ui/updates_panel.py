@@ -12,7 +12,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QProgressBar, QVBoxLayout, QWidget
 
 from exilelens.app.settings import AppSettings
+from exilelens.ui import theme
 from exilelens.ui.components import make_button
+from exilelens.ui.ui_icons import icon_size, outline_icon
 from exilelens.ui.dashboard_widgets import FlowLayout, Notice, SettingsGroup, SettingsRow, WrapLabel
 
 
@@ -43,9 +45,12 @@ class UpdatesPanel(QWidget):
 
         self._check_btn = make_button("Check for updates", "secondary", compact=True)
         self._check_btn.clicked.connect(self.update_service.check_now)
-        self._download_btn = make_button("Download && install", "primary", compact=True, icon="download")
+        self._download_btn = make_button("Download && install", "primary", compact=True)
+        # The shipped grey download.svg nearly vanished on the gold primary fill: draw it in the button's text colour.
+        self._download_btn.setIcon(outline_icon("download", theme.ON_ACCENT, 16))
+        self._download_btn.setIconSize(icon_size(1.0))
         self._download_btn.clicked.connect(self._start_download)
-        self._restart_btn = make_button("Restart && update", "primary", compact=True)
+        self._restart_btn = make_button("Restart to update", "primary", compact=True)
         self._restart_btn.clicked.connect(self._restart_and_update)
         self._cancel_btn = make_button("Cancel download", "secondary", compact=True)
         self._cancel_btn.clicked.connect(self.update_service.cancel_download)
@@ -76,7 +81,8 @@ class UpdatesPanel(QWidget):
         links.addWidget(self._full_notes_btn)
         self._installed_links.setVisible(False)
         self._row._left.addWidget(self._installed_links)
-        for button in (self._open_releases_btn, self._cancel_btn, self._check_btn, self._download_btn, self._restart_btn):
+        # The primary action first, as on every page.
+        for button in (self._download_btn, self._restart_btn, self._check_btn, self._cancel_btn, self._open_releases_btn):
             self._row.add_control(button)
         self._group.add_row(self._row)
         layout.addWidget(self._group)
@@ -157,7 +163,7 @@ class UpdatesPanel(QWidget):
                 "unchecked": "Not checked yet.",
                 "checking": "Checking…",
                 "current": "Up to date.",
-                "failed": "Couldn't reach GitHub. Try again later.",
+                "failed": "Couldn't reach GitHub. Try again later, or download from GitHub Releases.",
                 "unavailable": "Self-update works only in the installed (packaged) build.",
                 "verification_failed": f"Release {version} could not be verified safely and won't be installed.",
             }.get(state, "")
@@ -168,9 +174,11 @@ class UpdatesPanel(QWidget):
         self._row.label.setText(label)
         # The row helper is the status sentence; for "available" it carries the full shipped sentence.
         self._status.setVisible(bool(self._status.text()))
+        # A failed check is a problem, not a quiet fact like "Up to date.": warning tone.
+        self._status.setStyleSheet(f"color: {theme.WARN};" if state in ("failed", "verification_failed") else "")
         self._extra.setText(extra)
         self._extra.setVisible(bool(extra))
-        self._open_releases_btn.setVisible(state in ("available", "verification_failed") or self._recovery_needed)
+        self._open_releases_btn.setVisible(state in ("available", "failed", "verification_failed") or self._recovery_needed)
         self._download_btn.setVisible(state == "available" and self._download_state not in {"downloading", "installing"})
         self._check_btn.setVisible(state != "available" or self._download_state == "")
         self._check_btn.setEnabled(state != "checking")
@@ -252,7 +260,7 @@ class UpdatesPanel(QWidget):
                     "Downloaded and verified. Installs when ExileLens closes, or restart now."
                 )
             else:
-                self._progress.setText("Downloaded and verified. Restart to install.")
+                self._progress.setText("Downloaded and verified. Restart to update.")
             self._progress.setVisible(True)
             self._restart_btn.setVisible(True)
         elif state == "installing":

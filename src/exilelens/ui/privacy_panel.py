@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QSignalBlocker, Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtCore import QSignalBlocker, QSize, Qt
+from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from exilelens.cloud import consent, hooks
 from exilelens.ui.components import ThemedCheckBox, make_button, make_link_button
@@ -221,12 +221,15 @@ class ConsentCard(QFrame):
         self.usage_box = ThemedCheckBox(USAGE_LABEL)
         self.errors_box.setChecked(False)
         self.usage_box.setChecked(False)
-        boxes = QHBoxLayout()
+        # Side by side when they fit, stacked when they do not: at 150% text in a narrow window the row was wider
+        # than the page and clipped the card (and the page column) on the right.
+        boxes = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         boxes.setContentsMargins(0, 12, 0, 0)
         boxes.setSpacing(28)
         boxes.addWidget(self.errors_box)
         boxes.addWidget(self.usage_box)
         boxes.addStretch(1)
+        self._boxes = boxes
         layout.addLayout(boxes)
         self.save_button = make_button("Save", "secondary", compact=True)
         self.later_button = make_button("Not now", "tertiary", compact=True)
@@ -243,6 +246,25 @@ class ConsentCard(QFrame):
         self.save_button.clicked.connect(self._save)
         self.later_button.clicked.connect(self._later)
         self.see_button.clicked.connect(lambda: open_collected_dialog(self, self.cloud))
+
+    def _boxes_row_width(self) -> int:
+        margins = self.layout().contentsMargins()
+        return (self.errors_box.sizeHint().width() + self.usage_box.sizeHint().width() + 28
+                + margins.left() + margins.right())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - stacked boxes are the narrowest form
+        hint = super().minimumSizeHint()
+        margins = self.layout().contentsMargins()
+        narrow = max(self.errors_box.sizeHint().width(), self.usage_box.sizeHint().width()) + margins.left() + margins.right()
+        return QSize(min(hint.width(), max(narrow, 0)), hint.height())
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        stacked = self.width() < self._boxes_row_width()
+        direction = QBoxLayout.Direction.TopToBottom if stacked else QBoxLayout.Direction.LeftToRight
+        if self._boxes.direction() != direction:
+            self._boxes.setDirection(direction)
+            self._boxes.setSpacing(6 if stacked else 28)
 
     def _save(self) -> None:
         consent.set_consent(self.settings, usage=self.usage_box.isChecked(), errors=self.errors_box.isChecked(), cloud=self.cloud)

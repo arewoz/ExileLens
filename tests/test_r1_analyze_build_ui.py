@@ -61,7 +61,7 @@ def _analysis(probes=PROBES, *, slots=(SLOT_ROW,), request_id=1, **kwargs):
 
 
 CHAOS_NEED = {"code": "LOW_CHAOS_RES", "severity": "high", "metric": "chaos_res", "deficit": 41.0, "explanation": "Chaos resistance below cap."}
-WINDOWS_PATH = r"C:\Users\Player\Documents\Path of Building (PoE2)\Builds\UrkaBurkass.xml"
+WINDOWS_PATH = r"C:\Users\Player\Documents\Path of Building (PoE2)\Builds\Spark Stormweaver.xml"
 
 
 def _slot_probe(probe_id, name, line, *, offense=0.0, ehp=0.0, score=0.0, status="ok", breakpoints=()):
@@ -163,7 +163,7 @@ def test_strongest_tiles_keep_the_tested_change_and_merge_a_shared_defensive_win
     split = [_probe("LIFE", "Life", "+50 to maximum Life", 50.0, family="defense", ehp=3.0, max_hit=1.0),
              _probe("ARMOUR", "Armour", "+200 to Armour", 200.0, family="defense", ehp=1.0, max_hit=4.0)]
     keys = [tile["key"] for tile in build_analysis_view(_analysis(split))["tiles"]]
-    assert keys == ["damage", "ehp", "max_hit", "movement", "multi_impact"]
+    assert keys == ["damage", "ehp", "max_hit", "movement"]  # no stat moves several axes: no empty multi-impact card
 
 
 def test_empty_lanes_make_no_section_and_empty_tiles_say_why() -> None:
@@ -215,7 +215,7 @@ def test_page_renders_strongest_responses_fix_first_and_priorities() -> None:
                      "ANALYSIS COVERAGE", "No measurable response: Crit Chance.", "Based on stats ExileLens tested against this PoB build."):
         assert expected in detail
     assert "FIX FIRST" not in detail
-    assert "T · L · MAP" in window._header.text()
+    assert "T · L loadout · Enemy: Map" in window._header.text()
     for internal in ("hash1", "SPELL_SKILL_LEVELS", "probe", "NO_SIGNAL", "cache", "b.xml"):
         assert internal not in _page_text(window)
 
@@ -433,7 +433,7 @@ def test_default_view_has_no_internal_language_scores_or_file_path() -> None:
     for number in ("57", "28"):  # the internal opportunity numbers
         assert number not in text
     assert "C:\\" not in text and ".xml" not in text and "Users" not in text
-    assert window._header.text() == "UrkaBurkass · Default · MAP" and window._header.toolTip() == WINDOWS_PATH
+    assert window._header.text() == "Spark Stormweaver · Default loadout · Enemy: Map" and window._header.toolTip() == WINDOWS_PATH
 
 
 def test_slot_list_is_framed_as_upgrade_opportunities_in_the_same_order() -> None:
@@ -498,7 +498,7 @@ def test_strongest_cards_are_concise_and_an_empty_multi_impact_is_not_an_error()
     tiles = {tile["key"]: tile for tile in build_analysis_view(realistic_analysis())["tiles"]}
     assert (tiles["damage"]["change"], tiles["damage"]["note"]) == ("+1 Spell Skill Level", "Tied: +1 Projectile Skill Level")
     assert tiles["damage"]["tested_change"] == "+1 to Level of all Spell Skills" and tiles["damage"]["value"] == "+13.6%"
-    assert (tiles["multi_impact"]["value"], tiles["multi_impact"]["change"]) == ("", "No multi-impact stat measured")
+    assert "multi_impact" not in tiles  # no multi-impact stat: no empty card
     assert tiles["movement"]["change"] == "10% Movement Speed"
 
 

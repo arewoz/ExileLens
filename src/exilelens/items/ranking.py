@@ -259,7 +259,7 @@ def enrich_slot_comparison(
             label = "PoB-configured Full DPS"
         elif provenance == "POB_PRIMARY_SKILL":
             skill_name = str(primary_reference.get("skill_name") or "").strip()
-            label = f"{skill_name} (PoB primary)" if skill_name else "Selected PoB skill"
+            label = f"{skill_name} (main skill)" if skill_name else "Selected PoB skill"
         metric_profile = dict(metric_profile)
         metric_profile["primary_offense"] = {
             **(metric_profile.get("primary_offense") or {}),

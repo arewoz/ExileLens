@@ -122,7 +122,7 @@ def test_patreon_icon_uses_existing_asset_loader_and_sidebar_slot(monkeypatch: p
         assert not sidebar_button.icon().isNull()
 
         labels = [button.text() for button in dashboard.findChildren(QPushButton)]
-        assert labels.index("Support ExileLens") < labels.index("Discord") < labels.index("Report an Issue")
+        assert labels.index("Support ExileLens") < labels.index("Discord") < labels.index("Report an issue")
     finally:
         controller.shutdown()
         dashboard.deleteLater()

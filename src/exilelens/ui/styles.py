@@ -1100,7 +1100,7 @@ VERDICT_COLOR = {
 
 METRIC_DISPLAY = [
     ("primary_offense", "Damage"),
-    ("cast_attack_speed", "Cast/Attack Speed"),
+    ("cast_attack_speed", "Skill Speed"),
     ("ehp", "EHP"),
     ("worst_max_hit", "Max Hit"),
     ("life", "Life"),

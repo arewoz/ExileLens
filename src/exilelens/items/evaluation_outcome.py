@@ -232,7 +232,10 @@ def potential_suffix(outcome: dict[str, Any] | None) -> str:
     label = str(outcome.get("potential_verdict_label") or "").strip()
     if not label and outcome.get("potential_verdict"):
         label = VERDICT_LABELS.get(PublicVerdict(str(outcome["potential_verdict"])), "")
-    return f" · once usable: {label}" if label else ""
+    if not label:
+        return ""
+    # "once usable: MEANINGFUL DOWNGRADE" read as a promise; a downgrade stays one after the requirement is met.
+    return f" · even when usable: {label}" if "DOWNGRADE" in label.upper() else f" · once usable: {label}"
 
 
 # ------------------------------------------------------------------ verdict policy
@@ -647,8 +650,8 @@ def assess_quality(
         partial.append(
             _reason(
                 "PER_USE_DOT_NOT_MEASURED",
-                "this skill's damage over time (ignite/DoT) moved differently from its hit damage, and the "
-                "scored hit damage does not include it, so the measurement does not establish the total change",
+                "this skill's damage over time (ignite/DoT) changed differently from its hit damage, and only "
+                "hit damage is scored, so the total damage change is unknown",
             )
         )
     if isinstance(raw_current, dict) and isinstance(raw_candidate, dict):

@@ -186,7 +186,7 @@ class UpgradesFeature(QObject):
             return None
         if not self._build.build_info.is_ready or self.lane.engine is None:
             self.upgrade_search_failed.emit({"slot": slot, "mode": mode, "code": "NO_BUILD_LOADED", "reason": "",
-                                             "message": "No build loaded."})
+                                             "message": _not_ready_message(self._build.build_info.is_ready)})
             return None
         new_request_id = self.lane.next_request_id()
         request = UpgradeSearchRequest(
@@ -297,7 +297,7 @@ class UpgradesFeature(QObject):
         elif not body:
             problem = "There is no search to send yet."
         elif self.lane.engine is None or not self._build.build_info.is_ready:
-            problem = "No build loaded."
+            problem = _not_ready_message(self._build.build_info.is_ready)
         if problem:
             self._set_listing_run({"run_id": run_id, "slot": slot, "state": "FAILED", "message": problem})
             return False
@@ -610,3 +610,8 @@ class UpgradesFeature(QObject):
             diagnostics.get("calc_calls"), diagnostics.get("generator_seconds"),
         )
         self.upgrade_search_finished.emit(data)
+
+
+def _not_ready_message(build_ready: bool) -> str:
+    """A loaded build with Path of Building not (yet) running is not "No build loaded": say which one is missing."""
+    return "Path of Building is not running yet. Try again in a moment." if build_ready else "No build loaded."

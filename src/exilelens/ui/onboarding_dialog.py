@@ -41,16 +41,17 @@ QLabel#onboardingCardTitle { font-size:14px; font-weight:700; color:#f5f3ee; }
         header.addLayout(heading, 1)
         self._overall = StatusValue("Checking setup…", "neutral"); header.addWidget(self._overall, 0, Qt.AlignmentFlag.AlignTop)
         root.addLayout(header)
-        self._pob_card, self._pob_status, self._pob_detail, self._pob_action = self._card("Path of Building 2", "Configure")
-        self._build_card, self._build_status, self._build_detail, self._build_action = self._card("Current Build", "Choose build")
+        self._pob_card, self._pob_status, self._pob_detail, self._pob_action = self._card("Path of Building 2", "Choose folder")
+        self._build_card, self._build_status, self._build_detail, self._build_action = self._card("Current build", "Choose build")
         self._item_card, self._item_status, self._item_detail, _ = self._card("Item Check", "")
         root.addWidget(self._pob_card); root.addWidget(self._build_card); root.addWidget(self._item_card)
         self._pob_detect = make_button("Detect", "secondary"); self._pob_card.layout().insertWidget(1, self._pob_detect, 0, Qt.AlignmentFlag.AlignVCenter)
         self._pob_detect.clicked.connect(self._detect_pob)
         self._pob_action.clicked.connect(self._choose_pob); self._build_action.clicked.connect(self._choose_build)
+        root.addStretch(1)  # spare height goes below the cards, not between the title and its subtitle
         footer = QHBoxLayout(); self._diagnostics = make_button("Diagnostics", "tertiary"); self._diagnostics.clicked.connect(self._open_diagnostics)
         footer.addWidget(self._diagnostics); footer.addStretch(1)
-        self._skip = make_button("Skip for now", "tertiary"); self._skip.clicked.connect(self._skip_onboarding); footer.addWidget(self._skip)
+        self._skip = make_button("Finish setup later", "secondary"); self._skip.clicked.connect(self._skip_onboarding); footer.addWidget(self._skip)
         self._finish = make_button("Start using ExileLens", "primary"); self._finish.clicked.connect(self._finish_onboarding); footer.addWidget(self._finish); root.addLayout(footer)
         controller.build_changed.connect(lambda _info: self.refresh()); controller.engine_ready.connect(self.refresh); controller.engine_failed.connect(lambda _msg: self.refresh()); self.refresh()
 
@@ -70,8 +71,9 @@ QLabel#onboardingCardTitle { font-size:14px; font-weight:700; color:#f5f3ee; }
         try:
             from exilelens.config import detect_pob_identity
             version = detect_pob_identity(self.settings.pob_path).version
-            return f"Version {version}" if version != "unknown" else "Detected"
-        except Exception: return "Detected"
+            # Without a version, show the folder: "Detected" under a "Detected" status said nothing.
+            return f"Version {version}" if version != "unknown" else str(self.settings.pob_path)
+        except Exception: return str(self.settings.pob_path)
     @staticmethod
     def _tone(state: AppReadiness) -> str:
         if state is AppReadiness.READY: return "ok"
@@ -80,22 +82,30 @@ QLabel#onboardingCardTitle { font-size:14px; font-weight:700; color:#f5f3ee; }
 
     def refresh(self) -> None:
         status = derive_readiness(self.settings, self.controller); tone = self._tone(status.state)
-        self._overall.set_value("Ready" if status.ready else ("Needs attention" if tone == "error" else "Setup required" if tone == "warn" else "Initializing"), tone)
+        self._overall.set_value("Ready" if status.ready else ("Needs attention" if tone == "error" else "Setup required" if tone == "warn" else "Starting…"), tone)
         pob_bad = status.state is AppReadiness.POB_NOT_FOUND
         self._pob_status.set_value("Not found" if pob_bad else ("Needs attention" if status.state is AppReadiness.RUNTIME_ERROR else "Detected"), "error" if pob_bad or status.state is AppReadiness.RUNTIME_ERROR else "ok")
-        self._pob_detail.setText(self._pob_text()); self._pob_action.setText("Configure" if pob_bad else "Change"); self._pob_detect.setVisible(pob_bad)
-        build_text = "Ready" if status.ready else "Loading…" if status.state is AppReadiness.BUILD_LOADING else "Couldn’t be loaded" if status.state is AppReadiness.BUILD_ERROR else "Build required"
-        self._build_status.set_value(build_text, "ok" if status.ready else tone)
+        self._pob_detail.setText(self._pob_text()); self._pob_action.setText("Choose folder" if pob_bad else "Change folder"); self._pob_detect.setVisible(pob_bad)
+        waiting_for_pob = status.state in {AppReadiness.POB_NOT_FOUND, AppReadiness.RUNTIME_ERROR, AppReadiness.INITIALIZING}
+        build_text = "Ready" if status.ready else ("Loads once Path of Building starts" if status.state is AppReadiness.INITIALIZING else "Waiting for Path of Building") if waiting_for_pob else "Loading…" if status.state is AppReadiness.BUILD_LOADING else "Couldn’t be loaded" if status.state is AppReadiness.BUILD_ERROR else "Build required"
+        # A build cannot load before Path of Building is found: say so instead of a red "Build required" above its name.
+        self._build_status.set_value(build_text, "ok" if status.ready else "neutral" if waiting_for_pob else tone)
         self._build_detail.setText(status.detail if status.state in {AppReadiness.BUILD_ERROR, AppReadiness.BUILD_LOADING} else (getattr(self.controller.build_info, "name", "") or "Choose the PoB build you play."))
-        self._build_action.setText("Retry" if status.state is AppReadiness.BUILD_ERROR else ("Switch build" if getattr(self.controller.build_info, "name", "") else "Choose build"))
+        self._build_action.setText("Retry" if status.state is AppReadiness.BUILD_ERROR else ("Change build" if getattr(self.controller.build_info, "name", "") else "Choose build"))
         self._build_action.setEnabled(status.state not in {AppReadiness.INITIALIZING, AppReadiness.POB_NOT_FOUND, AppReadiness.RUNTIME_ERROR})
         self._item_status.set_value("Ready" if status.ready else "Waiting for setup", "ok" if status.ready else "neutral")
         self._item_detail.setText(f"Hover an item in PoE2    [ {self._hotkey().replace('+', ' + ')} ]" if status.ready else "Item Check will be ready when Path of Building and a build are ready.")
         self._item_detail.setStyleSheet("font-weight:700; color:#f5f3ee;" if status.ready else "")
-        self._finish.setEnabled(status.ready); self._skip.setVisible(not status.ready); self._diagnostics.setVisible(status.support_action_available)
+        # One way out at a time: "Start using ExileLens" once everything is ready, "Finish setup later" until then
+        # (a disabled primary button next to it read as the main action).
+        self._finish.setEnabled(status.ready); self._finish.setVisible(status.ready); self._skip.setVisible(not status.ready); self._diagnostics.setVisible(status.support_action_available)
         if status.ready:
             self._subtitle.setText("Ready for item checks")
             self._item_card.setStyleSheet("QWidget#onboardingCard { border: 1px solid rgba(203,184,146,110); background: rgba(203,184,146,18); }")
+        elif status.state is AppReadiness.INITIALIZING:
+            # Nothing for the player to do: say so, or "Finish setup later" reads as the only way forward.
+            self._subtitle.setText("Starting Path of Building. This finishes on its own.")
+            self._item_card.setStyleSheet("")
         else:
             self._subtitle.setText("Get ExileLens ready for item checks")
             self._item_card.setStyleSheet("")

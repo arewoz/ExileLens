@@ -102,7 +102,7 @@ def test_downgrade_leads_with_loss_then_insufficient_gain() -> None:
     why = build_why_explanation(_outcome("MINOR_DOWNGRADE", [_delta("primary_offense", -7.6), _delta("ehp", 3.5)]))
     assert _kinds(why) == ["loss", "gain"]
     assert why["reasons"][0]["text"] == "Damage falls 7.6%."
-    assert why["reasons"][1]["text"].endswith("but not enough to offset it.")
+    assert why["reasons"][1]["text"] == "EHP improves by 3.5%, but not enough to offset the Damage loss."
 
 
 def test_cap_loss_outranks_a_larger_harmless_gain() -> None:
@@ -136,7 +136,7 @@ def test_uncertain_leads_with_the_real_reason_and_names_the_measured_axis() -> N
     )
     assert _kinds(why) == ["uncertainty", "uncertainty"]
     assert why["reasons"][0]["text"] == "The main skill's damage change could not be measured."
-    assert why["reasons"][1]["text"] == "Defensive changes are still measured."
+    assert why["reasons"][1]["text"] == "EHP and Max Hit are measured in full."
     assert not any("50" in text for text in _texts(why)), "an unverified damage number is never stated"
 
 
@@ -254,7 +254,7 @@ def test_compact_does_not_repeat_the_quality_note() -> None:
     model = _model(outcome)
     apply_compact_tooltip(model)
     assert model["critical_notes"][0].startswith("◐")
-    assert [line["text"] for line in model["primary_reasons"]] == ["Defensive changes are still measured."]
+    assert [line["text"] for line in model["primary_reasons"]] == ["EHP and Max Hit are measured in full."]
 
 
 def test_compact_does_not_repeat_a_blocker_row_but_more_info_keeps_it() -> None:

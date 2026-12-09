@@ -30,6 +30,7 @@ from exilelens.filters.style_system import native_style
 from exilelens.platform.windows.poe2_paths import find_poe2_filter_directory, verify_poe2_filter_directory
 from exilelens.ui import theme
 from exilelens.ui.components import Disclosure, Section, make_button
+from exilelens.ui.dashboard_widgets import ChevronComboBox
 from exilelens.ui.styles import apply_scroll_area_theme
 
 
@@ -240,28 +241,30 @@ class FiltersPage(QWidget):
         self._personalization = QLabel("General")
         self._personalization.setObjectName("fieldLabel")
         self._personalization.setWordWrap(True)
-        self._analyze = make_button("Analyze Build", "secondary", compact=True)
-        self._analyze.setToolTip("Optional: measure build responses in PoB for personalized opportunities.")
+        # Named for what it does on this page (tailor the filter); it runs the same build analysis as Analyze Build.
+        self._analyze = make_button("Tailor to this build", "secondary", compact=True)
+        self._analyze.setToolTip("Optional: runs Analyze Build in PoB so the filter highlights what your build needs.")
         self._analyze.clicked.connect(self._analyze_clicked)
         state_row = QHBoxLayout()
         state_row.addWidget(self._personalization, 1)
         state_row.addWidget(self._analyze)
         config.add_layout(state_row)
         row = QHBoxLayout()
-        self._profile = QComboBox()
-        self._profile.setAccessibleName("Loot filter profile")
+        self._profile = _stretch_combo()
+        self._profile.setAccessibleName("Loot filter strictness")
         for name in FilterProfileName:
             self._profile.addItem(name.value, name)
         from exilelens.filters.profile_policy import normalize_level
         saved_level, _ = normalize_level(getattr(settings, "filter_profile", ""))
         self._profile.setCurrentIndex(self._profile.findData(FilterProfileName(saved_level)))
-        self._theme = QComboBox()
+        self._theme = _stretch_combo()
         self._theme.setAccessibleName("Loot filter theme")
         for name in FilterThemeName:
             self._theme.addItem(name.value, name)
         saved_theme = self._theme.findText(getattr(settings, "filter_theme", "Void Gold"))
         self._theme.setCurrentIndex(max(0, saved_theme))
-        for title, control in (("Profile", self._profile), ("Theme", self._theme)):
+        # "Strictness", not "Profile": Item Check already has a Profile (Balanced/Offense/...) in Settings.
+        for title, control in (("Strictness", self._profile), ("Theme", self._theme)):
             field = QVBoxLayout()
             label = QLabel(title)
             label.setBuddy(control)
@@ -280,7 +283,7 @@ class FiltersPage(QWidget):
         self._profile_notice.setWordWrap(True)
         self._profile_notice.setVisible(bool(self._profile_notice.text()))
         config.add_widget(self._profile_notice)
-        self._install = make_button("Generate && Install", "primary")
+        self._install = make_button("Generate && install", "primary")
         self._install.setAccessibleName("Generate & Install")
         self._install.clicked.connect(self._generate_install)
         self._check_install = make_button("Check installation", "secondary")
@@ -304,12 +307,12 @@ class FiltersPage(QWidget):
 
         preview = section("Preview")
         preview_controls = QHBoxLayout()
-        self._scene_preset = QComboBox()
+        self._scene_preset = _stretch_combo()
         self._scene_preset.setAccessibleName("Preview sample")
         for name in ("Mixed Loot", "Showcase", RANDOM_SCENE, "Real Game Cluster", "Hero Cluster", "Value Dense",
                      "Hero Drop", "Clutter Stress Test", "Observed Currency"):
             self._scene_preset.addItem(name)
-        self._environment = QComboBox()
+        self._environment = _stretch_combo()
         self._environment.setAccessibleName("Preview lighting")
         self._environment.addItems(("Dark ruins", "Sunlit stone"))
         reroll = make_button("Reroll", "secondary", compact=True)
@@ -341,7 +344,7 @@ class FiltersPage(QWidget):
         self._build_label = QLabel()
         self._build_label.setWordWrap(True)
         details.add_widget(self._build_label)
-        refresh = make_button("Refresh build", "secondary", compact=True)
+        refresh = make_button("Sync with PoB2", "secondary", compact=True)
         refresh.clicked.connect(self._refresh_build)
         details.add_widget(refresh)
         self._intel_label = QLabel()
@@ -423,7 +426,7 @@ class FiltersPage(QWidget):
         self._config_changed()
 
     def _refresh_build(self) -> None:
-        self._build_label.setText("Refreshing connected build...")
+        self._build_label.setText("Syncing with Path of Building…")
         self.controller.reload_evaluation_build()
         self._refresh_build_info()
 
@@ -523,7 +526,8 @@ class FiltersPage(QWidget):
         elif self._needs is not None and self._needs.has_measurement:
             summary = "Personalized" if self._needs.coverage == Coverage.MEASURED else "Partial personalization"
         else:
-            summary = "General"
+            # "General · <build>" read as already tailored to that build; it is the general filter until tailored.
+            summary = "General filter, not tailored yet" if connected else "General filter"
         if connected:
             summary += " · " + self._build_label_name()
         if self._intel_state == IntelState.ANALYZING:
@@ -532,7 +536,7 @@ class FiltersPage(QWidget):
         if hasattr(self, "_analyze"):
             busy = self._intel_state == IntelState.ANALYZING
             self._analyze.setEnabled(not busy and bool(getattr(self.controller.build_info, "is_ready", False)))
-            self._analyze.setText("Analyzing…" if busy else ("Re-analyze Build" if self._needs is not None else "Analyze Build"))
+            self._analyze.setText("Analyzing…" if busy else ("Refresh for this build" if self._needs is not None else "Tailor to this build"))
 
     def _engine_failed(self, message: str) -> None:
         self._build_label.setText(f"Build error: {message}")
@@ -762,7 +766,10 @@ class FiltersPage(QWidget):
                        if decision.effect or decision.minimap_icon]
         self._effect_status.setText("Native effects (separate from labels): " + (" · ".join(effect_rows[:9]) or "none in this scene"))
         quiet = sum(1 for _, d in entries if not d.hidden and d.state == "QUIET")
-        self._preview_status.setText(f"{len(labels)} visible · {quiet} quiet · {counts['Hidden']} hidden")
+        # "quiet" was unexplained: still shown, smaller, without sound, beam or minimap icon.
+        self._preview_status.setText(
+            f"{len(labels)} visible · {quiet} quiet (smaller, no sound or beam) · {counts['Hidden']} hidden"
+        )
 
     def _reflow_preview(self, *_args) -> None:
         """Repack existing labels when the available preview width changes."""
@@ -862,10 +869,10 @@ class FiltersPage(QWidget):
             f"{pending}\n"
             "In-game refresh: unconfirmed. The dashboard cannot read which file bytes PoE2 has loaded; "
             "select/refresh the filter in game after installing.")
-        self._configuration_state.setText(
-            f"Selected: {selected[0]} / {selected[1]}\n"
-            f"Generated: {generated[0] + ' / ' + generated[1] if generated and self._filter_text else 'unavailable'}\n"
-            f"Installed: {info.get('profile', 'Unknown') + ' / ' + info.get('theme', 'Unknown') if info else 'none'}")
+        # Selected / generated / installed used to be three lines here, then said again by the notice below. The
+        # notice says what matters (does the game have this preview?); the full record stays in the details.
+        self._configuration_state.setText("")
+        self._configuration_state.setVisible(False)
         if (self._filter_text and info and generated and
                 info.get("body_sha256") == generated[3]):
             short_state = "Installed file matches this preview. Confirm refresh in PoE2."
@@ -887,7 +894,7 @@ class FiltersPage(QWidget):
                 self._status.setText("Wait for the selected filter to finish generating.")
                 return
         self._install.setEnabled(False)
-        self._status.setText("Generating and installing...")
+        self._status.setText("Generating and installing…")
         try:
             self._generate()
             profile_data = self._profile.currentData()
@@ -905,3 +912,10 @@ class FiltersPage(QWidget):
             self._status.setText(f"Installation failed: {exc}")
         finally:
             self._update_actions()
+
+
+def _stretch_combo() -> ChevronComboBox:
+    """A combo with the dashboard's chevron that still fills its row like the plain combo it replaces."""
+    combo = ChevronComboBox()
+    combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+    return combo

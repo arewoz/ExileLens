@@ -85,6 +85,9 @@ _DISPLAY_INDEX = {key: index for index, key in enumerate(_DISPLAY_PRIORITY)}
 _EMPHASIS_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "muted": 4}
 
 _EHP_COMPONENT_KEYS = frozenset({"life", "energy_shield"})
+_ELEMENT_MAX_HIT_KEYS = frozenset(
+    {"physical_max_hit", "fire_max_hit", "cold_max_hit", "lightning_max_hit", "chaos_max_hit"}
+)
 
 _NOT_VIABLE_CODES = frozenset(
     {
@@ -257,8 +260,8 @@ def impact_marker(row: dict[str, Any]) -> str:
     cap_state = str(row.get("cap_state") or "")
     if cap_state == "CAP_LOST" or str(row.get("key") or "") in {"cannot_equip", "requirement"}:
         return "!"
-    if str(row.get("emphasis") or "") == "critical" and _is_loss_row(row):
-        return "!"
+    # A critical loss keeps its stronger colour and weight, but the same "▼" as every loss: "! MAX HIT -8.3%" beside
+    # "▼ SPARK -17.9%" read as a warning the larger loss did not get. "!" stays for blockers and lost caps.
     if _is_loss_row(row):
         return "▼"
     if _is_gain_row(row):
@@ -376,8 +379,25 @@ def select_impact_rows(rows: list[dict[str, Any]], *, limit: int = MAX_IMPACT_RO
     candidates = [row for row in rows if not _is_zero_row(row)]
     # EHP already is Life + Energy Shield. Showing all three is one fact read three
     # times; the components stay on More Info's raw PoB figures.
-    if any(str(row.get("key")) == "ehp" for row in candidates):
-        candidates = [row for row in candidates if str(row.get("key")) not in _EHP_COMPONENT_KEYS]
+    ehp_row = next((row for row in candidates if str(row.get("key")) == "ehp"), None)
+    if ehp_row is not None:
+        # ...unless a component moves the other way: "Life +18%" while EHP falls is the swap's main stat (life for
+        # energy shield), and hiding it left only the losses in Build Impact.
+        candidates = [
+            row for row in candidates
+            if str(row.get("key")) not in _EHP_COMPONENT_KEYS or _is_gain_row(row) != _is_gain_row(ehp_row)
+        ]
+    # "Fire Max Hit -10.9%" under "Max Hit -10.9%" is the same fact twice (the worst element is the overall Max Hit);
+    # it pushed out rows the Why text then cited, such as Cast/Attack Speed. An element that moves differently stays.
+    worst = next((row for row in candidates if str(row.get("key")) == "worst_max_hit"), None)
+    if worst is not None:
+        worst_magnitude = _row_magnitude(worst)
+        candidates = [
+            row for row in candidates
+            if str(row.get("key")) not in _ELEMENT_MAX_HIT_KEYS
+            or abs(_row_magnitude(row) - worst_magnitude) >= 0.1
+            or _is_loss_row(row) != _is_loss_row(worst)
+        ]
     if not candidates:
         candidates = list(rows)[:MIN_IMPACT_ROWS]
     ranked = sorted(candidates, key=_decision_rank)
@@ -502,11 +522,16 @@ def rows_from_outcome_deltas(outcome: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         if abs(amount) < MATERIAL_LOSS_ABS:
             continue
+        # A lost cap already has its own row ("Chaos Res  cap lost  -42"); the overcap change beside it said the
+        # same loss twice.
+        if str(resist.get("state") or "") == "CAP_LOST":
+            continue
         element = str(resist.get("element") or "").lower()
         rows.append(
             {
                 "key": f"{element}_res_buffer",
-                "label": f"{_ELEMENT_NAMES.get(element, element.title())} Res Buffer",
+                # "Buffer" was unexplained: it is the resistance above the cap.
+                "label": f"{_ELEMENT_NAMES.get(element, element.title())} Res over cap",
                 "delta_text": f"{amount:+.0f}",
                 "direction": "negative" if amount < 0 else "positive",
                 "emphasis": "high" if amount <= -10 else "medium",
@@ -671,13 +696,13 @@ def _semantic_notes(model: dict[str, Any], impact_rows: list[dict[str, Any]]) ->
         if pct is None:
             continue
         if key == "ehp" and float(pct) <= -LARGE_SURVIVABILITY_LOSS_PCT:
-            add("⚠ Large survivability loss")
+            add(f"⚠ EHP falls {abs(float(pct)):.1f}%")  # the real size: "over 10%" beside -75.7% undersold it
         if (
             key == "primary_offense"
             and str(row.get("delta_kind") or "MEASURED") in {"MEASURED", "MEASURED_ZERO"}
             and float(pct) <= -LARGE_DAMAGE_LOSS_PCT
         ):
-            add("⚠ Large damage loss")
+            add(f"⚠ Damage falls {abs(float(pct)):.1f}%")
 
     notes = notes[:MAX_NOTES]
     # TRUST-01B: build-source context never displaces an Item Check warning and never grows the budget.
@@ -719,6 +744,15 @@ def _replacement_choices(model: dict[str, Any]) -> list[dict[str, Any]]:
         return choices
     options = list((model.get("slot_options") or {}).get("options") or [])
     return options
+
+
+# Slot names like the other slots ("Replacing: Helmet"); "your off-hand item" read oddly for a quiver.
+_WEAPON_SLOT_WORDS = {
+    "Weapon 1": "Main hand",
+    "Weapon 2": "Off-hand",
+    "Weapon 1 Swap": "Swap main hand",
+    "Weapon 2 Swap": "Swap off-hand",
+}
 
 
 def replacing_line(model: dict[str, Any]) -> str:
@@ -783,6 +817,8 @@ def replacing_line(model: dict[str, Any]) -> str:
     if not name:
         compared = model.get("compared_against") or {}
         name = str(compared.get("name") or "").strip()
+        # With no item name the fallback is the PoB slot id: "Replacing: Weapon 2" named no item a player knows.
+        name = _WEAPON_SLOT_WORDS.get(name, name)
     if name:
         suffix = f" (also removes {paired_offhand_name})" if paired_offhand_cleared and paired_offhand_name else ""
         return f"Replacing: {name}{suffix}"
@@ -925,7 +961,8 @@ def apply_compact_tooltip(model: dict[str, Any]) -> None:
         or model.get("profile_indicator")
         or ""
     ).strip()
-    model["profile_line"] = f"Profile: {profile_label}" if profile_label else ""
+    # Balanced is the default: repeating it under every verdict is noise. Another profile is worth stating.
+    model["profile_line"] = f"Profile: {profile_label}" if profile_label and profile_label.lower() != "balanced" else ""
     # The score (and Build Value delta, which is the same number minus 50) is More Info.
     model["build_value_line"] = ""
     model["overall_line"] = headline

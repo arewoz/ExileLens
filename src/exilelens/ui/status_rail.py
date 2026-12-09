@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Callable, Sequence
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QFont, QFontInfo, QFontMetrics, QIcon
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -37,13 +37,13 @@ _LINK_SPECS = (
      "Open Settings to link Patreon or support ExileLens."),
     ("discord", "Discord", "discord",
      "Join the ExileLens Discord for questions, feedback and community help."),
-    ("issues", "Report an Issue", "github",
+    ("issues", "Report an issue", "github",
      "Open the ExileLens issue tracker on GitHub to report a bug."),
 )
 
 
 class _NavButton(QPushButton):
-    """Navigation entry. Text in the wide rail, icon in the compact rail, optional count."""
+    """Navigation entry: its name in both rails (a smaller shared size in the compact one), optional count."""
 
     def __init__(self, page_id: str, label: str, icon_name: str, parent: QWidget | None = None) -> None:
         super().__init__(label, parent)
@@ -55,18 +55,25 @@ class _NavButton(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setAccessibleName(label)
-        self.setFixedHeight(theme.NAV_ITEM_HEIGHT + 4)
+        self.setFixedHeight(theme.row_px(38))
         self._count_label = QLabel("", self)
         self._count_label.setObjectName("railNavCount")
         self._count_label.hide()
         self._compact = False
         self._count = 0
+        self._note = ""
         self._experimental = ExperimentalBadge(self) if page_id in {"build_analysis", "upgrades", "filters"} else None
         if self._experimental:
             self.setAccessibleDescription("Experimental feature")
 
     def label(self) -> str:
         return self._label
+
+    def set_note(self, note: str) -> None:
+        """A one-dot hint for the compact rail (the wide rail says it in its footer): "Update available" on Settings."""
+        self._note = note
+        self.setToolTip(f"{self._label} · {note}" if (note and self._compact) else (self._label if self._compact else ""))
+        self._sync_count()
 
     def set_count(self, count: int) -> None:
         self._count = max(0, int(count))
@@ -76,52 +83,90 @@ class _NavButton(QPushButton):
     def set_compact(self, compact: bool) -> None:
         self._compact = compact
         if compact:
-            icon = QIcon()
-            idle = outline_icon(self._icon_name, theme.TEXT_BODY, 20).pixmap(20, 20)
-            on = outline_icon(self._icon_name, theme.TEXT, 20).pixmap(20, 20)
-            icon.addPixmap(idle, QIcon.Mode.Normal, QIcon.State.Off)
-            icon.addPixmap(on, QIcon.Mode.Normal, QIcon.State.On)
-            self.setIcon(icon)
-            self.setIconSize(QSize(20, 20))
-            self.setText("")
-            self.setToolTip(self._label)
-            self.setFixedSize(112 if self._experimental else 44,
-                              theme.scaled_px(58) if self._experimental else theme.NAV_ITEM_HEIGHT + 4)
-            if self._experimental:
-                self.setIcon(QIcon())
-                self.setText(self._label)
-                self.setStyleSheet(f"text-align:left; font-size:{theme.scaled_px(11)}px; padding:0 4px 18px 4px;")
+            # Names, not icons (owner decision 2026-12-09): every entry reads the same as in the wide rail, only the
+            # "Experimental" tag moves under the name. The tooltip repeats the name for elided text at large sizes.
+            self.setIcon(QIcon())
+            self.setText(self._label)
+            self.setToolTip(f"{self._label} · {self._note}" if self._note else self._label)
+            # Name and the "Experimental" tag stacked tightly: at 150% text a 560px-tall window must still hold
+            # every entry (taller entries overflowed the rail and were drawn over each other).
+            self._compact_size = (theme.COMPACT_RAIL_WIDTH - 20, 44 if self._experimental else 38)
+            self._compact_base = (f"text-align:left; padding:0 4px {theme.scaled_px(14)}px 10px;" if self._experimental
+                                  else "text-align:left; padding-left:10px;")
+            self.apply_compact_font(0)
         else:
             self.setIcon(QIcon())
             self.setText(self._label)
             self.setToolTip("")
             self.setMinimumWidth(0)
             self.setMaximumWidth(16777215)
-            self.setFixedHeight(theme.NAV_ITEM_HEIGHT + 4)
-            if self._experimental:
-                self.setStyleSheet(f"font-size:{theme.scaled_px(12)}px; text-align:left; padding-left:10px;")
+            self.setFixedHeight(theme.row_px(38))
+            # Same text size as Overview/Settings: the muted "Experimental" tag already sets these apart, and a
+            # smaller name made them look disabled (most visibly with 125% Windows text).
+            self.setStyleSheet("text-align:left; padding-left:10px;" if self._experimental else "")
         self._sync_count()
         self._place_count()
+        self._place_experimental()
+
+    def _compact_text_width(self) -> int:
+        return (theme.COMPACT_RAIL_WIDTH - 20) - 28  # 3px accent border + 10px padding left, 2px + 9px right, slack
+
+    def compact_fit_px(self) -> int:
+        """The font size at which this name fits the fixed 136px rail, down to 80% of the normal size."""
+        self.setStyleSheet(self._compact_base)
+        self.ensurePolished()
+        size = QFontInfo(self.font()).pixelSize()
+        font = QFont(self.font())
+        font.setWeight(QFont.Weight.DemiBold)  # the current page's entry is semibold: fit the widest state
+        fitted = size
+        while fitted > size * 0.8 and QFontMetrics(font).horizontalAdvance(self._label) > self._compact_text_width():
+            fitted -= 1
+            font.setPixelSize(fitted)
+        return fitted
+
+    def apply_compact_font(self, px: int) -> None:
+        """One size for every compact entry (the rail picks the smallest that fits all); a name that still does not
+        fit is cut with "…", and the tooltip keeps it whole."""
+        self.setStyleSheet(f"{self._compact_base} font-size:{px}px;" if px else self._compact_base)
+        self.ensurePolished()
+        font = QFont(self.font())
+        font.setWeight(QFont.Weight.DemiBold)
+        metrics = QFontMetrics(font)
+        self.setText(metrics.elidedText(self._label, Qt.TextElideMode.ElideRight, self._compact_text_width()))
+        # Height from the name's own line, not the text-scaled nav token: at 150% text the token made every entry
+        # 55-66px tall and the rail no longer fit a 560px window.
+        width, base_height = self._compact_size
+        if self._experimental:
+            self._experimental.adjustSize()
+            tag = self._experimental.height()
+            height = max(base_height, metrics.height() + tag + 4)
+        else:
+            height = max(38, metrics.height() + 16)
+        self._compact_size = (width, height)
+        # A style sheet repolish rewrites min/max sizes, so the size is fixed after it.
+        self.setFixedSize(*self._compact_size)
         self._place_experimental()
 
     def _place_experimental(self) -> None:
         if getattr(self, "_experimental", None):
             self._experimental.adjustSize()
             if self._compact:
-                self._experimental.move(4, self.height() - self._experimental.height() - 3)
+                self._experimental.move(10, self.height() - self._experimental.height() - 5)
             else:
                 self._experimental.move(self.width() - self._experimental.width() - 7,
                                         (self.height() - self._experimental.height()) // 2)
 
     def _sync_count(self) -> None:
-        if self._count <= 0:
+        note = bool(self._note) and self._compact
+        if self._count <= 0 and not note:
             self._count_label.hide()
             return
         if self._compact:
             self._count_label.setText("")
             self._count_label.setFixedSize(12, 12)
+            color = theme.WARN if self._count > 0 else theme.ACCENT
             self._count_label.setStyleSheet(
-                f"background:{theme.WARN}; border-radius:6px; border:2px solid {theme.RAIL_BG};"
+                f"background:{color}; border-radius:6px; border:2px solid {theme.RAIL_BG};"
             )
         else:
             self._count_label.setStyleSheet("")
@@ -133,7 +178,7 @@ class _NavButton(QPushButton):
         self._place_experimental()
 
     def _place_count(self) -> None:
-        if self._count <= 0:
+        if self._count_label.isHidden():
             return
         if self._compact:
             self._count_label.move(self.width() - 16, 2)
@@ -147,6 +192,10 @@ class _NavButton(QPushButton):
         self._place_experimental()
 
 
+#: Shorter words for the compact rail (100px of text): "Needs attenti…" and "No build sele…" hid the very thing to fix.
+_COMPACT_WORDS = {"Needs attention": "Attention", "Setup needed": "Setup", "No build selected": "No build"}
+
+
 class _StatusBlock(QPushButton):
     """Three lines: dot + status word, build name, PoB connection. Click goes to Overview."""
 
@@ -156,10 +205,12 @@ class _StatusBlock(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self._dot = StatusDot("neutral")
-        self._word = QLabel("")
+        self._word = ElidedLabel("")
         self._word.setObjectName("railStatusWord")
+        self._word.set_elide_mode(Qt.TextElideMode.ElideRight)  # "Not conne…" in the compact rail at 150% text
         self._build = ElidedLabel("")
         self._build.setObjectName("railBuildName")
+        self._build.set_elide_mode(Qt.TextElideMode.ElideRight)
         self._pob = ElidedLabel("")
         self._pob.setObjectName("railPobLine")
         top = QHBoxLayout()
@@ -178,6 +229,7 @@ class _StatusBlock(QPushButton):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self._compact = False
         self._tone = "neutral"
+        self._status: AppStatus | None = None
 
     def sizeHint(self) -> QSize:  # noqa: N802 - a QPushButton ignores its child layout's size
         hint = self.layout().sizeHint()
@@ -188,14 +240,15 @@ class _StatusBlock(QPushButton):
         return QSize(hint.width(), hint.height() + 4)
 
     def apply(self, status: AppStatus) -> None:
+        self._status = status
         self._tone = status.tone
         self._dot.set_status(status.tone)
-        self._word.setText(status.label)
+        self._word.set_full_text(self._short(status.label))
         color = theme.STATUS_COLORS.get(status.tone, theme.NEUTRAL)
         if status.tone == "neutral":
             color = theme.TEXT_BODY
         self._word.setStyleSheet(f"color:{color};")
-        self._build.set_full_text(status.build_name)
+        self._build.set_full_text(self._short(status.build_name))
         self._pob.set_full_text(status.pob_line)
         description = f"{status.label}. {status.build_name}. {status.pob_line}"
         self.setAccessibleName(description)
@@ -203,19 +256,25 @@ class _StatusBlock(QPushButton):
 
     def set_compact(self, compact: bool) -> None:
         self._compact = compact
-        for widget in (self._word, self._build, self._pob):
-            widget.setVisible(not compact)
+        # The compact rail keeps the status word and the build name (owner decision 2026-12-09: text, not a lone
+        # dot); the PoB line is the one that goes, its state is already in the word.
+        self._pob.setVisible(not compact)
         if compact:
-            self._column.setContentsMargins(0, 0, 0, 0)
-            self._top_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.setFixedSize(44, 40)
-            self._dot.set_dot_size(12)
+            self._column.setContentsMargins(10, 8, 6, 8)
+            self.setFixedWidth(theme.COMPACT_RAIL_WIDTH - 20)
+            self.setMinimumHeight(0)
+            self.setMaximumHeight(16777215)
         else:
             self._column.setContentsMargins(10, 8, 10, 10)
             self.setMinimumSize(0, 0)
             self.setMaximumSize(16777215, 16777215)
-            self._dot.set_dot_size(theme.STATUS_DOT_SIZE)
+        self._dot.set_dot_size(theme.STATUS_DOT_SIZE)
+        if self._status is not None:
+            self.apply(self._status)
         self.setToolTip(self.accessibleName() if compact else "")
+
+    def _short(self, text: str) -> str:
+        return _COMPACT_WORDS.get(text, text) if self._compact else text
 
 
 class _VersionText(QPushButton):
@@ -333,7 +392,7 @@ class StatusRail(QWidget):
             button.setObjectName("railSupport" if key == "support" else "railLink")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-            button.setFixedHeight(theme.scaled_px(40 if key == "support" else 36))
+            button.setFixedHeight(theme.row_px(40 if key == "support" else 36))
             button.setToolTip(tooltip)
             button.setAccessibleName(label)
             apply_button_icon(button, icon_name, ui_scale=1.0)
@@ -442,6 +501,10 @@ class StatusRail(QWidget):
         self._update_button.setText(text)
         self._update_button.setVisible(bool(text) and not self._compact)
         self._pending_update_text = text
+        # The compact rail has no footer: a dot on Settings, where the update is, says it instead.
+        settings_nav = self._nav_buttons.get("settings")
+        if settings_nav is not None:
+            settings_nav.set_note(text)
 
     # --- responsive -------------------------------------------------------------
 
@@ -457,6 +520,10 @@ class StatusRail(QWidget):
         self._status_block.set_compact(compact)
         for button in self._nav_buttons.values():
             button.set_compact(compact)
+        if compact and self._nav_buttons:
+            shared_px = min(button.compact_fit_px() for button in self._nav_buttons.values())
+            for button in self._nav_buttons.values():
+                button.apply_compact_font(shared_px)
         for key, button in self._links.items():
             label = next(spec[1] for spec in _LINK_SPECS if spec[0] == key)
             # Re-resolve the stylesheet first: QStyleSheetStyle rewrites min/max sizes on repolish, which would
@@ -464,13 +531,13 @@ class StatusRail(QWidget):
             set_property(button, "compact", compact)
             if compact:
                 button.setText("")
-                button.setFixedSize(44, theme.scaled_px(40 if key == "support" else 36))
+                button.setFixedSize(44, 40 if key == "support" else 36)  # icon only: no text to scale
                 button.setToolTip(label)
             else:
                 button.setText(label)
                 button.setMinimumWidth(0)
                 button.setMaximumWidth(16777215)
-                button.setFixedHeight(theme.scaled_px(40 if key == "support" else 36))
+                button.setFixedHeight(theme.row_px(40 if key == "support" else 36))
                 button.setToolTip(next(spec[3] for spec in _LINK_SPECS if spec[0] == key))
         self._version_row_widget.setVisible(not compact)
         self._update_button.setVisible(bool(self._update_button.text()) and not compact)

@@ -106,8 +106,8 @@ MARKET_PRICES_COPY = (
 class SettingsPage(ColumnPage):
     """One scrolling page, in the shipped section order. Settings apply immediately.
 
-    Top to bottom: the Path of Building setup card, Hotkey, Updates (the free manual flow, then the Seamless
-    updates supporter zone), Item evaluation, Overlay, Privacy, and the page foot (Reset, with a pointer to
+    Top to bottom: the Path of Building setup card, Hotkey, Item evaluation, Overlay, Updates (the free manual flow,
+    then the Seamless updates supporter zone), Privacy, and the page foot (Reset, with a pointer to
     Diagnostics). There is no Advanced section: the folder and build pickers live on the card, logs and reports
     live on Diagnostics.
     """
@@ -136,9 +136,10 @@ class SettingsPage(ColumnPage):
         for section in (
             self._build_pob_section(),
             self._build_hotkey_section(),
-            self._build_updates_section(),
+            # How items are judged comes before the update and supporter zone (owner decision 2026-12-09).
             self._build_evaluation_section(),
             self._build_overlay_section(),
+            self._build_updates_section(),
             self._build_privacy_section(),
             self._build_reset_section(),
         ):
@@ -236,10 +237,17 @@ class SettingsPage(ColumnPage):
         self._ui_scale.setCurrentIndex(max(scale_index, 0) if scale_index >= 0 else 1)
         self._ui_scale.currentIndexChanged.connect(self._on_ui_scale_changed)
 
-        self._auto_hide = QLineEdit(str(settings.overlay_auto_hide_seconds))
-        self._auto_hide.editingFinished.connect(self._persist_numeric_settings)
-        self._auto_hide.setFixedWidth(theme.SETTINGS_SELECT_WIDTH)
-        self._auto_hide.setAccessibleName("Auto hide (seconds)")
+        # A picker instead of a free "0.0" text field: 0 means the overlay stays until you move on, so say "Never".
+        self._auto_hide = ChevronComboBox()
+        current_hide = float(getattr(settings, "overlay_auto_hide_seconds", 0.0) or 0.0)
+        choices = [0.0, 5.0, 10.0, 15.0, 30.0, 60.0]
+        if current_hide not in choices:
+            choices = sorted(choices + [current_hide])
+        for seconds in choices:
+            self._auto_hide.addItem("Never" if seconds <= 0 else f"After {seconds:g} s", seconds)
+        self._auto_hide.setCurrentIndex(max(self._auto_hide.findData(current_hide), 0))
+        self._auto_hide.currentIndexChanged.connect(lambda _index: self._persist_numeric_settings())
+        self._auto_hide.setAccessibleName("Hide the overlay automatically")
 
         self._show_hints = ThemedSwitch("Show hotkey hints")
         self._show_hints.setChecked(bool(getattr(settings, "show_hotkey_hints", True)))
@@ -264,6 +272,11 @@ class SettingsPage(ColumnPage):
         self._hotkey_elevation_status.setWordWrap(True)
         self._hotkey_elevation_status.setObjectName("helperText")
         self._hotkey_elevation_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        # Why Item Check is off, in the row Overview sends the player to ("Item Check is not active" › Open Settings).
+        self._hotkey_health = WrapLabel("")
+        self._hotkey_health.setObjectName("helperText")
+        self._hotkey_health.setStyleSheet(f"color: {theme.WARN};")
+        self._hotkey_health.setVisible(False)
         self.controller.price_check_hotkey.hotkey_tested.connect(self._hotkey_test_succeeded)
 
         self._build_league_controls()
@@ -335,7 +348,7 @@ class SettingsPage(ColumnPage):
         self._pob_state = StatusValue("", "neutral")
         self._pob_path_label = MonoPathLabel(self._pob_path, selectable=True)
         self._pob_path_label.setAccessibleName("Path of Building folder")
-        self._detect_pob_btn = make_button("Detect", "tertiary", compact=True, tooltip="Look for Path of Building automatically")
+        self._detect_pob_btn = make_button("Detect", "secondary", compact=True, tooltip="Look for Path of Building automatically")
         self._detect_pob_btn.clicked.connect(self._auto_detect_pob)
         self._change_pob_btn = make_button("Change folder", "secondary", compact=True)
         self._change_pob_btn.clicked.connect(self._browse_pob)
@@ -347,7 +360,8 @@ class SettingsPage(ColumnPage):
         self._install_row = CardRow("Installation")
         for widget in (self._pob_state, self._pob_path_label, self._pob_status):
             self._install_row.add_value(widget)
-        for button in (self._detect_pob_btn, self._change_pob_btn, self._reconnect_btn):
+        # The primary action comes first, as everywhere else (Overview, the Build row).
+        for button in (self._reconnect_btn, self._change_pob_btn, self._detect_pob_btn):
             self._install_row.add_action(button)
         card.add_row(self._install_row)
 
@@ -358,9 +372,15 @@ class SettingsPage(ColumnPage):
         self._build_age = QLabel("")
         self._build_age.setObjectName("helperText")
         self._build_state = StatusValue("", "neutral")
+        # The reason this row is lifted, as Overview says it ("The build file changed on disk").
+        self._build_reason = WrapLabel("")
+        self._build_reason.setObjectName("helperText")
+        self._build_reason.setStyleSheet(f"color: {theme.WARN};")
+        self._build_reason.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self._build_reason.setVisible(False)
         self._build_path_label = MonoPathLabel(self._build_path, selectable=True)
         self._build_path_label.setAccessibleName("Build file")
-        self._reload_btn = make_button("Sync with PoB2", "tertiary", compact=True, tooltip="Refresh the linked local PoB2 file. This does not import your live character.")
+        self._reload_btn = make_button("Sync with PoB2", "secondary", compact=True, tooltip="Reload your build file from Path of Building. This does not import your live character.")
         self._reload_btn.clicked.connect(self._reload_build)
         self._change_build_btn = make_button("Change build", "secondary", compact=True)
         self._change_build_btn.clicked.connect(self._browse_build)
@@ -369,7 +389,7 @@ class SettingsPage(ColumnPage):
         self._sync_status = WrapLabel("")
         self._sync_status.setObjectName("helperText")
         self._sync_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        for widget in (self._build_name, self._build_age, self._build_state, self._build_path_label, self._loaded_status, self._sync_status):
+        for widget in (self._build_name, self._build_age, self._build_state, self._build_reason, self._build_path_label, self._loaded_status, self._sync_status):
             self._build_row.add_value(widget)
         for button in (self._reload_btn, self._change_build_btn):
             self._build_row.add_action(button)
@@ -377,7 +397,7 @@ class SettingsPage(ColumnPage):
         from exilelens.app.build_sync import DESCRIPTION
 
         automation = CardRow("Automation")
-        title = WrapLabel("Automatic PoB Sync — Supporter")
+        title = WrapLabel("Automatic sync — Supporter")
         title.setObjectName("fieldLabel")
         description = WrapLabel(DESCRIPTION)
         description.setObjectName("helperText")
@@ -387,7 +407,7 @@ class SettingsPage(ColumnPage):
             widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             automation.add_value(widget)
         self._automatic_pob_sync = ThemedSwitch()
-        self._automatic_pob_sync.setAccessibleName("Automatic PoB Sync — Supporter")
+        self._automatic_pob_sync.setAccessibleName("Automatic sync — Supporter")
         self._automatic_pob_sync.toggled.connect(self._set_automatic_pob_sync)
         automation.add_action(self._automatic_pob_sync)
         card.add_row(automation)
@@ -410,20 +430,30 @@ class SettingsPage(ColumnPage):
         parts = [status["message"]]
         if status["last_synced"]:
             parts.append("Last synced: " + time.strftime("%H:%M:%S", time.localtime(status["last_synced"])))
-        self._sync_status.setText(" · ".join(part for part in parts if part))
+        sync_text = " · ".join(part for part in parts if part)
+        self._sync_status.setText(sync_text)
+        # Empty, it still took a line: the gap under the build path.
+        self._sync_status.setVisible(bool(sync_text))
 
     def _build_evaluation_section(self):
         section = SettingsSection("Item evaluation")
-        row = SettingsRow("Profile")
+        row = SettingsRow("Profile", "How Item Check weighs damage against survivability. Also on Overview.")
         row.add_control(self._profile_combo)
         section.add_row(row)
         row = SettingsRow(
-            "Context",
+            "Enemy",
             "The enemy you are measured against. Map and Boss are ExileLens presets; My PoB config keeps the enemy "
             "settings from your Path of Building config. Reloads the build.",
         )
         row.add_control(self._context)
+        # Profile and Enemy are separate choices (one weighs stats, the other sets who you hit), so they can disagree.
+        # Nothing changes them for you; a quiet line says when they point different ways.
+        self._enemy_mismatch = WrapLabel("")
+        self._enemy_mismatch.setObjectName("helperText")
+        self._enemy_mismatch.setVisible(False)
+        row.add_left(self._enemy_mismatch)
         section.add_row(row)
+        self._sync_enemy_mismatch()
         # Selector, action and resolved state read as one unit: the action sits on
         # the same line as the control it refreshes, the state directly beneath.
         self._refresh_leagues_btn = make_button("Refresh", "tertiary", compact=True)
@@ -443,17 +473,17 @@ class SettingsPage(ColumnPage):
         section.add_row(row)
         self._market_prices_row = row
         row.setVisible(market_available)
-        row = SettingsRow("Ignore socketed Runes")
+        row = SettingsRow("Ignore socketed Runes", "Compare both items as if their Runes were removed.")
         row.add_control(self._ignore_socketed_mods)
         section.add_row(row)
         return section
 
     def _build_overlay_section(self):
         section = SettingsSection("Overlay")
-        row = SettingsRow("UI scale")
+        row = SettingsRow("Overlay size")  # it scales the Item Check overlay, not the dashboard
         row.add_control(self._ui_scale)
         section.add_row(row)
-        row = SettingsRow("Auto hide (seconds)")
+        row = SettingsRow("Hide automatically")
         row.add_control(self._auto_hide)
         section.add_row(row)
         row = SettingsRow("Show hotkey hints")
@@ -469,9 +499,10 @@ class SettingsPage(ColumnPage):
         self._test_hotkey_btn = make_button("Test", "tertiary", compact=True)
         self._test_hotkey_btn.setObjectName("testItemCheckHotkey")
         self._test_hotkey_btn.clicked.connect(self._test_hotkey)
-        row = SettingsRow("Item check", "While hovering an item.")
+        row = SettingsRow("Item Check", "While hovering an item.")
         row.add_left(self._hotkey_test_status)
         row.add_left(self._hotkey_elevation_status)
+        row.add_left(self._hotkey_health)
         row.add_control(self._hotkey_label)
         row.add_control(self._change_hotkey_btn)
         row.add_control(self._test_hotkey_btn)
@@ -565,12 +596,28 @@ class SettingsPage(ColumnPage):
         value = str(self._profile_combo.currentData() or "BALANCED")
         if value != str(self.settings.value_profile or ""):
             self.controller.select_value_profile(value)
+        self._sync_enemy_mismatch()
+
+    def _sync_enemy_mismatch(self) -> None:
+        label = getattr(self, "_enemy_mismatch", None)
+        if label is None:
+            return
+        profile = str(self._profile_combo.currentData() or "BALANCED")
+        context = str(self._context.currentData() or "MAP")
+        text = ""
+        if profile == "BOSSING" and context == "MAP":
+            text = "Bossing still measures damage against map monsters. Choose Boss to measure it against a boss."
+        elif profile == "MAPPING" and context == "BOSS":
+            text = "Mapping still measures damage against a boss. Choose Map to measure it against map monsters."
+        label.setText(text)
+        label.setVisible(bool(text))
 
     def _on_profile_changed_externally(self, profile: str) -> None:
         index = self._profile_combo.findData(profile)
         if index >= 0 and index != self._profile_combo.currentIndex():
             with QSignalBlocker(self._profile_combo):
                 self._profile_combo.setCurrentIndex(index)
+        self._sync_enemy_mismatch()
 
     def refresh_setup_status(self) -> None:
         from exilelens.app.setup_status import check_build_file, check_pob_folder, describe_build_state
@@ -622,7 +669,7 @@ class SettingsPage(ColumnPage):
             return "Loading…", "neutral"
         if build.status == "warn":
             return "Needs attention", "warn"
-        return "Ready", "ok"
+        return "", "ok"  # healthy: no word ("Ready" is the rail's alone)
 
     def _apply_health_presentation(self) -> None:
         """Healthy configuration is quiet; only the affected row is lifted and gets the page's primary action."""
@@ -639,7 +686,9 @@ class SettingsPage(ColumnPage):
         pob_problem = pob.status in ("warn", "error")
         not_found = pob.value == "Not found"
         self._pob_path_label.setVisible(bool(self._pob_path))
-        # The one explanation: the health model's own detail (say, "The Path of Building worker stopped."), or the
+        # While the folder is in question the whole path is shown (wrapped), not cut in the middle.
+        self._pob_path_label.set_wrap(pob_problem)
+        # The one explanation: the health model's own detail (say, "Path of Building stopped responding."), or the
         # folder check when the folder itself is the problem.
         detail = pob.detail or self._pob_folder_detail
         self._pob_status.setText(detail)
@@ -650,7 +699,12 @@ class SettingsPage(ColumnPage):
         reconnect = pob_problem and not not_found
         self._reconnect_btn.setVisible(reconnect)
         set_button_tier(self._reconnect_btn, "primary")
-        set_button_tier(self._change_pob_btn, "primary" if not_found else ("tertiary" if reconnect else "secondary"))
+        # Change folder stays a bordered button beside a primary Reconnect (as a flat link it read as text exactly
+        # when it was needed). Detect steps aside then: the folder is known, Reconnect restarts the worker, and three
+        # bordered buttons no longer fit a narrow window with large text.
+        set_button_tier(self._change_pob_btn, "primary" if not_found else "secondary")
+        set_button_tier(self._detect_pob_btn, "secondary")
+        self._detect_pob_btn.setVisible(not reconnect)
 
         # --- Build: the name and age come from the one health value ("Name · loaded 3 min ago") ---
         no_build = build.value == "Not selected" or not self._build_path
@@ -670,14 +724,31 @@ class SettingsPage(ColumnPage):
             self._build_age.setVisible(False)
         self._build_path_label.setVisible(bool(self._build_path))
         self._loaded_status.setVisible(bool(self._build_detail_lines))
+        reason = (build.detail or "").strip() if build_problem and not self._build_detail_lines else ""
+        if "changed on disk" in reason.lower():
+            reason = "The build file changed on disk. Sync with PoB2 so item checks use the version you saved."
+        self._build_reason.setText(reason)
+        self._build_reason.setVisible(bool(reason))
+        hotkey = health.hotkey
+        hotkey_reason = ""
+        if hotkey.status in ("warn", "error") and not self._hotkey_elevation_status.isVisibleTo(self):
+            hotkey_reason = "Item Check is not active." + (f" {hotkey.detail}" if hotkey.detail else "")
+        self._hotkey_health.setText(hotkey_reason)
+        self._hotkey_health.setVisible(bool(hotkey_reason))
         self._build_row.set_problem(build_problem)
         primary_build = not pob_problem and not not_found and (no_build or build.status == "error")
         self._change_build_btn.setText("Choose build" if no_build else "Change build")
         set_button_tier(self._change_build_btn, "primary" if primary_build else "secondary")
         self._reload_btn.setVisible(bool(self._build_path))
+        # Syncing re-reads the file through Path of Building: disabled (with the reason) while it is not connected.
+        self._reload_btn.setEnabled(not pob_problem)
+        self._reload_btn.setToolTip(
+            "Connect Path of Building first." if pob_problem
+            else "Reload your build file from Path of Building. This does not import your live character.")
         set_button_tier(
             self._reload_btn,
-            "primary" if (build.status == "warn" and not pob_problem and not primary_build) else "tertiary",
+            # A bordered button like "Change build" beside it: as tertiary it read as a plain label.
+            "primary" if (build.status == "warn" and not pob_problem and not primary_build) else "secondary",
         )
 
     def _reconnect_pob(self) -> None:
@@ -867,6 +938,7 @@ class SettingsPage(ColumnPage):
         self.settings.context = context
         save_settings(self.settings)
         self.controller.set_context(context)
+        self._sync_enemy_mismatch()
 
     def _on_ui_scale_changed(self) -> None:
         self.settings.ui_scale = float(self._ui_scale.currentData() or 1.0)
@@ -921,8 +993,8 @@ class SettingsPage(ColumnPage):
 
     def _persist_numeric_settings(self) -> None:
         try:
-            self.settings.overlay_auto_hide_seconds = float(self._auto_hide.text())
-        except ValueError:
+            self.settings.overlay_auto_hide_seconds = float(self._auto_hide.currentData() or 0.0)
+        except (TypeError, ValueError):
             return
         save_settings(self.settings)
 
@@ -954,7 +1026,7 @@ class DiagnosticsPage(ColumnPage):
         "app": "ExileLens",
         "pob": "Path of Building",
         "build": "Build",
-        "hotkey": "Item check hotkey",
+        "hotkey": "Item Check hotkey",
         "market": "Market",
     }
     INTRO = ""
@@ -1042,7 +1114,7 @@ class DiagnosticsPage(ColumnPage):
         zone = QFrame()
         zone.setObjectName("helpZone")
         zone.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        zone.setAccessibleName("Report a problem")
+        zone.setAccessibleName("Report an issue")
         self._help_zone = zone
         column = QVBoxLayout(zone)
         column.setContentsMargins(0, 0, 0, 0)
@@ -1056,7 +1128,7 @@ class DiagnosticsPage(ColumnPage):
         mark.setFixedSize(20, 20)
         mark.setPixmap(outline_icon("lifebuoy", theme.HELP, 20).pixmap(20, 20))
         mark.setAccessibleName("")
-        title = QLabel("Report a problem")
+        title = QLabel("Report an issue")
         title.setObjectName("zoneTitle")
         head_row.addWidget(mark, 0, Qt.AlignmentFlag.AlignVCenter)
         head_row.addWidget(title, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -1073,7 +1145,7 @@ class DiagnosticsPage(ColumnPage):
         body_column.addSpacing(10)
         self._repro_notes = QTextEdit()
         self._repro_notes.setPlaceholderText("Optional: what were you doing when it happened?")
-        self._repro_notes.setFixedHeight(76)
+        self._repro_notes.setFixedHeight(theme.scaled_px(76))  # holds the placeholder at large text
         self._repro_notes.setAccessibleName("What were you doing when the problem happened?")
         body_column.addWidget(self._repro_notes)
         body_column.addSpacing(12)
@@ -1140,10 +1212,11 @@ class DiagnosticsPage(ColumnPage):
         self._logs_btn.setIcon(outline_icon("folder", theme.TEXT, 16))
         self._logs_btn.setToolTip("Opens the ExileLens log folder in your file manager.")
         self._logs_btn.clicked.connect(self._open_logs)
-        self._verbose_btn = make_button("Enable verbose diagnostics for 15 min", "tertiary", compact=True)
-        self._verbose_btn.setToolTip("Records extra diagnostic detail locally for the next 15 minutes.")
+        # A verb and a border: as a tertiary "Detailed logging for 15 min" it read as a status label.
+        self._verbose_btn = make_button("Turn on detailed logging (15 min)", "secondary", compact=True)
+        self._verbose_btn.setToolTip("Records extra detail on this PC for the next 15 minutes. Nothing is sent.")
         self._verbose_btn.clicked.connect(self._enable_verbose_diagnostics)
-        self._clear_history_btn = make_button("Clear diagnostic history", "tertiary", compact=True)
+        self._clear_history_btn = make_button("Clear diagnostic history", "destructive", compact=True)  # it deletes
         self._clear_history_btn.setToolTip("Removes stored diagnostic events from this installation.")
         self._clear_history_btn.clicked.connect(self._clear_diagnostic_history)
         tools = FlowLayout(spacing=8)
@@ -1234,7 +1307,7 @@ class DiagnosticsPage(ColumnPage):
 
         key = status.key
         if key in (status_model.DISCONNECTED, status_model.CONNECTING):
-            return "Item checks are paused until Path of Building reconnects."
+            return "Item Check is paused until Path of Building reconnects."
         if key == status_model.SETUP:
             return "ExileLens needs a little setup before it can evaluate items."
         return "Something needs attention."
@@ -1248,10 +1321,11 @@ class DiagnosticsPage(ColumnPage):
             "Locate Path of Building": "Locate Path of Building",
             "Choose build": "Choose build",
             "Choose another build": "Choose another build",
-            "Refresh": "Refresh",
+            # The page header already has a Refresh (re-read the checks); this one re-reads the build file.
+            "Refresh": "Sync with PoB2",
         }.get(item.action)
         if key == "hotkey":
-            label = "Open settings"  # no concrete cause or one-click fix is known; Settings is where the hotkey lives
+            label = "Open Settings"  # no concrete cause or one-click fix is known; Settings is where the hotkey lives
         if not label:
             return None
         button = make_button(label, "primary" if primary else "secondary", compact=True)
@@ -1267,9 +1341,9 @@ class DiagnosticsPage(ColumnPage):
             path = pick_build_file(self.settings.build_path)
             if path:
                 self.controller.change_build(path)
-        elif label == "Refresh":
+        elif label == "Sync with PoB2":
             self.controller.reload_evaluation_build()
-        elif label in ("Locate Path of Building", "Open settings") and self._navigate is not None:
+        elif label in ("Locate Path of Building", "Open Settings") and self._navigate is not None:
             self._navigate("settings")
         self.refresh()
 
@@ -1413,9 +1487,20 @@ class DiagnosticsPage(ColumnPage):
         enable_verbose_mode(self.settings)
         save_settings(self.settings)
         self._set_report_status(
-            "Verbose diagnostics enabled for 15 minutes." if verbose_mode_active(self.settings) else ""
+            "Detailed logging is on for 15 minutes." if verbose_mode_active(self.settings) else ""
         )
         self.refresh()
+
+    def _sync_verbose_button(self) -> None:
+        """While detailed logging runs the button says so, with the time left, and cannot be pressed again."""
+        import time
+
+        from exilelens.diagnostics import verbose_mode_active
+
+        active = verbose_mode_active(self.settings)
+        left = max(1, int(round((float(getattr(self.settings, "diagnostic_verbose_until", 0.0) or 0.0) - time.time()) / 60)))
+        self._verbose_btn.setText(f"Detailed logging on · {left} min left" if active else "Turn on detailed logging (15 min)")
+        self._verbose_btn.setEnabled(not active)
 
     def _open_logs(self) -> None:
         from exilelens.ui.recovery_actions import open_logs_folder
@@ -1437,6 +1522,7 @@ class DiagnosticsPage(ColumnPage):
         health = status.health
         self._last_status = status
         first_problem_done = False
+        pob_down = getattr(getattr(health, "pob", None), "status", "") in ("warn", "error")
         for key in self.HEALTH_KEYS:
             item = getattr(health, key)
             problem = item.status in ("warn", "error")
@@ -1444,7 +1530,12 @@ class DiagnosticsPage(ColumnPage):
             # so a long path can never set the width of the page.
             detail = item.detail if problem else ""
             action = self._row_action(key, item, primary=problem and not first_problem_done)
-            if action is not None and problem:
+            if action is not None and key == "build" and pob_down:
+                # Syncing re-reads the build through Path of Building: nothing to do until it is connected again.
+                action.setEnabled(False)
+                set_button_tier(action, "secondary")
+                action.setToolTip("Connect Path of Building first.")
+            elif action is not None and problem:
                 first_problem_done = True
             self._health_rows[key].set_item(item.value, item.status, detail, action)
         enemy_configuration = getattr(self.controller, "enemy_configuration", None)
@@ -1495,12 +1586,14 @@ class DiagnosticsPage(ColumnPage):
         from exilelens.diagnostics import event_buffer, support_session_id, verbose_mode_active
 
         report = build_global_diagnostics(self.controller)
-        build_info = f"ExileLens {report.version}  |  build {report.build}  |  {report.mode}"
+        mode = {"source": "run from source", "packaged": "installed app"}.get(report.mode, report.mode)
+        build_info = f"ExileLens {report.version} · build {report.build} · {mode}"
         self._support_id.setText(support_session_id())
         verbose = "on" if verbose_mode_active(self.settings) else "off"
+        self._sync_verbose_button()
         events = event_buffer().export_records(include_verbose=verbose_mode_active(self.settings), limit=80)
         self._event_text = self.format_events(events)
         self._report_text = report.render()
-        self._events_caption = f"Privacy filtered · verbose {verbose} · {len(events)} events recorded"
-        self._report_caption = f"{build_info}. Allowlisted technical report for deep troubleshooting."
+        self._events_caption = f"Personal data removed · detailed logging {verbose} · {len(events)} events recorded"
+        self._report_caption = f"{build_info}. Only technical facts, safe to share in an issue."
         self._set_viewer_mode(self._viewer_mode.current_value() or "events")

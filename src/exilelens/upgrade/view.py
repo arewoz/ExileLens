@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+# One step per line, and the trade-site promise on its own line: as one paragraph it read as a wall of text.
 INTRO = (
-    "1. Check slots to see where one good stat adds the most to your build. "
-    "2. Open that slot's search on the official trade site in your browser. "
-    "3. Click Copy Item on any listing, or let ExileLens find and check the best listings for you: "
-    "it checks them against your build and lists the upgrades here. "
+    "1. Check slots to see where one good stat adds the most to your build.\n"
+    "2. Open that slot's search on the official trade site in your browser.\n"
+    "3. Click Copy Item on any listing, or let ExileLens find and check the best listings for you; "
+    "the upgrades are listed here.\n\n"
     "ExileLens contacts the trade site only when you click Open on trade site or Find and check listings."
 )
 # "Find and check listings" (owner decision 2026-12-06): one click = one bounded run, no background polling.
@@ -89,7 +90,8 @@ def auto_league_label(resolved: str, source: str = "") -> str:
 BEAT_CURRENT_HELPER = "Turn off if nothing shows: the search then asks for half your current item's score."
 MARGIN_LABEL = "Better by at least"
 MARGIN_HELPER = (
-    "The trade site may list results by price, so this keeps near-equal items out. +5% is about 5% more damage, "
+    # The price-sort note lives once, above the results (SORT_HINT); here only what the number does.
+    "Keeps near-equal items out: each 1% adds 10 points to the minimum Sum. +5% is about 5% more damage, "
     "10% more EHP, or a mix, than your current item. Lower it if nothing shows."
 )
 FIX_MINIMUM_HELPER = "Fix gaps sets its own minimum from the gaps this slot can close."
@@ -166,8 +168,10 @@ def minimum_text(view: Mapping[str, Any]) -> str:
     if source == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN":
         score = float(view.get("equipped_score") or 0.0)
         margin = float(view.get("margin_pct") or 0.0)
-        return (f"Minimum weighted sum {shown}: your current item's score in Path of Building "
-                f"({score:.1f}) plus {margin:.0f}% ({margin * 10:.0f}).")
+        # Spell out both parts: "plus 5% (50)" read as 5% of the score.
+        score_text = f"{score:.1f}".rstrip("0").rstrip(".")
+        return (f"Minimum weighted sum {shown}: your current item scores {score_text} in Path of Building, "
+                f"plus {margin * 10:.0f} for the +{margin:.0f}% you asked for (10 points per 1%).")
     return f"Minimum weighted sum {shown}" + (f" ({reason})." if reason else ".")
 
 
@@ -208,14 +212,15 @@ def map_status_text(run: Mapping[str, Any]) -> tuple[str, str]:
         return f"Stopped after {checked} of {total} slots.", "Resume"
     if status == "FAILED":
         _tone, title, _detail = state_text(str(run.get("failure_state") or "FAILED"))
-        return f"{title}.", "Check slots"
+        return f"{title}.", "Compare slots"
     if status == "DONE":
         if total == 0:
             return "No equipped items to check.", ""
         if not run.get("first"):
             return "Nothing stands out in your equipped slots. You can still search any slot.", "Check again"
         return f"{checked} of {total} slots checked.", "Check again"
-    return "Checks each equipped slot once, one at a time, while Item Check stays first in line.", "Check slots"
+    return ("Compares your equipped slots to find where an upgrade helps most, one slot at a time, while Item Check "
+            "stays first in line. Search builds a trade search for one slot.", "Compare slots")
 
 
 # --- UF-02 results of the active search (boards D and E) ------------------------------------------

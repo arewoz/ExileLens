@@ -18,7 +18,7 @@ from exilelens.app.build_state import BuildState
 from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import BuildSourceKind
 
-DESCRIPTION = "Automatically refresh ExileLens whenever your linked PoB2 build is saved."
+DESCRIPTION = "Reloads your build in ExileLens every time you save it in Path of Building."
 
 
 def _signature(path: str) -> tuple[int, int, int, int] | None:
@@ -88,7 +88,7 @@ class BuildSyncService(QObject):
         allowed = self._allowed()
         reason = ""
         if not local:
-            reason = "Automatic sync needs a linked local PoB2 file. Import or select a saved build to link one."
+            reason = "Automatic sync needs a build file saved by Path of Building. Choose one with Change build."
         elif not allowed:
             reason = (
                 "Automatic sync is paused until a valid Supporter entitlement is available. Manual sync remains free."

@@ -24,7 +24,7 @@ _NOT_SUPPORTED = {
     "mana_sustain_numbers": "Mana sustain",
 }
 _LANES = (("offense", "DAMAGE", "Damage"), ("ehp", "EHP", "EHP"), ("max_hit", "MAX HIT", "Max Hit"), ("mobility", "MOVEMENT", "Movement"))
-_STAGES = {"audit": "Reading your build", "starting": "Starting", "curves": "Checking how your top stats scale"}
+_STAGES = {"audit": "Reading your build", "starting": "Starting the analysis…", "curves": "Checking how your top stats scale"}
 
 
 def percent(value: Any) -> str:
@@ -101,7 +101,10 @@ def _tiles(strongest: Mapping[str, Any]) -> list[dict[str, Any]]:
         tiles.append(_tile("ehp", "EHP", ehp))
         tiles.append(_tile("max_hit", "MAX HIT", max_hit))
     tiles.append(_tile("movement", "MOVEMENT", strongest.get("movement") or {}))
-    tiles.append(_tile("multi_impact", "MULTI-IMPACT", strongest.get("multi_impact") or {}))
+    multi = strongest.get("multi_impact") or {}
+    if multi.get("status") != "NO_MEASURABLE_RESPONSE":
+        # Most builds have no stat that moves several axes at once; an empty card only read as "— —" noise.
+        tiles.append(_tile("multi_impact", "MULTI-IMPACT", multi))
     return tiles
 
 

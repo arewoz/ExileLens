@@ -353,7 +353,7 @@ def test_page_lists_slots_and_runs_one_search_per_click(qapp) -> None:
     controller.finish()
     assert page.state() == "READY" and page.trade_url().startswith("https://www.pathofexile.com/trade2/search/poe2/Standard?q=")
     assert not page._sort_hint.isHidden()
-    assert page._beat_row.label.text() == "Only items that beat my current ring 1"
+    assert page._beat_row.label.text() == "Only items that beat my current Ring 1"
     assert page._beat_switch.isChecked()
 
 

@@ -85,7 +85,7 @@ def test_unanalyzed_build_falls_back_visibly(harness):
     assert "# Build Intelligence: " in page._filter_text
     assert "MEASURED PERSONALIZATION" not in page._filter_text
     assert "# Intelligence Notes: " in page._filter_text      # the reason is in the installed file too
-    assert page._analyze.isEnabled() and page._analyze.text() == "Analyze Build"
+    assert page._analyze.isEnabled() and page._analyze.text() == "Tailor to this build"
 
 
 def test_analyze_build_uses_production_submit_and_the_result_drives_the_filter(harness):
@@ -101,7 +101,7 @@ def test_analyze_build_uses_production_submit_and_the_result_drives_the_filter(h
     assert "Build Intelligence" in status and ("Partial" in status or "Measured" in status) and "analyzed" in status
     assert "built from this analysis" in status
     assert "# Build Intelligence: " in page._filter_text and "analyzed 20" in page._filter_text
-    assert page._analyze.text() == "Re-analyze Build"       # a measured build offers a refresh
+    assert page._analyze.text() == "Refresh for this build"       # a measured build offers a refresh
     assert "Personalization:" in page._intelligence_note.text()
 
 

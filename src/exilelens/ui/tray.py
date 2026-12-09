@@ -98,7 +98,7 @@ class TrayManager(QSystemTrayIcon):
         gameplay_controls_start = len(menu.actions())
         if is_enabled(FeatureModule.BUILD_ANALYSIS):
             # Opens the page; the analysis itself only starts from its Analyze Build button.
-            analyze_action = QAction("Analyze Build", self)
+            analyze_action = QAction("Analyze build", self)
             analyze_action.triggered.connect(self._open_build_analysis)
             menu.addAction(analyze_action)
 
@@ -113,15 +113,15 @@ class TrayManager(QSystemTrayIcon):
             open_assist.triggered.connect(self._open_market_assistant)
             assist_menu.addAction(open_assist)
             if self.controller.market_capture_active:
-                stop_assist = QAction("Stop Capture", self)
+                stop_assist = QAction("Stop capture", self)
                 stop_assist.triggered.connect(self._stop_market_capture)
                 assist_menu.addAction(stop_assist)
             if self.controller.last_result:
-                pin_last = QAction("Pin Last Checked Item", self)
+                pin_last = QAction("Pin last checked item", self)
                 pin_last.triggered.connect(self._pin_last_item)
                 assist_menu.addAction(pin_last)
         elif is_enabled(FeatureModule.ITEM_CHECK) and self.controller.last_result:
-            pin_action = QAction("Pin Last Checked Item", self)
+            pin_action = QAction("Pin last checked item", self)
             pin_action.triggered.connect(self._pin_last_item)
             menu.addAction(pin_action)
 
@@ -134,7 +134,7 @@ class TrayManager(QSystemTrayIcon):
             menu.addSeparator()
 
         self._loadout_menu = menu.addMenu("Loadout")
-        self._item_set_menu = menu.addMenu("Gear Set")
+        self._item_set_menu = menu.addMenu("Gear set")
 
         profile_menu = menu.addMenu("Profile")
         self._profile_actions.clear()
@@ -146,33 +146,28 @@ class TrayManager(QSystemTrayIcon):
             profile_menu.addAction(action)
             self._profile_actions[name] = action
 
-        context_menu = menu.addMenu("Context")
-        map_action = QAction("MAP", self)
-        map_action.setCheckable(True)
-        map_action.setChecked(self.settings.context == "MAP")
-        map_action.triggered.connect(lambda: self._set_context("MAP"))
-        context_menu.addAction(map_action)
-        boss_action = QAction("BOSS", self)
-        boss_action.setCheckable(True)
-        boss_action.setChecked(self.settings.context == "BOSS")
-        boss_action.triggered.connect(lambda: self._set_context("BOSS"))
-        context_menu.addAction(boss_action)
-        build_action = QAction("My PoB config", self)
-        build_action.setCheckable(True)
-        build_action.setChecked(self.settings.context == "BUILD")
-        build_action.triggered.connect(lambda: self._set_context("BUILD"))
-        context_menu.addAction(build_action)
-        self._context_actions = {"MAP": map_action, "BOSS": boss_action, "BUILD": build_action}
+        # Same labels as Settings > Enemy ("Map", "Boss", "My PoB config"), never the raw MAP/BOSS values.
+        from exilelens.app.enemy_context import CONTEXT_CHOICES
+
+        context_menu = menu.addMenu("Enemy")
+        self._context_actions = {}
+        for label, value in CONTEXT_CHOICES:
+            action = QAction(label, self)
+            action.setCheckable(True)
+            action.setChecked(self.settings.context == value)
+            action.triggered.connect(lambda checked=False, context=value: self._set_context(context))
+            context_menu.addAction(action)
+            self._context_actions[value] = action
 
         if is_enabled(FeatureModule.LIVE_TREE_OVERLAY):
             menu.addSeparator()
             self._overlay_menu = menu.addMenu("Live Tree Overlay [Experimental]")
-            self._tree_overlay_action = QAction("Show Tree Overlay", self)
+            self._tree_overlay_action = QAction("Show tree overlay", self)
             self._tree_overlay_action.setCheckable(True)
             self._tree_overlay_action.setChecked(self.settings.tree_overlay_enabled)
             self._tree_overlay_action.triggered.connect(self._toggle_tree_overlay)
             self._overlay_menu.addAction(self._tree_overlay_action)
-            hide_tree = QAction("Hide Tree Overlay", self)
+            hide_tree = QAction("Hide tree overlay", self)
             hide_tree.triggered.connect(lambda: self._toggle_tree_overlay(False))
             self._overlay_menu.addAction(hide_tree)
             self._overlay_mode_actions.clear()
@@ -187,25 +182,25 @@ class TrayManager(QSystemTrayIcon):
             calibrate = QAction("Calibrate…", self)
             calibrate.triggered.connect(self._calibrate_tree_overlay)
             self._overlay_menu.addAction(calibrate)
-            realign = QAction("Quick Re-align…", self)
+            realign = QAction("Quick re-align…", self)
             realign.triggered.connect(lambda: self.controller.tree_overlay_realign_requested.emit())
             self._overlay_menu.addAction(realign)
-            test_pat = QAction("Show Overlay Test Pattern", self)
+            test_pat = QAction("Show overlay test pattern", self)
             test_pat.triggered.connect(lambda: self.controller.tree_overlay_test_pattern_requested.emit())
             self._overlay_menu.addAction(test_pat)
 
         menu.addSeparator()
-        self._check_updates_action = QAction("Check for Updates", self)
+        self._check_updates_action = QAction("Check for updates", self)
         self._check_updates_action.triggered.connect(self.dashboard.update_service.check_now)
         menu.addAction(self._check_updates_action)
-        self._update_action = QAction("Download Update", self)
+        self._update_action = QAction("Download update", self)
         self._update_action.triggered.connect(self._on_update_action)
         self._update_action.setVisible(False)
         ui_scale = float(getattr(self.settings, "ui_scale", 1.0) or 1.0)
         apply_action_icon(self._update_action, "download", ui_scale=ui_scale)
         menu.addAction(self._update_action)
 
-        support_menu = menu.addMenu("Help && Support")
+        support_menu = menu.addMenu("Help && support")
         discord_action = QAction("Discord / Community", self)
         discord_action.triggered.connect(self._open_discord)
         apply_action_icon(discord_action, "discord", ui_scale=ui_scale)
@@ -216,7 +211,7 @@ class TrayManager(QSystemTrayIcon):
         apply_action_icon(patreon_action, "patreon", ui_scale=ui_scale)
         support_menu.addAction(patreon_action)
 
-        report_issue_action = QAction("Report an Issue", self)
+        report_issue_action = QAction("Report an issue", self)
         report_issue_action.triggered.connect(self._open_github_issues)
         apply_action_icon(report_issue_action, "github", ui_scale=ui_scale)
         support_menu.addAction(report_issue_action)
@@ -356,6 +351,11 @@ class TrayManager(QSystemTrayIcon):
         self._item_set_actions.clear()
 
         loadouts = self.controller.loadouts
+        item_sets = self.controller.item_sets
+        # A submenu whose only entry is a disabled "(single loadout)" is a dead end: show these pickers only when
+        # the build actually has something to choose between.
+        self._loadout_menu.menuAction().setVisible(bool(loadouts))
+        self._item_set_menu.menuAction().setVisible(bool(loadouts) or len(item_sets) > 1)
         if not loadouts:
             placeholder = QAction("(single loadout)", self)
             placeholder.setEnabled(False)
@@ -377,7 +377,6 @@ class TrayManager(QSystemTrayIcon):
         self._item_set_menu.addAction(follow)
         self._item_set_menu.addSeparator()
 
-        item_sets = self.controller.item_sets
         if len(item_sets) <= 1:
             single = QAction("(single gear set)", self)
             single.setEnabled(False)
