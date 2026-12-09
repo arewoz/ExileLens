@@ -275,6 +275,7 @@ def compose_search(
     form: str | None = None,
     max_weights: int | None = None,
     judge_profile: str | None = None,
+    learned_weights: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Search intent, trade body and link for a measured slot. Pure: no engine, no network.
 
@@ -292,6 +293,7 @@ def compose_search(
         margin_pct=margin_pct,
         max_weights=max_weights,
         judge_profile=judge_profile,
+        learned_weights=learned_weights,
     )
     body = compile_trade_query(intent, generator.get("query")) if intent["status"] == "READY" else None
     league = str(league or "").strip()

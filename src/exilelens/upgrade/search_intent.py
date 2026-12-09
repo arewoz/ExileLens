@@ -300,6 +300,7 @@ def build_intent(
     max_filters: int = MAX_FILTERS,
     max_weights: int | None = None,
     judge_profile: str | None = None,
+    learned_weights: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """One Upgrade Search Intent v2 for one slot and mode. ``generator`` is a parsed ``trade_weights`` result.
 
@@ -351,6 +352,13 @@ def build_intent(
                 minimum = {**minimum, "equipped_score": generator.get("equipped_score"),
                            "pob_default": generator.get("pob_minimum")}
                 retrieval_source = "ITEM_CHECK_ALIGNED"
+                if learned_weights:
+                    # Layer D: the same stats, re-weighed by the listings Item Check has judged in this search.
+                    weights = sorted(
+                        ({**w, "weight": float(learned_weights.get(w["trade_id"], w["weight"])),
+                          "prior_weight": w["weight"], "provenance": "LEARNED_FROM_CHECKED_LISTINGS"} for w in weights),
+                        key=lambda w: -float(w["weight"]) * float(w.get("roll") or 1.0))
+                    retrieval_source = "ITEM_CHECK_LEARNED"
             else:
                 notes.append("no per-mod measurements: PoB's own weights are used")
         status_code = "READY" if weights else "NO_WEIGHTS"

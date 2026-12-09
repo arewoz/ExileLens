@@ -53,8 +53,11 @@ def _join(parts: list[str]) -> str:
     return ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
-def next_step_lines(upgrade_path: Mapping[str, Any] | None) -> list[dict[str, Any]]:
-    """At most one measured next-step line for the compact tooltip."""
+def next_step_lines(upgrade_path: Mapping[str, Any] | None, *, source: str = "") -> list[dict[str, Any]]:
+    """At most one measured next-step line for the compact tooltip.
+
+    ``source`` names where the build can most cheaply get a missing resistance ("your Boots"), from Analyze Build;
+    without it the line says "another slot or a craft"."""
     block = upgrade_path or {}
     if not block or block.get("pending") or str(block.get("product_state") or "") in _SKIP_STATES:
         return []
@@ -67,7 +70,8 @@ def next_step_lines(upgrade_path: Mapping[str, Any] | None) -> list[dict[str, An
         if extra:
             text = f"Becomes an upgrade with {_join(repairs + extra)} more on this item. Tested in PoB."
         else:
-            text = f"Becomes an upgrade with {_join(repairs)} from another slot or a craft. Tested in PoB."
+            where = f"{source} or a craft" if source else "another slot or a craft"
+            text = f"Becomes an upgrade with {_join(repairs)} from {where}. Tested in PoB."
         return [{"text": text, "kind": "NEXT_STEP_UPGRADE", "next_step": True}]
     after = block.get("after_repair") or {}
     repaired = str(after.get("repaired_verdict") or "").upper()

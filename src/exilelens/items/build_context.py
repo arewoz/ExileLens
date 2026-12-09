@@ -45,6 +45,8 @@ MULTI_AXIS_LOSS = "MULTI_AXIS_LOSS"
 FIX_FIRST_RESOLVED = "FIX_FIRST_RESOLVED"
 FIX_FIRST_PROGRESS = "FIX_FIRST_PROGRESS"
 RESISTANCE_CAP_BROKEN = "RESISTANCE_CAP_BROKEN"
+#: Recommendation C: where the build can most cheaply make up a resistance this item drops below the cap.
+RESISTANCE_MOVE = "RESISTANCE_MOVE"
 RESISTANCE_CAP_RESTORED = "RESISTANCE_CAP_RESTORED"
 ATTRIBUTE_REQUIREMENT_BROKEN = "ATTRIBUTE_REQUIREMENT_BROKEN"
 ATTRIBUTE_REQUIREMENT_RESTORED = "ATTRIBUTE_REQUIREMENT_RESTORED"
@@ -64,12 +66,12 @@ MAX_DETAIL_LINES = 4
 # Reading order inside the context block: Build Intelligence context, then breakages, then the trade-off reading.
 # Current-priority context (the item acts on something in the build's action plan) leads the broader context.
 _ORDER = (
-    FIX_FIRST_RESOLVED, FIX_FIRST_PROGRESS, HIGH_RESPONSE_GAIN, MULTI_AXIS_GAIN, RESISTANCE_CAP_RESTORED,
+    RESISTANCE_MOVE, FIX_FIRST_RESOLVED, FIX_FIRST_PROGRESS, HIGH_RESPONSE_GAIN, MULTI_AXIS_GAIN, RESISTANCE_CAP_RESTORED,
     ATTRIBUTE_REQUIREMENT_RESTORED, RESOURCE_USE_RESTORED, HIGH_RESPONSE_LOSS, MULTI_AXIS_LOSS, RESISTANCE_CAP_BROKEN,
     ATTRIBUTE_REQUIREMENT_BROKEN, RESOURCE_USE_BLOCKED, MAX_HIT_TRADEOFF,
 )
 _LOSS_CODES = (HIGH_RESPONSE_LOSS, MULTI_AXIS_LOSS)
-_PRIORITY_CODES = (FIX_FIRST_RESOLVED, FIX_FIRST_PROGRESS)
+_PRIORITY_CODES = (RESISTANCE_MOVE, FIX_FIRST_RESOLVED, FIX_FIRST_PROGRESS)
 _ORDER_LOSS_FIRST = _PRIORITY_CODES + _LOSS_CODES + tuple(code for code in _ORDER if code not in _LOSS_CODES + _PRIORITY_CODES)
 _CURRENT_WINS = frozenset({"MEANINGFUL_DOWNGRADE", "MINOR_DOWNGRADE", "POTENTIAL_DOWNGRADE", "NOT_VIABLE"})
 # The tooltip and More Info already state cap breaks and requirement blockers themselves (warning notes, blocker
@@ -125,7 +127,46 @@ def snapshot_intelligence(analysis: Mapping[str, Any] | None) -> dict[str, Any] 
         "strongest": (analysis or {}).get("strongest_responses") or strongest_responses(priorities),
         # R1.5: the current action plan, so an item can be tied to "your current #1 priority".
         "actionable": (analysis or {}).get("actionable") or {},
+        # Recommendation C: what each equipped item adds now (PoB, its explicit mods removed), to price a slot.
+        "slot_costs": slot_costs(analysis),
     }
+
+
+#: Slots that can hold resistance mods (rings, amulet, belt, armour). Weapons, off-hands and jewels are left out.
+_RES_CARRIERS = frozenset({"Ring 1", "Ring 2", "Amulet", "Belt", "Helmet", "Gloves", "Boots", "Body Armour"})
+
+
+def slot_costs(analysis: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Per equipped gear slot: what its item adds now, from Analyze Build's measured contribution."""
+    rows = []
+    for slot in (analysis or {}).get("slots") or []:
+        contribution = slot.get("contribution") or {}
+        name = str(slot.get("pob_slot") or slot.get("product_slot") or "")
+        if contribution.get("status") != "ok" or name not in _RES_CARRIERS:
+            continue
+        rows.append({
+            "slot": name,
+            "item": str((slot.get("current_item") or {}).get("name") or ""),
+            # Removing the item's explicit mods changes the build by these percents; the item adds the opposite.
+            "offense_percent": -float(contribution.get("offense_percent") or 0.0),
+            "ehp_percent": -float(contribution.get("ehp_percent") or 0.0),
+        })
+    return rows
+
+
+def cheapest_slot(costs: Iterable[Mapping[str, Any]], *, exclude: str, profile: str = "BALANCED") -> dict[str, Any] | None:
+    """The gear slot whose item adds the least in Item Check points: the cheapest place to put a resistance."""
+    from exilelens.upgrade.judge_weights import judge_points, profile_of
+
+    best = None
+    for row in costs:
+        if str(row.get("slot") or "") == exclude:
+            continue
+        points = judge_points({"primary_offense": float(row.get("offense_percent") or 0.0),
+                               "ehp": float(row.get("ehp_percent") or 0.0)}, profile_of(profile), saturate=True)
+        if best is None or points < best["points"]:
+            best = {**dict(row), "points": round(points, 2)}
+    return best
 
 
 def _norm_path(path: Any) -> str:
@@ -333,7 +374,8 @@ def _priority(priorities: Mapping[str, Any] | None, kind: str, title: str = "") 
     return "your current #1 priority" if top else "a current priority"
 
 
-def _resistance_notes(outcome: Mapping[str, Any], priorities: Mapping[str, Any] | None) -> list[ContextNote]:
+def _resistance_notes(outcome: Mapping[str, Any], priorities: Mapping[str, Any] | None,
+                      costs: Iterable[Mapping[str, Any]] = (), slot: str = "") -> list[ContextNote]:
     listed = _fix_first(priorities, "RESISTANCE_CAP")
     notes: list[ContextNote] = []
     for row in outcome.get("resistances") or []:
@@ -352,6 +394,17 @@ def _resistance_notes(outcome: Mapping[str, Any], priorities: Mapping[str, Any] 
             else:
                 text = f"{name} falls below the cap."
             notes.append(ContextNote(RESISTANCE_CAP_BROKEN, KIND_BREAKAGE, SOURCE_DIRECT, text, f"{element}_res"))
+            deficit = _num(row.get("deficit_candidate"))
+            if deficit is None and after is not None and cap is not None:
+                deficit = cap - after
+            cheap = cheapest_slot(costs, exclude=slot) if deficit and deficit > 0 else None
+            if cheap:
+                what = f"your {cheap['slot']}" + (f" ({cheap['item']})" if cheap["item"] else "")
+                notes.append(ContextNote(
+                    RESISTANCE_MOVE, KIND_FIX, SOURCE_INTELLIGENCE,
+                    f"To keep the cap, get +{deficit:g}% {name} elsewhere. Cheapest place: {what}, "
+                    "which adds the least to your build now.",
+                    "resistance_move", detail=cheap["slot"], short=cheap["slot"]))
         elif state == "CAP_REACHED":
             reach = f"{name} reaches the cap" + (f" ({values})" if values else "")
             if in_fix_first:
@@ -445,7 +498,8 @@ def _outcome_of(comparison: Mapping[str, Any]) -> Mapping[str, Any]:
     return outcome.to_dict() if hasattr(outcome, "to_dict") else outcome
 
 
-def _slot_notes(comparison: Mapping[str, Any], candidate_stats: Mapping[str, float], priorities: Mapping[str, Any] | None) -> list[ContextNote]:
+def _slot_notes(comparison: Mapping[str, Any], candidate_stats: Mapping[str, float], priorities: Mapping[str, Any] | None,
+                costs: Iterable[Mapping[str, Any]] = ()) -> list[ContextNote]:
     outcome = _outcome_of(comparison)
     if not outcome or outcome.get("final_score") is None:
         return []  # a failed evaluation has no measured consequences to explain
@@ -453,7 +507,7 @@ def _slot_notes(comparison: Mapping[str, Any], candidate_stats: Mapping[str, flo
     if priorities:
         replaced = item_stat_totals((comparison.get("baseline_item") or {}).get("raw"))
         notes.extend(_response_notes(candidate_stats, replaced, priorities))
-    notes.extend(_resistance_notes(outcome, priorities))
+    notes.extend(_resistance_notes(outcome, priorities, costs, str(comparison.get("pob_slot") or "")))
     notes.extend(_attribute_notes(outcome, priorities))
     notes.extend(_resource_notes(outcome, priorities))
     notes.extend(_tradeoff_notes(outcome))
@@ -469,11 +523,12 @@ def build_item_context(result: Mapping[str, Any], snapshot: Mapping[str, Any] | 
     if priorities and plan:
         priorities = {**priorities, "_action_plan": plan}  # a copy: the cached analysis is never modified
     candidate_stats = item_stat_totals((result.get("raw_input") or {}).get("raw_text")) if priorities else {}
+    costs = list((snapshot or {}).get("slot_costs") or []) if priorities else []
     slots: dict[str, list[dict[str, Any]]] = {}
     for comparison in result.get("slot_comparisons") or []:
         slot = str(comparison.get("pob_slot") or "")
         if slot:
-            slots[slot] = [note.to_dict() for note in _slot_notes(comparison, candidate_stats, priorities)]
+            slots[slot] = [note.to_dict() for note in _slot_notes(comparison, candidate_stats, priorities, costs)]
     return {
         "schema_version": SCHEMA_VERSION,
         "status": status,

@@ -205,6 +205,13 @@ class UpgradesFeature(QObject):
 
     # --- UF-02 active search ---------------------------------------------------------------
 
+    def upgrade_learning_rows(self, slot: str, mode: str) -> list[dict[str, Any]]:
+        """Listings Item Check judged in the search for this slot and mode (layer D). Memory only."""
+        session = self._upgrade_state()["sessions"].session
+        if session is None or session.slot != slot or session.mode != mode or session.state == "STALE":
+            return []
+        return session.learning_rows()
+
     def upgrade_session(self) -> dict[str, Any] | None:
         session = self._upgrade_state()["sessions"].session
         if session is None:

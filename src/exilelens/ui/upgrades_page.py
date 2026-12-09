@@ -35,6 +35,7 @@ from exilelens.upgrade.search_intent import (
     MODES,
     next_smaller_search,
 )
+from exilelens.upgrade.learned_weights import refine
 from exilelens.upgrade.service import (
     DEFAULT_MODE,
     compose_search,
@@ -193,6 +194,9 @@ class UpgradesPage(ColumnPage):
         self._jewels_open = False
         self._notice_key = ""
         self._max_weights: int | None = None
+        # Layer D: weights refined from the listings Item Check judged in this search (None = Item Check aligned).
+        self._learned: dict[str, Any] | None = None
+        self._refine_candidate: dict[str, Any] | None = None
 
         # --- header: mode switch -------------------------------------------------------------
         self._mode_switch = SegmentedControl([(mode, MODE_LABELS[mode]) for mode in MODES])
@@ -397,6 +401,19 @@ class UpgradesPage(ColumnPage):
         self._full_btn = make_link_button("Full search")
         self._full_btn.clicked.connect(self.full_search)
         actions.addLayout(self._button_line(self._smaller_btn, self._full_btn))
+        # Layer D: refine the weights from listings Item Check already judged in this search (the player's choice).
+        self._refine_text = QLabel("")
+        self._refine_text.setObjectName("helperText")
+        self._refine_text.setWordWrap(True)
+        self._refine_text.setVisible(False)
+        actions.addWidget(self._refine_text)
+        self._refine_btn = make_button("Refine from checked items", "secondary", compact=True)
+        self._refine_btn.clicked.connect(self.refine_search)
+        self._unrefine_btn = make_link_button("Undo refine")
+        self._unrefine_btn.clicked.connect(self.undo_refine)
+        actions.addLayout(self._button_line(self._refine_btn, self._unrefine_btn))
+        self._refine_btn.setVisible(False)
+        self._unrefine_btn.setVisible(False)
         results.addWidget(self._actions_host)
 
         self._minimum_host, minimum_layout = _section("Minimum")
@@ -741,6 +758,7 @@ class UpgradesPage(ColumnPage):
         self._beat_row.label.setText(f"Only items that beat my current {label}")
         self._beat_switch.setAccessibleName(self._beat_row.label.text())
         self._max_weights = None
+        self._learned = None
         self._render_session(self._controller_session())
         self.search()
 
@@ -860,6 +878,7 @@ class UpgradesPage(ColumnPage):
             return
         self._mode = mode
         self._max_weights = None
+        self._learned = None
         if self._view == SLOT:
             self.search()
 
@@ -945,6 +964,7 @@ class UpgradesPage(ColumnPage):
                 margin_pct=self._margin,
                 max_weights=self._max_weights,
                 judge_profile=context.get("value_profile"),
+                learned_weights=(self._learned or {}).get("weights"),
             )
         except Exception as exc:  # noqa: BLE001 - a malformed result must not take the page down
             self._on_failed({"request_id": None, "slot": (self._slot or {}).get("slot"), "code": "COMPOSE_FAILED",
@@ -1008,6 +1028,7 @@ class UpgradesPage(ColumnPage):
         self._smaller_btn.setVisible(step is not None)
         self._smaller_btn.setText(f"Smaller search ({step} stats)" if step else "Smaller search")
         self._full_btn.setVisible(bool(size.get("reduced")))
+        self._sync_refine(composed)
 
         notes = []
         if view.get("damage_fallback"):
@@ -1104,6 +1125,44 @@ class UpgradesPage(ColumnPage):
         self._max_weights = step
         self._compose()
         self.open_on_trade_site()
+
+    def _sync_refine(self, composed: dict[str, Any]) -> None:
+        """Offer "Refine from N checked items" once enough clean Item Check verdicts exist for this search."""
+        retrieval = ((composed.get("intent") or {}).get("retrieval") or {})
+        source = str(retrieval.get("source") or "")
+        self._refine_candidate = None
+        if source in {"ITEM_CHECK_ALIGNED", "ITEM_CHECK_LEARNED"} and self._slot is not None:
+            getter = getattr(self.controller, "upgrade_learning_rows", None)
+            rows = getter(str(self._slot.get("slot") or ""), self._mode) if callable(getter) else []
+            prior = [{**w, "weight": w.get("prior_weight", w["weight"])} for w in retrieval.get("weights") or []]
+            self._refine_candidate = refine(prior, rows or [],
+                                            equipped_points=(retrieval.get("minimum") or {}).get("equipped_points"))
+        learned = self._learned is not None and source == "ITEM_CHECK_LEARNED"
+        if learned:
+            text = f"Weights refined from {self._learned['samples']} items Item Check judged in this search."
+        elif self._refine_candidate:
+            text = (f"Item Check has judged {self._refine_candidate['samples']} items from this search. Refining "
+                    "moves the weights toward what it actually rated higher.")
+        else:
+            text = ""
+        self._refine_text.setText(text)
+        self._refine_text.setVisible(bool(text))
+        self._refine_btn.setVisible(bool(self._refine_candidate) and not learned)
+        if self._refine_candidate and not learned:
+            self._refine_btn.setText(f"Refine from {self._refine_candidate['samples']} checked items")
+        self._unrefine_btn.setVisible(learned)
+
+    def refine_search(self) -> None:
+        if not self._refine_candidate or self._measured is None:
+            return
+        self._learned = dict(self._refine_candidate)
+        self._compose()
+
+    def undo_refine(self) -> None:
+        if self._learned is None or self._measured is None:
+            return
+        self._learned = None
+        self._compose()
 
     def full_search(self) -> None:
         if self._max_weights is None or self._measured is None:

@@ -961,6 +961,14 @@ def apply_compact_tooltip(model: dict[str, Any]) -> None:
         model.get("build_context"), str(outcome.get("replacement_slot") or ""),
         claimed=explained, texts=[str(reason.get("text") or "") for reason in reasons],
     )
+    # Recommendation C + E: a tested repair that makes this an upgrade names the cheapest slot for it in one line.
+    if any(line.get("kind") == "NEXT_STEP_UPGRADE" for line in model.get("next_step_lines") or []):
+        move = [line for line in model["build_context_lines"] if line.get("code") == "RESISTANCE_MOVE"]
+        if move:
+            slot_notes = ((model.get("build_context") or {}).get("slots") or {}).get(str(outcome.get("replacement_slot") or "")) or []
+            cheap = next((str(n.get("short") or "") for n in slot_notes if n.get("code") == "RESISTANCE_MOVE"), "")
+            model["next_step_lines"] = next_step_lines(upgrade_block, source=f"your {cheap}" if cheap else "")
+            model["build_context_lines"] = [line for line in model["build_context_lines"] if line not in move]
     model["critical_notes"] = notes
     # R5-C: at most two market lines (price/pairing and listed context), only when usable evidence exists.
     model["market_lines"] = list((model.get("market") or {}).get("compact_lines") or [])[:2]
