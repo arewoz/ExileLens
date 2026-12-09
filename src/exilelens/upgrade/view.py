@@ -4,21 +4,42 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-# One step per line, and the trade-site promise on its own line: as one paragraph it read as a wall of text.
-INTRO = (
-    "1. Check slots to see where one good stat adds the most to your build.\n"
-    "2. Open that slot's search on the official trade site in your browser.\n"
-    "3. Click Copy Item on any listing, or let ExileLens find and check the best listings for you; "
-    "the upgrades are listed here.\n\n"
-    "ExileLens contacts the trade site only when you click Open on trade site or Find and check listings."
-)
-# "Find and check listings" (owner decision 2026-12-06): one click = one bounded run, no background polling.
+COPY_ITEM_STEP = "Click Copy Item on any listing"
+
+
+def copy_item_step(hotkey: str = "", *, automatic: bool = False) -> str:
+    """How a listing reaches ExileLens. By default the player presses the "check copied item" shortcut after Copy Item
+    (one key press, one clipboard read). With automatic checks turned on in Settings, Copy Item alone is enough."""
+    if automatic or not hotkey:
+        return COPY_ITEM_STEP
+    return f"Click Copy Item on a listing, then press {hotkey}"
+
+
+def intro_text(copy_step: str = COPY_ITEM_STEP, *, listings_offered: bool = False) -> str:
+    """The three steps of the Upgrades page. One step per line, and the trade-site promise on its own line: as one
+    paragraph it read as a wall of text. ``listings_offered`` follows market_policy (off in the shipped build)."""
+    third = f"3. {copy_step}"
+    if listings_offered:
+        third += ", or let ExileLens find and check the best listings for you"
+    promise = ("ExileLens contacts the trade site only when you click Open on trade site or Find and check listings."
+               if listings_offered else
+               "ExileLens never contacts the trade site: the search opens in your own browser.")
+    return (
+        "1. Check slots to see where one good stat adds the most to your build.\n"
+        "2. Open that slot's search on the official trade site in your browser.\n"
+        f"{third}; the upgrades are listed here.\n\n"
+        f"{promise}"
+    )
+
+
+# "Find and check listings": one click = one bounded run, no background polling. Hidden while
+# market_policy.UPGRADE_LISTINGS_AUTHORIZED is False (the shipped state since the 2026-12-09 compliance audit).
 LISTINGS_BUTTON = "Find and check 20 listings"
 LISTINGS_HELPER = (
     "ExileLens searches the trade site for you, fetches the 20 best matches and checks each with Item Check against "
     "your build. Each click sends a few requests to pathofexile.com, without your account."
 )
-# "Open on trade site" sends the search first, so the page opens sorted by Sum (owner request 2026-12-06).
+# "Open on trade site" sends the search first, so the page opens sorted by Sum. Only while the listings policy is on.
 OPENING_SORTED = "Opening the search on the trade site, best matches for your build first…"
 
 
@@ -258,21 +279,23 @@ def session_meta_text(session: Mapping[str, Any]) -> str:
     return f"{current} equipped · {checked} item{'s' if checked != 1 else ''} checked"
 
 
-def session_watch_text(session: Mapping[str, Any]) -> tuple[str, str]:
+def session_watch_text(session: Mapping[str, Any], *, automatic: bool = True) -> tuple[str, str]:
+    """``automatic`` is the "check copied items automatically" setting: without it ExileLens reads the clipboard only
+    when the player presses the shortcut, so the page must not say it is watching."""
     if int(session.get("rechecking") or 0):
         return f"Checking {session['rechecking']} items again…", "neutral"
     if session.get("watching"):
-        return "Watching for copied items", "ok"
+        return ("Watching for copied items" if automatic else "Ready for copied items"), "ok"
     if session.get("state") == "STALE":
         return "Out of date", "warn"
     return "Not watching", "neutral"
 
 
-def session_empty_text(session: Mapping[str, Any]) -> str:
+def session_empty_text(session: Mapping[str, Any], copy_step: str = COPY_ITEM_STEP) -> str:
     label = str(session.get("slot_label") or "this slot")
     current = str(session.get("current_item") or "") or f"your {label.lower()}"
     if session.get("watching"):
-        return (f"Opened on the trade site. Click Copy Item on any listing; ExileLens checks it against {current} "
+        return (f"Opened on the trade site. {copy_step}; ExileLens checks it against {current} "
                 "and lists it here.")
     return "No copied items were checked for this search."
 

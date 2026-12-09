@@ -4,6 +4,7 @@ import ctypes
 import logging
 import time
 from dataclasses import dataclass
+from typing import Callable
 
 from ctypes import wintypes
 
@@ -22,10 +23,12 @@ from exilelens.platform.windows.clipboard_identity import (
 )
 from exilelens.platform.windows.cursor import get_cursor_pos_physical
 
-# PoE sometimes updates the Win32 clipboard sequence without a reliable Qt dataChanged
-# callback while the game owns focus. The owned Shift+C coordinator polls its own
-# sequence; this observer keeps the generic clipboard stream current for other modules.
+# While automatic checks are on, PoE sometimes updates the Win32 clipboard sequence without a reliable Qt dataChanged
+# callback while the game owns focus, so the watcher also compares the sequence NUMBER on a timer. The number is not
+# clipboard content; the content is read at most once per change (see ClipboardWatcher).
 CLIPBOARD_SEQUENCE_POLL_MS = 50
+
+SequenceOwnedFn = Callable[["int | None"], bool]
 
 
 class _ClipboardUpdateListener(QWidget):
@@ -89,18 +92,36 @@ class ClipboardEvent:
 
 
 class ClipboardWatcher(QObject):
-    """Application-lifetime clipboard listener: Qt dataChanged + Win32 sequence identity."""
+    """Automatic "Copy Item" checks: an OPT-IN clipboard listener (Settings, off by default).
+
+    While it is off (the default) it has no listener and no timer and never reads the clipboard: the clipboard is then
+    read only by an explicit key press (the Item Check shortcut, or "check copied item").
+
+    While it is on, the read rules are:
+      * one clipboard change is read at most once, whatever it holds. The sequence is remembered BEFORE the content is
+        looked at, so an image, an empty or an oversize clipboard is not read again on the next poll tick;
+      * nothing is read at start: the watcher begins from the current sequence, so what was on the clipboard before
+        ExileLens started (or before the option was turned on) stays unread;
+      * a change that the Item Check shortcut already read (``sequence_owned``) is not read a second time.
+    """
 
     clipboard_event = Signal(object)
     text_changed = Signal(str)  # legacy; prefer clipboard_event
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(
+        self,
+        parent: QObject | None = None,
+        *,
+        enabled: bool = False,
+        sequence_owned: SequenceOwnedFn | None = None,
+    ) -> None:
         super().__init__(parent)
         self._clipboard = QApplication.clipboard()
         self._last_sequence: int | None = None
         self._fallback_sequence = 0
-        self._enabled = True
+        self._enabled = False
         self._listening = True
+        self._sequence_owned = sequence_owned
         self._pending_mode: QClipboard.Mode | None = None
         self._defer_timer = QTimer(self)
         self._defer_timer.setSingleShot(True)
@@ -110,9 +131,8 @@ class ClipboardWatcher(QObject):
         self._sequence_poll_timer.timeout.connect(self._poll_clipboard_sequence)
         self._clipboard_listener: _ClipboardUpdateListener | None = None
         self._clipboard.dataChanged.connect(self._on_data_changed)
-        if self._enabled:
-            self._sequence_poll_timer.start()
-            self._start_clipboard_listener()
+        if enabled:
+            self.set_enabled(True)
 
     @property
     def enabled(self) -> bool:
@@ -126,13 +146,24 @@ class ClipboardWatcher(QObject):
     def sequence(self) -> int | None:
         return self._last_sequence
 
+    def set_sequence_owner(self, sequence_owned: SequenceOwnedFn | None) -> None:
+        """``sequence_owned(sequence)`` is True for a clipboard change the Item Check shortcut reads itself."""
+        self._sequence_owned = sequence_owned
+
     def set_enabled(self, enabled: bool) -> None:
+        enabled = bool(enabled)
+        if enabled and not self._enabled:
+            # Start from "now": whatever is on the clipboard already was not copied for ExileLens.
+            self._last_sequence = read_clipboard_sequence_number()
+            self._pending_mode = None
         self._enabled = enabled
         if enabled:
             self._sequence_poll_timer.start()
             self._start_clipboard_listener()
         else:
             self._sequence_poll_timer.stop()
+            self._defer_timer.stop()
+            self._pending_mode = None
             self._stop_clipboard_listener()
         trace("clipboard_enabled", enabled=enabled, listening=self.listening)
 
@@ -182,8 +213,7 @@ class ClipboardWatcher(QObject):
         sequence = self._next_sequence()
         if is_duplicate_clipboard_event(self._last_sequence, sequence):
             return
-        text = self._clipboard.text(QClipboard.Mode.Clipboard)
-        self._emit_from_text(text, sequence=sequence, source="qt_event")
+        self._read_change(sequence, source="qt_event")
 
     def _poll_clipboard_sequence(self) -> None:
         if not self._enabled:
@@ -191,8 +221,22 @@ class ClipboardWatcher(QObject):
         sequence = read_clipboard_sequence_number()
         if sequence is None or is_duplicate_clipboard_event(self._last_sequence, sequence):
             return
+        self._read_change(sequence, source="sequence_poll")
+
+    def _read_change(self, sequence: int | None, *, source: str) -> None:
+        """The ONLY place the watcher reads clipboard content: once per clipboard change."""
+        self._last_sequence = sequence  # before the read: this change is never read again, whatever it holds
+        owned = self._sequence_owned
+        if owned is not None:
+            try:
+                if owned(sequence):
+                    trace("clipboard_sequence_owned", sequence=sequence, source=source)
+                    return
+            except Exception:  # noqa: BLE001 - an unsure owner check must not turn into a second read
+                logger.debug("clipboard sequence owner check failed", exc_info=True)
+                return
         text = self._clipboard.text(QClipboard.Mode.Clipboard)
-        self._emit_from_text(text, sequence=sequence, source="sequence_poll")
+        self._emit_from_text(text, sequence=sequence, source=source, sequence_recorded=True)
 
     def _emit_from_text(
         self,
@@ -201,6 +245,7 @@ class ClipboardWatcher(QObject):
         cursor_position: QPoint | None = None,
         sequence: int | None = None,
         source: str = "qt_event",
+        sequence_recorded: bool = False,
     ) -> ClipboardEvent | None:
         if not text:
             trace("clipboard_empty")
@@ -208,7 +253,7 @@ class ClipboardWatcher(QObject):
         if len(text) > 64_000:
             trace("clipboard_too_large", length=len(text))
             return None
-        if is_duplicate_clipboard_event(self._last_sequence, sequence):
+        if not sequence_recorded and is_duplicate_clipboard_event(self._last_sequence, sequence):
             trace("clipboard_duplicate_sequence", sequence=sequence)
             return None
         content_hash = _fast_hash(text)

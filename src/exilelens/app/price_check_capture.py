@@ -384,6 +384,9 @@ class PriceCheckCaptureCoordinator(QObject):
             source=source,
         )
         self._stop_timers()
+        # This clipboard change was read for this key press, item or not: one key press, one read. The automatic
+        # "Copy Item" watcher asks is_hotkey_owned_sequence and must not read the same change again.
+        self.mark_hotkey_consumed_sequence(sequence)
 
         raw = RawItemInput.from_text(text or "")
         recognition = recognize_input(raw)
@@ -406,7 +409,6 @@ class PriceCheckCaptureCoordinator(QObject):
 
         log_capture_phase(CapturePhase.ITEM_RECOGNIZED, capture_id=session.session_id, sequence=sequence)
         session.mark_captured(sequence)
-        self.mark_hotkey_consumed_sequence(sequence)
         self._completed_sequences[session.session_id] = (session.start_sequence, sequence)
         self._session = None
         log_capture_phase(CapturePhase.CAPTURE_SUCCESS, capture_id=session.session_id, sequence=sequence)

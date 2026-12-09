@@ -80,3 +80,11 @@ def validate_hotkey(text: str, *, refine_hotkey: str = "") -> tuple[str, str]:
     except HotkeyValidationError as exc:
         return "", str(exc)
     return binding.canonical, ""
+
+
+def hotkey_display(text: str) -> str:
+    """ "Alt + Shift + C" for a stored chord; "" when there is none or it does not parse."""
+    try:
+        return HotkeyBinding.parse(text).display if str(text or "").strip() else ""
+    except HotkeyValidationError:
+        return ""

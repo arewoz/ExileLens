@@ -26,9 +26,9 @@ If Windows shows "Windows protected your PC", choose **More info → Run anyway*
 
 ## What it does
 
-- **Item Check:** upgrade, downgrade, sidegrade or uncertain verdicts for the hovered item, with offensive, defensive and utility impact and a More Info breakdown. It also runs on items you copy from the trade site in your browser.
+- **Item Check:** upgrade, downgrade, sidegrade or uncertain verdicts for the hovered item, with offensive, defensive and utility impact and a More Info breakdown. It also checks an item you copied from the trade site: click Copy Item on a listing, then press `Alt+Shift+C`.
 - **Analyze Build (Experimental):** what your build responds to most, what to fix first and the next actions worth trying.
-- **Upgrades (Experimental):** pick a gear slot and get a search for the official trade site, weighted by what your build gains from each stat. The search opens in your browser, or ExileLens can run it for you: **Find and check 20 listings** fetches the best matches from the trade site and checks each one with Item Check against your build. ExileLens contacts the trade site only when you click Open on trade site (one search, so the page opens sorted by best match) or that button, without your account.
+- **Upgrades (Experimental):** pick a gear slot and get a search for the official trade site, weighted by what your build gains from each stat. The search opens in your own browser. Click Copy Item on a listing, press `Alt+Shift+C`, and Item Check tells you whether it is an upgrade. ExileLens itself never contacts the trade site.
 - **Loot Filters (Experimental):** five strictness profiles and nine themes, with a preview before you install. Works without Path of Building; a build analysis adds personalization. See the [feature guide](docs/EXPERIMENTAL-FEATURES.md).
 
 ## Keeping your build up to date
@@ -57,7 +57,16 @@ For security issues, see [`SECURITY.md`](SECURITY.md).
 
 ## Privacy
 
-ExileLens needs no account and evaluates items on your PC. By default the only network use is the update check; the Upgrades page contacts the trade site only when you click Open on trade site or Find and check 20 listings. Usage statistics and error reports are optional and off until you turn them on. See [`PRIVACY.md`](PRIVACY.md).
+ExileLens needs no account and evaluates items on your PC. By default the only network use is the update check; ExileLens never contacts the Path of Exile trade site or any other Grinding Gear Games service. Usage statistics and error reports are optional and off until you turn them on. See [`PRIVACY.md`](PRIVACY.md).
+
+### How it works with the game
+
+- **Item Check (`Shift+C`)** works only while Path of Exile 2 is the active window. One press sends one `Ctrl+C` to the game, so the game copies the item under your cursor, and ExileLens reads the clipboard once. To notice the shortcut it uses a Windows keyboard hook; other keys are not recorded, stored or sent anywhere.
+- **Check copied item (`Alt+Shift+C`)** reads the clipboard once per press, in any window. Nothing is sent to the game.
+- **Automatic checks of copied items** are off by default. If you turn them on in Settings, ExileLens reads the clipboard each time it changes.
+- ExileLens does not read the game's memory, screen or log files, and it does not click, move items or type for you.
+
+ExileLens shows this once, before any of it starts, and you can change both shortcuts in Settings.
 
 ## Support development
 
@@ -69,4 +78,4 @@ See [`docs/PACKAGING.md`](docs/PACKAGING.md).
 
 ---
 
-ExileLens is an unofficial fan project, not affiliated with or endorsed by Grinding Gear Games or the Path of Building project. Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. ExileLens is an unofficial fan project and is not affiliated with or endorsed by the Path of Building project either. Path of Exile and Path of Exile 2 are trademarks of Grinding Gear Games.

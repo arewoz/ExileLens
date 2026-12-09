@@ -45,17 +45,18 @@ def history() -> content.Catalog:
 
 
 # ------------------------------------------------------------------------------------------------ the packaged file
-def test_packaged_file_loads_and_has_real_1_1_1_content() -> None:
+def test_packaged_file_loads_and_has_real_1_1_2_content() -> None:
     catalog = content.load_catalog()
     assert catalog is not None
-    release = catalog.get(V("1.1.1"))
-    assert release is not None and release.previous == V("1.1.0")
+    release = catalog.get(V("1.1.2"))
+    assert release is not None and release.previous == V("1.1.1")
+    assert catalog.get(V("1.1.1")).previous == V("1.1.0")
     assert catalog.get(V("1.1.0")).previous == V("1.0.0")
     assert catalog.get(V("1.0.0")) is not None and catalog.get(V("1.0.0")).previous == V("0.6.0")
     assert 1 <= len(release.highlights) <= 4 and len(release.minor) <= 6
-    assert content.lint_catalog(catalog, V("1.1.1")) == []
-    summary = content.automatic_summary(catalog, V("1.1.1"), V("1.1.0"))  # a 1.1.0 player sees the 1.1.1 notes once
-    assert summary is not None and summary.version == V("1.1.1") and summary.highlights
+    assert content.lint_catalog(catalog, V("1.1.2")) == []
+    summary = content.automatic_summary(catalog, V("1.1.2"), V("1.1.1"))  # a 1.1.1 player sees the 1.1.2 notes once
+    assert summary is not None and summary.version == V("1.1.2") and summary.highlights
 
 
 def test_every_packaged_link_is_an_allowlisted_destination() -> None:

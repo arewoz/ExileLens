@@ -5,47 +5,84 @@ transmits. It describes current behavior only — not planned features.
 See "Future features" at the end for how that's handled.
 
 **In short:** ExileLens works fully offline for item checks and build
-analysis. By default it contacts only GitHub, for updates. **ExileLens
-contacts Grinding Gear Games' trade site only when you click "Open on trade
-site" or "Find and check 20 listings" on the Upgrades page, and live market
-prices are not enabled in
-this build** — see "Upgrades: Find and check listings" and "Market prices" below.
-Two *optional* settings — usage statistics and crash/error
-reports — are **off by default** and send nothing until you turn them on.
+analysis. By default it contacts only GitHub, for updates. **ExileLens does
+not contact Grinding Gear Games' trade site or any other Grinding Gear Games
+service**: Upgrades searches open in your own browser, and
+live market prices are not enabled in this build (see "The trade site" and
+"Market prices" below).
+It reads the clipboard only when you press one of its two shortcuts,
+unless you turn on automatic checks. Two *optional* settings — usage
+statistics and crash/error reports — are **off by default** and send nothing
+until you turn them on.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any
+way.
 
 ## What ExileLens reads
 
-- **Windows clipboard.** ExileLens's clipboard listener runs continuously
-  while the app is open — see "When clipboard access occurs" below for
-  exactly what that means.
+- **Windows clipboard.** Only for a shortcut you press, unless you turn on
+  automatic checks — see "When clipboard access occurs" below for exactly
+  what that means.
+- **Keyboard.** A Windows keyboard hook, to notice the Item Check shortcut —
+  see "Keyboard and input sent to the game" below.
 - **Path of Building (PoB) build data.** The PoB build file (XML) you
   select, and PoB's own calculation output for that build.
-- **Local configuration.** Your saved settings (hotkey, PoB path, active
+- **Local configuration.** Your saved settings (hotkeys, PoB path, active
   build, feature toggles) from ExileLens's own settings file.
 - **Foreground window / process information.** ExileLens checks which
   window is currently focused and which process it belongs to, so it can
   tell whether Path of Exile 2 is the active window before acting on the
-  hotkey or reading a clipboard event as game data. This check reads
-  window and process metadata (window handle, process id, executable
-  name); it does not read the target process's memory contents.
+  Item Check shortcut. This check reads window and process metadata (window
+  handle, process id, executable name, window title); it does not read the
+  target process's memory contents.
+
+ExileLens does **not** read Path of Exile 2's memory, its screen (no
+screenshots, no OCR) or its log files.
+
+The first time ExileLens starts (and again if this statement changes) it
+shows a short page, "How ExileLens works with Path of Exile 2", and starts
+none of the features in the next two sections until you confirm it. Settings
+→ Hotkey → **What ExileLens reads** shows the page again.
 
 ## When clipboard access occurs
 
-**The clipboard listener is active continuously while ExileLens is
-running — not only when you press the hotkey.** ExileLens registers with
-Windows to be notified of every clipboard change on your system, from
-any application, so it can recognize the moment Path of Exile 2's own
-copy-item response appears. Most of those notifications are immediately
-discarded without further action: if Path of Exile 2 is not the focused
-window, or the copied text doesn't look like a PoE item, ExileLens does
-not treat it as item data and does not act on it.
+ExileLens reads the clipboard in exactly these cases:
 
-Pressing the hotkey (default `Shift+C`) also **writes** to the clipboard:
-it sends a synthetic `Ctrl+C` to trigger the game's own item-copy
-function, which overwrites whatever was previously on your clipboard.
-ExileLens does not currently save and restore your prior clipboard
-contents around this — whatever you had copied before pressing the
-hotkey may be gone afterward.
+1. **Item Check (default `Shift+C`).** One press reads the clipboard once,
+   after the game answered the copy (see the next section).
+2. **Check copied item (default `Alt+Shift+C`).** One press reads the
+   clipboard once, in any window. Use it after Copy Item on the trade site.
+3. **Automatic checks of copied items — off by default.** Only if you turn
+   on Settings → Hotkey → **Check copied items automatically**, ExileLens
+   registers with Windows to be notified of clipboard changes and reads the
+   clipboard once each time it changes, from any application. Text that is
+   not a Path of Exile 2 item is discarded and never shown, stored or sent.
+   Turning the setting on does not read what is already on the clipboard.
+
+While automatic checks are off, ExileLens has no clipboard listener at all.
+It does not read the clipboard at startup.
+
+Pressing the Item Check shortcut also **writes** to the clipboard: the game
+copies the hovered item, which overwrites whatever was previously on your
+clipboard. ExileLens does not save and restore your prior clipboard
+contents around this — whatever you had copied before pressing the shortcut
+may be gone afterward.
+
+## Keyboard and input sent to the game
+
+- To notice the Item Check shortcut, ExileLens installs a Windows low-level
+  keyboard hook while it runs. Such a hook is called for every key event on
+  the system. ExileLens uses it to track only whether Shift, Ctrl, Alt and
+  the shortcut's own key are down; it keeps no history of other keys and
+  never logs, stores or sends them.
+- The Item Check shortcut works only while Path of Exile 2 is the active
+  window. One press sends **one** synthetic `Ctrl+C` to the game, so the
+  game's own copy function copies the item under your cursor. Holding the
+  shortcut does not repeat it, and nothing is retried on a timer.
+- That `Ctrl+C` is the only input ExileLens ever sends. It does not click,
+  move items, type, or send chat commands.
+- The Check copied item shortcut is an ordinary Windows hotkey. It sends
+  nothing to the game.
 
 ## What is stored locally
 
@@ -58,6 +95,9 @@ its settings once and never deletes the old folder):
   similar).
 - **Build cache** — cached calculation results tied to your selected PoB
   build, to avoid recomputing on every check.
+- **Item Check history** (`item_history.json`) — the last 50 items you
+  checked: the item text that was copied, and the result. It feeds the
+  History list in the app and never leaves your computer.
 - **Application logs** (`logs\poe2value.log`, rotated) and a crash log
   — see "Logging" below.
 - **Update files** (`updates\`) — a downloaded update package, its
@@ -76,10 +116,10 @@ described below.
 | Destination | What is sent | When |
 |---|---|---|
 | `api.github.com`, `github.com` (ExileLens releases) | A request for the list of ExileLens releases and, if a newer one exists, its signed update manifest. The update package is downloaded when you choose Download & install, or automatically if you are a linked Patreon supporter (see "Update checks and downloads"). No account, no identifier. | Packaged builds check at startup and then at most about once every 24 hours (about every 6 hours for linked supporters). There is no setting to turn the check off. |
-| `www.pathofexile.com` (official Path of Exile trade site) | Only for "Open on trade site" (one search, so the page opens sorted by Sum) and "Find and check 20 listings" (the search, then requests for the best listings it found) on the Upgrades page: the trade search ExileLens built for that slot. No account, no session cookie. See "Upgrades: Find and check listings". Market prices stay off (see "Market prices"). | Only when you click one of those buttons: one bounded run per click, nothing in the background. Never at startup or on an item check. |
 | ExileLens cloud service (`api` host of the project; **only if this build has it configured**) | Opt-in usage statistics / error reports (items listed below), and, if you link Patreon, the device credential and lease refresh described below. | Only for what you switched on or linked. |
 
-**Your raw clipboard/item text is not sent over the network.**
+**Your raw clipboard/item text is not sent over the network.** ExileLens makes
+no request to `www.pathofexile.com` or any other Grinding Gear Games host.
 
 ## Update checks and downloads
 
@@ -91,37 +131,20 @@ described below.
 
 Opening the Patreon, GitHub or Discord pages from ExileLens is a browser action you trigger by clicking: your browser makes that request, not ExileLens, and ExileLens uploads nothing when it opens the page.
 
-## Upgrades: Find and check listings
+## The trade site
 
-On a slot of the Upgrades page, **Find and check 20 listings** lets ExileLens
-run the slot's trade search itself and check the best listings with Item Check
-against your build. It runs only when you click the button. Each click is one
-run: at most three searches and the listings for the best 20 matches, paced by
-the trade site's own rate limits (if the site asks for a long wait, the run
-stops and says so). If the site calls the search too complex (its limit is
-lower without an account), up to four smaller forms of it are tried first.
-Nothing runs in the background.
+ExileLens does not contact the Path of Exile trade site. On the Upgrades
+page, **Open on trade site** opens a search link in your own browser: your
+browser makes that request, signed in as you are there, and ExileLens sends
+nothing and receives nothing back. To have a listing checked, click Copy
+Item on it and press the Check copied item shortcut.
 
-**Open on trade site** sends the same search once (smaller forms too, if
-needed) and opens the stored search in your browser, so the trade site lists
-it by the weighted Sum instead of by price. It sends what is listed below
-except listing ids; if it fails, the plain search link opens instead.
-
-- **Sent:** the trade search shown on the page (league, item category, the
-  weighted stat ids and their weights, the minimum weighted sum, the
-  resistance and attribute floors, the sort), and then the ids of the listings
-  the site returned. ExileLens identifies itself with
-  `ExileLens/<version> (upgrade-finder; +https://github.com/arewoz/ExileLens)`.
-- **Never sent:** your Path of Building file or XML, build or character name,
-  account, session cookie (`POESESSID`) or any credential, clipboard history,
-  your current item's text, usage-statistics or Patreon identity, local paths.
-- **Kept:** the listings are turned into item texts and checked on your PC.
-  The texts, prices and verdicts stay in memory for the active search only;
-  they are never saved or logged. Seller account names are not kept.
-- `no_network` builds never send these requests. Setting the environment
-  variable `EXILELENS_TRADE2=0` turns off every request to the trade site:
-  these listings, market prices and the league list. The older
-  `EXILELENS_UPGRADE_LISTINGS=0` does the same.
+Versions 1.1.0 and 1.1.1 could send the search themselves ("Find and check
+20 listings", and a sorted "Open on trade site"). That used the trade site's
+own web interface, which Grinding Gear Games' developer documentation does
+not offer to third-party tools, so it is switched off in this build and the
+button is gone. On those two versions, setting the environment variable
+`EXILELENS_TRADE2=0` turns the requests off; updating removes them.
 
 ## Market prices
 
@@ -137,8 +160,7 @@ Concretely:
   switch appears, off by default, and turning it on asks you to confirm the data statement above.)
 - No market request to `www.pathofexile.com` is made at startup, when you check an
   item, or from the settings or diagnostics screens. The league list is not
-  fetched either. (The Upgrades button above is separate and runs only when you
-  click it.)
+  fetched either.
 - No session cookie (`POESESSID`) or account credential is ever sent. An old
   `POE2VALUE_TRADE2_SESSION` environment variable, if you have one, is ignored.
 - A market request, if one is ever enabled, contains only the league, the item
@@ -270,41 +292,47 @@ ExileLens writes a local, rotating application log
 (`logs\poe2value.log`) to help diagnose bugs, and a separate crash log
 for unexpected native crashes. Log lines record event metadata — things
 like a clipboard sequence number, a text length, a recognition outcome,
-or a request id — not the underlying text.
+an item class such as "Rings", or a request id — not the underlying text.
 
-**Clipboard content specifically:** the clipboard listener is continuous
-(see above), so it sees every clipboard change on your system, from any
-application, not only Path of Exile 2's. The code path that logs those
-events records only the sequence number and the length of the copied
-text; it does not intentionally write the clipboard's actual content —
-from Path of Exile 2 or from anything else — into `poe2value.log`. This
-is enforced by an automated regression test that specifically checks
-this logging path never emits copied text.
+**Clipboard content specifically:** the code paths that handle a clipboard
+read log only the sequence number, the length of the text and, for a
+recognized item, its item class. They do not write the clipboard's actual
+content — an item's name, its modifiers, or anything copied from another
+application — into `poe2value.log`. Automated regression tests check this.
 
-That covers the clipboard-logging path specifically, not a blanket
+**Keyboard specifically:** the log records that the Item Check shortcut was
+pressed and released, and which modifier keys were down at that moment. It
+never records other keys.
+
+Logs written by versions up to 1.1.1 can still contain the names of items
+you copied and the last few key codes seen before an Item Check. ExileLens
+removes those lines from anything it builds for *Send to developer*; if you
+share an older `poe2value.log` by hand, delete it first or skim it.
+
+That covers the clipboard and keyboard paths specifically, not a blanket
 guarantee about every log line ExileLens can ever produce. Application
-logs still contain other technical context (file paths, item categories,
-request/error details), and we don't claim no future code path could
-ever log something sensitive by mistake. If you're asked to share
-`poe2value.log` or `crash.log` for a bug report, it's still good practice
-to skim it first and redact anything you'd rather not share before
-attaching or pasting it anywhere. Log files are **never** uploaded
-automatically; only *Send to developer* (above) sends a sanitized log
-tail, and only when you click it. You can copy a diagnostics report yourself from the app's
+logs still contain other technical context (file paths, the title of the
+active window when you press the shortcut, item categories, request/error
+details), and we don't claim no future code path could ever log something
+sensitive by mistake. If you're asked to share `poe2value.log` or
+`crash.log` for a bug report, it's still good practice to skim it first and
+redact anything you'd rather not share before attaching or pasting it
+anywhere. Log files are **never** uploaded automatically; only *Send to
+developer* (above) sends a sanitized log tail, and only when you click it.
+You can copy a diagnostics report yourself from the app's
 "Copy diagnostics" action; that is an explicit, user-initiated action.
 
 ## Third-party services
 
 | Destination | Purpose | Trigger |
 |---|---|---|
-| `www.pathofexile.com` (official PoE trade API) | Upgrades "Find and check 20 listings" only (see that section); market prices stay off | Only when you click that button |
 | `api.github.com` / `github.com` | Update check, and update download (on your action; automatic for linked supporters unless turned off) | Packaged builds, about once per 24 h (about 6 h for linked supporters) |
 | ExileLens cloud service (Cloudflare Workers + D1) | Opt-in usage statistics and error reports; optional Patreon link and lease refresh; support packages you send | Only if configured in this build and you opted in / linked / clicked Send to developer |
 | Discord (through the ExileLens service, never from the app) | Delivers error summaries and the support packages you send to the maintainer's private channel | Only what the service forwards, as described above |
 | Patreon (through the ExileLens service, in your browser) | Optional supporter sign-in | Only when you click Link Patreon |
 
 No other third-party service is contacted by ExileLens's normal
-operation.
+operation. In particular, ExileLens contacts no Grinding Gear Games service.
 
 ## Future features
 

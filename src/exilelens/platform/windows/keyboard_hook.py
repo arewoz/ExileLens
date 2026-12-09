@@ -23,9 +23,12 @@ VK_C = 0x43
 WM_HOTKEY = 0x0312
 PRICE_CHECK_HOTKEY_ID = 0xD2E0
 REFINE_PRICE_HOTKEY_ID = 0xD2E1
+COPIED_ITEM_HOTKEY_ID = 0xD2E2
 
 DEFAULT_PRICE_CHECK_HOTKEY = "shift+c"
 DEFAULT_REFINE_PRICE_HOTKEY = "ctrl+shift+r"
+# "Check copied item": one key press reads the clipboard once; nothing is sent to the game (app/copied_item_hotkey.py).
+DEFAULT_COPIED_ITEM_HOTKEY = "alt+shift+c"
 DEFAULT_PRICE_CHECK_MODIFIERS = MOD_SHIFT | MOD_NOREPEAT
 DEFAULT_PRICE_CHECK_VK = VK_C
 
@@ -48,6 +51,8 @@ def parse_price_check_hotkey(hotkey: str) -> tuple[int, int]:
             modifiers |= 0x0001
     if len(key_token) == 1:
         vk = ord(key_token.upper())
+    elif key_token.startswith("f") and key_token[1:].isdigit() and 1 <= int(key_token[1:]) <= 24:
+        vk = 0x70 + int(key_token[1:]) - 1
     return modifiers, vk
 
 
@@ -70,7 +75,7 @@ class _HotkeyNativeFilter(QAbstractNativeEventFilter):
 
 
 class PriceCheckHotkeyHook(QObject):
-    """Item Check uses WH_KEYBOARD_LL; Refine retains RegisterHotKey."""
+    """Item Check uses WH_KEYBOARD_LL; "check copied item" and the dormant Refine use RegisterHotKey."""
 
     triggered = Signal()
     binding_released = Signal()

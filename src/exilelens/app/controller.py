@@ -29,9 +29,10 @@ from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
 from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
 from exilelens.price_check.panel_edits import apply_panel_edits
+from exilelens.app.copied_item_hotkey import CopiedItemHotkeyController
 from exilelens.app.price_check_hotkey import PriceCheckHotkeyController
 from exilelens.app.refine_price_hotkey import RefinePriceHotkeyController
-from exilelens.app.settings import DEFAULT_PRICE_CHECK_HOTKEY
+from exilelens.app.settings import DEFAULT_COPIED_ITEM_HOTKEY, DEFAULT_PRICE_CHECK_HOTKEY
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.progress import OperationProgressHub, OperationStatus
 from exilelens.price_check.diagnostic_mode import is_market_only_mode
@@ -134,6 +135,8 @@ class EvaluationController(
     upgrade_session_changed = Signal(object)
     #: UF-05: the slot map / jewel check changed ({"slots": ..., "jewels": ...}).
     upgrade_slot_map_changed = Signal(object)
+    #: The opt-in "check copied items automatically" setting changed (the app shell owns the clipboard listener).
+    passive_clipboard_capture_changed = Signal(bool)
     #: Upgrades "Find and check listings": the run's state dict (see upgrade_listings_state).
     upgrade_listings_changed = Signal(object)
     #: Upgrades "Open on trade site": {"slot", "url", "fallback", "message", "stats_kept", "floors_dropped"}.
@@ -307,6 +310,12 @@ class EvaluationController(
             hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
             release_wait_ms=int(getattr(settings, "price_check_release_wait_ms", 500) or 500),
         )
+        # "Check copied item": one key press reads the clipboard once; nothing is sent to the game.
+        self.copied_item_hotkey = CopiedItemHotkeyController(
+            self,
+            hotkey=str(getattr(settings, "copied_item_hotkey", DEFAULT_COPIED_ITEM_HOTKEY) or DEFAULT_COPIED_ITEM_HOTKEY),
+            item_check_hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
+        )
         self.refine_price_hotkey = RefinePriceHotkeyController(
             self,
             hotkey=str(getattr(settings, "price_check_refine_hotkey", "ctrl+shift+r") or "ctrl+shift+r"),
@@ -424,6 +433,7 @@ class EvaluationController(
         "price", PriceCheckFeature.should_suppress_gameplay_for_price_capture
     )
     try_external_clipboard_item_check = forward("price", PriceCheckFeature.try_external_clipboard_item_check)
+    check_copied_item = forward("price", PriceCheckFeature.check_copied_item)
     submit_price_check_failure = forward("price", PriceCheckFeature.submit_price_check_failure)
     submit_capture_test_result = forward("price", PriceCheckFeature.submit_capture_test_result)
     submit_market_only_diagnostic = forward("price", PriceCheckFeature.submit_market_only_diagnostic)
@@ -474,6 +484,15 @@ class EvaluationController(
     start_slot_check = forward("upgrades", UpgradesFeature.start_slot_check)
     stop_slot_check = forward("upgrades", UpgradesFeature.stop_slot_check)
     reset_slot_check = forward("upgrades", UpgradesFeature.reset_slot_check)
+
+    def set_passive_clipboard_capture(self, enabled: bool) -> None:
+        """The opt-in "check copied items automatically" setting. The app shell starts or stops the clipboard listener."""
+        from exilelens.app.settings import save_settings
+
+        self.settings.passive_clipboard_capture = bool(enabled)
+        save_settings(self.settings)
+        logger.info("passive_clipboard_capture enabled=%s", bool(enabled))
+        self.passive_clipboard_capture_changed.emit(bool(enabled))
 
     def _on_price_check_capture_failed(self, request_id: int, message: str) -> None:
         """An owned Shift+C capture failed before Item Check could start (also called by the app shell)."""
@@ -821,6 +840,7 @@ class EvaluationController(
         self.item_dismiss.stop()
         self.price_check_capture.shutdown()
         self.price_check_hotkey.stop()
+        self.copied_item_hotkey.stop()
         self.history.close_all_pinned_windows()
         self._heartbeat_timer.stop()
         self.lane.thread.quit()

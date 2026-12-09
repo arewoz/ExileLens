@@ -144,7 +144,15 @@ from exilelens.app.logging_setup import configure_logging, install_crash_handler
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.build_cache import BuildCache
 from exilelens.app.legacy_migration import migrate_character_build
-from exilelens.app.settings import AppSettings, load_settings_result, onboarding_required, recovery_notice_text, save_settings
+from exilelens.app.settings import (
+    AppSettings,
+    acknowledge_input_notice,
+    input_notice_required,
+    load_settings_result,
+    onboarding_required,
+    recovery_notice_text,
+    save_settings,
+)
 from exilelens.app.single_instance import InstanceLock, acquire_single_instance_lock
 from exilelens.platform.windows.clipboard import ClipboardEvent, ClipboardWatcher
 from exilelens.tree.calibration_session import CapturePhase
@@ -206,6 +214,8 @@ class ExileLensApp:
         except Exception:  # noqa: BLE001 - cloud services are optional and must never block startup
             logger.exception("cloud_services_unavailable")
         self._shutdown_done = False
+        # False until the player confirmed the input notice (and while Item Check is switched off).
+        self._item_check_active = False
         self.controller: EvaluationController | None = None
         self.overlay: OverlayWindow | None = None
         self.market_assist_overlay: MarketAssistantOverlay | None = None
@@ -309,13 +319,13 @@ class ExileLensApp:
             self.capture_overlay = CalibrationCaptureOverlay()
             self.capture_overlay.clicked_client.connect(self._on_capture_click)
             self.capture_overlay.cancelled.connect(self._on_capture_cancelled)
-        self.clipboard = ClipboardWatcher()
+        assert self.controller is not None
+        # Off unless the player turned automatic checks on: no listener, no timer, no clipboard read (see ClipboardWatcher).
+        self.clipboard = ClipboardWatcher(sequence_owned=self.controller.price_check_capture.is_hotkey_owned_sequence)
 
         self._show_tray()
 
-        assert self.controller is not None
         self.controller.price_check_hotkey.bind(controller=self.controller)
-        self._set_item_check_active(True)
         self._wire_signals()
         self.controller.engine_ready.connect(self._on_engine_ready)
         self.controller.engine_failed.connect(self._on_engine_failed)
@@ -335,10 +345,32 @@ class ExileLensApp:
         # event loop is live, so the tray and second-launch activation always respond.
         # The dialog observes this normal startup pipeline. It does not probe PoB or
         # load a build itself, keeping startup to one worker and one build load.
-        if onboarding_required(self.settings):
-            QTimer.singleShot(0, self._show_onboarding)
+        # The keyboard hook, the shortcuts and the clipboard features start only after the player confirmed what
+        # ExileLens reads and what it sends to the game. A profile that already confirmed starts them right away.
+        if input_notice_required(self.settings):
+            QTimer.singleShot(0, self._confirm_input_notice)
+        else:
+            self._begin_item_check_session()
         QTimer.singleShot(0, self._start_engine)
         return app.exec()
+
+    def _begin_item_check_session(self) -> None:
+        self._set_item_check_active(True)
+        if onboarding_required(self.settings):
+            QTimer.singleShot(0, self._show_onboarding)
+
+    def _confirm_input_notice(self) -> None:
+        """First run, or the statement changed: confirm it, or leave without starting any input feature."""
+        from exilelens.ui.input_notice_dialog import confirm_input_notice
+
+        logger.info("input_notice_shown")
+        if not confirm_input_notice(self.settings, parent=self.dashboard):
+            logger.info("input_notice_declined")
+            self._user_quit()
+            return
+        acknowledge_input_notice(self.settings)
+        logger.info("input_notice_confirmed")
+        self._begin_item_check_session()
 
     def _start_cloud_services(self) -> None:
         """Attach the (inert unless opted in) cloud services; failures here never affect the app."""
@@ -726,8 +758,13 @@ class ExileLensApp:
         )
 
     def _set_item_check_active(self, active: bool) -> None:
-        if self.clipboard is not None:
-            self.clipboard.set_enabled(active)
+        self._item_check_active = bool(active)
+        self._apply_clipboard_watch()
+        if self.controller:
+            if active:
+                self.controller.copied_item_hotkey.start()
+            else:
+                self.controller.copied_item_hotkey.stop()
         dismiss = self.controller.item_dismiss if self.controller else None
         if dismiss is None:
             return
@@ -802,15 +839,11 @@ class ExileLensApp:
         self.controller.refine_last_price_requested.connect(self._on_refine_last_price)
         self.controller.refine_price_hotkey.refine_requested.connect(self._on_refine_last_price)
         self.controller.league_selection_required.connect(self._on_league_selection_required)
-        if self.controller:
-            if not self.controller.price_check_hotkey.start():
-                logger.error(
-                    "price_check_hotkey_register_failed hotkey=%s registered=%s",
-                    self.controller.price_check_hotkey.hook.hotkey,
-                    self.controller.price_check_hotkey.hook_registered,
-                )
-            # R5 closeout: the legacy Refine hotkey (Ctrl+Shift+R, RegisterHotKey) is DORMANT. Nothing runs a legacy price check, so
-            # registering it would only steal the chord system-wide from other applications. It is intentionally not started.
+        self.controller.copied_item_hotkey.check_requested.connect(self._on_copied_item_hotkey)
+        self.controller.passive_clipboard_capture_changed.connect(lambda _enabled: self._apply_clipboard_watch())
+        # The Item Check hook is started by _set_item_check_active, after the input notice was confirmed.
+        # R5 closeout: the legacy Refine hotkey (Ctrl+Shift+R, RegisterHotKey) is DORMANT. Nothing runs a legacy price check, so
+        # registering it would only steal the chord system-wide from other applications. It is intentionally not started.
 
     def _on_clipboard_event(self, event: ClipboardEvent) -> None:
         if not self.controller:
@@ -847,6 +880,25 @@ class ExileLensApp:
             cursor_position=event.cursor_position,
             copy_timestamp=event.received_at,
         )
+
+    def _apply_clipboard_watch(self) -> None:
+        """The clipboard listener runs only while Item Check is active AND the player opted in to automatic checks."""
+        if self.clipboard is None:
+            return
+        wanted = self._item_check_active and bool(getattr(self.settings, "passive_clipboard_capture", False))
+        if wanted != self.clipboard.enabled:
+            self.clipboard.set_enabled(wanted)
+
+    def _on_copied_item_hotkey(self) -> None:
+        """One press of "check copied item": read the clipboard once and run Item Check. Nothing goes to the game."""
+        if not self.controller or not self._item_check_active:
+            return
+        from exilelens.platform.windows.clipboard_identity import read_clipboard_sequence_number, read_clipboard_text
+        from exilelens.platform.windows.cursor import get_cursor_pos_physical
+
+        sequence = read_clipboard_sequence_number()
+        text = read_clipboard_text()  # the single clipboard read of this key press
+        self.controller.check_copied_item(text, sequence=sequence, anchor_screen_px=get_cursor_pos_physical())
 
     def _on_price_check_hotkey(self, request_id: int, anchor: object) -> None:
         if not self.controller:
@@ -1474,6 +1526,7 @@ class ExileLensApp:
         if self.controller:
             self._shutdown_step("price_check_capture", self.controller.price_check_capture.shutdown)
             self._shutdown_step("price_check_hotkey", self.controller.price_check_hotkey.stop)
+            self._shutdown_step("copied_item_hotkey", self.controller.copied_item_hotkey.stop)
             self._shutdown_step("refine_price_hotkey", self.controller.refine_price_hotkey.stop)
             self._shutdown_step("item_dismiss", self.controller.item_dismiss.stop)
         if self.clipboard:

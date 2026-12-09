@@ -1,6 +1,8 @@
-"""Upgrades "Find and check listings" (owner decision 2026-12-06): gate, listing text, bounded search and fetch.
+"""Upgrades "Find and check listings": gate, listing text, bounded search and fetch.
 
-Every test runs against an injected fake transport; conftest refuses real connections from this module.
+The shipped policy is OFF (``market_policy.UPGRADE_LISTINGS_AUTHORIZED`` is False since the 2026-12-09 GGG compliance
+audit). Tests of the dormant path turn it on with the ``listings_policy_on`` fixture. Every test runs against an
+injected fake transport; conftest refuses real connections from this module.
 """
 
 from __future__ import annotations
@@ -112,13 +114,30 @@ def _client(transport):
 # --------------------------------------------------------------------------- gate
 
 
-def test_the_gate_is_upgrades_only_and_never_opens_the_market_provider() -> None:
-    assert L.UPGRADE_LISTINGS_AUTHORIZED is True
-    assert market_policy.LIVE_TRADE2_AUTHORIZED is False  # price check stays blocked
+@pytest.fixture
+def listings_policy_on(monkeypatch) -> None:
+    """The dormant path: what the listings do once GGG authorizes the access and the constant is flipped."""
+    monkeypatch.setattr(market_policy, "UPGRADE_LISTINGS_AUTHORIZED", True)
+
+
+def test_no_trade_request_is_authorized_in_the_shipped_build(monkeypatch) -> None:
+    """GGG supports only its API Reference and Data Exports; the trade API is in neither. Both constants stay False
+    until GGG documents or authorizes the access, and nothing in the environment can turn either on."""
+    assert market_policy.UPGRADE_LISTINGS_AUTHORIZED is False and L.UPGRADE_LISTINGS_AUTHORIZED is False
+    assert market_policy.LIVE_TRADE2_AUTHORIZED is False
+    assert market_policy.upgrade_listings_offered() is False
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
+        monkeypatch.setenv(name, "1")
+    access = L.upgrade_listings_access()
+    assert access.state == L.NOT_AUTHORIZED and access.network_permitted is False
+
+
+def test_the_user_agent_names_the_app_and_no_person() -> None:
     assert "ExileLens/" in L.USER_AGENT and "upgrade-finder" in L.USER_AGENT and "@" not in L.USER_AGENT
 
 
-def test_one_kill_switch_turns_off_listings_and_price_check_together(monkeypatch) -> None:
+def test_one_kill_switch_turns_off_listings_and_price_check_together(monkeypatch, listings_policy_on) -> None:
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
     for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
         monkeypatch.delenv(name, raising=False)
@@ -145,7 +164,7 @@ def test_the_upgrades_policy_constant_lives_in_market_policy(monkeypatch) -> Non
     assert not market_policy.trade2_feature_authorized(market_policy.Trade2Feature.PRICE_CHECK)
 
 
-def test_the_gate_refuses_in_tests_in_no_network_builds_and_when_turned_off(monkeypatch) -> None:
+def test_the_gate_refuses_in_tests_in_no_network_builds_and_when_turned_off(monkeypatch, listings_policy_on) -> None:
     assert L.upgrade_listings_access().state == L.TEST_RUNTIME
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
     assert L.upgrade_listings_access().network_permitted is True
@@ -449,7 +468,7 @@ class ListingsController(FakeController):
         return True
 
 
-def test_the_slot_page_sends_the_composed_search_and_shows_the_run(qapp) -> None:
+def test_the_slot_page_sends_the_composed_search_and_shows_the_run(qapp, listings_policy_on) -> None:
     from exilelens.ui.upgrades_page import UpgradesPage
 
     controller = ListingsController()
@@ -465,11 +484,56 @@ def test_the_slot_page_sends_the_composed_search_and_shows_the_run(qapp) -> None
     assert page._fetch_btn.isEnabled()
 
 
-def test_the_button_is_hidden_without_controller_support(qapp) -> None:
+def test_the_button_is_hidden_without_controller_support(qapp, listings_policy_on) -> None:
     from exilelens.ui.upgrades_page import UpgradesPage
 
     page = UpgradesPage(FakeController())
     assert page._fetch_btn.isHidden()
+
+
+class _BothController(ListingsController):
+    """A controller that could do both trade requests, as the real one can."""
+
+    upgrade_search_opened = Signal(object)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.opens: list[dict] = []
+
+    def open_upgrade_search(self, **kwargs) -> bool:
+        self.opens.append(kwargs)
+        return True
+
+
+def test_the_shipped_page_offers_no_trade_request_and_opens_the_plain_link(qapp, monkeypatch) -> None:
+    """Policy off (the shipped state): no listings button, the "click Sum" hint is back, and "Open on trade site"
+    opens the ?q= link in the browser without asking the controller to send anything."""
+    from exilelens.ui import upgrades_page
+    from exilelens.ui.upgrades_page import UpgradesPage
+
+    opened: list[str] = []
+    monkeypatch.setattr(upgrades_page.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    controller = _BothController()
+    page = UpgradesPage(controller)
+    assert page._fetch_btn.isHidden() and page._fetch_helper.isHidden()
+    assert "never contacts the trade site" in page._intro.text() and "find and check" not in page._intro.text()
+    _open_ring(page)
+    controller.finish()
+    assert not page._sort_hint.isHidden()
+    page._open_btn.click()
+    assert opened == [page.trade_url()] and controller.opens == [] and controller.fetches == []
+
+
+def test_the_real_controller_starts_no_listing_run_while_the_policy_is_off(monkeypatch) -> None:
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)  # the policy refuses, not the test guard
+    controller = _Controller()
+    assert UpgradesFeature.fetch_upgrade_listings(controller, slot="Gloves", slot_label="Gloves", mode="STRONGER",
+                                                  mode_label="", current_item="", url="x", league=LEAGUE,
+                                                  body=_body()) is False
+    run = controller.upgrade_listings_state()
+    assert run["state"] == "FAILED" and run["message"] == "Fetching listings is not available in this version."
+    assert UpgradesFeature.open_upgrade_search(controller, slot="Gloves", league=LEAGUE, body=_body(),
+                                               fallback_url="x") is False
 
 
 # --------------------------------------------------------------------------- "Open on trade site", sorted by Sum
@@ -514,7 +578,7 @@ def _opened(monkeypatch) -> list[str]:
     return opened
 
 
-def test_open_on_trade_site_waits_for_the_sorted_search_then_opens_it(qapp, monkeypatch) -> None:
+def test_open_on_trade_site_waits_for_the_sorted_search_then_opens_it(qapp, monkeypatch, listings_policy_on) -> None:
     from exilelens.ui.upgrades_page import UpgradesPage
 
     opened = _opened(monkeypatch)
@@ -534,7 +598,7 @@ def test_open_on_trade_site_waits_for_the_sorted_search_then_opens_it(qapp, monk
     assert "10 strongest stats" in page._copied.text()
 
 
-def test_open_on_trade_site_falls_back_to_the_plain_link(qapp, monkeypatch) -> None:
+def test_open_on_trade_site_falls_back_to_the_plain_link(qapp, monkeypatch, listings_policy_on) -> None:
     from exilelens.ui.upgrades_page import UpgradesPage
 
     opened = _opened(monkeypatch)
@@ -549,7 +613,7 @@ def test_open_on_trade_site_falls_back_to_the_plain_link(qapp, monkeypatch) -> N
     assert "wait 30 s" in page._copied.text() and "Sum" in page._copied.text()
 
 
-def test_open_on_trade_site_opens_the_plain_link_when_nothing_was_sent(qapp, monkeypatch) -> None:
+def test_open_on_trade_site_opens_the_plain_link_when_nothing_was_sent(qapp, monkeypatch, listings_policy_on) -> None:
     from exilelens.ui.upgrades_page import UpgradesPage
 
     opened = _opened(monkeypatch)

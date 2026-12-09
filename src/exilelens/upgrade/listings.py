@@ -1,7 +1,11 @@
 """Upgrade Finder: fetch the best listings of a search and turn them into item texts for Item Check (no Qt).
 
-Owner decision 2026-12-06: the Upgrades tab may search the trade site and fetch the top listings itself, so every
-listing is judged by Item Check instead of by the linear weighted sum. Scope and limits:
+DORMANT since the GGG compliance audit of 2026-12-09: ``market_policy.UPGRADE_LISTINGS_AUTHORIZED`` is False, so nothing
+here sends a request and the Upgrades tab does not offer it. The trade API is not in GGG's API Reference or Data
+Exports; this code stays for the day GGG documents or authorizes the access.
+
+What it does when the policy is on (as in 1.1.0 and 1.1.1): the Upgrades tab searches the trade site and fetches the
+top listings itself, so every listing is judged by Item Check instead of by the linear weighted sum. Scope and limits:
 
 - Upgrades tab only. The market provider (price check) stays behind ``market_policy.LIVE_TRADE2_AUTHORIZED``. Both
   take the no-network check, the kill switch and their policy constant from ``market_policy`` (the one trade2 gate).

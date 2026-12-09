@@ -1,6 +1,16 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.2
+-------
+
+- **ExileLens no longer contacts the trade site:** "Find and check 20 listings" is removed and "Open on trade site" opens the search link in your own browser. The trade site's web interface is not part of what Grinding Gear Games offers to third-party tools, so ExileLens stops using it.
+- **Check copied item (Alt + Shift + C):** after Copy Item on a trade listing, press the shortcut and ExileLens checks that item. One press reads the clipboard once and sends nothing to the game. You can change the shortcut in Settings → Hotkey.
+- **Copied items are no longer checked automatically:** ExileLens used to watch the clipboard while it ran. That is now off by default. If you prefer the old behaviour, turn on Settings → Hotkey → Check copied items automatically.
+- **"How ExileLens works with Path of Exile 2":** a short page at the first start says what ExileLens reads and the one input it sends (one Ctrl+C per Item Check press). You can open it again from Settings → Hotkey → What ExileLens reads.
+- **Less in the log:** the log no longer records the names of items you copy or the keys pressed before an Item Check. Support packages remove such lines from older logs.
+- **Fix:** one Item Check press reads the clipboard once. Before, a copy that was not an item could be read a second time.
+
 1.1.1
 -------
 

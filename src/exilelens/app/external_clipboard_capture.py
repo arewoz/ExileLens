@@ -101,19 +101,13 @@ class ExternalClipboardRouter:
             )
             return ExternalClipboardDecision.IGNORED_NOT_ITEM, recognition
 
-        base_type = ""
+        # Never the item's name or any other line of the copied text: the log (and the support package built from it)
+        # promises metadata only. The item class is a fixed game category ("Rings"), not something the player wrote.
         slot_hint = ""
         for line in candidate.text.replace("\r\n", "\n").split("\n"):
             if line.startswith("Item Class:"):
                 slot_hint = line.split(":", 1)[1].strip()
-            elif not base_type and line.strip() and not line.startswith(("Rarity:", "Item Class:", "--------")):
-                base_type = line.strip()
                 break
-        logger.info(
-            "clipboard_item accepted base_type=%s slot=%s sequence=%s",
-            base_type or "unknown",
-            slot_hint or "unknown",
-            sequence,
-        )
+        logger.info("clipboard_item accepted slot=%s sequence=%s", slot_hint or "unknown", sequence)
         logger.info("comparison_started source=market_clipboard sequence=%s", sequence)
         return ExternalClipboardDecision.ACCEPTED, recognition

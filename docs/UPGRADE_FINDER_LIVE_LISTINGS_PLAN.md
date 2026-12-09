@@ -1,6 +1,13 @@
 # Upgrade Finder: judging real listings (plan, 2026-12-06)
 
-Status: Track B IMPLEMENTED 2026-12-06 after the owner's decisions (below), uncommitted, not yet run against the live
+Status 2026-12-09: Track B is DISABLED. It shipped in 1.1.0 and 1.1.1 and is off since the GGG compliance audit of
+2026-12-09: `market_policy.UPGRADE_LISTINGS_AUTHORIZED = False`, the "Find and check 20 listings" button is hidden and
+"Open on trade site" opens the plain link in the player's browser. `/api/trade2/*` is not in GGG's API Reference or Data
+Exports, and nothing in this repository establishes permission to call it (the same finding as R5-A, section A1 of
+`R5-MARKET-INTELLIGENCE-PLAN.md`). The code stays, dormant, until GGG documents or authorizes the access. Track A (the
+active search judging copied items) is unchanged; a copied item is now read on the "check copied item" shortcut.
+
+Earlier status: Track B IMPLEMENTED 2026-12-06 after the owner's decisions (below), uncommitted, not yet run against the live
 site. Track A turned out to exist already: the active search (UF-02) judges every item copied while it is open.
 
 Owner decisions (2026-12-06):

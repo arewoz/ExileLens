@@ -1,4 +1,4 @@
-EXILELENS 1.1.1
+EXILELENS 1.1.2
 =================
 
 Build-aware item analysis for Path of Exile 2.
@@ -92,9 +92,13 @@ UNCERTAIN means ExileLens does not have enough evidence for a reliable
 verdict. It is not a judgment on the item. Open More info for the detailed
 breakdown whenever a result needs explanation.
 
-Copy Item is an action you perform inside Path of Exile 2 (for example on a
-trade listing). The copied item text goes through the same Item Check as
-Shift + C.
+To check an item you copied yourself (for example Copy Item on a listing of
+the official trade site), press:
+
+       ALT + SHIFT + C
+
+ExileLens reads the clipboard once for that key press and runs the same Item
+Check. Nothing is sent to the game.
 
 
 CONTROLS
@@ -102,6 +106,9 @@ CONTROLS
 
 SHIFT + C
     Analyze hovered item.
+
+ALT + SHIFT + C
+    Check the item you copied (Copy Item on the trade site).
 
 ESC
     Close overlay.
@@ -123,11 +130,38 @@ The default Item Check hotkey is SHIFT + C. It can be changed under
 Dashboard -> Settings -> Hotkey (Change button), where a Test button
 listens for the new chord to confirm it is detected.
 
-If the hotkey never fires, check that Path of Exile 2 is the foreground
+The Check copied item hotkey is ALT + SHIFT + C by default and can be
+changed in the same place. It works in any window. If another program
+already uses the chord, Settings says so and you can pick another one.
+
+If the Item Check hotkey never fires, check that Path of Exile 2 is the foreground
 application, that no other tool uses the same chord, and that ExileLens
 runs at the same privilege level as the game: if PoE2 runs as
 administrator, run ExileLens as administrator too. Settings shows an
 elevation note when a mismatch is detected.
+
+
+HOW IT WORKS WITH THE GAME
+-------------------------
+
+ExileLens shows this the first time it starts, before any of it is active.
+
+- Item Check (SHIFT + C) works only while Path of Exile 2 is the active
+  window. One press sends one Ctrl+C to the game, so the game copies the
+  item under your cursor. ExileLens then reads the clipboard once.
+- To notice the shortcut, ExileLens uses a Windows keyboard hook while it
+  runs. Other keys are not recorded, stored or sent anywhere.
+- Check copied item (ALT + SHIFT + C) reads the clipboard once per press.
+  Nothing is sent to the game.
+- Automatic checks of copied items are OFF by default. If you turn them on
+  in Settings, ExileLens reads the clipboard each time it changes.
+- ExileLens does not read the game's memory, screen or log files. It does
+  not click, move items or type for you.
+- ExileLens does not contact the Path of Exile trade service or use your
+  Path of Exile account.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in
+any way.
 
 
 WHAT IT DOES
