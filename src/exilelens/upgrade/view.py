@@ -158,6 +158,10 @@ def minimum_text(view: Mapping[str, Any]) -> str:
     if value is None:
         return "No minimum: the search lists every matching item, best match first."
     source = str(view.get("minimum_source") or "")
+    if source == "ITEM_CHECK_MINOR_UPGRADE":
+        shown = f"{float(value):.0f}"
+        return (f"Minimum weighted sum {shown}: the score Item Check needs to call an item at least a MINOR UPGRADE "
+                "over your current one. The Sum is an estimate, so Item Check still judges each item you copy.")
     reason = {
         "EQUIPPED_ITEM_SCORE": "your current item's score in Path of Building",
         "EQUIPPED_ITEM_SCORE_PLUS_MARGIN": "",

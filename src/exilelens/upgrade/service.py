@@ -274,8 +274,12 @@ def compose_search(
     margin_pct: float = 0.0,
     form: str | None = None,
     max_weights: int | None = None,
+    judge_profile: str | None = None,
 ) -> dict[str, Any]:
-    """Search intent, trade body and link for a measured slot. Pure: no engine, no network."""
+    """Search intent, trade body and link for a measured slot. Pure: no engine, no network.
+
+    ``judge_profile`` (Item Check's value profile) makes Stronger build weigh mods the way Item Check judges them.
+    """
     form = form or default_form()
     intent = build_intent(
         mode=mode,
@@ -287,6 +291,7 @@ def compose_search(
         beat_current=beat_current,
         margin_pct=margin_pct,
         max_weights=max_weights,
+        judge_profile=judge_profile,
     )
     body = compile_trade_query(intent, generator.get("query")) if intent["status"] == "READY" else None
     league = str(league or "").strip()
@@ -374,7 +379,8 @@ def _weight_rows(intent: Mapping[str, Any], generator: Mapping[str, Any] | None 
             "gain_ehp_pct": ehp,
             "gain_text": gain_text(damage, ehp, minion=minion),
             "example": str(gain.get("line") or ""),
-            "_score": ratio[0] * damage + ratio[1] * ehp,
+            # Item Check aligned weights carry their own judge points (damage, EHP, Max Hit, movement, chaos).
+            "_score": float(w["points"]) if w.get("points") is not None else ratio[0] * damage + ratio[1] * ehp,
             "_order": index,
         })
     best = max((row["_score"] for row in rows), default=0.0)

@@ -25,7 +25,11 @@ _CLEAN_UPGRADE_VERDICTS = frozenset({
     "STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE",
     "MEANINGFUL_UPGRADE", "MINOR_UPGRADE",
 })
-_PROBE_VERDICTS = frozenset({"TRADEOFF", "SIDEGRADE", "DOWNGRADE", "UNRESOLVED", "NO_CHANGE"})
+_PROBE_VERDICTS = frozenset({
+    "TRADEOFF", "SIDEGRADE", "DOWNGRADE", "UNRESOLVED", "NO_CHANGE",
+    # Public verdicts: a downgrade can still be one repair away from an upgrade.
+    "MINOR_DOWNGRADE", "MEANINGFUL_DOWNGRADE",
+})
 _EXTREME_DOWNGRADE_RATING = 28.0
 _NEAR_MISS_RATING_LOW = 42.0
 _NEAR_MISS_RATING_HIGH = 58.0
@@ -81,7 +85,7 @@ def classify_upgrade_path_state(result: dict[str, Any], *, style: str = Recommen
     warnings = recommendation.get("warnings") or []
     codes = {str(item.get("code")) for item in warnings}
     has_critical_repair = bool(codes & _CRITICAL_WARNING_CODES)
-    if verdict in {"STRONG_DOWNGRADE", "DOWNGRADE"} and rating < _EXTREME_DOWNGRADE_RATING and not has_critical_repair:
+    if verdict in {"STRONG_DOWNGRADE", "DOWNGRADE", "MEANINGFUL_DOWNGRADE"} and rating < _EXTREME_DOWNGRADE_RATING and not has_critical_repair:
         return UpgradePathState.NOT_CLOSE.value
     if verdict in _PROBE_VERDICTS or has_critical_repair:
         if rating < _EXTREME_DOWNGRADE_RATING and not has_critical_repair:

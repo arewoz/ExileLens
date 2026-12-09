@@ -944,6 +944,7 @@ class UpgradesPage(ColumnPage):
                 beat_current=self._beat_current,
                 margin_pct=self._margin,
                 max_weights=self._max_weights,
+                judge_profile=context.get("value_profile"),
             )
         except Exception as exc:  # noqa: BLE001 - a malformed result must not take the page down
             self._on_failed({"request_id": None, "slot": (self._slot or {}).get("slot"), "code": "COMPOSE_FAILED",

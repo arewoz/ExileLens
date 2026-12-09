@@ -34,7 +34,11 @@ MAX_SECONDARY_STEPS = 5
 MAX_TOTAL_PROBES_AUTO = 20
 MAX_TOTAL_PROBES_DEEP = 26
 NEAR_MISS_RATING_GAP = 8.0
-_UPGRADE_VERDICTS = frozenset({"STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE"})
+_UPGRADE_VERDICTS = frozenset({
+    "STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE",
+    # Public verdicts (score_probe_metrics reports these).
+    "MEANINGFUL_UPGRADE", "MINOR_UPGRADE",
+})
 _NEAR_MISS_RATING_LOW = 42.0
 
 
@@ -103,6 +107,7 @@ class UpgradePotentialAnalyzer:
         self.probe_engine = ProbeEngine(engine, catalog=self.catalog)
         self._cache = cache if cache is not None else {}
         self._cancelled = False
+        self._primary_field: str | None = None
 
     def cancel(self) -> None:
         self._cancelled = True
@@ -227,6 +232,9 @@ class UpgradePotentialAnalyzer:
         baseline_raw = ((recommendation.get("baseline") or {}).get("metrics")) or {}
         candidate_raw = ((recommendation.get("candidate") or {}).get("metrics")) or {}
         fingerprint = str(((recommendation.get("baseline") or {}).get("fingerprint_hash")) or "")
+        # Probes measure the same damage field the item was judged on (not always CombinedDPS).
+        primary = (recommendation.get("metric_profile") or recommendation.get("normalized_metrics") or {}).get("primary_offense") or {}
+        self._primary_field = str(primary.get("pob_field") or "") or None
         selected = parse_profile(profile)
         cache_key = self._cache_key(slot=slot, item_raw=item_raw, fingerprint=fingerprint, profile=selected.value, style=style)
         cached = self._cache.get(cache_key)
@@ -456,6 +464,7 @@ class UpgradePotentialAnalyzer:
             evaluation["baseline"]["metrics"],
             evaluation["candidate"]["metrics"],
             profile,
+            primary_field=self._primary_field or "CombinedDPS",
         )
         probe_id = secondary_probe_id or (repair_vector.repairs[0]["probe_id"] if repair_vector.repairs else "")
         verdict = str(scored.get("verdict") or "")

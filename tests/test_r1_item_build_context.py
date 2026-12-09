@@ -143,7 +143,7 @@ def test_05_attribute_requirement_break_uses_pob_facts_only() -> None:
     outcome["candidate_metrics"] = {"Str": 104.0, "ReqStr": 120.0, "Dex": 80.0, "ReqDex": 60.0}
     context = _context(_item_result(outcome, candidate=PLAIN_RING, replaced=PLAIN_RING), _snapshot())
     assert _codes(context) == ["ATTRIBUTE_REQUIREMENT_BROKEN"]
-    assert _texts(context) == ["Strength no longer meets what your gear and gems need (requires 120 Strength, current 104)."]
+    assert _texts(context) == ["Strength no longer meets what your gear and gems need (requires 120 Strength, 104 with this item equipped)."]
     outcome["candidate_metrics"] = {"Str": 125.0, "ReqStr": 120.0}  # still met: nothing is guessed about future requirements
     assert _codes(_context(_item_result(outcome, candidate=PLAIN_RING, replaced=PLAIN_RING), _snapshot())) == []
 

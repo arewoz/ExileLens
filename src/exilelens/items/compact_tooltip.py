@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from exilelens.items.next_step import next_step_lines, repair_line_texts
 from exilelens.items.companion import build_companion_analysis, prune_companion_duplicates
 from exilelens.items.evaluation_outcome import potential_suffix
 from exilelens.items.presentation_copy import fact_id_for_metric_row
@@ -931,6 +932,17 @@ def apply_compact_tooltip(model: dict[str, Any]) -> None:
         candidate_rows = _inject_outcome_loss_candidates(candidate_rows, outcome)
     impact_rows = select_impact_rows(candidate_rows)
     notes = _semantic_notes(model, impact_rows)
+    # Recommendation: the measured "what would make it an upgrade" line. Bare repair stats ("+12% Fire Resistance")
+    # used to replace the reasons under WHY CURRENT WINS; the next-step line says them with their tested outcome.
+    upgrade_block = model.get("upgrade_path") or {}
+    repair_texts = repair_line_texts(upgrade_block)
+    edge_texts = {
+        str(line.get("text") if isinstance(line, dict) else line).strip()
+        for line in ((model.get("current_edge") or {}).get("lines") or [])
+    }
+    if repair_texts and edge_texts and edge_texts <= repair_texts:
+        model["current_edge"] = {}
+    model["next_step_lines"] = next_step_lines(upgrade_block)
     reasons_title, reasons = _reason_lines(model, _claimed_facts(model, impact_rows, notes))
     choices = _replacement_choices(model)
     slot_lines = slot_verdict_lines(model)
