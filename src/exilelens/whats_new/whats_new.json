@@ -2,6 +2,67 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.2",
+      "released": "2026-12-09",
+      "previous": "1.1.1",
+      "highlights": [
+        {
+          "id": "check-copied-item",
+          "title": "Check copied item (Alt + Shift + C)",
+          "text": "After Copy Item on a trade listing, press Alt + Shift + C. ExileLens reads the clipboard once and checks the item. Copied items are no longer checked without a key press unless you turn that on in Settings.",
+          "introduced": "1.1.2",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "no-trade-site-requests",
+          "title": "ExileLens does not contact the trade site",
+          "text": "Find and check 20 listings is removed. Upgrades searches open in your own browser.",
+          "introduced": "1.1.2",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "input-notice",
+          "title": "What ExileLens reads",
+          "text": "A short page at the first start says what ExileLens reads and the one input it sends to the game. Settings → Hotkey opens it again.",
+          "introduced": "1.1.2",
+          "priority": 3,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "log-no-item-names",
+          "text": "The log no longer records the names of items you copy or the keys pressed before an Item Check. Support packages remove such lines from older logs.",
+          "introduced": "1.1.2"
+        },
+        {
+          "id": "one-clipboard-read",
+          "text": "One Item Check press reads the clipboard once. Before, a copy that was not an item could be read a second time.",
+          "introduced": "1.1.2"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "experimental-filter-acceptance",
+          "text": "Loot Filters is Experimental. Live PoE2 client acceptance is unverified. Select or reload the installed filter in PoE2 yourself.",
+          "introduced": "1.0.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.1.1",
       "released": "2026-12-09",
       "previous": "1.1.0",
