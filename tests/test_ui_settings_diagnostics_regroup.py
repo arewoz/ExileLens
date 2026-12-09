@@ -78,7 +78,7 @@ def test_settings_sections_are_in_the_approved_order_and_there_is_no_advanced_se
             order.append(widget.title())
         elif widget is not None and widget.objectName() == "resetSection":
             order.append("Reset")
-    assert order == ["Path of Building", "Hotkey", "Updates", "Item evaluation", "Overlay", "Privacy", "Reset"]
+    assert order == ["Path of Building", "Hotkey", "Item evaluation", "Overlay", "Updates", "Privacy", "Reset"]
     titles = [section.title() for section in page.findChildren(SettingsSection)]
     assert "Advanced" not in titles and "Support ExileLens" not in titles
 
@@ -92,9 +92,9 @@ def test_settings_has_no_duplicate_troubleshooting_controls_and_no_dedup_control
     for gone in ("Troubleshooting & diagnostics", "Browse", "Apply", "Load", "Auto-detect", "Reload build", "Live market"):
         assert gone not in texts, gone
     assert not any("dedup" in text.lower() for text in texts)
-    # The folder and build are never edited by typing: the only line edit left on the page is Auto hide.
+    # The folder and build are never edited by typing, and Auto hide is a choice of durations: no line edits left.
     edits = [edit.accessibleName() for edit in page.findChildren(QLineEdit)]
-    assert edits == ["Auto hide (seconds)"]
+    assert edits == []
     for kept in ("Detect", "Change folder", "Sync with PoB2", "Change build"):
         assert kept in texts, kept
 
@@ -132,7 +132,7 @@ def test_pob_card_paths_are_read_only_selectable_and_copy_the_full_value(harness
 @pytest.mark.parametrize(
     "state, word, tone, problem_row, primary",
     [
-        ("ready", "Ready", "ok", None, None),
+        ("ready", "", "ok", None, None),  # healthy: no word, "Ready" is the rail's alone
         ("disconnected", "Not connected", "error", "install", "Reconnect"),
         ("setup", "Setup needed", "warn", "build", "Choose build"),
         ("attention", "Needs attention", "warn", "build", "Sync with PoB2"),
@@ -147,6 +147,7 @@ def test_pob_card_state_header_row_lift_and_single_primary(harness, state, word,
     page = harness.window._settings_page
     card = page._pob_card
     assert card.status.text() == word and card.status.status() == tone   # a word, never colour alone
+    assert card.status.isVisibleTo(card) == bool(word)
     lifted = [name for name, row in (("install", page._install_row), ("build", page._build_row)) if row.property("problem")]
     assert lifted == ([problem_row] if problem_row else [])
     primaries = [b.text() for b in card.findChildren(QPushButton) if b.objectName() == "btnPrimary" and b.isVisibleTo(card)]
@@ -348,7 +349,7 @@ def test_advanced_diagnostics_is_one_viewer_with_two_modes_and_copy(harness) -> 
     page = harness.window._diagnostics
     assert page._advanced.is_expanded()
     assert [b.text() for b in (page._logs_btn, page._verbose_btn, page._clear_history_btn)] == [
-        "Open logs folder", "Enable verbose diagnostics for 15 min", "Clear diagnostic history",
+        "Open logs folder", "Turn on detailed logging (15 min)", "Clear diagnostic history",
     ]
     # One viewer only: no stacked disclosures and no second text area.
     viewers = [w for w in _all(page, QPlainTextEdit, QTextEdit) if w is not page._repro_notes and w.isVisibleTo(page)]

@@ -96,7 +96,7 @@ def test_application_startup_composition_and_tray_rebuild(monkeypatch: pytest.Mo
     menu = runtime.tray.contextMenu()
     assert menu is not None
     labels = [action.text() for action in menu.actions() if not action.isSeparator()]
-    assert any(text == "Check for Updates" for text in labels)
+    assert any(text == "Check for updates" for text in labels)
     assert runtime.tray._update_action is not None
     assert runtime.tray._check_updates_action is not None
 

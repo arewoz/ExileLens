@@ -174,18 +174,21 @@ class PatreonPanel(QFrame):
         # --- footer: one sentence, then the actions that apply to the state ---------------------------------
         # Buttons are attributes: Settings, the tray and tests read them.
         self.support_button = make_button("Support on Patreon", "secondary", compact=True, tooltip=SUPPORT_HELP)
-        self.link_button = make_button("Link Patreon", "tertiary", compact=True, tooltip=PRIVACY_LINE)
+        self.link_button = make_button("Link Patreon", "secondary", compact=True, tooltip=PRIVACY_LINE)
         self.cancel_button = make_button("Cancel", "tertiary", compact=True)
         self.reconnect_button = make_button("Reconnect", "secondary", compact=True)
-        self.retry_button = make_button("Retry", "tertiary", compact=True)
+        # "Check again" asks Patreon about the same link; "Reconnect" links again in the browser. "Retry" next to
+        # "Reconnect" did not say which was which.
+        self.retry_button = make_button("Check again", "tertiary", compact=True)
         self.view_button = make_button("View Patreon", "tertiary", compact=True)
-        self.disconnect_button = make_button("Disconnect Patreon", "tertiary", compact=True)
+        self.disconnect_button = make_button("Disconnect Patreon", "secondary", compact=True)  # ends seamless updates; confirmed first (no red: the supporter zone keeps one Patreon colour)
         self.status = WrapLabel("")
         self.status.setObjectName("zoneText")
         self.footer = ZoneFooter(self.status)
+        # The main action first (as on every page), the destructive Disconnect last.
         for button in (
-            self.cancel_button, self.retry_button, self.disconnect_button, self.view_button,
-            self.reconnect_button, self.link_button, self.support_button,
+            self.reconnect_button, self.link_button, self.support_button, self.retry_button, self.view_button,
+            self.cancel_button, self.disconnect_button,
         ):
             self.footer.add_action(button)
         layout.addWidget(self.footer)
@@ -243,6 +246,8 @@ class PatreonPanel(QFrame):
         self.view_button.setVisible(state is PatreonState.NOT_ELIGIBLE)
         self.link_button.setVisible(state in (PatreonState.NOT_CONNECTED, PatreonState.SERVICE_UNAVAILABLE) and available)
         self.link_button.setEnabled(available)
+        # "Link Patreon" right after "linking is temporarily unavailable" contradicted it: the same action, as a retry.
+        self.link_button.setText("Try again" if state is PatreonState.SERVICE_UNAVAILABLE else "Link Patreon")
         self.cancel_button.setVisible(state is PatreonState.LINKING)
         self.reconnect_button.setVisible(state in (PatreonState.RECONNECT_REQUIRED, PatreonState.EXPIRED))
         self.retry_button.setVisible(state is PatreonState.EXPIRED)
@@ -273,7 +278,22 @@ class PatreonPanel(QFrame):
 
             threading.Thread(target=self.link.refresh, name="exilelens-patreon-retry", daemon=True).start()
 
+    def _confirm_disconnect(self) -> bool:
+        """Disconnecting ends seamless updates for a paying supporter: ask once. Overridable so tests never open a dialog."""
+        from PySide6.QtWidgets import QMessageBox
+
+        answer = QMessageBox.question(
+            self,
+            "Disconnect Patreon",
+            "Disconnect Patreon from ExileLens? Seamless updates stop until you link it again. Your Patreon membership is not changed.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
     def _disconnect(self) -> None:
+        if not self._confirm_disconnect():
+            return
         if self.link is not None:
             self.link.unlink()
         self.render()

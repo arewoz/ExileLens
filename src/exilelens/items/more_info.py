@@ -90,6 +90,29 @@ def _num(value: Any, *, digits: int = 0) -> str:
     return f"{number:.{digits}f}"
 
 
+def _table_num(value: Any) -> str:
+    """Readable table cell: "2,559,353" instead of "2559352.5", "0.15", "3.1", "0" instead of "0.0"."""
+    if value is None:
+        return "—"
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if abs(number) >= 100:
+        return f"{number:,.0f}"
+    # Small rates keep two decimals: a 0.15/s cast rate read as "0.1".
+    text = f"{number:,.2f}" if abs(number) < 10 else f"{number:,.1f}"
+    text = text.rstrip("0").rstrip(".") if "." in text else text
+    return "0" if text == "-0" else text
+
+
+def _unchanged(delta: dict[str, Any]) -> bool:
+    try:
+        return float(delta.get("current")) == float(delta.get("candidate"))
+    except (TypeError, ValueError):
+        return False
+
+
 def _delta_line(delta: dict[str, Any]) -> str:
     from exilelens.items.compact_tooltip import impact_marker
 
@@ -117,12 +140,16 @@ def _verdict_header(model: dict[str, Any], outcome: dict[str, Any]) -> dict[str,
     if label:
         lines.append(label)
     score = outcome.get("final_score")
-    if score is not None:
-        lines.append(f"Score {_num(score)} / 100")
     potential = potential_suffix(outcome)
+    # One score: an item that cannot be used yet shows the score it gets once usable (below), and an uncertain
+    # comparison shows none (a neutral 50 read as a measured middle result).
+    uncertain = str(outcome.get("verdict") or "") == "UNCERTAIN"
+    if score is not None and not potential and not uncertain:
+        lines.append(f"Score {_num(score)} / 100")
     if potential:
         potential_score = outcome.get("potential_score")
-        line = "Once usable: " + potential.split(": ", 1)[1]
+        line = potential.strip(" ·")
+        line = line[:1].upper() + line[1:]
         lines.append(f"{line} · score {_num(potential_score)} / 100" if potential_score is not None else line)
     quality = _text(outcome.get("quality_label"))
     if quality:
@@ -164,7 +191,10 @@ def _verdict_header(model: dict[str, Any], outcome: dict[str, Any]) -> dict[str,
         if paired_offhand_cleared and paired_offhand_name:
             replacing += f" (also removes {paired_offhand_name})"
     elif slot and not is_jewel:
-        replacing = slot
+        # Same words as the compact overlay: "Replacing: Off-hand", not a bare PoB slot id ("Weapon 2").
+        from exilelens.items.compact_tooltip import _WEAPON_SLOT_WORDS
+
+        replacing = f"Replacing: {_WEAPON_SLOT_WORDS[slot]}" if slot in _WEAPON_SLOT_WORDS else slot
     else:
         replacing = ""
     if not replacing and paired_offhand_cleared and paired_offhand_name:
@@ -322,8 +352,8 @@ def _table_row(delta: dict[str, Any]) -> dict[str, Any]:
     change = _pct(pct) if pct is not None else _num(delta.get("absolute_delta"), digits=1)
     return {
         "label": _text(delta.get("label") or delta.get("key")),
-        "current": _num(delta.get("current"), digits=1),
-        "new": _num(delta.get("candidate"), digits=1),
+        "current": _table_num(delta.get("current")),
+        "new": _table_num(delta.get("candidate")),
         "change": change,
         "marker": _text(delta.get("marker")) or impact_marker(delta),
         "direction": str(delta.get("direction") or "neutral"),
@@ -331,7 +361,9 @@ def _table_row(delta: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _table_section(outcome: dict[str, Any], *, keys: tuple[str, ...], section_id: str, title: str) -> dict[str, Any] | None:
+def _table_section(
+    outcome: dict[str, Any], *, keys: tuple[str, ...], section_id: str, title: str, partial_damage: bool = False
+) -> dict[str, Any] | None:
     wanted = set(keys)
     lines: list[str] = []
     table_rows: list[dict[str, Any]] = []
@@ -341,9 +373,20 @@ def _table_section(outcome: dict[str, Any], *, keys: tuple[str, ...], section_id
         line = _delta_line(delta)
         if line:
             lines.append(line)
-            table_rows.append(_table_row(delta))
+            row = _table_row(delta) | {"unchanged": _unchanged(delta)}
+            if partial_damage and str(delta.get("key") or "") == "primary_offense":
+                # Only hit damage was compared: "+0.0%" claimed a measured no-change the verdict calls unknown.
+                row |= {"change": "?", "unchanged": False}
+            table_rows.append(row)
     if not lines:
         return None
+    # Rows that do not move ("Life 1,854 → 1,854 +0%") are noise next to the ones that do; keep them only when
+    # nothing in the section changed, so the section never goes empty.
+    if any(not row["unchanged"] for row in table_rows):
+        table_rows = [row for row in table_rows if not row["unchanged"]]
+    else:
+        # A table of identical numbers and "+0%" said nothing: one plain line instead (the lines stay for Copy).
+        return {"id": section_id, "title": title, "lines": lines, "table_rows": [], "display_lines": ["No change."]}
     return {"id": section_id, "title": title, "lines": lines, "table_rows": table_rows}
 
 
@@ -523,7 +566,11 @@ _BUILDERS = {
     "key_impact": _key_impact,
     "score_drivers": lambda model, outcome: _score_drivers(outcome),
     "offense": lambda model, outcome: _table_section(
-        outcome, keys=_OFFENSE_KEYS, section_id="offense", title="OFFENSE"
+        outcome, keys=_OFFENSE_KEYS, section_id="offense", title="OFFENSE",
+        # Only when the verdict itself says the damage change is unknown: a PARTIAL discovery scope alone also
+        # comes with fully measured comparisons ("Spark -17.9%").
+        partial_damage=(model.get("native_damage_discovery") or {}).get("damage_scope") == "PARTIAL"
+        and str(outcome.get("verdict") or "") == "UNCERTAIN",
     ),
     "defense": lambda model, outcome: _table_section(
         outcome, keys=_DEFENSE_KEYS, section_id="defense", title="DEFENSE"

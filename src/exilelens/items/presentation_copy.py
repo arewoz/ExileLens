@@ -112,9 +112,9 @@ def why_section_title(
     if decision.get("build_repair"):
         return "WHY THIS HELPS"
     if verdict == "TRADEOFF":
-        return "WHY NOT A CLEAN UPGRADE?"
+        return "WHAT YOU GAIN AND LOSE"
     if verdict in _DOWNGRADE_VERDICTS:
-        return "WHY KEEP CURRENT?"
+        return "WHY IT'S A DOWNGRADE"
     if verdict == "NO_CHANGE":
         return "WHY IT DOESN'T IMPROVE THE BUILD"
     if verdict in _CLEAN_UPGRADE_VERDICTS:

@@ -128,14 +128,14 @@ VERDICT_EMPHASIS = {
 
 CAP_STATE_LABELS = {
     "CAP_LOST": "CAP LOST",
-    "BELOW_CAP_WORSENED": "Below cap — worse",
-    "BELOW_CAP_IMPROVED": "Below cap — better",
+    "BELOW_CAP_WORSENED": "Further below cap",
+    "BELOW_CAP_IMPROVED": "Closer to cap",
     "BELOW_CAP_UNCHANGED": "Still below cap",
     "CAPPED_STAYS_CAPPED": "Capped",
     "OVER_CAP_REDUCED_BUT_STILL_CAPPED": "Overcap reduced",
     "CAP_REACHED": "Cap reached",
     "UNKNOWN": "",
-    "FURTHER_BELOW_CAP": "Below cap — worse",
+    "FURTHER_BELOW_CAP": "Further below cap",
     "STILL_BELOW_CAP": "Still below cap",
     "CAP_MAINTAINED": "Capped",
     "CAP_GAINED": "Cap reached",

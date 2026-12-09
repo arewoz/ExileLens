@@ -61,10 +61,10 @@ class ExperimentalBadge(QLabel):
         self.setObjectName("experimentalBadge")
         self.setAccessibleName("Experimental")
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        # A quiet muted word, not a boxed pill: three boxed pills stacked in the rail outweighed the page names.
         self.setStyleSheet(
-            f"color:{theme.TEXT_BODY}; background:{theme.SURFACE_2}; "
-            f"border:1px solid {theme.TEXT_DISABLED}; border-radius:3px; "
-            f"font-size:{theme.scaled_px(11)}px; font-weight:400; padding:2px 4px;"
+            f"color:{theme.TEXT_MUTED}; background:transparent; border:none; "
+            f"font-size:{theme.scaled_px(11)}px; font-weight:400; padding:2px 0px;"
         )
         self.adjustSize()
 
@@ -115,8 +115,14 @@ class ElidedLabel(QLabel):
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._full_text = ""
+        self._elide_mode = Qt.TextElideMode.ElideMiddle
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.set_full_text(text)
+
+    def set_elide_mode(self, mode: Qt.TextElideMode) -> None:
+        """Middle suits paths; a name reads better cut at the end ("Spark Stormw…" rather than "Spark …weaver")."""
+        self._elide_mode = mode
+        self._apply_elision()
 
     def full_text(self) -> str:
         return self._full_text
@@ -129,7 +135,7 @@ class ElidedLabel(QLabel):
     def _apply_elision(self) -> None:
         metrics = QFontMetrics(self.font())
         width = max(self.width() - 2, 40)
-        super().setText(metrics.elidedText(self._full_text, Qt.TextElideMode.ElideMiddle, width))
+        super().setText(metrics.elidedText(self._full_text, self._elide_mode, width))
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -440,7 +446,7 @@ class HealthRow(QWidget):
         self._label.setObjectName("fieldLabel")
         self._value = StatusValue(value, status)
         # One line: there is ample width beside a 170px label column, and wrapping
-        # "UrkaBurkass · loaded just now" onto two lines misreads as two facts.
+        # "Spark Stormweaver · loaded just now" onto two lines misreads as two facts.
         # Long explanations go on the detail line instead, never into the value.
         self._value.set_word_wrap(False)
         self._detail = QLabel("")

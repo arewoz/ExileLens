@@ -45,15 +45,15 @@ def derive_readiness(settings: Any, controller: Any | None) -> ReadinessStatus:
     if not pob.ok:
         return ReadinessStatus(AppReadiness.POB_NOT_FOUND, pob.label, pob.detail)
     if controller is None:
-        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Checking the PoB2 runtime…")
+        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Checking Path of Building…")
     if bool(getattr(controller, "engine_booting", False)):
-        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Checking the PoB2 runtime…")
+        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Checking Path of Building…")
     error = str(getattr(controller, "engine_error", "") or "")
     if error:
         return ReadinessStatus(AppReadiness.RUNTIME_ERROR, "Path of Building needs attention", error)
     engine_status = str(controller.engine_status() or "")
     if engine_status != "ready":
-        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Waiting for the PoB2 runtime…")
+        return ReadinessStatus(AppReadiness.INITIALIZING, "Starting Path of Building", "Waiting for Path of Building…")
     info = getattr(controller, "build_info", None)
     state = getattr(info, "state", BuildState.NO_BUILD)
     if state in {BuildState.LOADING, BuildState.RELOADING}:

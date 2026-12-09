@@ -314,6 +314,20 @@ class ChevronComboBox(QComboBox):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
+    # Room for the painted chevron: Qt sizes the box to its longest item only, so a long entry such as
+    # "Auto-detect (Standard)" ran under the chevron.
+    _CHEVRON_ROOM = 20
+
+    def sizeHint(self):  # noqa: N802
+        hint = super().sizeHint()
+        hint.setWidth(hint.width() + self._CHEVRON_ROOM)
+        return hint
+
+    def minimumSizeHint(self):  # noqa: N802
+        hint = super().minimumSizeHint()
+        hint.setWidth(hint.width() + self._CHEVRON_ROOM)
+        return hint
+
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
         painter = QPainter(self)
@@ -450,7 +464,10 @@ class SettingsRow(QWidget):
     # --- reflow ---
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
-        stacked = self.width() < self.NARROW
+        # Stack below a fixed floor, and also whenever the controls would leave the text less than a readable column
+        # (at 150% text "Open GitHub Releases" + "Download & install" squeezed the version to one word per line).
+        needed = 2 * self._pad + theme.scaled_px(180) + 24 + self._right_host.sizeHint().width()
+        stacked = self.width() < max(self.NARROW, needed)
         if stacked != self._stacked:
             self._stacked = stacked
             self._outer.setDirection(QBoxLayout.Direction.TopToBottom if stacked else QBoxLayout.Direction.LeftToRight)
@@ -686,6 +703,25 @@ class KeycapDisplay(QWidget):
         self.setAccessibleName(f"Hotkey {self._text}")
 
 
+def elide_path(path: str, metrics, width: int) -> str:
+    r"""Shorten a path from the folder side so the file or folder name stays readable.
+
+    ``C:\PoB2\Builds\spark_stormweaver_v3.xml`` -> ``C:\…\spark_stormweaver_v3.xml``; a plain middle elide cut the
+    name itself ("…er_v3.xm"). Only a name too long on its own is cut, from its middle.
+    """
+    if metrics.horizontalAdvance(path) <= width:
+        return path
+    sep = "\\" if "\\" in path else "/"
+    head, _, name = path.rstrip(sep).rpartition(sep)
+    if not head:
+        return metrics.elidedText(path, Qt.TextElideMode.ElideMiddle, width)
+    drive = head.split(sep, 1)[0]
+    for candidate in (f"{drive}{sep}…{sep}{name}", f"…{sep}{name}"):
+        if metrics.horizontalAdvance(candidate) <= width:
+            return candidate
+    return metrics.elidedText(f"…{sep}{name}", Qt.TextElideMode.ElideMiddle, width)
+
+
 class MonoPathLabel(QLabel):
     """One-line monospace path, middle-elided, selectable, with the full value in the tooltip.
 
@@ -698,6 +734,7 @@ class MonoPathLabel(QLabel):
         self.setObjectName("monoText")
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._full = ""
+        self._wrap = False
         self._selectable = selectable
         if selectable:
             self.setTextInteractionFlags(
@@ -739,11 +776,28 @@ class MonoPathLabel(QLabel):
             return
         super().keyPressEvent(event)
 
+    def set_wrap(self, wrap: bool) -> None:
+        """Show the whole path over several lines (breaking after each folder) instead of eliding it: used while the
+        path itself is the thing to check, such as a Path of Building folder that stopped working."""
+        if wrap == self._wrap:
+            return
+        self._wrap = wrap
+        self.setWordWrap(wrap)
+        self._elide()
+        self.updateGeometry()
+
     def _elide(self) -> None:
         from PySide6.QtGui import QFontMetrics
 
+        if self._wrap:
+            # Zero-width spaces after separators give word wrap a place to break; Copy still uses the plain path.
+            super().setText(self._full.replace("\\", "\\\u200b").replace("/", "/\u200b"))
+            return
+        # The style sheet's font and padding, not the defaults: measured against the unpolished font, the path lost
+        # its last character (") of "(PoE2)") at 150% text.
+        self.ensurePolished()
         metrics = QFontMetrics(self.font())
-        super().setText(metrics.elidedText(self._full, Qt.TextElideMode.ElideMiddle, max(self.width() - 2, 60)))
+        super().setText(elide_path(self._full, metrics, max(self.contentsRect().width() - 4, 60)))
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -909,7 +963,8 @@ class MeasureRow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.lead = QLabel(lead)
         self.lead.setObjectName("measureLead")
-        self.lead.setFixedWidth(theme.scaled_px(lead_width))
+        self.lead.setFixedWidth(theme.row_px(lead_width))  # grows less than the text: long leads wrap instead
+        self.lead.setWordWrap(True)
         self.lead.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.title = QLabel(title)
         self.title.setObjectName(title_name)
@@ -920,7 +975,11 @@ class MeasureRow(QWidget):
         self.sub.setVisible(bool(sub))
         self.value = QLabel(value)
         self.value.setObjectName("measureValue")
-        self.value.setFixedWidth(theme.scaled_px(value_width))
+        # As wide as its text, never narrower than the 100% column: values stay right-aligned on one axis, and the
+        # middle column keeps its room at large text (a fixed, fully scaled column squeezed "+1 Spell Skill Level"
+        # into three lines at 150%).
+        self.value.setMinimumWidth(min(value_width, 96))
+        self.value.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
         self.value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
         self.value.setProperty("tone", tone)
         text = QVBoxLayout()
@@ -984,7 +1043,9 @@ class SetupCard(QFrame):
         self._column.addWidget(self.lead)
 
     def set_status(self, text: str, status: str) -> None:
+        # No word when healthy: "Ready" belongs to the rail only, a calm card stays quiet.
         self.status.set_value(text, status)
+        self.status.setVisible(bool(text))
 
     def set_lead(self, text: str) -> None:
         self.lead.setText(text)
@@ -1065,7 +1126,9 @@ class CardRow(QWidget):
         parent = self.parentWidget()
         rows = parent.findChildren(CardRow, options=Qt.FindChildOption.FindDirectChildrenOnly) if parent is not None else []
         widest = max((row._action_host.sizeHint().width() for row in rows or [self]), default=0)
-        needed = theme.scaled_px(self.LABEL_WIDTH) + 16 + theme.scaled_px(120) + widest + 2 * SetupCard.PAD
+        # The readable value grows faster than the text: at 150% a 180px value broke "Spark Stormweaver · not loaded"
+        # into three lines beside the buttons.
+        needed = theme.scaled_px(self.LABEL_WIDTH) + 16 + theme.scaled_px(120 * theme.TEXT_SCALE) + widest + 2 * SetupCard.PAD
         stacked = self.width() < max(self.NARROW, needed)
         if stacked != self._stacked:
             self._stacked = stacked

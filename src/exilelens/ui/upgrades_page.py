@@ -128,7 +128,8 @@ class _WeightRow(QWidget):
         self.text.setWordWrap(True)
         self.bar = WeightBar(float(row.get("share") or 0.0))
         gain = str(row.get("gain_text") or "")
-        self.value = QLabel(gain or weight_value_text(float(row.get("weight") or 0.0)))
+        # "#% increased Damage   +20% damage" read as the stat's roll; the arrow marks it as what the build gains.
+        self.value = QLabel(f"→ {gain}" if gain else weight_value_text(float(row.get("weight") or 0.0)))
         self.value.setObjectName("measureValue")
         self.value.setFixedWidth(theme.scaled_px(150 if gain else 56))
         example = str(row.get("example") or "")
@@ -204,6 +205,9 @@ class UpgradesPage(ColumnPage):
         self._league_combo.setAccessibleName("Trade league")
         self._league_combo.setToolTip(LEAGUE_TOOLTIP)
         self._league_combo.currentIndexChanged.connect(self._on_league_changed)
+        league_label = QLabel("League")  # "Auto-detect" alone did not say what it detects
+        league_label.setObjectName("fieldLabel")
+        self.header.actions.addWidget(league_label)
         self.header.actions.addWidget(self._league_combo)
         self._header = self.header.subtitle_label
         self._header.setVisible(True)
@@ -230,7 +234,7 @@ class UpgradesPage(ColumnPage):
         self._map_status.setWordWrap(True)
         first_layout.addWidget(self._map_status)
         first_layout.addSpacing(8)
-        self._map_button = make_button("Check slots", "secondary", compact=True)
+        self._map_button = make_button("Compare slots", "secondary", compact=True)
         self._map_button.clicked.connect(self._on_map_button)
         first_layout.addLayout(self._button_line(self._map_button))
         first_layout.addSpacing(8)
@@ -279,6 +283,11 @@ class UpgradesPage(ColumnPage):
         top.addWidget(self._slot_title)
         self._slot_status = StatusValue("", "neutral")
         top.addWidget(self._slot_status)
+        # A running measurement had no way out but the small "All slots" link.
+        self._cancel_btn = make_button("Cancel", "secondary", compact=True)
+        self._cancel_btn.clicked.connect(self.cancel_search)
+        self._cancel_btn.setVisible(False)
+        top.addLayout(self._button_line(self._cancel_btn))
         slot_layout.addLayout(top)
 
         self._slot_notice = Notice("", "plain")
@@ -373,6 +382,7 @@ class UpgradesPage(ColumnPage):
         self._copied = QLabel("")
         self._copied.setObjectName("helperText")
         self._copied.setWordWrap(True)
+        self._copied.setVisible(False)  # an empty label still takes a row of spacing
         actions.addWidget(self._copied)
         self._league_hint = Notice(NO_LEAGUE_HINT, "warn")
         self._league_hint.setVisible(False)
@@ -415,8 +425,9 @@ class UpgradesPage(ColumnPage):
 
         self._weights_host, weights_layout = _section(
             "What the search asks for",
-            "Strongest first. Each number is what Path of Building measures that stat adds to your build on its own, "
-            "at a typical roll. The trade site adds the stats of each item up into its Sum.",
+            "Strongest first. The number after the arrow is how much that stat raises your whole build on its own, "
+            "at a typical roll, as Path of Building measures it. The trade site adds the stats of each item up into "
+            "its Sum.",
         )
         self._weights_group = SettingsGroup()
         weights_layout.addWidget(self._weights_group)
@@ -464,6 +475,10 @@ class UpgradesPage(ColumnPage):
         self.refresh()
 
     # --- helpers ----------------------------------------------------------------------------
+
+    def _set_copied(self, text: str) -> None:
+        self._copied.setText(text)
+        self._copied.setVisible(bool(text))
 
     @staticmethod
     def _button_line(*buttons: QWidget) -> QHBoxLayout:
@@ -528,6 +543,8 @@ class UpgradesPage(ColumnPage):
         self._page_notice.setVisible(False)
         self._list_host.setVisible(self._view == LIST)
         self._slot_host.setVisible(self._view == SLOT)
+        # The how-to steps describe the slot map; on a slot's results they only push the search down.
+        self._intro.setVisible(self._view == LIST)
         self._render_map()
 
     def _equipment(self) -> Any:
@@ -694,6 +711,15 @@ class UpgradesPage(ColumnPage):
         self._view = LIST
         self.refresh()
 
+    def cancel_search(self) -> None:
+        """Stop waiting for this slot's measurement and go back to the slots.
+
+        The engine has no cancel for this job: forgetting the request id makes its late result ignored (the
+        same as leaving with "All slots"), and Path of Building finishes the job in the background."""
+        self._pending_id = None
+        self._state = FAILED
+        self.show_list()
+
     # --- slot view ------------------------------------------------------------------------------
 
     def open_slot(self, slot: dict[str, Any], *, mode: str | None = None) -> None:
@@ -705,12 +731,14 @@ class UpgradesPage(ColumnPage):
         self._view = SLOT
         self._list_host.setVisible(False)
         self._slot_host.setVisible(True)
+        self._intro.setVisible(False)
         self._beat_current = True
         self._beat_switch.blockSignals(True)
         self._beat_switch.setChecked(True)
         self._beat_switch.blockSignals(False)
         label = slot.get("label") or slot_label(str(slot.get("slot") or ""))
-        self._beat_row.label.setText(f"Only items that beat my current {str(label).lower()}")
+        # The slot keeps its own name ("Ring 1", "Body Armour"), as everywhere else on the page.
+        self._beat_row.label.setText(f"Only items that beat my current {label}")
         self._beat_switch.setAccessibleName(self._beat_row.label.text())
         self._max_weights = None
         self._render_session(self._controller_session())
@@ -744,8 +772,11 @@ class UpgradesPage(ColumnPage):
         item = slot.get("item_name") or "empty slot"
         self._slot_title.setText(f"{label}: {item}")
         mode_label = MODE_LABELS.get(self._mode, "")
+        self._cancel_btn.setVisible(state == RUNNING)
         if state == RUNNING:
-            self._slot_status.set_value(f"{mode_label} · measuring in Path of Building…", "neutral")
+            self._slot_status.set_value(
+                f"{mode_label} · measuring each stat in Path of Building…", "neutral"
+            )
         elif state == READY:
             self._slot_status.set_value(f"{mode_label} · search ready", "ok")
         elif state == STALE:
@@ -943,7 +974,7 @@ class UpgradesPage(ColumnPage):
         self._beat_row.set_disabled_look(fix or reduced)
         self._minimum_line.setText(minimum_text(view))
         self._sort_hint.setVisible(bool(composed.get("sort_hint")) and not self._sorted_open)
-        self._copied.setText("")
+        self._set_copied("")
         self._league_hint.setVisible(bool(composed.get("needs_league")))
         self._open_btn.setEnabled(bool(composed.get("url")) and self._opening is None)
         self._copy_btn.setEnabled(bool(composed.get("url")))
@@ -1002,7 +1033,7 @@ class UpgradesPage(ColumnPage):
                 slot=slot, league=str(self._context().get("league") or ""), body=composed["body"], fallback_url=url):
             self._opening = slot
             self._open_btn.setEnabled(False)
-            self._copied.setText(OPENING_SORTED)
+            self._set_copied(OPENING_SORTED)
             return
         QDesktopServices.openUrl(QUrl(url))
         self._start_watching(url)
@@ -1018,7 +1049,7 @@ class UpgradesPage(ColumnPage):
         QDesktopServices.openUrl(QUrl(target))
         if self._slot is not None and self._slot.get("slot") == answer.get("slot"):
             self._start_watching(target)
-            self._copied.setText(opened_search_text(answer))
+            self._set_copied(opened_search_text(answer))
 
     def find_listings(self) -> None:
         """Search the trade site from ExileLens and Item Check the best listings (one bounded run per click)."""
@@ -1060,7 +1091,7 @@ class UpgradesPage(ColumnPage):
         url = self.trade_url()
         if url:
             QApplication.clipboard().setText(url)
-            self._copied.setText("Link copied.")
+            self._set_copied("Link copied.")
             self._start_watching(url)
 
     def smaller_search(self) -> None:

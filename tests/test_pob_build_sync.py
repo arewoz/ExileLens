@@ -333,7 +333,7 @@ def test_nonlocal_import_keeps_automation_unavailable(ready):
     c.build_info = replace(c.build_info, source_ref=BuildSourceRef(BuildSourceKind.API_CHARACTER, "imported"))
     sync.refresh()
     assert not sync.set_enabled(True)
-    assert "linked local" in sync.status()["reason"]
+    assert "build file saved by Path of Building" in sync.status()["reason"]
     assert not sync._watcher.files()
 
 

@@ -96,7 +96,7 @@ def test_other_gear_or_gem_shortfall_after_swap():
     after = {**before, "Int": 17.0}
     warnings = attribute_requirement_warnings(before, after)
     assert [(w["code"], w["severity"]) for w in warnings] == [("ATTRIBUTE_REQUIREMENT_UNVERIFIED", "warning")]
-    assert warnings[0]["detail"].startswith("Requires 21 Intelligence — current 17")
+    assert warnings[0]["detail"].startswith("Requires 21 Intelligence — 17 with this item equipped")
     # On the current tree it is a lost requirement of OTHER gear or gems: the candidate itself can be worn.
     before, after = {**CUR, "PobTreeVersion": 100.0}, {**CUR, "PobTreeVersion": 100.0, "Int": 17.0}
     assert [w["code"] for w in attribute_requirement_warnings(before, after)] == ["ATTRIBUTE_REQUIREMENT_LOST"]

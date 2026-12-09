@@ -140,10 +140,10 @@ class SetupDialog(_GeometryLockedDialog):
         form.addRow("Build XML:", build_row)
 
         if detected:
-            initial_status = "PoB2 detected automatically. Use Browse… to choose a different folder."
+            initial_status = "Path of Building detected automatically. Use Browse… to choose a different folder."
         elif not settings.pob_path:
             initial_status = (
-                "PoB2 was not detected automatically (or several installations were found). "
+                "Path of Building was not detected automatically (or several installations were found). "
                 "Use Browse… to select its installation folder."
             )
         else:

@@ -225,7 +225,7 @@ def _hotkey_item(controller, settings) -> HealthItem:
     display = hotkey_display(settings)
     hotkey = getattr(controller, "price_check_hotkey", None)
     if hotkey is None:
-        return HealthItem("hotkey", "Item check hotkey", display, NEUTRAL)
+        return HealthItem("hotkey", "Item Check hotkey", display, NEUTRAL)
 
     install_error = ""
     hook = getattr(hotkey, "hook", None)
@@ -235,18 +235,18 @@ def _hotkey_item(controller, settings) -> HealthItem:
 
     if install_error:
         return HealthItem(
-            "hotkey", "Item check hotkey", "Unavailable", ERROR, install_error, "Open Diagnostics"
+            "hotkey", "Item Check hotkey", "Unavailable", ERROR, install_error, "Open Diagnostics"
         )
     if not registered:
         return HealthItem(
             "hotkey",
-            "Item check hotkey",
+            "Item Check hotkey",
             "Not active",
             WARN,
             "ExileLens is not listening for the Item Check shortcut.",
             "Open Diagnostics",
         )
-    return HealthItem("hotkey", "Item check hotkey", f"{display} · active", OK)
+    return HealthItem("hotkey", "Item Check hotkey", f"{display} · active", OK)
 
 
 def _market_item(settings, controller=None) -> HealthItem:

@@ -193,6 +193,13 @@ def scaled_px(value: float) -> int:
     return max(1, int(round(value * TEXT_SCALE)))
 
 
+def row_px(value: float) -> int:
+    """A one-line row's height: grows with the text, but by less than the text (the padding around it stays put).
+
+    Fully scaled rows made the wide rail 730px tall at 150% text, taller than a 720px window."""
+    return max(1, int(round(value * (1.0 + (TEXT_SCALE - 1.0) * 0.3))))
+
+
 def apply_text_scale(factor: float) -> float:
     """Set the text scale and rescale the text-bearing size tokens from their 100% values."""
     global TEXT_SCALE, RAIL_WIDTH, SIDEBAR_WIDTH

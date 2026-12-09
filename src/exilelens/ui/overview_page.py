@@ -4,7 +4,7 @@ Flat page, no hero container. For a healthy build it starts directly with the bu
 (the Status Rail already says Ready); when something needs the player's attention the page
 repeats the state, because there is something to do. Order, top to bottom:
 
-    title, [one-time consent card], [status word], build name or headline, meta,
+    title, [status word], build name or headline, meta,
     primary action, hairline, "press Shift + C", evaluation profile, Fix first.
 
 Everything shown is derived from data the product already has: ``derive_status`` (which
@@ -29,7 +29,7 @@ from exilelens.ui.setup_dialog import pick_build_file
 from exilelens.ui.ui_icons import outline_icon
 
 _PROFILE_BY_VALUE = {card.profile.value: card for card in PROFILE_CARDS}
-_LABEL_COLUMN = 132  # "Evaluate items for" and "Fix first" share one value axis
+_LABEL_COLUMN = 132  # "Profile" and "Fix first" share one value axis
 _MAX_ATTENTION_ROWS = 3
 
 
@@ -53,9 +53,6 @@ class OverviewPage(ColumnPage):
         title.setObjectName("pageTitle")
         self.column.setSpacing(0)
         self.column.addWidget(title)
-        self._consent_slot = QVBoxLayout()
-        self._consent_slot.setContentsMargins(0, 16, 0, 0)
-        self.column.addLayout(self._consent_slot)
 
         # --- primary area -------------------------------------------------------------
         primary = QVBoxLayout()
@@ -76,10 +73,17 @@ class OverviewPage(ColumnPage):
         self._headline.setWordWrap(True)
         self._lead = make_label("", "leadText")
         self._lead.setMaximumWidth(560)
+        # The capped lead sits in its own row so the layout measures its wrapped height at the capped width.
+        # Added directly, the column measured it at full width (one line) while it drew two lines at 560px, and
+        # the buttons below were cut in half ("Not connected" with a long worker message).
+        lead_row = QHBoxLayout()
+        lead_row.setContentsMargins(0, 0, 0, 0)
+        lead_row.addWidget(self._lead, 1)
+        lead_row.addStretch(0)
         primary.addWidget(self._build_name)
         primary.addWidget(self._headline)
         primary.addSpacing(6)
-        primary.addWidget(self._lead)
+        primary.addLayout(lead_row)
 
         self._meta_row = QWidget()
         meta = QHBoxLayout(self._meta_row)
@@ -111,14 +115,14 @@ class OverviewPage(ColumnPage):
         self._actions = QHBoxLayout()
         self._actions.setContentsMargins(0, 18, 0, 0)
         self._actions.setSpacing(10)
-        self._primary_btn = make_button("Analyze Build", "primary")
+        self._primary_btn = make_button("Analyze build", "primary")
         self._secondary_btn = make_button("Change build", "secondary")
         self._primary_btn.clicked.connect(self._on_primary_clicked)
         self._secondary_btn.clicked.connect(self._on_secondary_clicked)
         # Sync with PoB2 is its own button next to the build actions, shown whenever a loaded build can be refreshed.
         self._sync_btn = make_button("Sync with PoB2", "secondary")
         self._sync_btn.setIcon(outline_icon("refresh", theme.TEXT_BODY, 16))
-        self._sync_btn.setToolTip("Refresh your linked local PoB2 file, including equipment, gems, tree and configuration.")
+        self._sync_btn.setToolTip("Reload your build file from Path of Building, including equipment, gems, tree and configuration.")
         self._sync_btn.setAccessibleName("Sync with PoB2")
         self._sync_btn.clicked.connect(self.controller.reload_evaluation_build)
         self._actions.addWidget(self._primary_btn)
@@ -151,7 +155,7 @@ class OverviewPage(ColumnPage):
         self.column.addWidget(self._key_block)
 
         # --- evaluation profile ----------------------------------------------------------------
-        label = QLabel("Evaluate items for")
+        label = QLabel("Profile")  # the same name as Settings and the tray menu
         label.setObjectName("fieldLabel")
         label.setFixedWidth(theme.scaled_px(_LABEL_COLUMN))
         label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -194,6 +198,11 @@ class OverviewPage(ColumnPage):
         fix_layout.addLayout(fix_text, 1)
         fix_layout.addWidget(self._fix_link, 0, Qt.AlignmentFlag.AlignTop)
         self.column.addWidget(self._fix_block)
+        # The optional privacy question sits under the page's own task: above "Choose your build" it came before
+        # the one step ExileLens needs (owner decision 2026-12-09).
+        self._consent_slot = QVBoxLayout()
+        self._consent_slot.setContentsMargins(0, 28, 0, 0)
+        self.column.addLayout(self._consent_slot)
         self.column.addStretch(1)
 
         controller.active_build_status_changed.connect(lambda _s: self.refresh())
@@ -224,8 +233,20 @@ class OverviewPage(ColumnPage):
             self.controller.change_build(path)
 
     def _sync_consent_card(self) -> None:
-        """Show the one-time, non-modal privacy card after onboarding (both switches start OFF)."""
+        """Show the one-time, non-modal privacy card after onboarding (both switches start OFF).
+
+        Only while nothing is broken: asking for crash reports next to "Not connected" or "Path of Building could not
+        be detected" asked a favour at the worst moment. The card waits (hidden) and comes back once things work.
+        """
+        status = self._status
+        calm = status is None or (
+            status.key in (status_model.READY, status_model.SETUP)
+            and getattr(getattr(status.health, "pob", None), "value", "") != "Not found"
+        )
         if self._consent_card is not None:  # shown once per session; Save / Not now resolve it for good
+            self._consent_card.setVisible(calm)
+            return
+        if not calm:
             return
         try:
             from exilelens.app.settings import onboarding_required
@@ -293,9 +314,9 @@ class OverviewPage(ColumnPage):
         return self._status
 
     def refresh(self) -> None:
-        self._sync_consent_card()
         status = status_model.derive_status(self.controller, self.settings)
         self._status = status
+        self._sync_consent_card()
         self._on_profile_changed(self.settings.value_profile)
         self._render(status)
         self._refresh_fix_first()
@@ -309,6 +330,14 @@ class OverviewPage(ColumnPage):
             if spec is not None:
                 setattr(self, attr, spec[0])
                 button.setText(spec[1])
+        # The champagne button is for the step that unblocks Item Check (Detect, Choose build, Reconnect). When
+        # everything is ready the leading action is the experimental Analyze Build, which must not read as the
+        # page's main task: Item Check itself runs from the hotkey, so no button is primary then.
+        tier = "btnSecondary" if primary is not None and primary[0] == "analyze" else "btnPrimary"
+        if self._primary_btn.objectName() != tier:
+            self._primary_btn.setObjectName(tier)
+            self._primary_btn.style().unpolish(self._primary_btn)
+            self._primary_btn.style().polish(self._primary_btn)
         self._primary_btn.setAccessibleName(self._primary_btn.text())
 
     def _clear_attention(self) -> None:
@@ -358,13 +387,13 @@ class OverviewPage(ColumnPage):
         if build.status == "warn":
             detail = (build.detail or "").strip()
             if "changed on disk" in detail.lower():
-                items.append(("The build file changed on disk", "Refresh so item checks use the version you just saved.", ("refresh", "Sync with PoB2")))
+                items.append(("The build file changed on disk", "Sync with PoB2 so item checks use the version you just saved.", ("refresh", "Sync with PoB2")))
             elif detail:
                 items.append((detail.rstrip("."), "", ("refresh", "Sync with PoB2")))
             else:
                 items.append(("The build is not loaded", "", ("refresh", "Sync with PoB2")))
         if hotkey.status in ("warn", "error"):
-            items.append(("Item check is not active", hotkey.detail or "", ("diagnostics", "Open Diagnostics")))
+            items.append(("Item Check is not active", hotkey.detail or "", ("settings", "Open Settings")))
         return items
 
     def _render(self, status: status_model.AppStatus) -> None:
@@ -392,7 +421,7 @@ class OverviewPage(ColumnPage):
 
         if key == status_model.READY:
             self._show_build(status, with_meta=True)
-            self._set_buttons(("analyze", "Analyze Build"), ("change_build", "Change build"))
+            self._set_buttons(("analyze", "Analyze build"), ("change_build", "Change build"))
             self._sync_btn.setVisible(status.build_selected)
             self._key_text.setText("Hover an item in Path of Exile 2 and press")
             self._set_keycaps()
@@ -405,10 +434,11 @@ class OverviewPage(ColumnPage):
             self._headline.setVisible(True)
         elif key == status_model.SETUP and health.pob.value == "Not found":
             self._headline.setText("Path of Building could not be detected")
-            self._lead.setText(health.pob.detail or "Detect it automatically, or choose its installation folder in Settings.")
+            # Matches the buttons: detect again (primary), or choose the folder yourself.
+            self._lead.setText("Try detecting it again, or choose its installation folder in Settings.")
             self._headline.setVisible(True)
             self._lead.setVisible(True)
-            self._set_buttons(("detect_pob", "Detect automatically"), ("settings", "Open Settings"))
+            self._set_buttons(("detect_pob", "Detect automatically"), ("settings", "Choose folder in Settings"))
         elif key == status_model.SETUP:
             self._headline.setText("Choose your build")
             self._lead.setText("Pick the Path of Building .xml you play.")
@@ -416,25 +446,30 @@ class OverviewPage(ColumnPage):
             self._lead.setVisible(True)
             self._set_buttons(("choose_build", "Choose build"))
         elif key == status_model.DISCONNECTED:
-            if has_build:
-                self._show_build(status, with_meta=False)
-            else:
-                self._headline.setText("ExileLens is not connected to Path of Building")
-                self._headline.setVisible(True)
+            # The problem leads, as in every other error state; the build is named in the sentence below.
+            self._headline.setText("Path of Building is not connected")
+            self._headline.setVisible(True)
             detail = (health.pob.detail or "").strip()
-            lead = "ExileLens is not connected to Path of Building."
-            if detail:
-                lead = f"{lead} {detail}"
-            self._lead.setText(f"{lead} Item checks are paused.")
+            if detail == "ExileLens is not connected to Path of Building.":
+                detail = ""
+            lead = f"{detail} " if detail else ""
+            build_note = f" {status.build_name} stays selected." if has_build else ""
+            self._lead.setText(f"{lead}Item Check is paused until it reconnects.{build_note}")
             self._lead.setVisible(True)
             self._set_buttons(("reconnect", "Reconnect"), ("diagnostics", "Open Diagnostics"))
         elif key == status_model.ATTENTION and health.build.status == "error":
             self._headline.setText("That build could not be loaded")
             self._headline.setVisible(True)
-            if health.build.detail:
-                self._lead.setText(health.build.detail)
-                self._lead.setVisible(True)
-            self._set_buttons(("choose_build", "Choose another build"), ("refresh", "Sync with PoB2"))
+            # Which build, what that means now (nothing is loaded), and where a good file comes from.
+            reason = (health.build.detail or "").strip().rstrip(".")
+            named = f"{status.build_name}: {reason}." if reason and has_build else (f"{reason}." if reason else "")
+            self._lead.setText(
+                f"{named} Item Check is paused until a build loads. Choose the .xml file Path of Building saved "
+                "for your build.".strip()
+            )
+            self._lead.setVisible(True)
+            # No "Sync with PoB2" here: it reloads the same file that just failed.
+            self._set_buttons(("choose_build", "Choose another build"))
         elif key == status_model.ATTENTION:
             self._show_build(status, with_meta=True)
             items = self._attention_items(status)

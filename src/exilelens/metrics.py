@@ -83,7 +83,7 @@ METRIC_CATALOG: dict[str, dict[str, str]] = {
     "lightning_res": {"label": "Lightning Res", "display_format": "resistance", "importance": "high"},
     "chaos_res": {"label": "Chaos Res", "display_format": "resistance", "importance": "medium"},
     "movement_speed": {"label": "Move Speed", "display_format": "percent_mod", "importance": "medium"},
-    "cast_attack_speed": {"label": "Cast/Attack Speed", "display_format": "large_number", "importance": "high"},
+    "cast_attack_speed": {"label": "Skill Speed", "display_format": "large_number", "importance": "high"},
     "armour": {"label": "Armour", "display_format": "large_number", "importance": "low"},
     "evasion": {"label": "Evasion", "display_format": "large_number", "importance": "low"},
     "block_chance": {"label": "Block", "display_format": "percent_mod", "importance": "low"},

@@ -421,8 +421,9 @@ class ItemOverlayPanel(QWidget):
         hint_row.setSpacing(4)
         hint_row.addWidget(self._hotkey_hint, 1)
         hint_row.addWidget(self._hint_dismiss, 0, Qt.AlignmentFlag.AlignTop)
-        root.addLayout(hint_row)
+        # The first-use hotkey tip sits under Pin / More info, apart from the result it would otherwise read as part of.
         root.addWidget(self._footer)
+        root.addLayout(hint_row)
 
         # UF-02 board H: one line for the active Upgrades search, under everything else. It never repeats or
         # changes Item Check's verdict above it.
@@ -595,11 +596,14 @@ class ItemOverlayPanel(QWidget):
         self._error.hide()
         self._retry.hide()
         self._stale_banner.hide()
-        self._analyzing.setText("Analyzing…")
+        # One title and one line that says what is happening (not "Analyzing item…" over "Analyzing…"), and one
+        # close button: the hotkey tip with its own × comes back with the result.
+        self._analyzing.setText("Measuring it in Path of Building…")
         self._analyzing.show()
-        self._name.setText("Analyzing item…")
+        self._name.setText("Checking item…")
         self._footer.hide()
         self._search_line.hide()
+        self.set_hotkey_hint_visible(False)
 
     def show_warming(self) -> None:
         self.reset_detail_drawer()
@@ -609,9 +613,10 @@ class ItemOverlayPanel(QWidget):
         self._error.hide()
         self._retry.hide()
         self._stale_banner.hide()
-        self._analyzing.setText("Warming PoB…")
+        self._analyzing.setText("The first check after launch takes a few seconds.")
         self._analyzing.show()
-        self._name.setText("Warming Path of Building…")
+        self._name.setText("Starting Path of Building…")
+        self.set_hotkey_hint_visible(False)
         self._footer.hide()
         self._search_line.hide()
 
@@ -1041,6 +1046,14 @@ class ItemOverlayPanel(QWidget):
         self._notes_host.setVisible(visible and bool(self._note_widgets))
         self._market_line.setVisible(visible and bool(self._market_line.text()))
         self._build_value.setVisible(visible and bool(self._build_value.text()))
+        if not visible:
+            # Analyzing / warming / error states: nothing from the previous item may stay on screen (the Why
+            # bullets used to linger under "Analyzing item…" and read as the new item's result).
+            self._clear_why()
+            for section in (self._why_host, self._slot_lines_host, self._offense_host, self._current_edge_host,
+                            self._best_use, self._best_slot, self._multi_profile, self._rule_upgrade,
+                            self._why_not_upgrade_host, self._upgrade_path_host, self._risk):
+                section.hide()
 
     def _populate_current_edge(self, block: dict[str, Any]) -> None:
         for widget in self._current_edge_widgets:
@@ -1221,16 +1234,34 @@ class ItemOverlayPanel(QWidget):
             range_lbl = QLabel("" if hide_ranges else str(row.get("range_text") or ""))
             range_lbl.setObjectName("metricRange")
             range_lbl.setVisible(not hide_ranges)
-            grid.addWidget(label, 0, 0)
-            grid.addWidget(delta, 0, 1)
-            grid.addWidget(range_lbl, 1, 0, 1, 2)
             cap_label = row.get("cap_label") or ""
             if cap_label:
+                # The cap state belongs to this metric: keep it on the metric's line ("CHAOS RES  CAP LOST")
+                # instead of a second line that reads like another row.
+                head = QWidget()
+                head_layout = QHBoxLayout(head)
+                head_layout.setContentsMargins(0, 0, 0, 0)
+                head_layout.setSpacing(8)
                 cap = QLabel(cap_label)
                 cap.setObjectName("capLabel")
                 cap_state = str(row.get("cap_state") or "")
                 cap.setStyleSheet(f"color: {CAP_STATE_COLOR.get(cap_state, '#e0b35a')};")
-                grid.addWidget(cap, 2, 0, 1, 2)
+                head_layout.addWidget(label)
+                head_layout.addWidget(cap)
+                head_layout.addStretch(1)
+                grid.addWidget(head, 0, 0)
+            else:
+                grid.addWidget(label, 0, 0)
+            if len(delta.text()) > 14:
+                # A sentence, not a number ("Requires 157 Strength — current 0"): it gets its own wrapped line
+                # under the label; in the narrow number column it was cut off from the left ("quires 157 …").
+                delta.setWordWrap(True)
+                delta.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+                grid.addWidget(delta, 1, 0, 1, 2)
+                grid.addWidget(range_lbl, 2, 0, 1, 2)
+            else:
+                grid.addWidget(delta, 0, 1)
+                grid.addWidget(range_lbl, 1, 0, 1, 2)
             self._metrics_layout.addWidget(block)
             self._metric_widgets.append(block)
 
@@ -1553,7 +1584,7 @@ class PriceCheckPanel(QWidget):
             {
                 "headline": "PRICE CHECK",
                 "market_price": "",
-                "title": "Checking item...",
+                "title": "Checking item…",
                 "subtitle": "",
                 "confidence": "",
                 "disclaimer": "",

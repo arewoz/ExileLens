@@ -45,6 +45,11 @@ _INTRO = (
     "Tests how your build responds to common stats. Runs in the background, never during Item Check."
 )
 _MAX_FIX_FIRST = 4
+_EMPTY_GAINS = (
+    "Which stats raise your damage and survivability the most",
+    "Upgrade opportunities for each gear slot",
+    "Build health: what to fix first",
+)
 
 
 def _present(text: Any) -> str:
@@ -74,7 +79,8 @@ class _ResponseRow(MeasureRow):
         self._raw_caption = caption  # the view model's own wording, kept for text()
         # Captions arrive upper-case from the view model ("EHP · MAX HIT"); the page shows sentence case.
         shown = caption.title().replace("Ehp", "EHP") if caption.isupper() else caption
-        self.caption.setText("Survivability" if caption.upper().startswith("EHP") else _present(shown))
+        # "EHP · Max Hit" names both numbers in the value ("+2.4% · +2.1%"); "Survivability" left them unexplained.
+        self.caption.setText(_present(shown))
         self.caption.setToolTip(_present(caption))
         measured = bool(tile.get("measured"))
         value = str(tile.get("value") or "")
@@ -99,10 +105,20 @@ class _ActionRow(MeasureRow):
         match = self._RESULT.search(summary or "")
         value = match.group(1) if match else ""
         sub = self._RESULT.sub("", summary or "") if match else (summary or "")
+        if self._repeats(title, sub):
+            # "Life" over "+50 Life" said the stat twice: the tested amount alone names it.
+            title, sub = sub, ""
         super().__init__(f"{number}", _present(title), _present(sub), value, lead_width=22, tone="ok" if value else "", title_name="fieldLabel", parent=parent)
         self._plain = f"{number}. {title} — {summary}"
         self.setObjectName("settingsRow")
         self.setProperty("fix", bool(fix))
+
+    @staticmethod
+    def _repeats(title: str, sub: str) -> bool:
+        """True when every word of the title is already in the summary ("Spell Skill Levels" in "+1 Spell Skill Level")."""
+        words = [w.lower().rstrip("s") for w in re.findall(r"[A-Za-z]+", title or "")]
+        found = {w.lower().rstrip("s") for w in re.findall(r"[A-Za-z]+", sub or "")}
+        return bool(words) and bool(sub.strip()) and all(w in found for w in words)
 
     def text(self) -> str:  # the shipped one-line form, used by tests and accessibility
         return self._plain
@@ -151,7 +167,7 @@ class AnalysisWindow(ColumnPage):
         self.set_max_width(808)
 
         # --- header: which build, how fresh, and the one action ---------------------
-        self._analyze_btn = make_button("Analyze Build", "primary")
+        self._analyze_btn = make_button("Analyze build", "primary")
         self._analyze_btn.clicked.connect(self._rerun)
         self._diagnostics_btn = make_button("Open Diagnostics", "tertiary")
         self._diagnostics_btn.clicked.connect(lambda: self._navigate("diagnostics") if self._navigate else None)
@@ -160,18 +176,42 @@ class AnalysisWindow(ColumnPage):
         self._header.setVisible(True)
         self._header.setWordWrap(True)
         self._header.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self._status = StatusValue("Not analyzed yet", "neutral")
-        self._status.set_word_wrap(False)
-        self.header.actions.addWidget(self._status)
-        self.header.actions.addSpacing(6)
-        self.header.actions.addWidget(self._diagnostics_btn)
+        # The header holds only the one action. The status and Open Diagnostics sit on the first body line: in the
+        # header, three items next to the title squeezed the build line and, at 150% text, cut "Analysis failed" and
+        # pushed the window taller than its minimum.
         self.header.actions.addWidget(self._analyze_btn)
+        self._status = StatusValue("Not analyzed yet", "neutral")
+        status_host = QWidget()
+        status_row = QHBoxLayout(status_host)
+        status_row.setContentsMargins(0, 0, 0, 6)
+        status_row.setSpacing(12)
+        # The status takes the free width: beside a stretch its wrapping label shrank to two short lines.
+        status_row.addWidget(self._status, 1, Qt.AlignmentFlag.AlignVCenter)
+        status_row.addWidget(self._diagnostics_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.column.addWidget(status_host)
         self._progress = WrapLabel(_INTRO)
         self._progress.setObjectName("bodyText")
         self._progress.setMaximumWidth(620)
         self._progress.setContentsMargins(0, 0, 0, 14)  # breathing room above the first section
         self.column.addWidget(self._progress)
         self.column.setSpacing(0)
+        # Before the first analysis: what it gives you and the one action, in the page itself (the header button
+        # alone, top right, left an empty page with its only action in the corner).
+        self._empty = QWidget()
+        empty = QVBoxLayout(self._empty)
+        empty.setContentsMargins(0, 4, 0, 0)
+        empty.setSpacing(6)
+        for line in _EMPTY_GAINS:
+            gain = WrapLabel(f"•  {line}")
+            gain.setObjectName("bodyText")
+            gain.setMaximumWidth(620)
+            empty.addWidget(gain)
+        empty.addSpacing(14)
+        self._empty_btn = make_button("Analyze build", "primary")
+        self._empty_btn.clicked.connect(self._rerun)
+        empty.addWidget(self._empty_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        self._empty.setVisible(False)
+        self.column.addWidget(self._empty)
 
         def section(title: str, caption: str = "") -> tuple[QWidget, QVBoxLayout]:
             host = QWidget()
@@ -199,7 +239,8 @@ class AnalysisWindow(ColumnPage):
         self._focus_card = QWidget()  # kept as an attribute name; no longer a card
         self._focus_card.setObjectName("analysisFocus")
         focus = QVBoxLayout(self._focus_card)
-        focus.setContentsMargins(0, 4, 0, 0)
+        # A section gap above: it follows the "Measured in PoB…" note and used to sit glued to it.
+        focus.setContentsMargins(0, theme.SECTION_GAP, 0, 0)
         focus.setSpacing(2)
         self._focus_title = QLabel("Current focus")
         self._focus_title.setObjectName("helperText")
@@ -285,9 +326,9 @@ class AnalysisWindow(ColumnPage):
         self._details_toggle = ThemedCheckBox("Show measurement details")
         self._details_toggle.setObjectName("advancedToggle")
         self._details_toggle.toggled.connect(self._on_details_toggled)
-        self._copy_btn = make_button("Copy Search Intent", "tertiary", compact=True)
+        self._copy_btn = make_button("Copy search details", "tertiary", compact=True)
         self._copy_btn.clicked.connect(self._copy_intent)
-        self._export_btn = make_button("Export JSON", "tertiary", compact=True)
+        self._export_btn = make_button("Export as JSON", "tertiary", compact=True)
         self._export_btn.clicked.connect(self._export_json)
         self._export_btn.setEnabled(False)
         footer = QHBoxLayout()
@@ -376,7 +417,13 @@ class AnalysisWindow(ColumnPage):
     def _refresh_chrome(self, detail: str = "") -> None:
         """Header, freshness and the action button for the current state. No technical identifiers."""
         build = self._view.get("build") or {}
-        parts = [self._build_name() or "No build loaded", build.get("main_skill"), build.get("loadout"), build.get("context")]
+        from exilelens.app.enemy_context import context_label
+
+        context = build.get("context")
+        # Labelled, so "Default" and "Map" say what they are: the PoB loadout and the enemy (as in Settings).
+        loadout = build.get("loadout")
+        parts = [self._build_name() or "No build loaded", build.get("main_skill"),
+                 f"{loadout} loadout" if loadout else "", f"Enemy: {context_label(context)}" if context else ""]
         self._header.setText(" · ".join(str(part) for part in parts if part))
         self._header.setToolTip(str(build.get("source_path") or ""))  # the file path is one hover away, not in the header
         ready = self._build_ready()
@@ -385,9 +432,10 @@ class AnalysisWindow(ColumnPage):
         self._analyze_btn.setEnabled(ready and state != RUNNING)
         if state == RUNNING:
             self._analyze_btn.setText("Analyzing…")
-            self._status.set_value("Analyzing…", "neutral")
+            self._status.set_value("Analyzing…", "neutral")  # the button already says it: the word stays hidden
             self._status.setToolTip("Analysis runs in the background. Item Check stays available.")
-            self._progress.setText(detail or self._progress.text())
+            text = detail or self._progress.text()
+            self._progress.setText(self._with_previous_note(text))
         elif state == CURRENT:
             self._analyze_btn.setText("Re-analyze")
             when = time.strftime("%H:%M", time.localtime(self._analyzed_at)) if self._analyzed_at else ""
@@ -401,25 +449,40 @@ class AnalysisWindow(ColumnPage):
         elif state == ERROR:
             self._analyze_btn.setText("Retry")
             self._status.set_value("Analysis failed", "error")
-            self._progress.setText(f"{detail or 'Path of Building did not finish the analysis'}. Item Check still works.")
+            previous = " Showing the previous analysis." if self._result is not None else ""
+            self._progress.setText(
+                f"{detail or 'Path of Building did not finish the analysis'}. Item Check still works.{previous}")
         else:
-            self._analyze_btn.setText("Analyze Build")
+            self._analyze_btn.setText("Analyze build")
             self._status.set_value("Not analyzed yet" if ready else "No build loaded", "neutral")
             self._progress.setText(_INTRO if ready else "Choose a build on the Overview page first.")
         self._progress.setVisible(bool(self._progress.text()))
+        self._status.setVisible(state != RUNNING)
         self._body.setVisible(self._result is not None)
+        first_run = state not in (RUNNING, CURRENT, STALE, ERROR) and ready and self._result is None
+        self._empty.setVisible(first_run)
+        self._analyze_btn.setVisible(not first_run)  # one primary action: the page's own while it is empty
+
+    _PREVIOUS_NOTE = " Showing the previous analysis."
+
+    def _with_previous_note(self, text: str) -> str:
+        """While a re-analysis runs, the results below are still the previous run's: say so (the error state does)."""
+        text = text.removesuffix(self._PREVIOUS_NOTE)
+        if self._result is None or not text:
+            return text
+        return text.rstrip(".…") + ("…" if text.endswith("…") else ".") + self._PREVIOUS_NOTE
 
     def _rerun(self) -> None:
         self.controller.submit_analyze_build()
 
     def _on_started(self, request_id: int) -> None:
-        self._set_state(RUNNING, "Starting")
+        self._set_state(RUNNING, "Starting the analysis…")
 
     def _on_progress(self, payload: object) -> None:
         if not isinstance(payload, dict) or str(payload.get("kind") or "").startswith("tree"):
             return
         if self._state == RUNNING:
-            self._progress.setText(progress_text(payload, self._probe_labels))
+            self._progress.setText(self._with_previous_note(progress_text(payload, self._probe_labels)))
 
     def _on_error(self, message: str) -> None:
         if self._state != RUNNING:

@@ -299,7 +299,7 @@ def test_loading_build_waits() -> None:
     loading = health.HealthItem("build", "Build", "Spark · loading", "neutral")
     app = health.HealthItem("app", "ExileLens", "0.7.0b1", "ok")
     pob = health.HealthItem("pob", "Path of Building", "Connected", "ok")
-    hotkey = health.HealthItem("hotkey", "Item check hotkey", "Shift + C · active", "ok")
+    hotkey = health.HealthItem("hotkey", "Item Check hotkey", "Shift + C · active", "ok")
     market = health.HealthItem("market", "Market", "Live", "neutral")
     status = status_model.AppStatus("loading", "Loading…", "neutral", "x", "", 0, health.AppHealth(app, pob, loading, hotkey, market, None))
     assert trigger.gate(status) == trigger.WAIT

@@ -145,7 +145,7 @@ class GlobalDiagnostics:
                 "",
                 "Health",
                 f"Worker: {self.worker}",
-                f"Item check hotkey: {self.hotkey}",
+                f"Item Check hotkey: {self.hotkey}",
                 f"Overlay: {self.overlay}",
                 "",
                 "Recent error",

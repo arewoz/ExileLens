@@ -42,8 +42,8 @@ _QUALITY_LED = frozenset({"UNCERTAIN", "UNSUPPORTED", "NOT_EVALUATED"})
 
 _TITLES = {
     "up": "WHY IT'S AN UPGRADE",
-    "down": "WHY KEEP CURRENT?",
-    "side": "WHY NOT A CLEAN UPGRADE?",
+    "down": "WHY IT'S A DOWNGRADE",
+    "side": "WHAT YOU GAIN AND LOSE",
     "neutral": "WHY IT DOESN'T IMPROVE THE BUILD",
     "blocked": "WHY IT'S NOT VIABLE",
     "quality": "WHY IT'S UNCERTAIN",
@@ -59,7 +59,7 @@ _DELTA_METRICS: dict[str, tuple[str, int, float]] = {
     "ehp": ("EHP", _B_CORE, IMPACT_THRESHOLDS.defense_pct),
     "worst_max_hit": ("Max Hit", _B_CORE, IMPACT_THRESHOLDS.defense_pct),
     "movement_speed": ("Movement Speed", _B_MOVEMENT, IMPACT_THRESHOLDS.movement_pct),
-    "cast_attack_speed": ("Cast/Attack Speed", _B_OTHER, IMPACT_THRESHOLDS.offense_pct),
+    "cast_attack_speed": ("Skill speed", _B_OTHER, IMPACT_THRESHOLDS.offense_pct),
     "mana": ("Mana", _B_OTHER, IMPACT_THRESHOLDS.defense_pct),
 }
 
@@ -106,6 +106,17 @@ def _cap(text: str) -> str:
     return f"{text[:1].upper()}{text[1:]}" if text else text
 
 
+def _offset_target(fact: "_Fact") -> str:
+    """Name the loss a gain fails to offset, so the line still reads on its own when the loss itself is shown
+    elsewhere (a cap break in the warnings row): "losing the Chaos Resistance cap", "the Damage loss"."""
+    clause = fact.clause
+    if clause.startswith("you lose "):
+        return "losing " + clause[len("you lose "):]
+    if " falls" in clause:
+        return f"the {clause.split(' falls')[0]} loss"
+    return "it"
+
+
 def _sentence(clause: str) -> str:
     return f"{_cap(clause)}."
 
@@ -137,6 +148,13 @@ def _delta_facts(outcome: Mapping[str, Any]) -> list[_Fact]:
         pct = _num(row.get("percent_delta"))
         if pct is None or abs(pct) <= IMPACT_THRESHOLDS.noise_pct:
             continue
+        if key == "primary_offense":
+            # Name the skill the impact row shows ("Spark (main skill)") so the Why and the row read as one fact.
+            row_label = str(row.get("label") or "")
+            if row_label.endswith(" (main skill)"):
+                label = f"{row_label[: -len(' (main skill)')]} damage"
+            else:
+                label = "Damage"
         sign = 1 if pct > 0 else -1
         clause = f"{label} improves by {abs(pct):.1f}%" if sign > 0 else f"{label} falls {abs(pct):.1f}%"
         facts.append(
@@ -213,7 +231,16 @@ def _resistance_facts(outcome: Mapping[str, Any]) -> list[_Fact]:
 
 def _ranked(facts: list[_Fact], sign: int, *, material_only: bool = True) -> list[_Fact]:
     pool = [fact for fact in facts if fact.sign == sign and (fact.material or not material_only)]
-    return sorted(pool, key=lambda fact: (fact.bucket, -fact.magnitude))
+    return sorted(pool, key=lambda fact: (_rank_bucket(fact), -fact.magnitude))
+
+
+def _rank_bucket(fact: _Fact) -> float:
+    """A resistance that only moves closer to its cap is a weaker gain than a core change: "EHP +32.9%" leads,
+    not "Cold Resistance moves closer to the cap" (which the impact rows already show). Cap events and every
+    loss keep the resistance-first order."""
+    if fact.sign > 0 and fact.bucket == _B_RESIST and fact.magnitude < 1000.0:
+        return _B_CORE + 0.5
+    return float(fact.bucket)
 
 
 # ------------------------------------------------------------------------ blocks
@@ -262,7 +289,7 @@ def _quality_blocks(outcome: Mapping[str, Any]) -> list[dict[str, Any]]:
     blocks = [_block(KIND_UNCERTAINTY, "evaluation_quality", _sentence(detail), QUALITY_FACT_ID)]
     defense = ((outcome.get("item_impact") or {}).get("axes") or {}).get("DEFENSE") or {}
     if quality == "PARTIAL" and str(defense.get("support") or "") == "MEASURED":
-        blocks.append(_block(KIND_UNCERTAINTY, "defense", "Defensive changes are still measured."))
+        blocks.append(_block(KIND_UNCERTAINTY, "defense", "EHP and Max Hit are measured in full."))
     return blocks
 
 
@@ -311,6 +338,49 @@ def _fill(blocks: list[dict[str, Any]], extra: list[_Fact], used: set[str]) -> N
             continue
         blocks.append(_gain_block(fact, lead=False, several=False) if fact.sign > 0 else _loss_block(fact, counterweight=False))
         used.add(fact.metric)
+
+
+_DEFENSIVE_PAIR = ("ehp", "worst_max_hit")
+
+
+def _merge_defensive_losses(blocks: list[dict[str, Any]], facts: list[_Fact], used: set[str]) -> None:
+    """EHP and Max Hit falling together is one defensive fact: "You give up 4.3% EHP and 4.2% Max Hit." instead
+    of two bullets that only restate the impact rows."""
+    losses = {fact.metric: fact for fact in facts if fact.sign < 0 and fact.metric in _DEFENSIVE_PAIR and fact.pct is not None}
+    if len(losses) < 2:
+        return
+    for first in blocks:
+        named = first["metric"] if first["kind"] == KIND_LOSS else first.get("counter_metric")
+        if named not in losses:
+            continue
+        other = next(metric for metric in _DEFENSIVE_PAIR if metric != named)
+        second = next((block for block in blocks if block is not first and block["kind"] == KIND_LOSS
+                       and block["metric"] == other), None)
+        fact = losses[other]
+        if second is None and other in used:
+            return
+        text = first["text"].rstrip(".")
+        joined = f" and {fact.pct:.1f}% {fact.label}." if text.startswith("You give up ") else f" and {fact.label} {fact.pct:.1f}%."
+        first["text"] = text + joined
+        if second is not None:
+            blocks.remove(second)
+        used.add(other)
+        return
+
+
+def _merge_speed_into_damage(blocks: list[dict[str, Any]], facts: list[_Fact]) -> None:
+    """Damage and skill speed falling by the same amount is one fact: the damage loss is the speed loss.
+    "Poisonburst Arrow damage falls 11.5%." and "Skill speed falls 11.5%." only restated the two impact rows."""
+    by_metric = {fact.metric: fact for fact in facts if fact.sign < 0 and fact.pct is not None}
+    damage, speed = by_metric.get("primary_offense"), by_metric.get("cast_attack_speed")
+    if damage is None or speed is None or abs(damage.pct - speed.pct) >= 0.1:
+        return
+    damage_block = next((b for b in blocks if b["kind"] == KIND_LOSS and b["metric"] == "primary_offense"), None)
+    speed_block = next((b for b in blocks if b["kind"] == KIND_LOSS and b["metric"] == "cast_attack_speed"), None)
+    if damage_block is None or speed_block is None:
+        return
+    damage_block["text"] = f"{damage.label} falls {damage.pct:.1f}% because the skill is {speed.pct:.1f}% slower."
+    blocks.remove(speed_block)
 
 
 # --------------------------------------------------------------------- public API
@@ -366,7 +436,7 @@ def build_why_explanation(outcome: Mapping[str, Any] | None) -> dict[str, Any]:
             blocks.append(_loss_block(lead, counterweight=False))
             used.add(lead.metric)
         if gains:
-            blocks.append(_block(KIND_GAIN, gains[0].metric, f"{_sentence(gains[0].clause)[:-1]}, but not enough to offset it.",
+            blocks.append(_block(KIND_GAIN, gains[0].metric, f"{_sentence(gains[0].clause)[:-1]}, but not enough to offset {_offset_target(lead)}.",
                                  gains[0].fact_id))
             used.add(gains[0].metric)
         elif len(losses) > 1:
@@ -405,6 +475,12 @@ def build_why_explanation(outcome: Mapping[str, Any] | None) -> dict[str, Any]:
         if len(blocks) < MAX_WHY_REASONS and blocks:
             blocks.extend(quality_blocks[: MAX_WHY_REASONS - len(blocks)][:1])
 
+    _merge_defensive_losses(blocks, facts, used)
+    _merge_speed_into_damage(blocks, facts)
+    if group in {"up", "down", "side"}:
+        _fill(blocks, facts, used)
+    # The sidegrade conclusion closes the list; a fact added after it read as an afterthought.
+    blocks.sort(key=lambda block: block["metric"] == "tradeoff")
     blocks = blocks[:MAX_WHY_REASONS]
     for index, block in enumerate(blocks):
         block["priority"] = index

@@ -6,7 +6,7 @@ Free and open-source, build-aware item analysis for Path of Exile 2.
 
 [Download](https://github.com/arewoz/ExileLens/releases/latest) · [Report an issue](https://github.com/arewoz/ExileLens/issues) · [Discord](https://discord.gg/4jrhBbSwEn) · [Patreon](https://www.patreon.com/ExileLens)
 
-![ExileLens demo](docs/media/exilelens-demo.jpg)
+![ExileLens: Item Check overlay, Analyze Build and Loot Filters](docs/media/exilelens-demo.jpg)
 
 Hover an item in Path of Exile 2, press `Shift+C`, and ExileLens tells you whether it is an upgrade, downgrade or sidegrade for **your** Path of Building 2 build. It compares the item against your gear, skills, passive tree and configuration, not against a generic item score.
 

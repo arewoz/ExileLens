@@ -261,7 +261,7 @@ def test_better_by_a_margin_adds_ten_points_per_percent() -> None:
     assert minimum["source"] == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN" and minimum["margin_pct"] == 5.0
     assert minimum_text({"minimum": 100.0, "minimum_source": minimum["source"], "equipped_score": 50.0,
                          "margin_pct": 5.0}) == (
-        "Minimum weighted sum 100: your current item's score in Path of Building (50.0) plus 5% (50).")
+        "Minimum weighted sum 100: your current item scores 50 in Path of Building, plus 50 for the +5% you asked for (10 points per 1%).")
     # The margin only applies on top of "beat my current item"; switched off, PoB's half-score default stays.
     off = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, beat_current=False, margin_pct=5)
     assert off["retrieval"]["min_weighted_sum"] == 25.0 and off["retrieval"]["minimum"]["margin_pct"] == 0.0

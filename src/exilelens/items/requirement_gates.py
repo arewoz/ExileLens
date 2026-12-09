@@ -43,7 +43,8 @@ def _attribute_requirement_detail(metric: str, required: float | None, current: 
     label = metric.title()
     req_text = str(int(round(required))) if required is not None else "?"
     cur_text = str(int(round(current))) if current is not None else "?"
-    return f"Requires {req_text} {label} — current {cur_text}"
+    # The value after the swap: "current" read as the character's value today.
+    return f"Requires {req_text} {label} — {cur_text} with this item equipped"
 
 
 def attribute_requirement_warnings(

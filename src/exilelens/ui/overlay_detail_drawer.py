@@ -330,7 +330,7 @@ class DetailAnalysisDrawer(QWidget):
         target = self._target_layout(layout)
         rows = list(section.get("table_rows") or [])
         if not rows:
-            for line in section.get("lines") or []:
+            for line in section.get("display_lines") or section.get("lines") or []:
                 self._add_text_block(str(line), object_name="whyLabel", layout=layout)
             return
         panel = QWidget()
@@ -349,6 +349,11 @@ class DetailAnalysisDrawer(QWidget):
         for row_index, row in enumerate(rows[:MAX_LINES_PER_SECTION], start=1):
             label = QLabel(str(row.get("label") or ""))
             label.setObjectName("detailTableLabel")
+            # A long skill name ("Summon Infernal Hound (main skill)") used to widen the first column until CHANGE
+            # slid under the scrollbar: the name wraps instead, and the numbers keep their columns.
+            label.setWordWrap(True)
+            label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            label.setMinimumWidth(60)
             current = QLabel(str(row.get("current") or "—"))
             current.setObjectName("detailTableValue")
             current.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -363,6 +368,7 @@ class DetailAnalysisDrawer(QWidget):
             grid.addWidget(current, row_index, 1)
             grid.addWidget(new, row_index, 2)
             grid.addWidget(change, row_index, 3)
+        grid.setColumnStretch(0, 1)
         target.addWidget(panel)
         self._section_widgets.append(panel)
 
@@ -433,6 +439,10 @@ class DetailAnalysisDrawer(QWidget):
             if not lines and not section.get("table_rows") and not section.get("impact_rows"):
                 continue
             section_id = str(section.get("id") or section.get("title") or "").strip()
+            # The drawer opens beside the compact overlay, whose Build Impact lists the same rows; KEY IMPACT here
+            # repeated them line for line. It stays in the model (Copy diagnostics, tests).
+            if section_id == "key_impact":
+                continue
             if section_id in ADVANCED_SECTION_IDS:
                 advanced_sections.append(section)
             else:

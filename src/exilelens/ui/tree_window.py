@@ -503,7 +503,7 @@ class TreeWorkspace(QWidget):
         done = payload.get("done")
         total = payload.get("total")
         if stage == "frontier":
-            label = "Analyzing next passive points..."
+            label = "Analyzing next passive points…"
         elif str(payload.get("scope")) == "radius5" or payload.get("max_points") == 5:
             label = "Nearby ≤5"
         elif str(payload.get("scope")) == "visible":
