@@ -38,6 +38,7 @@ jobs:
       TARGET_ENV: ${{ inputs.environment }}
     steps:
       - name: Reject dispatches outside main
+        working-directory: .   # cloud/ does not exist before the checkout below
         run: |
           test "$GITHUB_REF" = "refs/heads/main" || { echo "Cloud deployments may only run from main."; exit 1; }
 
