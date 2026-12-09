@@ -160,7 +160,7 @@ def format_repair_step_token(item: dict[str, Any]) -> str:
     magnitude = item.get("magnitude")
     unit = str(item.get("unit") or "")
     if magnitude is not None:
-        if unit == "percent":
+        if unit in {"percent", "resistance"}:
             return f"+{magnitude:g}% {label}"
         return f"+{magnitude:g} {label}"
     return label
@@ -227,7 +227,8 @@ def _format_path_line(path: dict[str, Any]) -> str:
     magnitude = path.get("magnitude")
     unit = str(path.get("unit") or "")
     if magnitude is not None:
-        if unit == "percent":
+        # Resistance probes are percentages too ("+11% to Cold Resistance"); without the sign the repair reads as flat.
+        if unit in {"percent", "resistance"}:
             return f"+{magnitude:g}% {label}"
         return f"+{magnitude:g} {label}"
     return label

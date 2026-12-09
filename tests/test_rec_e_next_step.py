@@ -87,3 +87,20 @@ def test_score_probe_metrics_reports_a_public_verdict() -> None:
     scored = score_probe_metrics(base, better, ValueProfile.BALANCED)
     assert scored["verdict"] in {"MINOR_UPGRADE", "MEANINGFUL_UPGRADE"}
     assert score_probe_metrics(base, base, ValueProfile.BALANCED)["verdict"] == "SIDEGRADE"
+
+
+def test_resistance_repair_lines_keep_the_percent_sign() -> None:
+    # Real PoB (corpus02e tradeoff amulet) returned unit "resistance" for COLD_RES; the line lost its "%".
+    from exilelens.items.upgrade_path import _format_path_line
+
+    assert _format_path_line({"label": "Cold Resistance", "magnitude": 11.0, "unit": "resistance"}) == "+11% Cold Resistance"
+    assert _format_path_line({"label": "Energy Shield", "magnitude": 81.0, "unit": "flat"}) == "+81 Energy Shield"
+
+
+def test_next_step_line_keeps_the_percent_sign_on_resistances() -> None:
+    from exilelens.items.next_step import next_step_lines
+
+    block = {"product_state": "NEAR_MISS", "pending": False, "repair_steps": [{"line": "+11% Cold Resistance"}],
+             "after_repair": {"repaired_verdict": "MEANINGFUL_UPGRADE"},
+             "paths": [{"label": "Cold Resistance", "magnitude": 11.0, "unit": "resistance", "kind": "repair"}]}
+    assert next_step_lines(block)[0]["text"] == "Becomes an upgrade with +11% Cold Resistance from another slot or a craft. Tested in PoB."

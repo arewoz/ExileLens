@@ -42,7 +42,7 @@ def _stat_text(entry: Mapping[str, Any]) -> str:
         amount = float(magnitude)
     except (TypeError, ValueError):
         return label
-    unit = "%" if str(entry.get("unit") or "") == "percent" else ""
+    unit = "%" if str(entry.get("unit") or "") in {"percent", "resistance"} else ""
     return f"+{amount:g}{unit} {label}"
 
 
