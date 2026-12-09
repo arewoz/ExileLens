@@ -254,14 +254,50 @@ def _cost(generator: Mapping[str, Any]) -> dict[str, Any]:
     return {"ehp": ehp, "closing": closing}
 
 
+_ESTIMATE_WORDS = {
+    "MEANINGFUL_UPGRADE": "a meaningful upgrade", "MINOR_UPGRADE": "a minor upgrade", "SIDEGRADE": "a sidegrade",
+    "MINOR_DOWNGRADE": "a minor downgrade", "MEANINGFUL_DOWNGRADE": "a downgrade",
+}
+
+
+def estimate_text(estimate: Mapping[str, Any] | None) -> str:
+    """"A good rare here would likely be a minor upgrade (estimate)." Empty without an estimate."""
+    if not estimate or not estimate.get("verdict"):
+        return ""
+    words = _ESTIMATE_WORDS.get(str(estimate["verdict"]), str(estimate["verdict"]).replace("_", " ").lower())
+    if str(estimate["verdict"]).endswith("UPGRADE"):
+        return f"A good rare here would likely be {words} for Item Check (estimate)."
+    return f"Even a good rare here would likely be only {words} for Item Check (estimate)."
+
+
 def slot_opportunity(
     generator: Mapping[str, Any],
     *,
     slot_row: Mapping[str, Any],
     fields: Mapping[str, str] | None = None,
     priorities: Mapping[str, Any] | None = None,
+    profile: str | None = None,
 ) -> dict[str, Any]:
-    """One slot-map row, in words. ``fields`` comes from :func:`primary_fields` (measured on the worker)."""
+    """One slot-map row, in words, plus Item Check's likely verdict for a good rare here when ``profile`` is set."""
+    row = _slot_row(generator, slot_row=slot_row, fields=fields, priorities=priorities, profile=profile)
+    extra = estimate_text(row.get("estimate"))
+    if extra and row.get("kind") in {STAND_OUT_ROOM, NOTHING}:
+        row["detail"] = f"{row['detail']} {extra}".strip()
+    return row
+
+
+def _slot_row(
+    generator: Mapping[str, Any],
+    *,
+    slot_row: Mapping[str, Any],
+    fields: Mapping[str, str] | None = None,
+    priorities: Mapping[str, Any] | None = None,
+    profile: str | None = None,
+) -> dict[str, Any]:
+    """One slot-map row, in words. ``fields`` comes from :func:`primary_fields` (measured on the worker).
+
+    ``profile`` (Item Check's value profile) adds ``estimate``: how Item Check would likely judge a good rare here
+    against the equipped item (recommendation layer B, :func:`judge_weights.realistic_item`)."""
     label = str(slot_row.get("label") or slot_row.get("slot") or "")
     item = str(slot_row.get("item_name") or "")
     row: dict[str, Any] = {
@@ -281,6 +317,10 @@ def slot_opportunity(
     }
     fields = dict(fields or {})
     potential = slot_potential(generator, fields)
+    if profile is not None:
+        from exilelens.upgrade.judge_weights import realistic_item
+
+        row["estimate"] = realistic_item(generator, damage_axis=potential["damage_axis"], profile=profile)
     row["current_share"] = float(potential.get("current_score") or 0.0)
     gaps = _closable_gaps(generator, priorities)
     row["gap_total"] = sum(float(g["deficit"]) for g in gaps)

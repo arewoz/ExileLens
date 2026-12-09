@@ -217,6 +217,8 @@ class SessionRow:
     price_note: str = ""
     # PoB's weighted output ratio vs the equipped item, in percent (pob_weighted_score). Ranks rows inside a group.
     pob_score_pct: float | None = None
+    # Item Check's final score. Memory only: refines the search weights (layer D), never shown as a rank.
+    score: float | None = None
     # Memory only, for "Check again". Never in to_dict(), never logged.
     text: str = field(default="", repr=False)
 
@@ -294,6 +296,7 @@ def row_from_result(result: Mapping[str, Any], *, pob_slot: str, text: str = "",
         checked_at=time.time(),
         price_note=price_note(text),
         pob_score_pct=pob_weighted_score(comparison, mode),
+        score=_num(outcome.get("final_score")),
         text=str(text or ""),
     )
 
@@ -403,6 +406,11 @@ class UpgradeSearchSession:
     def end(self) -> None:
         if self.state == ACTIVE:
             self.state = ENDED
+
+    def learning_rows(self) -> list[dict[str, Any]]:
+        """Judged rows for refining the search (memory only, never logged)."""
+        return [{"text": row.text, "score": row.score, "verdict": row.verdict, "guardrails": row.guardrails,
+                 "group": row.group} for row in self.rows.values() if row.text and not row.stale]
 
     def texts(self) -> list[tuple[str, str]]:
         return [(row.content_hash, row.text) for row in self.rows.values() if row.text]
