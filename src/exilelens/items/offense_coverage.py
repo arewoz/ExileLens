@@ -8,6 +8,7 @@ from enum import Enum
 from typing import Any
 
 from exilelens.analysis.catalog import ProbeCatalog
+from exilelens.items.main_skill_identity import PRIMARY_SKILL_REGROUPED
 from exilelens.items.primary_metric import DamageOwner, DamageQuantity, PrimaryMetricSelection, resolve_primary_metric
 from exilelens.items.value_profiles import ValueProfile
 
@@ -719,6 +720,11 @@ def apply_primary_skill_guard(
         part_state if part_state else
         "SEMANTIC_METRIC_CHANGED"
     )
+    if candidate.get("primary_skill_changed") and candidate.get("primary_skill_regrouped"):
+        # PoB re-created the item-granted group of the baseline main skill for the new
+        # item (without the baseline's supports): the skill still exists, so the
+        # candidate's main-skill numbers say nothing about it breaking.
+        offense[PRIMARY_SKILL_REGROUPED] = True
     metric_profile = dict(metric_profile)
     metric_profile["primary_offense"] = offense
     return metric_profile

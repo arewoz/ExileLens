@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 from exilelens.items.build_intel.models import ThresholdCode, ThresholdEvent
+from exilelens.items.main_skill_identity import main_skill_measured_across_skills
 from exilelens.items.resist_caps import CapState
 
 AT_CAP_EPSILON = 0.05
@@ -55,9 +56,12 @@ def assess_thresholds(
             )
         )
 
+    # Main-skill readings (damage, mana cost) of another skill say nothing about the
+    # baseline main skill: no collapse/recovery or sustain break is read from them.
+    same_main_skill = not main_skill_measured_across_skills(metric_profile)
     offense = _metric(metric_profile, "primary_offense")
-    cur_off = offense.get("current")
-    cand_off = offense.get("candidate")
+    cur_off = offense.get("current") if same_main_skill else None
+    cand_off = offense.get("candidate") if same_main_skill else None
     if cur_off is not None and cand_off is None:
         # CORPUS-02D1: PoB writes an ailment field (e.g. PoisonDPS) only while the
         # skill deals that ailment. A main skill that can no longer be used leaves the
@@ -165,7 +169,7 @@ def assess_thresholds(
     cand_cost = _num(raw_candidate, "ManaPerSecondCost")
     cur_regen = _num(raw_current, "ManaRegenRecovery")
     cand_regen = _num(raw_candidate, "ManaRegenRecovery")
-    if cur_cost is not None and cand_cost is not None and cur_regen is not None and cand_regen is not None:
+    if same_main_skill and cur_cost is not None and cand_cost is not None and cur_regen is not None and cand_regen is not None:
         current_ok = cur_cost <= cur_regen + RESOURCE_EPS
         candidate_ok = cand_cost <= cand_regen + RESOURCE_EPS
         before = cur_regen - cur_cost
