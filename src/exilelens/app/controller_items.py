@@ -119,7 +119,7 @@ class ItemCheckMixin:
             message = "No build loaded — choose a PoB build file on the Build page."
             self.state_message.emit(message)
             self._begin_eval_feedback(request_id)
-            self._emit_item_check_error(request_id, message)
+            self._emit_item_check_error(request_id, message, expected_refusal=True)
             return request_id
 
         # Upstream clipboard hashes identify capture events. Evaluation reuse must use
@@ -150,9 +150,10 @@ class ItemCheckMixin:
                     stage="unsupported_item_language",
                     detected_language=classified.language_code,
                     confidence=classified.confidence,
+                    expected_refusal=True,
                 )
                 return request_id
-            self._emit_item_check_error(request_id, f"Unsupported item — {reason}")
+            self._emit_item_check_error(request_id, f"Unsupported item — {reason}", expected_refusal=True)
             return request_id
 
         if is_duplicate_clipboard_event(self._last_clipboard_sequence, clipboard_sequence):
@@ -573,8 +574,15 @@ class ItemCheckMixin:
         presentation_generation: int | None = None,
         title: str = "",
         engine_error: EngineError | None = None,
+        expected_refusal: bool = False,
         **extra: Any,
     ) -> None:
+        """Show an Item Check error and record it.
+
+        ``expected_refusal`` marks a refusal the player is told about (no build, not an item, localized
+        client): recorded locally, never forwarded to cloud error reports. Engine errors are classified
+        by ``error_catalog.refusals`` instead.
+        """
         if request_id != self._latest_request_id:
             self._item_check_lifecycle.advance(request_id, ItemCheckPhase.SUPERSEDED, **extra)
             return
@@ -604,6 +612,7 @@ class ItemCheckMixin:
                 subsystem="item_check",
                 stage=stage,
                 context={k: v for k, v in extra.items() if k != "stage"},
+                expected_refusal=expected_refusal,
             )
         if title:
             self.evaluation_titled_error.emit(request_id, title, message)

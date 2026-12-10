@@ -7,6 +7,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from exilelens.errors import (
+    FLASK_REFUSAL,
+    REFUSAL_DETAIL,
     BaselineItemUnresolved,
     EngineError,
     EvaluationInvalidBuildState,
@@ -316,7 +318,9 @@ def _evaluate_item_steps(
     if not recognition.recognized:
         raise NotPoe2Item(recognition.reason, {"confidence": recognition.confidence.value})
     if recognition.classification == ItemClassification.FLASK:
-        raise ItemUnsupported("flask items are not supported for equipment evaluation")
+        raise ItemUnsupported(
+            "flask items are not supported for equipment evaluation", {REFUSAL_DETAIL: FLASK_REFUSAL},
+        )
 
     t0 = time.perf_counter()
     metadata = cache.get_metadata(raw)

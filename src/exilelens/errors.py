@@ -105,6 +105,11 @@ class ItemUnsupported(EngineError):
         super().__init__("ITEM_UNSUPPORTED", message, details)
 
 
+# ``details[REFUSAL_DETAIL]`` names a deliberate refusal (see ``exilelens.error_catalog.refusals``).
+REFUSAL_DETAIL = "refusal"
+FLASK_REFUSAL = "FLASK_NOT_EVALUATED"
+
+
 class UnsupportedGameLanguage(EngineError):
     """LANG-01: the clipboard text came from a non-English PoE 2 client.
 
