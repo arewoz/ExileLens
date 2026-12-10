@@ -6,6 +6,7 @@ from typing import Any
 from exilelens.diagnostics.events import record_event
 from exilelens.diagnostics.sanitize import sanitize_text, sanitize_value
 from exilelens.error_catalog.evaluation_limitations import describe_evaluation_limitation
+from exilelens.error_catalog.refusals import is_expected_refusal
 from exilelens.error_catalog.registry import get_error_definition
 from exilelens.error_catalog.resolve import resolve_exception, resolve_from_engine_code
 from exilelens.error_catalog.session import ErrorContextStore, EvaluationLimitationReport, StructuredErrorReport
@@ -29,9 +30,18 @@ def _emit_diagnostic_event(report: StructuredErrorReport) -> None:
     )
 
 
-def record_structured_error(store: ErrorContextStore, report: StructuredErrorReport, exc: BaseException | None = None) -> StructuredErrorReport:
+def record_structured_error(
+    store: ErrorContextStore,
+    report: StructuredErrorReport,
+    exc: BaseException | None = None,
+    *,
+    expected_refusal: bool = False,
+) -> StructuredErrorReport:
     store.record_error(report)
     _emit_diagnostic_event(report)
+    # An expected refusal (see error_catalog.refusals) stays local: the player was told why, it is not a bug.
+    if expected_refusal or is_expected_refusal(exc):
+        return report
     # Optional, opt-in structured error reporting (a no-op unless the user enabled it). Only the registered
     # code and the exception object's type/frames are forwarded; the message is never read.
     from exilelens.cloud import hooks
@@ -62,6 +72,7 @@ def record_generic_failure(
     subsystem: str,
     stage: str = "",
     context: dict[str, Any] | None = None,
+    expected_refusal: bool = False,
 ) -> StructuredErrorReport:
     definition = get_error_definition(el_code) or get_error_definition("EL-APP-099")
     assert definition is not None
@@ -74,7 +85,7 @@ def record_generic_failure(
         subsystem=subsystem,
         context=payload,
     )
-    return record_structured_error(store, report)
+    return record_structured_error(store, report, expected_refusal=expected_refusal)
 
 
 def record_exception(
