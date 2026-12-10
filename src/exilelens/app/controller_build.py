@@ -24,7 +24,7 @@ from exilelens.app.build_cache import (
 from exilelens.app.runtime_trace import trace
 from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import LocalPobBuildSource
-from exilelens.errors import EngineError
+from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, EngineError, WorkerUnhealthy
 from exilelens.items.compare import STALE_BUILD_CHANGED
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.modules.registry import FeatureModule, is_enabled
@@ -970,6 +970,8 @@ class BuildMixin:
         data = payload if isinstance(payload, dict) else {}
         extras = data.get("extras") or {}
         capture = data.get("capture")
+        if error is not None and capture is None and self._recover_worker_for_load(job, error):
+            return
         if error is not None or capture is None:
             if error is None:
                 message = "baseline reload returned no payload"
@@ -1022,6 +1024,23 @@ class BuildMixin:
                 self.set_active_loadout(value)
             elif kind == "item_set":
                 self.set_active_item_set(value)
+
+    def _recover_worker_for_load(self, job: _BaselineLoadJob, error: Exception) -> bool:
+        """A load that found the PoB worker already gone starts a replacement worker and loads the build on it.
+
+        Without this, every Change build / Sync with PoB2 failed with "PoB worker is not running" until the user
+        found Reconnect, while the status still said Connected (only an Item Check used to restart the worker).
+        Only when the worker had exited before this load reached it: a worker that dies *while* loading a build may
+        have been killed by that build, so that load fails as before (its fallback load then lands here). One
+        attempt until a build loads again, as for Item Checks. The replacement's load reports the outcome.
+        """
+        if not isinstance(error, WorkerUnhealthy) or self.lane.recovery_attempted:
+            return False
+        if (error.details or {}).get(WORKER_STATE) != WORKER_NOT_RUNNING:
+            return False
+        logger.warning("build_load_worker_not_running path=%s: starting a replacement worker", job.path)
+        self._attempt_recovery(error)
+        return True
 
     def _persist_build_settings(self, path: str, context: str) -> None:
         from exilelens.app.settings import save_settings

@@ -228,7 +228,7 @@ class OverviewPage(ColumnPage):
             self._navigate(page_id)
 
     def _choose_build(self) -> None:
-        path = pick_build_file(self.settings.build_path)
+        path = pick_build_file(self.settings.build_path, pob_path=self.settings.pob_path)
         if path:
             self.controller.change_build(path)
 

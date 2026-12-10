@@ -95,6 +95,12 @@ class WorkerUnhealthy(EngineError):
         super().__init__("WORKER_UNHEALTHY", message, details)
 
 
+# ``WorkerUnhealthy.details[WORKER_STATE] == WORKER_NOT_RUNNING``: the worker had already exited before the request
+# reached it, so the request itself (e.g. the build being loaded) did not cause it.
+WORKER_STATE = "worker_state"
+WORKER_NOT_RUNNING = "not_running"
+
+
 class NotPoe2Item(EngineError):
     def __init__(self, message: str, details: dict | None = None):
         super().__init__("NOT_POE2_ITEM", message, details)

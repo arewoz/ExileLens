@@ -178,7 +178,7 @@ class SetupDialog(_GeometryLockedDialog):
     def _browse_build(self) -> None:
         from exilelens.ui.setup_dialog import pick_build_file
 
-        path = pick_build_file(self._build_edit.text())
+        path = pick_build_file(self._build_edit.text(), pob_path=self._pob_edit.text().strip())
         if path:
             self._build_edit.setText(path)
 

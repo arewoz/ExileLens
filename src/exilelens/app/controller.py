@@ -776,9 +776,12 @@ class EvaluationController(
                     self._engine_error = f"{self._engine_error}\n\n{note}"
             logger.error("engine_failed reason=%s", detail)
             if self._recovery_reload is not None:
+                pending_path = self._recovery_reload[0]
                 self._recovery_reload = None
                 # Terminal for the baseline, the held Item Check and every status surface, like a failed load.
                 self._fail_baseline(self._engine_error)
+                # A Change build waiting on the replacement worker gets its answer too.
+                self.build_load_finished.emit(False, pending_path, self._engine_error)
             self.engine_failed.emit(self._engine_error)
             return
         if self.lane.shutting_down:

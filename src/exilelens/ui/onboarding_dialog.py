@@ -120,7 +120,7 @@ QLabel#onboardingCardTitle { font-size:14px; font-weight:700; color:#f5f3ee; }
     def _choose_build(self) -> None:
         if derive_readiness(self.settings, self.controller).state is AppReadiness.BUILD_ERROR: self.controller.reload_evaluation_build(); return
         from exilelens.ui.setup_dialog import pick_build_file
-        if path := pick_build_file(self.settings.build_path):
+        if path := pick_build_file(self.settings.build_path, pob_path=self.settings.pob_path):
             self.settings.build_path = str(Path(path)); save_settings(self.settings)
             if self.controller.engine_status() == "ready": self.controller.load_build_async(self.settings.build_path, context=self.settings.context)
             self.refresh()

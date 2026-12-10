@@ -25,7 +25,7 @@ from exilelens.build_sources import (
 )
 from exilelens.config import PobConfig, load_config
 from exilelens.tooltip_perf import perf_enabled
-from exilelens.errors import RestoreFailed, WorkerUnhealthy
+from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, RestoreFailed, WorkerUnhealthy
 from exilelens.worker import WorkerSession, decorate_build_result, decorate_evaluation, decorate_metrics
 
 logger = logging.getLogger(__name__)
@@ -157,7 +157,7 @@ class SubprocessWorkerClient:
     def request(self, method: str, params: dict[str, Any] | None = None, *, timeout_s: float | None = None) -> Any:
         proc = self._proc
         if not proc or proc.poll() is not None:
-            raise self._unhealthy(f"PoB worker is not running (method {method})", method=method)
+            raise self._unhealthy(f"PoB worker is not running (method {method})", method=method, not_running=True)
         self._request_id += 1
         payload = {"id": self._request_id, "method": method, "params": params or {}}
         line = json.dumps(payload, separators=(",", ":"))
@@ -198,10 +198,13 @@ class SubprocessWorkerClient:
                 continue
             return json.loads(response_line)
 
-    def _unhealthy(self, message: str, *, method: str) -> WorkerUnhealthy:
+    def _unhealthy(self, message: str, *, method: str, not_running: bool = False) -> WorkerUnhealthy:
         tail = self.stderr_tail[-20:]
         logger.error("pob_worker_unhealthy method=%s message=%s stderr_tail=%s", method, message, tail)
-        return WorkerUnhealthy(message, {"method": method, "stderr_tail": tail})
+        details: dict[str, Any] = {"method": method, "stderr_tail": tail}
+        if not_running:
+            details[WORKER_STATE] = WORKER_NOT_RUNNING
+        return WorkerUnhealthy(message, details)
 
     def _kill(self) -> None:
         proc = self._proc

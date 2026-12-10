@@ -844,7 +844,7 @@ class SettingsPage(ColumnPage):
     def _browse_build(self) -> None:
         from exilelens.ui.setup_dialog import pick_build_file
 
-        path = pick_build_file(self._build_path)
+        path = pick_build_file(self._build_path, pob_path=self.settings.pob_path)
         if path:
             self._load_build_from_path(path)
 
@@ -1436,7 +1436,7 @@ class DiagnosticsPage(ColumnPage):
         elif label in ("Choose build", "Choose another build"):
             from exilelens.ui.setup_dialog import pick_build_file
 
-            path = pick_build_file(self.settings.build_path)
+            path = pick_build_file(self.settings.build_path, pob_path=self.settings.pob_path)
             if path:
                 self.controller.change_build(path)
         elif label == "Sync with PoB2":
