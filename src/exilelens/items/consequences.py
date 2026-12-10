@@ -6,6 +6,7 @@ from typing import Any
 from exilelens.items.equipability import equipability_warnings
 from exilelens.items.requirement_gates import attribute_requirement_warnings
 from exilelens.items.display_thresholds import DEFAULT_DISPLAY_THRESHOLDS, DisplayThresholds
+from exilelens.items.main_skill_identity import main_skill_measured_across_skills
 
 
 def _number(value: Any) -> float | None:
@@ -56,10 +57,13 @@ def build_warnings(
             }
         )
 
+    # Main-skill readings (damage, mana cost) of another skill are no evidence that the
+    # baseline main skill breaks: see main_skill_identity.main_skill_measured_across_skills.
+    same_main_skill = not main_skill_measured_across_skills(metrics)
     offense = metrics.get("primary_offense") or {}
     offense_current = _number(offense.get("current"))
     offense_candidate = _number(offense.get("candidate"))
-    if offense_current is not None and offense_candidate is not None and offense_current > 1 and offense_candidate <= 1:
+    if same_main_skill and offense_current is not None and offense_candidate is not None and offense_current > 1 and offense_candidate <= 1:
         warnings.append(
             {
                 "code": "MAIN_SKILL_INVALID",
@@ -214,7 +218,8 @@ def build_warnings(
     current_regen = _number(raw_current.get("ManaRegenRecovery"))
     candidate_regen = _number(raw_candidate.get("ManaRegenRecovery"))
     if (
-        current_cost is not None
+        same_main_skill
+        and current_cost is not None
         and candidate_cost is not None
         and current_regen is not None
         and candidate_regen is not None

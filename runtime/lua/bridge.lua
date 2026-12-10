@@ -2427,22 +2427,37 @@ local function skill_key(identity)
 end
 
 -- After an item swap, keep PoB's main skill pointing at the same skill as the baseline.
--- Returns the candidate identity plus whether it had to be re-pinned or was lost.
+-- Returns the candidate identity, whether it had to be re-pinned, whether it was lost,
+-- and (when lost) whether the same granted skill still exists from the same kind of
+-- source in the same slot. That last case is PoB re-creating an item-granted group for
+-- the new item without the baseline's supports/state (PoB keys that state by item id),
+-- not the skill disappearing: the candidate's main-skill numbers then describe another
+-- skill and must not be read as the baseline skill breaking.
+local function same_skill_source(a, b)
+	return a and b and (a.skill_id or "") ~= "" and a.skill_id == b.skill_id
+		and ((a.source or "") ~= "") == ((b.source or "") ~= "")
+		and (a.slot or "") == (b.slot or "")
+end
+
 local function pin_main_skill(baseline_identity)
 	local current = main_skill_identity()
 	local wanted = skill_key(baseline_identity)
 	if wanted == "" or skill_key(current) == wanted then
-		return current, false, false
+		return current, false, false, true
 	end
+	local present = false
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
 		local identity = group_identity(index, group)
 		if skill_key(identity) == wanted then
 			build.mainSocketGroup = index
 			recalc()
-			return main_skill_identity(), true, false
+			return main_skill_identity(), true, false, true
+		end
+		if same_skill_source(identity, baseline_identity) then
+			present = true
 		end
 	end
-	return current, false, true
+	return current, false, true, present
 end
 
 -- M1.3 Part B: the `.equipment` dict alone, without the full node/edge tree
@@ -3929,12 +3944,13 @@ local function tx_measure(ctx, changes, params, in_batch)
 	recalc()
 	perf_add("candidate_recalc_ms", t)
 	t = perf_now()
-	local skill, repinned, changed = pin_main_skill(ctx.snap.main_identity)
+	local skill, repinned, changed, present = pin_main_skill(ctx.snap.main_identity)
 	perf_add("candidate_pin_skill_ms", t)
 	t = perf_now()
 	candidate.primary_skill = skill
 	candidate.primary_skill_repinned = repinned
 	candidate.primary_skill_changed = changed
+	candidate.primary_skill_regrouped = changed and present or false
 	candidate.metrics = collect_metrics()
 	candidate.fingerprint = M.fingerprint_components()
 	candidate.semantic = semantic_summary(semantic_state())
