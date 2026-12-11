@@ -144,7 +144,9 @@ def test_energy_shield_is_converted_to_mana_and_mana_scales_the_main_skill(real_
     assert "57513" in re.search(r'nodes="([^"]*)"', spec).group(1).split(",")  # Eldritch Battery is allocated
 
     result = evaluate_item(HELMETS["es_up"], real_pob_engine, build_path=str(BUILD))
-    assert result["primary_metric"]["pob_field"] == "TotalDPS"
+    # PoB 0.25.0 gives this Spark an ignite (IgniteDPS 0 on 0.24.0, ~2.8k on 0.25.0), so
+    # PoB's CombinedDPS (hit + damaging ailment) becomes the scored quantity.
+    assert result["primary_metric"]["pob_field"] == "CombinedDPS"
 
 
 # --------------------------------------------------------------------------- FULL verdicts against fresh loads

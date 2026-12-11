@@ -332,20 +332,73 @@ end
 -- (`env.weaponSet = skillsTab:GetSocketGroupWeaponSet(main group)`), so a main
 -- skill pinned to Set 2 calculates with the swap weapons even while the flag says
 -- Set 1.
+--
+-- v0.25.0 replaced the item set's boolean `useSecondWeaponSet` with a number
+-- `weaponSet` (1, 2 or 3; set 3 needs the AdditionalWeaponSet flag) and added
+-- the physical slots "Weapon 1 Set 3"/"Weapon 2 Set 3". These two helpers are
+-- the only place that reads or writes the item set's flag, so the bridge works
+-- on both layouts.
+local function item_set_weapon_set(item_set)
+	item_set = item_set or build.itemsTab.activeItemSet
+	if item_set.weaponSet ~= nil then
+		return tonumber(item_set.weaponSet) or 1
+	end
+	return item_set.useSecondWeaponSet and 2 or 1
+end
+
+local function set_item_set_weapon_set(target, item_set)
+	item_set = item_set or build.itemsTab.activeItemSet
+	if item_set.weaponSet ~= nil then
+		item_set.weaponSet = target
+	else
+		item_set.useSecondWeaponSet = (target == 2)
+	end
+end
+
+-- Physical slot name of a logical weapon slot in weapon set `set`.
+local function weapon_set_slot_name(slot_name, set)
+	if set == 2 then
+		return slot_name .. " Swap"
+	elseif set == 3 then
+		return slot_name .. " Set 3"
+	end
+	return slot_name
+end
+
+-- Number of weapon sets PoB offers for this build (2, or 3 from v0.25.0).
+local function weapon_set_count()
+	local it = build.itemsTab
+	if it.GetWeaponSetCount then
+		return it:GetWeaponSetCount()
+	end
+	return 2
+end
+
 local function calc_weapon_set()
 	local skills = build.skillsTab
 	if skills and skills.GetSocketGroupWeaponSet then
 		local main = skills.socketGroupList and skills.socketGroupList[build.mainSocketGroup]
 		return skills:GetSocketGroupWeaponSet(main)
 	end
-	return build.itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1
+	return item_set_weapon_set()
 end
 
 local function active_weapon_slot(slot_name)
-	if (slot_name == "Weapon 1" or slot_name == "Weapon 2") and calc_weapon_set() == 2 then
-		return slot_name .. " Swap"
+	if slot_name == "Weapon 1" or slot_name == "Weapon 2" then
+		return weapon_set_slot_name(slot_name, calc_weapon_set())
 	end
 	return slot_name
+end
+
+-- Item base by display name. Up to v0.24.0 `data.itemBases` is keyed by name;
+-- v0.25.0 keys it by game metadata path (several bases can share a name, e.g.
+-- Runeforged variants) and resolves names through `data.getItemBase`, which
+-- returns PoB's own default for the name.
+local function item_base_by_name(name)
+	if data.getItemBase then
+		return data.getItemBase(name)
+	end
+	return data.itemBases[name]
 end
 
 local function slot_item_raw(slot_name)
@@ -369,7 +422,22 @@ end
 local PHYSICAL_WEAPON_SLOTS = {
 	["Weapon 1"] = 1, ["Weapon 2"] = 1,
 	["Weapon 1 Swap"] = 2, ["Weapon 2 Swap"] = 2,
+	["Weapon 1 Set 3"] = 3, ["Weapon 2 Set 3"] = 3, -- v0.25.0+
 }
+
+-- The physical weapon slots this PoB actually has, in set order.
+local function physical_weapon_slot_names()
+	local names = {}
+	for _, set in ipairs({ 1, 2, 3 }) do
+		for _, hand in ipairs({ "Weapon 1", "Weapon 2" }) do
+			local name = weapon_set_slot_name(hand, set)
+			if build.itemsTab.slots[name] then
+				names[#names + 1] = name
+			end
+		end
+	end
+	return names
+end
 
 local function weapon_set_number()
 	return calc_weapon_set()
@@ -378,7 +446,9 @@ end
 local function weapon_set_context()
 	return {
 		weapon_set = weapon_set_number(),
-		use_second_weapon_set = build.itemsTab.activeItemSet.useSecondWeaponSet and true or false,
+		use_second_weapon_set = item_set_weapon_set() == 2,
+		item_set_weapon_set = item_set_weapon_set(),
+		weapon_set_count = weapon_set_count(),
 		active_item_set_id = build.itemsTab.activeItemSetId,
 		active_skill_set_id = build.skillsTab and build.skillsTab.activeSkillSetId or nil,
 	}
@@ -391,13 +461,12 @@ end
 -- deliberately not called: it records UI undo history, not calculation state;
 -- the transaction snapshots below own restore verification instead.
 local function apply_weapon_set(target)
-	local want_second = (target == 2)
 	local it = build.itemsTab
 	if calc_weapon_set() == target then
 		return false
 	end
-	if (it.activeItemSet.useSecondWeaponSet and true or false) ~= want_second then
-		it.activeItemSet.useSecondWeaponSet = want_second
+	if item_set_weapon_set() ~= target then
+		set_item_set_weapon_set(target)
 	end
 	build.buildFlag = true
 	local skills = build.skillsTab
@@ -405,7 +474,7 @@ local function apply_weapon_set(target)
 	-- weapon slot that grants it; nil when it has neither. From v0.24.0 a group
 	-- set to both follows the flag just set, so it resolves to `target`.
 	local function pinned_set(grp)
-		if skills.GetSocketGroupWeaponSet and (grp.set1 == false or grp.set2 == false) then
+		if skills.GetSocketGroupWeaponSet and (grp.set1 == false or grp.set2 == false or grp.set3 == false) then
 			return skills:GetSocketGroupWeaponSet(grp)
 		end
 		return grp.slot and it.slots[grp.slot] and it.slots[grp.slot].weaponSet or nil
@@ -1121,9 +1190,33 @@ end
 -- SyncLoadouts. Keep that implementation here rather than selecting a tree
 -- alone: a loadout is only valid when its tree, item, skill, and config sets
 -- all resolve together.
+-- A tree spec by its own title. PoB's GetSpecList (and so GetLoadoutByName) prefixes
+-- every spec that is not on the newest tree with "[<version>] ", so once a PoB release
+-- ships a newer tree (v0.25.0: 1_0) an unlinked loadout of an older build no longer
+-- finds its tree by name.
+local function spec_id_by_title(tree_tab, name)
+	for id, spec in ipairs((tree_tab and tree_tab.specList) or {}) do
+		if (spec.title or "Default") == name then
+			return id
+		end
+	end
+	return nil
+end
+
+local function complete_loadout(loadout)
+	return loadout and loadout.specId ~= nil and loadout.itemSetId ~= nil
+		and loadout.skillSetId ~= nil and loadout.configSetId ~= nil
+end
+
 function M.resolve_loadout_compat(build_mode, name)
 	if type(build_mode.GetLoadoutByName) == "function" and type(build_mode.SetActiveLoadout) == "function" then
-		return build_mode:GetLoadoutByName(name), "native"
+		local loadout = build_mode:GetLoadoutByName(name)
+		-- PoB returns whatever parts it found and SetActiveLoadout applies only those;
+		-- without the tree it would switch the sets but keep another loadout's tree.
+		if loadout and loadout.specId == nil then
+			loadout.specId = spec_id_by_title(build_mode.treeTab, name)
+		end
+		return loadout, "native"
 	end
 
 	local tree_tab = build_mode.treeTab
@@ -1161,7 +1254,7 @@ function M.resolve_loadout_compat(build_mode, name)
 				return id
 			end
 		end
-		return linked_set_id(special_links, value)
+		return spec_id_by_title(tree_tab, value) or linked_set_id(special_links, value)
 	end
 
 	local one_skill = #skills_tab.skillSetOrderList == 1
@@ -1268,6 +1361,19 @@ local function list_loadouts()
 	end
 	if #loadouts == 0 then
 		loadouts = legacy_loadouts()
+	end
+	-- Unlinked loadouts whose tree is not the newest one: PoB leaves them out of
+	-- loadoutsList (see spec_id_by_title), yet their sets still match by name.
+	local seen = {}
+	for _, entry in ipairs(loadouts) do
+		seen[entry.name] = true
+	end
+	for _, spec in ipairs((build.treeTab and build.treeTab.specList) or {}) do
+		local name = spec.title or "Default"
+		if not seen[name] and not name:match("%{[%w,]+%}") and complete_loadout(M.resolve_loadout_compat(build, name)) then
+			loadouts[#loadouts + 1] = { name = name, index = #loadouts + 1 }
+			seen[name] = true
+		end
 	end
 	local active = active_loadout_name()
 	STATE.active_loadout = active
@@ -2402,7 +2508,7 @@ local function build_info()
 		-- Slice 3: weapon-set calculation context (see CalculationContext).
 		-- Ordinary Item Check never switches it; explicit contextual requests do.
 		weapon_set = weapon_set_number(),
-		use_second_weapon_set = build.itemsTab.activeItemSet.useSecondWeaponSet and true or false,
+		use_second_weapon_set = item_set_weapon_set() == 2,
 		active_skill_set_id = build.skillsTab and build.skillsTab.activeSkillSetId or nil,
 	}
 end
@@ -2547,7 +2653,7 @@ function M.fingerprint_components()
 		-- fingerprint so a set-1 observation can never be reused as set-2
 		-- (and vice versa), and skill-set crossings are equally rejected.
 		weapon_set = weapon_set_number(),
-		use_second_weapon_set = build.itemsTab.activeItemSet.useSecondWeaponSet and true or false,
+		use_second_weapon_set = item_set_weapon_set() == 2,
 		active_skill_set_id = build.skillsTab and build.skillsTab.activeSkillSetId or nil,
 	}
 end
@@ -2683,7 +2789,7 @@ end
 -- Per-group state that changes what PoB calculates.
 -- set1/set2/forcedBoth: PoB v0.24.0 per-skill weapon sets, which BuildOutput can
 -- rewrite (SkillsTab:ReconcileSocketGroupWeaponSets); nil on older PoB.
-local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount", "set1", "set2", "forcedBoth" }
+local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount", "set1", "set2", "set3", "forcedBoth" }
 
 local function snapshot_skill_state()
 	local list = build.skillsTab.socketGroupList
@@ -2704,7 +2810,7 @@ local function snapshot_skill_state()
 		main_identity = main_skill_identity(),
 		-- From v0.24.0 the calc weapon set can differ from this flag, so a restore
 		-- through apply_weapon_set alone would not bring the flag back.
-		use_second_weapon_set = build.itemsTab.activeItemSet.useSecondWeaponSet,
+		item_set_weapon_set = item_set_weapon_set(),
 	}
 end
 
@@ -2722,8 +2828,8 @@ local function restore_skill_state(snap)
 		end
 	end
 	build.mainSocketGroup = snap.main_index
-	if snap.use_second_weapon_set ~= build.itemsTab.activeItemSet.useSecondWeaponSet then
-		build.itemsTab.activeItemSet.useSecondWeaponSet = snap.use_second_weapon_set
+	if snap.item_set_weapon_set ~= item_set_weapon_set() then
+		set_item_set_weapon_set(snap.item_set_weapon_set)
 		build.buildFlag = true
 	end
 end
@@ -2998,9 +3104,10 @@ end
 local function check_weapon_set_param(value)
 	if value == nil then return nil end
 	local target = tonumber(value)
-	if target ~= 1 and target ~= 2 then
-		error({ code = "CALC_FAILED", message = "weapon_set must be 1 or 2",
-			details = { weapon_set = value } })
+	local count = weapon_set_count()
+	if target ~= 1 and target ~= 2 and not (target == 3 and count >= 3) then
+		error({ code = "CALC_FAILED", message = count >= 3 and "weapon_set must be 1, 2 or 3" or "weapon_set must be 1 or 2",
+			details = { weapon_set = value, weapon_set_count = count } })
 	end
 	return target
 end
@@ -3293,8 +3400,9 @@ local function evaluate_effect_candidate_in_context(params)
 	local original_metrics = collect_metrics()
 	local original_equipment = equipment_snapshot()
 	local original_physical_equipment = physical_equipment_snapshot()
-	local opposite_slot = physical_slot:match(" Swap$") and physical_slot:gsub(" Swap$", "")
-		or (physical_slot .. " Swap")
+	-- The same hand in another set: set 2/3 pair with set 1, set 1 with set 2.
+	local opposite_slot = PHYSICAL_WEAPON_SLOTS[physical_slot] == 1 and (physical_slot .. " Swap")
+		or (physical_slot:gsub(" Swap$", ""):gsub(" Set 3$", ""))
 	local original_opposite_raw = slot_item_raw_physical(opposite_slot)
 	local created = {}
 	-- Every slot's selection, not just the target physical slot: PoB may
@@ -4786,7 +4894,7 @@ function M.dispatch(req)
 	if method == "get_weapon_set_context" then
 		local ctx = weapon_set_context()
 		local equipment = {}
-		for _, slot_name in ipairs({ "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap" }) do
+		for _, slot_name in ipairs(physical_weapon_slot_names()) do
 			equipment[slot_name] = slot_item_raw_physical(slot_name) or ""
 		end
 		ctx.physical_weapons = equipment
@@ -5096,7 +5204,7 @@ function M.dispatch(req)
 	end
 
 	if method == "get_base_implicits" then
-		local base = data.itemBases[tostring(params.base_name or "")]
+		local base = item_base_by_name(tostring(params.base_name or ""))
 		if not base then
 			error({ code = "ITEM_UNSUPPORTED", message = "unknown base type", details = { base_name = params.base_name } })
 		end
@@ -5163,7 +5271,7 @@ function M.dispatch(req)
 	if method == "rebuild_item" then
 		local item = parse_item_object(params.item_raw)
 		local base_name = tostring(params.base_name or "")
-		local base = data.itemBases[base_name]
+		local base = item_base_by_name(base_name)
 		if not base then
 			error({ code = "ITEM_UNSUPPORTED", message = "unknown base type", details = { base_name = base_name } })
 		end

@@ -3,12 +3,12 @@
   "game": {
     "version": "1.0.0",
     "status": "PARTIALLY_SUPPORTED",
-    "notes": "PoE2 1.0.0 item changes (Targes and the other shield classes, Bladed Spear, 50% quality) are handled. PoB 0.24.0 has no 1.0 passive tree (its newest is 0_5), so stats from passives are approximate and attribute shortfalls are warnings to check in game. Item Check on 1.0 items was checked by the owner in the game client; there is no full 1.0 verification run."
+    "notes": "PoE2 1.0.0 item changes (Targes and the other shield classes, Bladed Spear, 50% quality) are handled. PoB 0.25.0 ships the 1.0 passive tree (1_0); builds still on the 0.5 tree load as they are and PoB labels their trees \"[0.5]\". Item Check on 1.0 items was checked by the owner in the game client; there is no full 1.0 verification run."
   },
   "pob": {
-    "verified_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+    "verified_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
     "status": "SUPPORTED",
-    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py (PoB 0.24.0, TESTED_POB_VERSION). Only a git checkout of PoB is refused at another revision; installer and portable installs have no git revision and are accepted at any version, with an informational note when their version differs from TESTED_POB_VERSION."
+    "source": "SUPPORTED_POB_HEAD in src/exilelens/__init__.py (PoB 0.25.0, TESTED_POB_VERSION). Only a git checkout of PoB is refused at another revision; installer and portable installs have no git revision and are accepted at any version, with an informational note when their version differs from TESTED_POB_VERSION."
   },
   "market": {
     "status": "VERIFIED",

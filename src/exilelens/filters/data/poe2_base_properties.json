@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.24.0",
- "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+ "pob_version": "0.25.0",
+ "pob_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
  "bases": {
   "Aberrant Sledge": {
    "class": "Two Hand Mace",
@@ -7446,6 +7446,15 @@
    "energy_shield": 0,
    "ward": 41
   },
+  "Runeforged Crescent Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "",
+   "required_level": 40,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runeforged Crescent Targe": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
@@ -8373,6 +8382,15 @@
    "energy_shield": 0,
    "ward": 252
   },
+  "Runeforged Gothic Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "",
+   "required_level": 38,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runeforged Grand Bracers": {
    "class": "Gloves",
    "implicit": "",
@@ -9056,6 +9074,15 @@
    "evasion": 345,
    "energy_shield": 0,
    "ward": 144
+  },
+  "Runeforged Long Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "16% increased Melee Strike Range with this weapon",
+   "required_level": 38,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
   },
   "Runeforged Luxurious Slippers": {
    "class": "Boots",
@@ -10362,6 +10389,15 @@
    "energy_shield": 0,
    "ward": 28
   },
+  "Runeforged Steelpoint Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "",
+   "required_level": 40,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runeforged Steelpoint Shoes": {
    "class": "Boots",
    "implicit": "",
@@ -11181,6 +11217,15 @@
    "energy_shield": 0,
    "ward": 35
   },
+  "Runeforged Wrapped Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "50% increased Magnitude of Bleeding you inflict",
+   "required_level": 38,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runeforged Wrapped Sandals": {
    "class": "Boots",
    "implicit": "",
@@ -11856,6 +11901,15 @@
    "energy_shield": 22,
    "ward": 37
   },
+  "Runemastered Gothic Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "Ignites you inflict deal Damage (30-40)% faster",
+   "required_level": 55,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runemastered Grand Cuisses": {
    "class": "Boots",
    "implicit": "",
@@ -12215,6 +12269,15 @@
    "evasion": 99,
    "energy_shield": 0,
    "ward": 42
+  },
+  "Runemastered Long Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "16% increased Melee Strike Range with this weapon",
+   "required_level": 55,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
   },
   "Runemastered Magus Tiara": {
    "class": "Helmet",
@@ -13657,33 +13720,6 @@
    "ward": 0
   },
   "Shrine Sceptre": {
-   "class": "Sceptre",
-   "implicit": "Grants Skill: Level (1-20) Purity of Lightning",
-   "required_level": 26,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Shrine Sceptre (Purity of Cold)": {
-   "class": "Sceptre",
-   "implicit": "Grants Skill: Level (1-20) Purity of Ice",
-   "required_level": 26,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Shrine Sceptre (Purity of Fire)": {
-   "class": "Sceptre",
-   "implicit": "Grants Skill: Level (1-20) Purity of Fire",
-   "required_level": 26,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Shrine Sceptre (Purity of Lighting)": {
    "class": "Sceptre",
    "implicit": "Grants Skill: Level (1-20) Purity of Lightning",
    "required_level": 26,

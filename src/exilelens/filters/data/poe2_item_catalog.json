@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.24.0",
- "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+ "pob_version": "0.25.0",
+ "pob_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
  "schema_version": 1,
  "bases": {
   "Aberrant Sledge": {
@@ -10337,6 +10337,9 @@
     "armour",
     "body_armour",
     "default",
+    "genesis_tree_caster",
+    "genesis_tree_minion",
+    "ring",
     "str_dex_int_armour"
    ],
    "implicit": "Can roll Ring Modifiers\\nCatalysts can be applied to this item",
@@ -17988,6 +17991,9 @@
     "armour",
     "body_armour",
     "default",
+    "genesis_tree_caster",
+    "genesis_tree_minion",
+    "ring",
     "runeforged",
     "str_dex_int_armour"
    ],
@@ -20191,6 +20197,39 @@
    "quality": 20,
    "socket_limit": 3,
    "weapon": {}
+  },
+  "Runeforged Crescent Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "maraketh_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "",
+   "required_level": 40,
+   "req_str": 0,
+   "req_dex": 56,
+   "req_int": 23,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "ColdMin": 39.0,
+    "ColdMax": 81.0,
+    "LightningMin": 39.0,
+    "LightningMax": 81.0,
+    "CritChanceBase": 10.0,
+    "AttackRateBase": 1.5,
+    "Range": 14.0
+   }
   },
   "Runeforged Crescent Targe": {
    "class": "Shield",
@@ -22694,6 +22733,37 @@
    "socket_limit": 3,
    "weapon": {}
   },
+  "Runeforged Gothic Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "",
+   "required_level": 38,
+   "req_str": 0,
+   "req_dex": 54,
+   "req_int": 23,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "FireMin": 80.0,
+    "FireMax": 134.0,
+    "CritChanceBase": 12.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
+  },
   "Runeforged Grand Bracers": {
    "class": "Gloves",
    "sub_type": "Evasion",
@@ -22863,6 +22933,9 @@
     "armour",
     "body_armour",
     "default",
+    "genesis_tree_caster",
+    "genesis_tree_minion",
+    "ring",
     "runeforged",
     "str_dex_int_armour"
    ],
@@ -24531,6 +24604,37 @@
    "quality": 20,
    "socket_limit": 4,
    "weapon": {}
+  },
+  "Runeforged Long Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "16% increased Melee Strike Range with this weapon",
+   "required_level": 38,
+   "req_str": 0,
+   "req_dex": 54,
+   "req_int": 23,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "PhysicalMin": 21.0,
+    "PhysicalMax": 43.0,
+    "CritChanceBase": 10.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
   },
   "Runeforged Luxurious Slippers": {
    "class": "Boots",
@@ -28056,6 +28160,37 @@
    "socket_limit": 3,
    "weapon": {}
   },
+  "Runeforged Steelpoint Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "maraketh_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "",
+   "required_level": 40,
+   "req_str": 0,
+   "req_dex": 56,
+   "req_int": 23,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "PhysicalMin": 90.0,
+    "PhysicalMax": 167.0,
+    "CritChanceBase": 10.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
+  },
   "Runeforged Steelpoint Shoes": {
    "class": "Boots",
    "sub_type": "Evasion/Energy Shield",
@@ -30292,6 +30427,37 @@
    "socket_limit": 3,
    "weapon": {}
   },
+  "Runeforged Wrapped Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "50% increased Magnitude of Bleeding you inflict",
+   "required_level": 38,
+   "req_str": 0,
+   "req_dex": 54,
+   "req_int": 23,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "PhysicalMin": 93.0,
+    "PhysicalMax": 155.0,
+    "CritChanceBase": 10.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
+  },
   "Runeforged Wrapped Sandals": {
    "class": "Boots",
    "sub_type": "Energy Shield",
@@ -32120,6 +32286,37 @@
    "socket_limit": 3,
    "weapon": {}
   },
+  "Runemastered Gothic Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "Ignites you inflict deal Damage (30-40)% faster",
+   "required_level": 55,
+   "req_str": 0,
+   "req_dex": 76,
+   "req_int": 31,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "FireMin": 118.0,
+    "FireMax": 196.0,
+    "CritChanceBase": 12.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
+  },
   "Runemastered Grand Cuisses": {
    "class": "Boots",
    "sub_type": "Armour/Evasion/Energy Shield",
@@ -32219,6 +32416,9 @@
     "armour",
     "body_armour",
     "default",
+    "genesis_tree_caster",
+    "genesis_tree_minion",
+    "ring",
     "runeforged",
     "str_dex_int_armour"
    ],
@@ -33085,6 +33285,37 @@
    "quality": 20,
    "socket_limit": 3,
    "weapon": {}
+  },
+  "Runemastered Long Quarterstaff": {
+   "class": "Quarterstaff",
+   "sub_type": "Warstaff",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "warstaff",
+    "weapon"
+   ],
+   "implicit": "16% increased Melee Strike Range with this weapon",
+   "required_level": 55,
+   "req_str": 0,
+   "req_dex": 76,
+   "req_int": 31,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "ColdMin": 43.0,
+    "ColdMax": 89.0,
+    "CritChanceBase": 10.0,
+    "AttackRateBase": 1.4,
+    "Range": 14.0
+   }
   },
   "Runemastered Magus Tiara": {
    "class": "Helmet",
@@ -36958,72 +37189,6 @@
    "weapon": {}
   },
   "Shrine Sceptre": {
-   "class": "Sceptre",
-   "sub_type": "",
-   "tags": [
-    "default",
-    "lightning_implicit_skill",
-    "onehand",
-    "sceptre"
-   ],
-   "implicit": "Grants Skill: Level (1-20) Purity of Lightning",
-   "required_level": 26,
-   "req_str": 17,
-   "req_dex": 0,
-   "req_int": 38,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0,
-   "quality": 20,
-   "socket_limit": 3,
-   "weapon": {}
-  },
-  "Shrine Sceptre (Purity of Cold)": {
-   "class": "Sceptre",
-   "sub_type": "",
-   "tags": [
-    "cold_implicit_skill",
-    "default",
-    "onehand",
-    "sceptre"
-   ],
-   "implicit": "Grants Skill: Level (1-20) Purity of Ice",
-   "required_level": 26,
-   "req_str": 17,
-   "req_dex": 0,
-   "req_int": 38,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0,
-   "quality": 20,
-   "socket_limit": 3,
-   "weapon": {}
-  },
-  "Shrine Sceptre (Purity of Fire)": {
-   "class": "Sceptre",
-   "sub_type": "",
-   "tags": [
-    "default",
-    "fire_implicit_skill",
-    "onehand",
-    "sceptre"
-   ],
-   "implicit": "Grants Skill: Level (1-20) Purity of Fire",
-   "required_level": 26,
-   "req_str": 17,
-   "req_dex": 0,
-   "req_int": 38,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0,
-   "quality": 20,
-   "socket_limit": 3,
-   "weapon": {}
-  },
-  "Shrine Sceptre (Purity of Lighting)": {
    "class": "Sceptre",
    "sub_type": "",
    "tags": [

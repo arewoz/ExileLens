@@ -67,11 +67,23 @@ def _num(raw: str, name: str) -> int:
     return int(match.group(1)) if match else 0
 
 
+def _base_entries(source: Path) -> list[tuple[str, str]]:
+    """(display name, block) per base entry, in file order. Up to PoB v0.24.0 ``itemBases`` is keyed by the display
+    name; from v0.25.0 it is keyed by the metadata path with the display name in ``name``. Several entries can share a
+    name (resistance variants, Runeforged items); ``parse_bases`` keeps the last one, as a name-keyed table did, so a
+    PoB release that only changes the keying does not change the snapshot."""
+    entries = []
+    for key, block in _BASE_ENTRY.findall(source.read_text(encoding="utf-8-sig")):
+        name = _field(block, "name") if key.startswith("Metadata/") else key
+        entries.append((name or key, block))
+    return entries
+
+
 def parse_bases(pob_root: Path) -> dict[str, dict[str, Any]]:
     """Every base entry with its full verified record. A name defined twice with different classes is a hard error."""
     bases: dict[str, dict[str, Any]] = {}
     for source in sorted((pob_root / "src" / "Data" / "Bases").glob("*.lua")):
-        for name, block in _BASE_ENTRY.findall(source.read_text(encoding="utf-8-sig")):
+        for name, block in _base_entries(source):
             item_class = _field(block, "type")
             if not item_class:
                 continue

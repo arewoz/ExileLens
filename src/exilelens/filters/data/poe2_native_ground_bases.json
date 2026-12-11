@@ -3,8 +3,8 @@
  "registry_version": "NATIVE-GROUND-BASES-1",
  "evidence_retrieved": "2026-10-12",
  "evidence_source": "https://poe2db.tw/us/",
- "pob_version": "0.24.0",
- "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+ "pob_version": "0.25.0",
+ "pob_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
  "sources": {
   "poe2db:class-listing+item-page": "PoE2DB (https://poe2db.tw/us) item-class listing and item page: the game's BaseItemTypes (BaseType, Class, DropLevel, Tags)",
   "curated:non-ground": "PoE2DB item page shows a real BaseItemTypes name that no item carries on the ground (see note)",
@@ -14,9 +14,9 @@
   "none": "no independent evidence"
  },
  "counts": {
-  "GROUND_FILTER_VALID": 1784,
+  "GROUND_FILTER_VALID": 1791,
   "NON_GROUND_GAME_OBJECT": 15,
-  "POB_SYNTHETIC": 5,
+  "POB_SYNTHETIC": 2,
   "STALE_OBSOLETE": 2
  },
  "entries": {
@@ -7456,6 +7456,15 @@
    "scope": "any",
    "drop_level": 26
   },
+  "Runeforged Crescent Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 40
+  },
   "Runeforged Crescent Targe": {
    "pob_class": "Shield",
    "status": "GROUND_FILTER_VALID",
@@ -8383,6 +8392,15 @@
    "scope": "any",
    "drop_level": 57
   },
+  "Runeforged Gothic Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 38
+  },
   "Runeforged Grand Bracers": {
    "pob_class": "Gloves",
    "status": "GROUND_FILTER_VALID",
@@ -9066,6 +9084,15 @@
    "class": "Body Armours",
    "scope": "any",
    "drop_level": 62
+  },
+  "Runeforged Long Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 38
   },
   "Runeforged Luxurious Slippers": {
    "pob_class": "Boots",
@@ -10372,6 +10399,15 @@
    "scope": "any",
    "drop_level": 65
   },
+  "Runeforged Steelpoint Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 40
+  },
   "Runeforged Steelpoint Shoes": {
    "pob_class": "Boots",
    "status": "GROUND_FILTER_VALID",
@@ -11191,6 +11227,15 @@
    "scope": "any",
    "drop_level": 16
   },
+  "Runeforged Wrapped Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 38
+  },
   "Runeforged Wrapped Sandals": {
    "pob_class": "Boots",
    "status": "GROUND_FILTER_VALID",
@@ -11866,6 +11911,15 @@
    "scope": "any",
    "drop_level": 55
   },
+  "Runemastered Gothic Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 55
+  },
   "Runemastered Grand Cuisses": {
    "pob_class": "Boots",
    "status": "GROUND_FILTER_VALID",
@@ -12225,6 +12279,15 @@
    "class": "Boots",
    "scope": "any",
    "drop_level": 40
+  },
+  "Runemastered Long Quarterstaff": {
+   "pob_class": "Quarterstaff",
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Quarterstaves",
+   "scope": "any",
+   "drop_level": 55
   },
   "Runemastered Magus Tiara": {
    "pob_class": "Helmet",
@@ -13674,30 +13737,6 @@
    "class": "Sceptres",
    "scope": "any",
    "drop_level": 26
-  },
-  "Shrine Sceptre (Purity of Cold)": {
-   "pob_class": "Sceptre",
-   "status": "POB_SYNTHETIC",
-   "source": "poe2db:page-absent",
-   "confidence": "high",
-   "note": "PoB splits the one game base `Shrine Sceptre` by granted skill; the game name carries no parenthesis",
-   "real_name": "Shrine Sceptre"
-  },
-  "Shrine Sceptre (Purity of Fire)": {
-   "pob_class": "Sceptre",
-   "status": "POB_SYNTHETIC",
-   "source": "poe2db:page-absent",
-   "confidence": "high",
-   "note": "same as `Shrine Sceptre (Purity of Cold)`",
-   "real_name": "Shrine Sceptre"
-  },
-  "Shrine Sceptre (Purity of Lighting)": {
-   "pob_class": "Sceptre",
-   "status": "POB_SYNTHETIC",
-   "source": "poe2db:page-absent",
-   "confidence": "high",
-   "note": "same as `Shrine Sceptre (Purity of Cold)`",
-   "real_name": "Shrine Sceptre"
   },
   "Shrouded Mail": {
    "pob_class": "Body Armour",
