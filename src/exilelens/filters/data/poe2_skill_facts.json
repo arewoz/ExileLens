@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.24.0",
- "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+ "pob_version": "0.25.0",
+ "pob_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
  "source_path": "src/Data/Skills/*.lua",
  "skills": {
   "ABTTProcessionBannerDrain": {
@@ -1624,6 +1624,29 @@
     "Totemable",
     "Trappable",
     "Triggerable",
+    "UsableWhileMoving"
+   ],
+   "weapon_types": []
+  },
+  "CorpsewadeCorpseCloudPlayer": {
+   "name": "Decompose",
+   "types": [
+    "Area",
+    "AreaSpell",
+    "Chaos",
+    "CreatesGroundEffect",
+    "Damage",
+    "Duration",
+    "Fire",
+    "InbuiltTrigger",
+    "Limit",
+    "Mineable",
+    "Spell",
+    "TargetsDestructibleCorpses",
+    "Totemable",
+    "Trappable",
+    "Triggerable",
+    "Triggered",
     "UsableWhileMoving"
    ],
    "weapon_types": []
@@ -3664,6 +3687,18 @@
    "types": [
     "Attack",
     "AttackInPlace",
+    "Triggerable"
+   ],
+   "weapon_types": []
+  },
+  "GAManifestWeaponTalismanRake": {
+   "name": "Talisman Rake",
+   "types": [
+    "Area",
+    "Attack",
+    "AttackInPlace",
+    "Melee",
+    "MeleeSingleTarget",
     "Triggerable"
    ],
    "weapon_types": []
@@ -11074,6 +11109,19 @@
    ],
    "weapon_types": []
   },
+  "TriggeredEmpoweredSparkPlayerTwo": {
+   "name": "Empowered Sparks",
+   "types": [
+    "Duration",
+    "InbuiltTrigger",
+    "Lightning",
+    "Projectile",
+    "SkillGrantedBySupport",
+    "Triggerable",
+    "Triggered"
+   ],
+   "weapon_types": []
+  },
   "TriggeredExplosiveGrowthPlayer": {
    "name": "Accelerated Growth",
    "types": [
@@ -11720,6 +11768,47 @@
     "Totemable",
     "Trappable",
     "Triggerable",
+    "Triggerable",
+    "Triggered",
+    "Unleashable",
+    "UsableWhileMoving"
+   ],
+   "weapon_types": []
+  },
+  "UniqueDuskVigilTriggeredBlazingClusterPlayer": {
+   "name": "Ember Fusillade",
+   "types": [
+    "Area",
+    "AreaSpell",
+    "Damage",
+    "Duration",
+    "Fire",
+    "InbuiltTrigger",
+    "Projectile",
+    "Spell",
+    "Triggerable",
+    "Triggered",
+    "Unleashable",
+    "UsableWhileMoving"
+   ],
+   "weapon_types": []
+  },
+  "UniqueEarthboundTriggeredSparkPlayer": {
+   "name": "Spark",
+   "types": [
+    "Cold",
+    "Damage",
+    "Duration",
+    "InbuiltTrigger",
+    "Invokable",
+    "Lightning",
+    "Mineable",
+    "Multicastable",
+    "Projectile",
+    "ProjectilesFromUser",
+    "Spell",
+    "Totemable",
+    "Trappable",
     "Triggerable",
     "Triggered",
     "Unleashable",

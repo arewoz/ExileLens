@@ -5,6 +5,8 @@ Fixtures (reused, see docs/CORPUS-02D1.md):
 * ``core04_poison_ailment.xml`` -- Huntress/Ritualist, Poisonburst Arrow on its
   "Poison Burst" stat set, which deals no hit damage in game (PoB data stat
   ``display_statset_no_hit_damage``); PoB still reports a fake poison-sizing hit.
+  From PoB 0.25.0 (``skillFlags.fakeHit``) PoB leaves that hit out of TotalDPS and
+  CombinedDPS itself.
 * ``core04_weapon_swap.xml`` -- the same skill on the second weapon set, whose
   Ring 1 is Kalandra's Touch (PoB ignores lines added to it).
 
@@ -187,9 +189,10 @@ def test_fake_hit_is_excluded_and_repeated_evaluations_restore_exactly(real_pob_
 
     breakdown = first_row["ailment_breakdown"]
     assert breakdown["hit_damage_real"] is False
-    assert breakdown["combined_includes_fake_hit"] is True
+    assert breakdown["combined_includes_fake_hit"] is False  # PoB 0.25.0 fakeHit
     roles = {entry["field"]: entry["role"] for entry in breakdown["components"]}
-    assert roles["TotalDPS"] == "EXCLUDED_NO_HIT_DAMAGE"
+    # PoB 0.24.0 reported the fake hit (role EXCLUDED_NO_HIT_DAMAGE); 0.25.0 reports no hit DPS at all.
+    assert "TotalDPS" not in roles
     assert roles["PoisonDPS"] == "SCORED"
     assert {entry["role"] for entry in breakdown["factors"]} == {"INCORPORATED"}
 
@@ -225,7 +228,9 @@ def test_real_hit_stat_set_scores_pobs_combined_hit_and_poison(real_pob_engine, 
     assert _factor(row, "PoisonChancePerHit")["after"] == pytest.approx(44.8)
     assert outcome["evaluation_quality"] == "FULL"
     assert outcome["verdict"] == "MEANINGFUL_DOWNGRADE"
-    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(-31.54, abs=0.01)
+    # PoB 0.24.0: -31.54. PoB 0.25.0 calc change; the hit and ailment deltas above
+    # are unchanged.
+    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(-31.46, abs=0.01)
     assert row["restore"]["pass"] is True
 
     fresh = _fresh_metrics(real_pob_engine, tmp_path, "arrow_candidate", slots={"Weapon 2": candidate},

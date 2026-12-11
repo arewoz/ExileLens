@@ -84,6 +84,11 @@ def lookup(skill_id: str = "", name: str = "") -> SkillProfile | None:
         matches = [(sid, rec) for sid, rec in skills.items() if rec["name"] == name]
         player = [match for match in matches if match[0].endswith("Player")]
         pick = player or matches
+        # A unique item can grant its own copy of a gem skill under the same name (PoB 0.25.0:
+        # UniqueEarthboundTriggeredSparkPlayer next to SparkPlayer); a name means the gem.
+        gem = [match for match in pick if not match[0].startswith("Unique")]
+        if len(pick) > 1 and gem:
+            pick = gem
         if len(pick) != 1:
             return None
         key, record = pick[0]

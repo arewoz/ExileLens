@@ -628,9 +628,12 @@ def test_weapon_swap_baseline_reflects_the_active_second_set(real_pob_engine) ->
     assert identity["damage_owner"] == "PLAYER"
 
     baseline_metrics = loaded["metrics"]
-    assert baseline_metrics["TotalDPS"] > 0
+    # PoB 0.25.0 (`fakeHit`): the "Poison Burst" stat set's hit only sizes its poison, so
+    # PoB reports no hit DPS and CombinedDPS is the poison alone. The poison needs the
+    # bow, so a positive PoisonDPS is the evidence the active (swap) set is read.
+    assert baseline_metrics["TotalDPS"] == 0
     assert baseline_metrics["PoisonDPS"] > 0
-    assert baseline_metrics["CombinedDPS"] > 0
+    assert baseline_metrics["CombinedDPS"] == pytest.approx(baseline_metrics["PoisonDPS"])
 
     equipment = {row["slot"]: row for row in loaded["equipment"]}
     # Logical "Weapon 1"/"Weapon 2" now correctly name the ACTIVE (swap) items.
@@ -763,6 +766,8 @@ def test_weapon_swap_offhand_candidate_substitution_resolves_the_active_slot(rea
     fake poison-sizing hit (TotalDPS +31.45%) to the poison. The scored quantity is
     now PoB's PoisonDPS: +20.70%, still FULL / MEANINGFUL_UPGRADE after the poison
     audit (Ring 1 is Kalandra's Touch, an inert probe carrier, and is skipped).
+    From PoB 0.25.0 (`fakeHit`) PoB itself leaves that fake hit out of CombinedDPS;
+    the scored PoisonDPS is unchanged.
     """
     active_quiver = _equipped_item(WEAPON_SWAP_BUILD, "Weapon 2 Swap")
     candidate = active_quiver + "\n50% increased Attack Speed\n"
@@ -784,7 +789,7 @@ def test_weapon_swap_offhand_candidate_substitution_resolves_the_active_slot(rea
     assert offense["direction"] == "POSITIVE"
     assert offense["magnitude_pct"] == pytest.approx(20.70, abs=0.01)
     assert row["baseline_primary_metric"]["pob_field"] == "PoisonDPS"
-    assert row["ailment_breakdown"]["combined_includes_fake_hit"] is True
+    assert row["ailment_breakdown"]["combined_includes_fake_hit"] is False  # PoB 0.25.0 fakeHit
     assert outcome["evaluation_quality"] == "FULL"
     assert outcome["verdict"] == "MEANINGFUL_UPGRADE"
 

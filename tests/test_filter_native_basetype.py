@@ -47,7 +47,7 @@ def _base_types(text: str) -> set[str]:
 # -- the two universes ---------------------------------------------------------------------------------------------------------------
 def test_pob_universe_is_larger_than_the_native_ground_universe():
     pob, ground = set(load_pob_bases()), set(load_verified_bases())
-    assert len(pob) == 1769 and ground < pob
+    assert len(pob) == 1773 and ground < pob  # PoB 0.25.0: +7 Runeforged/Runemastered Quarterstaffs, -3 Shrine Sceptre names
     assert set(load_base_properties()) == ground
     assert ground == {b for b in pob if nb.is_ground_base(b)}
 
@@ -76,8 +76,9 @@ def test_every_pob_name_is_classified_and_nothing_unknown_is_valid():
 def test_suspicious_families_are_classified_explicitly():
     for name in ("Calm Leg", "Sprinters Leg", "Caster Arm", "Fishing Rod", "Keyblade", "Ethereal Blade"):
         assert nb.status_of(name) is nb.Status.NON_GROUND_GAME_OBJECT, name
+    # Up to PoB 0.24.0 these were PoB-only names (POB_SYNTHETIC); 0.25.0 names all three variants "Shrine Sceptre".
     for name in ("Shrine Sceptre (Purity of Cold)", "Shrine Sceptre (Purity of Fire)", "Shrine Sceptre (Purity of Lighting)"):
-        assert nb.status_of(name) is nb.Status.POB_SYNTHETIC and nb.entry_of(name).real_name == "Shrine Sceptre"
+        assert name not in load_pob_bases() and not nb.is_ground_base(name)
     assert nb.is_ground_base("Shrine Sceptre")                                  # the real base is untouched
     assert nb.status_of("Alchemy Shard") is nb.Status.STALE_OBSOLETE
     # Runeforged / Runemastered variants are real game bases (PoE2DB lists them), not synthetic

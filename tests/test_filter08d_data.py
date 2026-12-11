@@ -57,7 +57,7 @@ def test_line_endings_are_not_drift(tmp_path):
 def test_drift_states_and_their_safe_behaviour(tmp_path):
     base = _data_copy(tmp_path / "d")
     assert drift.check(base).state == drift.DataState.CURRENT
-    assert drift.check(base, client_version="0.9.1").state == drift.DataState.UNVERIFIED_NEWER_GAME      # client newer than the data
+    assert drift.check(base, client_version="1.1.0").state == drift.DataState.UNVERIFIED_NEWER_GAME      # client newer than the data (1.0)
     assert drift.check(base, client_version="0.4.0").state == drift.DataState.CURRENT
     assert drift.check(base, supported_pob_head="deadbeef").state == drift.DataState.STALE_SNAPSHOT
     target = base / "poe2_base_properties.json"

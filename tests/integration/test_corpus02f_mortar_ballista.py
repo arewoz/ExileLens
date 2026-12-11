@@ -282,7 +282,8 @@ def test_ignite_only_change_is_not_claimed_as_measured(real_pob_engine, tmp_path
     outcome = row["evaluation_outcome"]
     reference = _assert_matches_fresh(real_pob_engine, MORTAR, tmp_path, "ignite", "Ring 1", RINGS["ignite"], row)
     baseline = row["baseline"]["metrics"]
-    assert _close(reference["TotalDPS"], baseline["TotalDPS"]) and reference["IgniteDPS"] > baseline["IgniteDPS"] * 1.5
+    # Ignite clearly moves while the hit does not: x1.5+ on PoB 0.24.0, x1.15 on 0.25.0.
+    assert _close(reference["TotalDPS"], baseline["TotalDPS"]) and reference["IgniteDPS"] > baseline["IgniteDPS"] * 1.1
     assert outcome["evaluation_quality"] == "PARTIAL" and outcome["verdict"] == "UNCERTAIN"
     assert "PER_USE_DOT_NOT_MEASURED" in _codes(outcome)
 
