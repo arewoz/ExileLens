@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QSignalBlocker, QSize, Qt
+from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from exilelens.cloud import consent, hooks
@@ -197,7 +197,12 @@ class ConsentCard(QFrame):
 
     The only card-like surface on the dashboard, because it is a temporary decision. Save is
     a secondary button so it never competes with the page's primary action.
+
+    ``resolved`` fires on Save / Not now, just before the card hides and deletes itself, so the page that holds it
+    can drop its reference (touching the deleted widget raised RuntimeError, EL-APP-099).
     """
+
+    resolved = Signal()
 
     def __init__(self, settings, cloud, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -268,11 +273,13 @@ class ConsentCard(QFrame):
 
     def _save(self) -> None:
         consent.set_consent(self.settings, usage=self.usage_box.isChecked(), errors=self.errors_box.isChecked(), cloud=self.cloud)
+        self.resolved.emit()
         self.hide()
         self.deleteLater()
 
     def _later(self) -> None:
         consent.dismiss_card(self.settings)
+        self.resolved.emit()
         self.hide()
         self.deleteLater()
 

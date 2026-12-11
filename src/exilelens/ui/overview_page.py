@@ -14,6 +14,7 @@ result. Nothing is invented.
 
 from __future__ import annotations
 
+import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
@@ -243,6 +244,8 @@ class OverviewPage(ColumnPage):
             status.key in (status_model.READY, status_model.SETUP)
             and getattr(getattr(status.health, "pob", None), "value", "") != "Not found"
         )
+        if self._consent_card is not None and not shiboken6.isValid(self._consent_card):
+            self._consent_card = None  # deleted behind our back; Save / Not now already clear it via ``resolved``
         if self._consent_card is not None:  # shown once per session; Save / Not now resolve it for good
             self._consent_card.setVisible(calm)
             return
@@ -257,9 +260,14 @@ class OverviewPage(ColumnPage):
             if not consent.should_show_card(self.settings, cloud, onboarding_pending=onboarding_required(self.settings)):
                 return
             self._consent_card = ConsentCard(self.settings, cloud)
+            self._consent_card.resolved.connect(self._forget_consent_card)
             self._consent_slot.addWidget(self._consent_card)
         except Exception:  # noqa: BLE001 - an optional card must never break the dashboard
             self._consent_card = None
+
+    def _forget_consent_card(self) -> None:
+        """Save / Not now: the card deletes itself, so the next refresh must not touch it (EL-APP-099)."""
+        self._consent_card = None
 
     def _set_profile(self, profile: str) -> None:
         self.controller.select_value_profile(profile)
