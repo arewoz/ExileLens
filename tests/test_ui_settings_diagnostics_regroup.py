@@ -618,7 +618,7 @@ def test_pob_actions_reach_the_same_behaviour_the_removed_advanced_controls_had(
     # Change build (was Browse + Load): the picked path is loaded when the engine is ready ...
     build = tmp_path / "Mine.xml"
     build.write_text("<PathOfBuilding2/>", encoding="utf-8")
-    monkeypatch.setattr("exilelens.ui.setup_dialog.pick_build_file", lambda current: str(build))
+    monkeypatch.setattr("exilelens.ui.setup_dialog.pick_build_file", lambda current, **_: str(build))
     monkeypatch.setattr(controller, "engine_status", lambda: "ready")
     monkeypatch.setattr(QWidget_warning := "PySide6.QtWidgets.QMessageBox.warning", lambda *a, **k: calls.append("warned"))
     calls.clear()

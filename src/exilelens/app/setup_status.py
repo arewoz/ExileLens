@@ -12,7 +12,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from exilelens.app.build_state import BuildInfo, BuildState
+from exilelens.app.pob_builds_folder import is_game_build_planner_file
 from exilelens.config import PobConfig, required_pob_files
+
+
+GAME_BUILD_PLANNER_HINT = (
+    "This is a Path of Exile 2 Build Planner file (.build), not a Path of Building build. In Path of Building, "
+    "use Save or Save As, then choose that .xml file (by default in Documents\\Path of Building (PoE2)\\Builds)."
+)
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,8 @@ def check_build_file(path: str) -> SetupCheck:
     candidate = Path(raw)
     if candidate.is_dir():
         return SetupCheck(False, "FOLDER SELECTED", "That is a folder. Choose the build's .xml file inside it.")
+    if is_game_build_planner_file(raw):
+        return SetupCheck(False, "GAME BUILD PLANNER FILE", GAME_BUILD_PLANNER_HINT)
     if not candidate.exists():
         return SetupCheck(False, "NOT FOUND", f"The configured file no longer exists: {raw}")
     if candidate.suffix.lower() != ".xml":
