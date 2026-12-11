@@ -1,6 +1,16 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.3
+-------
+
+- **Works with Path of Building 0.25.0:** ExileLens is now tested against Path of Building 0.25.0, which has the PoE2 1.0 passive tree. Builds still on the 0.5 tree load and are checked as before, including their loadouts.
+- **Change build opens your PoB builds:** Change build opens the folder where Path of Building saves builds (its custom save path, Documents, or next to a portable PoB). A game Build Planner `.build` file gets a plain explanation instead of "not valid XML", and a PoB connection that stopped restarts by itself when you change builds.
+- **Fix:** a shield or weapon that grants the build's main skill, such as Raise Shield, is no longer called NOT VIABLE because the new item's skill starts without the build's supports.
+- **Path of Building 0.25.0 changes:** PoB no longer counts the poison-sizing hit of skills that deal no hit damage, and calculates some ignites differently, so Item Check results for such builds can shift a little.
+- **Loot filters:** base data comes from Path of Building 0.25.0 and includes the new Runeforged and Runemastered Quarterstaffs. Skills that a unique item also grants under the same name, such as Spark, are recognised again.
+- **Error reports:** optional error reports no longer send Item Check refusals that are expected, for example an off-hand your weapons cannot be used with.
+
 1.1.2
 -------
 

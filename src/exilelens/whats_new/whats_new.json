@@ -2,6 +2,72 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.3",
+      "released": "2026-12-11",
+      "previous": "1.1.2",
+      "highlights": [
+        {
+          "id": "pob-0-25",
+          "title": "Works with Path of Building 0.25.0",
+          "text": "ExileLens is now tested against Path of Building 0.25.0, which has the PoE2 1.0 passive tree. Builds still on the 0.5 tree load and are checked as before.",
+          "introduced": "1.1.3",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "change-build-folder",
+          "title": "Change build opens your PoB builds",
+          "text": "Change build opens the folder where Path of Building saves builds. A game Build Planner file gets a plain explanation, and a stopped PoB connection restarts by itself.",
+          "introduced": "1.1.3",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "granted-skill-not-viable",
+          "title": "No false NOT VIABLE for item skills",
+          "text": "A shield or weapon that grants the main skill, such as Raise Shield, is no longer called NOT VIABLE because the new item's skill starts without the build's supports.",
+          "introduced": "1.1.3",
+          "priority": 3,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "pob-0-25-poison",
+          "text": "Path of Building 0.25.0 no longer counts the poison-sizing hit of skills that deal no hit damage, so their Item Check results can shift a little.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "filter-data-0-25",
+          "text": "Loot filter base data comes from Path of Building 0.25.0 and includes the new Runeforged and Runemastered Quarterstaffs.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "expected-refusals-not-reported",
+          "text": "Optional error reports no longer send Item Check refusals that are expected, for example an off-hand your weapons cannot be used with.",
+          "introduced": "1.1.3"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "third-weapon-set",
+          "text": "Item Check does not use a build's third weapon set yet.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.1.2",
       "released": "2026-12-09",
       "previous": "1.1.1",
