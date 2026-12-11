@@ -52,6 +52,22 @@ RENAMED_IN_GAME = {
     "Sword Spear": ("Bladed Spear", "Content Update 1.0.0: \"Renamed the Spear base type Sword Spear to Bladed Spear\""),
 }
 
+# Pre-1.0 bases that PoE2 1.0.0 no longer has. The 1.0 client refuses the whole filter on any of them ("No base types found exactly
+# matching \"Ancient Greatblade\""), so they are STALE_OBSOLETE even while the pinned PoB2 (0.25.0) and the 2026-10-12 PoE2DB evidence still
+# carry them. Evidence, checked 2026-12-11: none is in the PoB2 `dev` 1.0 item export (src/Data/Bases at dcfa74d12, after the 1.0 Export
+# #2725); PoE2DB 1.0 answers 404 for each item page, except `Shrapnel Trap`, which is now a skill gem page, not a Traps base.
+_REMOVED_1_0_NOTE = "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name"
+REMOVED_IN_GAME = {name: _REMOVED_1_0_NOTE for name in (
+    "Ancient Greatblade", "Arcane Dirk", "Arced Longsword", "Armoured Cap", "Armoured Vest", "Blessed Claymore", "Broad Greatsword",
+    "Coiled Trap", "Dart Trap", "Devout Garb", "Elegant Focus", "Flanged Greatblade", "Grand Mitts", "Incense Trap", "Intricate Trap",
+    "Iron Greatsword", "Keen Greatsword", "Kris Knife", "Magus Focus", "Mail Coat", "Obsidian Greatsword", "Pious Sceptre", "Plated Raiment",
+    "Rippled Greatsword", "Runeforged Armoured Cap", "Runeforged Armoured Vest", "Runeforged Devout Garb", "Runeforged Grand Mitts",
+    "Runeforged Mail Coat", "Runeforged Plated Raiment", "Runeforged Slayer Armour", "Runeforged Steeltoe Boots", "Runeforged Torment Jacket",
+    "Runemastered Armoured Cap", "Runemastered Armoured Vest", "Runemastered Enlightened Robe", "Runemastered Plated Raiment",
+    "Runemastered Steeltoe Boots", "Shrapnel Trap", "Slayer Armour", "Spriggan Staff", "Steeltoe Boots", "Stone Greatsword", "Torment Jacket",
+    "Ultra Greatsword", "Vampiric Blade", "Wyrm Quarterstaff",
+)}
+
 # Names the repository once declared (community filter text) that are no longer in the game; kept in the registry so they stay STALE_OBSOLETE
 # instead of silently becoming UNKNOWN.
 HISTORICAL_SPECIAL_NAMES = ("Alchemy Shard",)
@@ -282,6 +298,7 @@ SOURCES = {
     "poe2db:page-absent": "PoE2DB has no page for the name; PoB2 builds it in code",
     "poe2db:acquisition": "PoE2DB item page: Acquisition = Not in game",
     "official:patch-notes": "Official Path of Exile 2 patch notes rename or remove the base (see note)",
+    "1.0:removed": "Not in PoE2 1.0.0: absent from the PoB2 1.0 item export and PoE2DB 1.0, and rejected by the 1.0 client (see note)",
     "none": "no independent evidence",
 }
 
@@ -323,6 +340,8 @@ def classify_pob_base(name: str, pob_class: str, pob_tags: list[str], ev: dict |
         new_name, why = RENAMED_IN_GAME[name]
         return done(Status.STALE_OBSOLETE, "official:patch-notes", "high", note=f"renamed to `{new_name}`: {why}",
                     drop=None if absent else ev.get("drop_level"))
+    if name in REMOVED_IN_GAME:
+        return done(Status.STALE_OBSOLETE, "1.0:removed", "high", note=REMOVED_IN_GAME[name], drop=None if absent else ev.get("drop_level"))
     if absent:
         return done(Status.UNKNOWN, "none", "low", note="no game item page and not a known PoB synthetic name")
     if ev.get("acquisition") == "Not in game":

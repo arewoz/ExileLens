@@ -110,8 +110,9 @@ def fn_cases() -> tuple[FnCase, ...]:
         _case("fixfirst-chaos-ring-amethyst", "Amethyst Ring", "Magic", 70, "opportunity",
               "The Amethyst Ring implicit grants chaos resistance (verified); a chaos-resistance cap deficit is a hard need.",
               scope=("fix:CHAOS_RES",), area="fix-first implicit"),
-        _case("fixfirst-chaos-body-devout", "Devout Garb", "Magic", 82, "opportunity",
-              "Devout Garb carries a chaos-resistance implicit (verified) for a build below the chaos cap.",
+        # Devout Garb (same implicit) is gone in PoE2 1.0.0; Rambler Jacket keeps the chaos-resistance body armour case.
+        _case("fixfirst-chaos-body-rambler", "Rambler Jacket", "Magic", 82, "opportunity",
+              "Rambler Jacket carries a chaos-resistance implicit (verified) for a build below the chaos cap.",
               scope=("fix:CHAOS_RES",), area="fix-first implicit"),
         # --- hybrid / archetype crafting bases (hybrid-defence safety) ------------------------------------------------------------
         _case("craft-top-es-body-q20", robe_es, "Normal", 82, "opportunity",

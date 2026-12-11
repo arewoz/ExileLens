@@ -81,9 +81,11 @@ def test_suspicious_families_are_classified_explicitly():
         assert name not in load_pob_bases() and not nb.is_ground_base(name)
     assert nb.is_ground_base("Shrine Sceptre")                                  # the real base is untouched
     assert nb.status_of("Alchemy Shard") is nb.Status.STALE_OBSOLETE
-    # Runeforged / Runemastered variants are real game bases (PoE2DB lists them), not synthetic
+    # Runeforged / Runemastered variants are real game bases (PoE2DB lists them), not synthetic; the variants of bases PoE2 1.0.0
+    # removed are gone with them (STALE_OBSOLETE)
     rune = [n for n in load_pob_bases() if n.startswith(("Runeforged ", "Runemastered "))]
-    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune)
+    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune if n not in nb.REMOVED_IN_GAME)
+    assert all(nb.status_of(n) is nb.Status.STALE_OBSOLETE for n in rune if n in nb.REMOVED_IN_GAME)
     # the demigods / time-lost bases exist for uniques only: valid names, scope recorded, never silently 'any'
     assert nb.entry_of("Golden Mantle").scope == "unique_only" and nb.entry_of("Time-Lost Ruby").scope == "unique_only"
     assert nb.entry_of("Golden Blade").scope == "any"        # the same name is also an ordinary sellable base: both variants share it

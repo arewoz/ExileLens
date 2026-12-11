@@ -11,13 +11,14 @@
   "poe2db:page-absent": "PoE2DB has no page for the name; PoB2 builds it in code",
   "poe2db:acquisition": "PoE2DB item page: Acquisition = Not in game",
   "official:patch-notes": "Official Path of Exile 2 patch notes rename or remove the base (see note)",
+  "1.0:removed": "Not in PoE2 1.0.0: absent from the PoB2 1.0 item export and PoE2DB 1.0, and rejected by the 1.0 client (see note)",
   "none": "no independent evidence"
  },
  "counts": {
-  "GROUND_FILTER_VALID": 1791,
+  "GROUND_FILTER_VALID": 1744,
   "NON_GROUND_GAME_OBJECT": 15,
   "POB_SYNTHETIC": 2,
-  "STALE_OBSOLETE": 2
+  "STALE_OBSOLETE": 49
  },
  "entries": {
   "Aberrant Sledge": {
@@ -301,11 +302,10 @@
   },
   "Ancient Greatblade": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 49
   },
   "Ancient Leggings": {
@@ -391,11 +391,10 @@
   },
   "Arcane Dirk": {
    "pob_class": "Dagger",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Daggers",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 56
   },
   "Arcane Raiment": {
@@ -418,11 +417,10 @@
   },
   "Arced Longsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 28
   },
   "Arched Greataxe": {
@@ -454,11 +452,10 @@
   },
   "Armoured Cap": {
    "pob_class": "Helmet",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Helmets",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Armoured Claw": {
@@ -472,11 +469,10 @@
   },
   "Armoured Vest": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 73
   },
   "Aromatic Sceptre": {
@@ -922,11 +918,10 @@
   },
   "Blessed Claymore": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 11
   },
   "Bloodletting Dagger": {
@@ -1138,11 +1133,10 @@
   },
   "Broad Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 16
   },
   "Broad Spear": {
@@ -1568,11 +1562,10 @@
   },
   "Coiled Trap": {
    "pob_class": "TrapTool",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Traps",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 45
   },
   "Colossal Life Flask": {
@@ -2070,11 +2063,10 @@
   },
   "Dart Trap": {
    "pob_class": "TrapTool",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Traps",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 33
   },
   "Dastard Armour": {
@@ -2257,11 +2249,10 @@
   },
   "Devout Garb": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 68
   },
   "Diamond": {
@@ -2519,11 +2510,10 @@
   },
   "Elegant Focus": {
    "pob_class": "Focus",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Foci",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 52
   },
   "Elegant Glaive": {
@@ -3063,11 +3053,10 @@
   },
   "Flanged Greatblade": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 52
   },
   "Flanged Mace": {
@@ -3762,11 +3751,10 @@
   },
   "Grand Mitts": {
    "pob_class": "Gloves",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Gloves",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Grand Regalia": {
@@ -4337,11 +4325,10 @@
   },
   "Incense Trap": {
    "pob_class": "TrapTool",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Traps",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 22
   },
   "Inquisitor Crown": {
@@ -4373,11 +4360,10 @@
   },
   "Intricate Trap": {
    "pob_class": "TrapTool",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Traps",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 56
   },
   "Invoking Belt": {
@@ -4427,11 +4413,10 @@
   },
   "Iron Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 6
   },
   "Iron Greaves": {
@@ -4652,11 +4637,10 @@
   },
   "Keen Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 45
   },
   "Keth Raiment": {
@@ -4705,11 +4689,10 @@
   },
   "Kris Knife": {
    "pob_class": "Dagger",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Daggers",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 49
   },
   "Lace Hood": {
@@ -5038,11 +5021,10 @@
   },
   "Magus Focus": {
    "pob_class": "Focus",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Foci",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Magus Tiara": {
@@ -5074,11 +5056,10 @@
   },
   "Mail Coat": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 68
   },
   "Mail Sabatons": {
@@ -5488,11 +5469,10 @@
   },
   "Obsidian Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 36
   },
   "Occultist Mantle": {
@@ -5920,11 +5900,10 @@
   },
   "Pious Sceptre": {
    "pob_class": "Sceptre",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Sceptres",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 58
   },
   "Plate Belt": {
@@ -5992,11 +5971,10 @@
   },
   "Plated Raiment": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 58
   },
   "Plated Vestments": {
@@ -6477,11 +6455,10 @@
   },
   "Rippled Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 22
   },
   "River Raiment": {
@@ -6810,20 +6787,18 @@
   },
   "Runeforged Armoured Cap": {
    "pob_class": "Helmet",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Helmets",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Runeforged Armoured Vest": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 73
   },
   "Runeforged Array Buckler": {
@@ -7692,11 +7667,10 @@
   },
   "Runeforged Devout Garb": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 68
   },
   "Runeforged Divine Crown": {
@@ -8430,11 +8404,10 @@
   },
   "Runeforged Grand Mitts": {
    "pob_class": "Gloves",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Gloves",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Runeforged Grand Regalia": {
@@ -9123,11 +9096,10 @@
   },
   "Runeforged Mail Coat": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 68
   },
   "Runeforged Mail Sabatons": {
@@ -9555,11 +9527,10 @@
   },
   "Runeforged Plated Raiment": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 58
   },
   "Runeforged Plated Vestments": {
@@ -10176,11 +10147,10 @@
   },
   "Runeforged Slayer Armour": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 73
   },
   "Runeforged Sleek Jacket": {
@@ -10419,11 +10389,10 @@
   },
   "Runeforged Steeltoe Boots": {
    "pob_class": "Boots",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Boots",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 28
   },
   "Runeforged Stitched Gloves": {
@@ -10707,11 +10676,10 @@
   },
   "Runeforged Torment Jacket": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Runeforged Torn Gloves": {
@@ -11364,20 +11332,18 @@
   },
   "Runemastered Armoured Cap": {
    "pob_class": "Helmet",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Helmets",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Runemastered Armoured Vest": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 80
   },
   "Runemastered Array Buckler": {
@@ -11724,11 +11690,10 @@
   },
   "Runemastered Enlightened Robe": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 75
   },
   "Runemastered Explorer Armour": {
@@ -12453,11 +12418,10 @@
   },
   "Runemastered Plated Raiment": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Runemastered Plumed Focus": {
@@ -12849,11 +12813,10 @@
   },
   "Runemastered Steeltoe Boots": {
    "pob_class": "Boots",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Boots",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 40
   },
   "Runemastered Stitched Gloves": {
@@ -13722,11 +13685,10 @@
   },
   "Shrapnel Trap": {
    "pob_class": "TrapTool",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Traps",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 10
   },
   "Shrine Sceptre": {
@@ -13911,11 +13873,10 @@
   },
   "Slayer Armour": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 73
   },
   "Sleek Boots": {
@@ -14253,11 +14214,10 @@
   },
   "Spriggan Staff": {
    "pob_class": "Staff",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Staves",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 11
   },
   "Sprinters Leg": {
@@ -14369,11 +14329,10 @@
   },
   "Steeltoe Boots": {
    "pob_class": "Boots",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Boots",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 28
   },
   "Stellar Amulet": {
@@ -14450,11 +14409,10 @@
   },
   "Stone Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 33
   },
   "Stone Greaves": {
@@ -14965,11 +14923,10 @@
   },
   "Torment Jacket": {
    "pob_class": "Body Armour",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Body Armours",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Torn Gloves": {
@@ -15226,11 +15183,10 @@
   },
   "Ultra Greatsword": {
    "pob_class": "Two Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Two Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Unset Ring": {
@@ -15352,11 +15308,10 @@
   },
   "Vampiric Blade": {
    "pob_class": "One Hand Sword",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "One Hand Swords",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 11
   },
   "Varnished Crossbow": {
@@ -15910,11 +15865,10 @@
   },
   "Wyrm Quarterstaff": {
    "pob_class": "Quarterstaff",
-   "status": "GROUND_FILTER_VALID",
-   "source": "poe2db:class-listing+item-page",
+   "status": "STALE_OBSOLETE",
+   "source": "1.0:removed",
    "confidence": "high",
-   "class": "Quarterstaves",
-   "scope": "any",
+   "note": "not in PoE2 1.0.0: absent from the PoB2 1.0 item export and from PoE2DB 1.0; the 1.0 client rejects the name",
    "drop_level": 65
   },
   "Wyrmscale Coat": {
