@@ -39,3 +39,16 @@ def test_sword_spear_is_obsolete_and_never_emitted() -> None:
 def test_targes_are_an_offhand_class_for_price_check() -> None:
     assert classify_item_class("Item Class: Targes\nRarity: Rare\nGrim Ward\nBaroque Targe\n") is ItemClassKey.OFFHAND
     assert classify_item_class("Item Class: Tower Shields\nRarity: Rare\nX\nAged Tower Shield\n") is ItemClassKey.OFFHAND
+
+
+def test_bases_removed_in_1_0_are_obsolete_and_never_emitted() -> None:
+    # The 1.0 client refused a whole generated filter on "Ancient Greatblade" (No base types found exactly matching).
+    assert len(native_bases.REMOVED_IN_GAME) == 47
+    for name in native_bases.REMOVED_IN_GAME:
+        entry = native_bases.entry_of(name)
+        assert entry is not None and entry.status is native_bases.Status.STALE_OBSOLETE, name
+        assert entry.source == "1.0:removed", name
+        assert not native_bases.is_ground_base(name), name
+    emitted, rejected = native_bases.partition_for_emission(["Ancient Greatblade", "Ultra Greatsword", "Akoyan Spear", "Steeltoe Boots"])
+    assert emitted == ["Akoyan Spear"]
+    assert [name for name, _ in rejected] == ["Ancient Greatblade", "Ultra Greatsword", "Steeltoe Boots"]
