@@ -1,6 +1,11 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.4
+-------
+
+- **Fix:** after Save or Not now on the "Help improve ExileLens?" card, the Overview page stopped updating and, with error reports on, sent an error on every refresh. It now updates as before.
+
 1.1.3
 -------
 

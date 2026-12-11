@@ -2,6 +2,40 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.4",
+      "released": "2026-12-11",
+      "previous": "1.1.3",
+      "highlights": [
+        {
+          "id": "overview-after-privacy-card",
+          "title": "Overview keeps updating",
+          "text": "After Save or Not now on the Help improve ExileLens card, the Overview page stopped updating. It now updates as before.",
+          "introduced": "1.1.4",
+          "priority": 1,
+          "link": null
+        }
+      ],
+      "minor": [],
+      "limitations": [
+        {
+          "id": "third-weapon-set",
+          "text": "Item Check does not use a build's third weapon set yet.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.1.3",
       "released": "2026-12-11",
       "previous": "1.1.2",
