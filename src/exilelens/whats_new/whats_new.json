@@ -7,11 +7,19 @@
       "previous": "1.1.3",
       "highlights": [
         {
+          "id": "filters-1-0-removed-bases",
+          "title": "Loot filters load in 1.0 again",
+          "text": "Path of Exile 2 1.0 refused generated filters that named bases it removed, such as Ancient Greatblade. Generate and save your filter again.",
+          "introduced": "1.1.4",
+          "priority": 1,
+          "link": null
+        },
+        {
           "id": "overview-after-privacy-card",
           "title": "Overview keeps updating",
           "text": "After Save or Not now on the Help improve ExileLens card, the Overview page stopped updating. It now updates as before.",
           "introduced": "1.1.4",
-          "priority": 1,
+          "priority": 2,
           "link": null
         }
       ],

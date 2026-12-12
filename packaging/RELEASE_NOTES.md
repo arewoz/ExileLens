@@ -4,6 +4,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 
 ## What changed since 1.1.3
 
+- **Loot filters load in Path of Exile 2 1.0 again.** 1.0 removed 47 older bases, such as Ancient Greatblade, Mail Coat and Steeltoe Boots, and refuses a whole filter that still names one, falling back to the default look. Generated filters no longer name them. Generate and save your filter again after updating.
 - **Fix:** after Save or Not now on the "Help improve ExileLens?" card, the Overview page stopped updating and, with error reports on, sent an error on every refresh. It now updates as before.
 
 Everything from 1.1.3 is included: Path of Building 0.25.0 support with the Path of Exile 2 1.0 passive tree, Change build opening your PoB builds folder, no false NOT VIABLE for item-granted skills, loot filter data from PoB 0.25.0 and expected refusals kept out of error reports.

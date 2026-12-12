@@ -4,6 +4,7 @@ EXILELENS CHANGELOG
 1.1.4
 -------
 
+- **Loot filters load in Path of Exile 2 1.0 again:** 1.0 removed 47 older bases, such as Ancient Greatblade, Mail Coat and Steeltoe Boots, and refuses a whole filter that still names one, falling back to the default look. Generated filters no longer name them. Generate and save your filter again after updating.
 - **Fix:** after Save or Not now on the "Help improve ExileLens?" card, the Overview page stopped updating and, with error reports on, sent an error on every refresh. It now updates as before.
 
 1.1.3
