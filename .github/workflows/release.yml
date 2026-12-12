@@ -7,7 +7,7 @@ on:
         description: "Release tag (must match the checked-out app version)"
         required: true
         type: string
-        default: "v1.1.3"
+        default: "v1.1.4"
       dry_run:
         description: "Run EVERYTHING (gates, build, production signing, verification under the production trust profile, release-notes check) but publish nothing: no tag, no release, no assets, no Discord post, no uploaded artifacts. Use on the exact release commit as a pre-flight; the real release is the same dispatch with this off."
         required: false
