@@ -37,6 +37,17 @@ CLIPBOARD_FAST_POLL_TICKS = 4
 _POE_FOREGROUND_REQUIRED_MESSAGE = "Path of Exile 2 must be active."
 
 
+CAPTURE_FAILED_MESSAGE = "Could not read hovered item."
+ELEVATION_MISMATCH_MESSAGE = (
+    "Could not read hovered item. Path of Exile 2 runs as administrator and ExileLens does not, so Windows blocks "
+    "the copy. Start both the same way: both normally, or both as administrator."
+)
+ELEVATION_UNKNOWN_MESSAGE = (
+    "Could not read hovered item. If Path of Exile 2 or Steam runs as administrator, start ExileLens as administrator "
+    "too, or start both normally."
+)
+
+
 class PriceCheckCaptureCoordinator(QObject):
     """Owns Shift+C Item Check capture and its synthetic clipboard event."""
 
@@ -57,6 +68,7 @@ class PriceCheckCaptureCoordinator(QObject):
         read_text: ReadTextFn | None = None,
         is_poe_foreground_fn: IsPoeForegroundFn | None = None,
         foreground_match_fn: ForegroundMatchFn | None = None,
+        elevation_status_fn: Callable[[], Any] | None = None,
     ) -> None:
         super().__init__(parent)
         self._timeout_ms = max(100, int(timeout_ms))
@@ -65,6 +77,7 @@ class PriceCheckCaptureCoordinator(QObject):
         self._read_text = read_text or read_clipboard_text
         self._is_poe_foreground = is_poe_foreground_fn or is_poe_foreground
         self._foreground_match_fn = foreground_match_fn
+        self._elevation_status_fn = elevation_status_fn
         self._session: PriceCheckCaptureSession | None = None
         self._request_id = 0
         self._completed_sequences: dict[int, tuple[int, int | None]] = {}
@@ -464,7 +477,39 @@ class PriceCheckCaptureCoordinator(QObject):
             item_recognized=False,
         )
         self._reset_idle(failed_id, reason="timeout")
-        self.capture_failed.emit(failed_id, "Could not read hovered item.")
+        message = CAPTURE_FAILED_MESSAGE
+        if failure_reason is CaptureFailureReason.CLIPBOARD_SEQUENCE_DID_NOT_ADVANCE:
+            message = self._no_copy_message(failed_id)
+        self.capture_failed.emit(failed_id, message)
+
+    def _no_copy_message(self, capture_id: int) -> str:
+        """The game did not answer the copy: name an administrator mismatch, the usual cause, when there is one.
+
+        Windows drops keys that a normal program sends to a program running as administrator, so every Item Check
+        fails the same way until both run alike. Elevation is already checked on Overview; a player who only sees
+        this error never looks there.
+        """
+        try:
+            if self._elevation_status_fn is None:
+                from exilelens.platform.windows.elevation import evaluate_elevation_status
+
+                self._elevation_status_fn = evaluate_elevation_status
+            status = self._elevation_status_fn()
+        except Exception:
+            return CAPTURE_FAILED_MESSAGE
+        log_capture_phase(
+            CapturePhase.CLIPBOARD_TIMEOUT,
+            capture_id=capture_id,
+            stage="elevation_check",
+            elevation_mismatch=bool(getattr(status, "mismatch", False)),
+            app_elevated=getattr(status, "app_elevated", None),
+            poe_elevated=getattr(status, "poe_elevated", None),
+        )
+        if not getattr(status, "mismatch", False):
+            return CAPTURE_FAILED_MESSAGE
+        if getattr(status, "poe_elevated", None) is True:
+            return ELEVATION_MISMATCH_MESSAGE
+        return ELEVATION_UNKNOWN_MESSAGE
 
     def _send_copy_succeeded(self, result: bool | SendInputResult, *, capture_id: int) -> bool:
         if isinstance(result, SendInputResult):
