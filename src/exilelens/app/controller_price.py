@@ -833,6 +833,10 @@ class PriceCheckFeature(QObject):
         """Surface owned Shift+C acquisition failures through Item Check only."""
         self._items.fail_owned_capture(request_id, message)
 
+    def on_capture_not_item(self, request_id: int, text: str) -> None:
+        """The game copied something that is not English item text for an owned Shift+C press."""
+        self._items.fail_owned_capture_not_item(request_id, text)
+
     def _emit_price_check_finished(self, request_id: int, payload: dict[str, Any]) -> None:
         presentation = payload.get("presentation") or {}
         log_capture_phase(
