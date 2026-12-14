@@ -169,6 +169,56 @@ def slot_potential(generator: Mapping[str, Any], fields: Mapping[str, str] | Non
     return out
 
 
+#: Stats kept per slot for the Upgrades charts (concept N2): the strongest single tested stats, by combined score.
+CHART_MAX_STATS = 8
+
+
+def slot_chart_numbers(generator: Mapping[str, Any], potential: Mapping[str, Any]) -> dict[str, Any]:
+    """The measured numbers behind the Upgrades charts for one slot (no words, no Qt).
+
+    MEASURED by PoB in the generator pass, all against the slot holding a mod-less item of the same base: what the
+    current item adds (percent of the build's total), each tested stat's gain on its own, and per resistance the gap
+    with the current item, with the mod-less item and how much a stat closes. Nothing here is estimated.
+    """
+    axes = generator.get("axes") or {}
+    base, blank = axes.get("base") or {}, axes.get("blank_item") or {}
+    totals: dict[str, tuple[str, float]] = {}
+    for key, axis in (("damage", str(potential.get("damage_axis") or "")), ("ehp", "TotalEHP")):
+        total = _f(base, axis)
+        if axis and total is not None and total > _EPS and _f(blank, axis) is not None:
+            totals[key] = (axis, total)
+    resists: dict[str, dict[str, float]] = {}
+    for element in ELEMENTS:
+        now, empty = _f(base, f"Missing{element}Resist"), _f(blank, f"Missing{element}Resist")
+        value = _f(base, f"{element}Resist")
+        if now is None or empty is None or value is None:
+            continue
+        resists[element] = {"value": value, "missing_now": max(0.0, now), "missing_blank": max(0.0, empty)}
+    stats: list[dict[str, Any]] = []
+    for row in mod_deltas(generator):
+        delta = row["delta"]
+        gains = {key: 100.0 * float(delta.get(axis, 0.0)) / total for key, (axis, total) in totals.items()}
+        closing = {el: -float(delta.get(f"Missing{el}Resist", 0.0)) for el in resists}
+        closing = {el: amount for el, amount in closing.items() if amount > _EPS}
+        score = gains.get("damage", 0.0) + EHP_RANK_WEIGHT * gains.get("ehp", 0.0)
+        if score <= _EPS and not closing:
+            continue
+        stats.append({"line": str(row.get("line") or ""), "damage": gains.get("damage", 0.0),
+                      "ehp": gains.get("ehp", 0.0), "score": score, "closing": closing})
+    stats = [stat for stat in stats if stat["line"]]
+    stats.sort(key=lambda stat: (-stat["score"], -sum(stat["closing"].values()), stat["line"]))
+    return {
+        "damage_word": _damage_word(potential),
+        "measured": sorted(totals),
+        "current_damage": float(potential.get("current_damage") or 0.0),
+        "current_ehp": float(potential.get("current_ehp") or 0.0),
+        "current_score": _current_share(potential),
+        "room": float(potential.get("room") or 0.0),
+        "resists": resists,
+        "stats": stats[:CHART_MAX_STATS],
+    }
+
+
 def pct_text(value: float) -> str:
     """24 -> "24", 4.63 -> "4.6", 0.48 -> "0.5"."""
     value = abs(float(value))
@@ -322,6 +372,7 @@ def _slot_row(
 
         row["estimate"] = realistic_item(generator, damage_axis=potential["damage_axis"], profile=profile)
     row["current_share"] = float(potential.get("current_score") or 0.0)
+    row["chart"] = slot_chart_numbers(generator, potential)
     gaps = _closable_gaps(generator, priorities)
     row["gap_total"] = sum(float(g["deficit"]) for g in gaps)
     row["gap_key"] = ", ".join(_gap_long_words(gaps))
