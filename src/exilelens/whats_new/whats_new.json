@@ -21,9 +21,31 @@
           "introduced": "1.1.6",
           "priority": 2,
           "link": null
+        },
+        {
+          "id": "copy-item-automatic-again",
+          "title": "Copy Item checks items again",
+          "text": "Copy Item on the in-game market or the trade site opens Item Check right away. You can turn this off in Settings, under Check copied items automatically.",
+          "introduced": "1.1.6",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "item-check-names-game-language",
+          "title": "Item Check names a non-English client",
+          "text": "On a game client in another language, Item Check now says that ExileLens reads English item text and names the language, instead of Could not read hovered item.",
+          "introduced": "1.1.6",
+          "priority": 4,
+          "link": null
         }
       ],
-      "minor": [],
+      "minor": [
+        {
+          "id": "item-check-admin-hint",
+          "text": "When the game runs as administrator and ExileLens does not, Item Check now says so instead of only Could not read hovered item.",
+          "introduced": "1.1.6"
+        }
+      ],
       "limitations": [
         {
           "id": "third-weapon-set",
