@@ -1,6 +1,11 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.5
+-------
+
+- **Copy Item opens Item Check again:** clicking Copy Item on the in-game market or the trade site checks the item right away, as before 1.1.2. Settings -> Hotkey -> Check copied items automatically is on by default again, including for players updating from 1.1.2-1.1.4; turn it off there if you prefer pressing Alt+Shift+C.
+
 1.1.4
 -------
 
