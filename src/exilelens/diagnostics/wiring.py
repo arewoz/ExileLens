@@ -50,9 +50,15 @@ def attach_update_diagnostics(update_service: Any, error_store: Any | None = Non
     from exilelens.error_catalog.integration import record_update_state
 
     def _state(state: str, version: str) -> None:
-        record_event("update", "state", detail={"state": state, "version": version})
+        reason = str(getattr(update_service, "last_failure_reason", "") or "") if state == "failed" else ""
+        detail = {"state": state, "version": version}
+        if reason:
+            detail["reason"] = reason
+        record_event("update", "state", detail=detail)
         if error_store is not None:
-            record_update_state(error_store, state, version)
+            error = getattr(update_service, "last_failure_error", None) if state == "failed" else None
+            record_update_state(error_store, state, version, reason=reason,
+                                error=error if isinstance(error, BaseException) else None)
 
     def _download(state: str) -> None:
         record_event("update", "download_state", detail={"state": state})

@@ -99,7 +99,12 @@ def record_exception(
     return record_structured_error(store, report, exc)
 
 
-def record_update_state(store: ErrorContextStore, state: str, version: str = "") -> None:
+def record_update_state(
+    store: ErrorContextStore, state: str, version: str = "", *, reason: str = "", error: BaseException | None = None
+) -> None:
+    """EL-UPD-001 / EL-UPD-003 for a finished update check. For "failed", ``reason`` is the service's short word
+    ("http_403", "dns", "timeout", ...) and ``error`` the original exception: the opt-in report takes its type and
+    frames, never its message."""
     if state == "verification_failed":
         definition = get_error_definition("EL-UPD-001")
         assert definition is not None
@@ -117,9 +122,9 @@ def record_update_state(store: ErrorContextStore, state: str, version: str = "")
             definition,
             message=definition.explanation,
             subsystem="update",
-            context={},
+            context={"reason": sanitize_text(reason)} if reason else {},
         )
-        record_structured_error(store, report)
+        record_structured_error(store, report, error)
 
 
 def record_evaluation_outcome(store: ErrorContextStore, result: dict[str, Any]) -> None:

@@ -28,7 +28,7 @@ from exilelens.app.updates.constants import (
     SUPPORTER_CHECK_COOLDOWN_SECONDS,
 )
 from exilelens.app.updates.download import DownloadError, DownloadManager
-from exilelens.app.updates.github import GitHubReleaseClient, installed_version
+from exilelens.app.updates.github import GitHubReleaseClient, UpdateRequestError, installed_version
 from exilelens.app.updates.manifest import (
     ManifestError,
     VerifiedUpdateManifest,
@@ -117,6 +117,10 @@ class UpdateService(QObject):
         self._prestaged: str | None = None
         self._prestage_in_flight = False
         self._verification_failed = False  # newest release failed signed-manifest verification this session
+        # Why the last check ended "failed" (EL-UPD-003): a short fixed word ("http_403", "dns", ...) and the
+        # original exception for the error report (its type and frames only). Cleared by every other outcome.
+        self.last_failure_reason = ""
+        self.last_failure_error: BaseException | None = None
         # TRUST-01D: one single-shot timer that wakes locally when the 24h cooldown elapses. It never polls;
         # the network request itself is still gated by `start_automatic`.
         self._timer = QTimer(self)
@@ -506,8 +510,11 @@ class UpdateService(QObject):
                             result = NewestReleaseVerificationFailed(release, "manifest_verification_failed")
                         else:
                             result = (release, manifest, envelope)
-            except Exception:
-                result = RuntimeError("request_failed")
+            except UpdateRequestError as exc:
+                result = exc
+            except Exception as exc:  # noqa: BLE001 - a broken check must never take the app down
+                logger.warning("update_check_unexpected_error type=%s", type(exc).__name__, exc_info=True)
+                result = UpdateRequestError("request_failed", "unexpected", exc)
             self._check_finished.emit(result, manual)
 
         threading.Thread(target=run, name="exilelens-update-check", daemon=True).start()
@@ -525,11 +532,18 @@ class UpdateService(QObject):
                 self.download_state_changed.emit("")
                 self.action_error.emit("The update could not be verified right now. Try again later.")
 
+    def _remember_failure(self, reason: str, error: BaseException | None = None) -> None:
+        self.last_failure_reason, self.last_failure_error = reason, error
+        logger.warning("update_check_failed reason=%s", reason)
+
     def _finish_check_inner(self, result: object, manual: bool) -> None:
         self._check_in_flight = False
         self._verification_failed = isinstance(result, NewestReleaseVerificationFailed)
         self._verified_manifest = None
+        self.last_failure_reason, self.last_failure_error = "", None
         if isinstance(result, RuntimeError):
+            reason = result.reason if isinstance(result, UpdateRequestError) else "request_failed"
+            self._remember_failure(reason, result.cause if isinstance(result, UpdateRequestError) else result)
             self.state_changed.emit("failed", "")
             return
         if isinstance(result, NewestReleaseVerificationFailed):
@@ -556,12 +570,14 @@ class UpdateService(QObject):
         else:
             release = result  # type: ignore[assignment]
         if release is None:
+            self._remember_failure("no_release_listed")
             self.state_changed.emit("failed", "")
             return
         remote = str(release.version)
         self.settings.update_latest_version = remote
         installed = installed_version()
         if installed is None:
+            self._remember_failure("installed_version_unknown")
             self.state_changed.emit("failed", "")
             return
         self._availability = UpdateAvailability(remote=release, installed=installed, manifest=manifest)
