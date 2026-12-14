@@ -71,7 +71,9 @@ read like a rating.
 
 Estimate: steps 1 to 3 are about 2 to 3 days of work, step 4 is half a day, and step 5 is one real-PoB run.
 
-## Open questions for the owner
+## Owner decisions (2026-12-14)
 
-- Should the charts be open by default, or folded under a "Show charts" toggle?
-- Should the radar use the slot you picked (as on the board), or always the slot with the most room?
+- The charts are open by default, not folded under a "Show charts" toggle.
+- The radar follows the slot you picked (as on the board); before any pick it shows the slot with the most room.
+
+Both match the merged implementation (#157), so no code change was needed.

@@ -1,5 +1,5 @@
 """Analyze Build maps Weapon 2 by the PoB item type: a shield, focus or quiver is the off-hand slot and is measured,
-while a second weapon in Weapon 2 stays weapon analysis (limited until weapon-local tests exist)."""
+while a second weapon in Weapon 2 is weapon analysis (measured with weapon-local tests, stage 2)."""
 
 from __future__ import annotations
 
@@ -71,10 +71,14 @@ def test_offhand_in_weapon_2_is_the_offhand_slot_and_is_measured(
     assert row["search_intent"].get("note") != "WEAPON ANALYSIS LIMITED"
 
 
-def test_second_weapon_in_weapon_2_stays_weapon_analysis() -> None:
+def test_second_weapon_in_weapon_2_is_weapon_analysis() -> None:
+    from exilelens.analysis.catalog import WEAPON_PROBES
+
     row = _weapon2_row("One Hand Sword", "Shortsword", SWORD)
     assert row["product_slot"] == "WEAPON_2"
-    assert row["analysis_limited"] is True
+    assert row["weapon"] is True
+    # Weapon-local tests only; this fake item has no implicit marker, the canary decides whether it is measurable.
+    assert {p["probe_id"] for p in row["probes"]} <= set(WEAPON_PROBES)
 
 
 MODITEM = """

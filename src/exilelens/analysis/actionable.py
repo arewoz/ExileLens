@@ -399,8 +399,9 @@ def _coverage(result: Mapping[str, Any], priorities: Mapping[str, Any], curves: 
         notes.append(f"{relevant - established} test{'s' if relevant - established != 1 else ''} could not be applied to this build's items.")
     if damage_limited:
         notes.append("Damage could not be established reliably for this build's main skill.")
-    if any(slot.get("analysis_limited") for slot in result.get("slots") or []):
-        notes.append("Weapon optimization remains limited.")
+    unmeasured = sum(1 for slot in [*(result.get("slots") or []), *(result.get("weapon_sets") or [])] if slot.get("analysis_limited"))
+    if unmeasured:
+        notes.append(f"{unmeasured} weapon{'s' if unmeasured != 1 else ''} could not be measured.")
     failed_curves = sum(1 for c in curves if c.get("status") != MEASURED)
     if failed_curves:
         notes.append(f"{failed_curves} follow-up measurement{'s' if failed_curves != 1 else ''} could not be established.")

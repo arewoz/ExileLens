@@ -64,13 +64,17 @@ def score_slot_opportunity(
     contribution: dict[str, Any] | None,
     compat: dict[str, set[str]],
     analysis_limited: bool = False,
+    limited_reason: str = "",
+    unique: bool = False,
 ) -> dict[str, Any]:
-    if analysis_limited or product_slot in WEAPON_PRODUCT_SLOTS:
+    """``unique``: the current item is a unique. Stripping its explicit mods removes what makes it that item, so its
+    "contributes little offense" reading is not evidence and earns no bump (weapon analysis)."""
+    if analysis_limited:
         return {
             "product_slot": product_slot,
             "score": None,
             "band": "ANALYSIS LIMITED",
-            "drivers": [{"text": "Weapon / offhand probing is not trustworthy in Phase 5A.", "kind": "limit"}],
+            "drivers": [{"text": limited_reason or "Weapon / offhand probing is not trustworthy in Phase 5A.", "kind": "limit"}],
             "confidence": "LOW",
             "analysis_limited": True,
         }
@@ -130,7 +134,7 @@ def score_slot_opportunity(
     score += int(max(0.0, min(30.0, smooth)))
     score += min(10, high_value_count * 3)
 
-    if contribution and contribution.get("status") == "ok":
+    if contribution and contribution.get("status") == "ok" and not unique:
         offense_loss = float(contribution.get("offense_percent") or 0.0)
         # Neutralized item vs current: negative offense_percent means current item contributes offense.
         if offense_loss > -1.0:

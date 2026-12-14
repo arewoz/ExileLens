@@ -4,7 +4,7 @@ from typing import Any, Callable
 
 from exilelens.analysis.audit import BuildStateAudit
 from exilelens.analysis.cache import ProbeCache
-from exilelens.analysis.catalog import ProbeCatalog, ProbeDefinition, UNSUPPORTED_PROBE_IDS
+from exilelens.analysis.catalog import WEAPON_PROBES, ProbeCatalog, ProbeDefinition, UNSUPPORTED_PROBE_IDS
 from exilelens.analysis.identity import AnalysisBaseline
 from exilelens.errors import EngineError, ItemIncompatible, ItemParseFailed, SlotInvalid
 from exilelens.items.consequences import build_warnings
@@ -143,8 +143,13 @@ class ProbeEngine:
         primary_field: str = "CombinedDPS",
         primary_confidence: str = "high",
         context: str | None = None,
+        weapon_set: int | None = None,
+        cache_scope: str = "",
     ) -> dict[str, Any]:
-        if probe_id in UNSUPPORTED_PROBE_IDS or self.catalog.is_unsupported(probe_id):
+        """``weapon_set`` measures with that weapon set active (weapon analysis). ``cache_scope`` keeps results apart
+        that share a probe id and magnitude but not a meaning (a weapon-local line on Weapon 1 vs Weapon 2)."""
+        weapon_probe = probe_id in WEAPON_PROBES
+        if not weapon_probe and (probe_id in UNSUPPORTED_PROBE_IDS or self.catalog.is_unsupported(probe_id)):
             return {
                 "probe_id": probe_id,
                 "status": "UNSUPPORTED_PROBE",
@@ -152,7 +157,7 @@ class ProbeEngine:
                 "confidence": "UNSUPPORTED",
                 "label": "MARGINAL VALUE",
             }
-        definition = self.catalog.get(probe_id)
+        definition = WEAPON_PROBES[probe_id] if weapon_probe else self.catalog.get(probe_id)
         if definition is None:
             return {
                 "probe_id": probe_id,
@@ -164,7 +169,7 @@ class ProbeEngine:
         cache_key = self.cache.key(
             fingerprint=baseline.fingerprint,
             generation=baseline.generation,
-            probe_id=probe_id,
+            probe_id=f"{probe_id}@{cache_scope}" if cache_scope else probe_id,
             magnitude=magnitude,
             context=baseline.context,
         )
@@ -184,7 +189,12 @@ class ProbeEngine:
 
         started = time.perf_counter()
         try:
-            evaluation = self.engine.evaluate_candidate(slot, probed_raw_item, context=context or baseline.context)
+            if weapon_set is None:
+                evaluation = self.engine.evaluate_candidate(slot, probed_raw_item, context=context or baseline.context)
+            else:
+                evaluation = self.engine.evaluate_candidate(
+                    slot, probed_raw_item, context=context or baseline.context, weapon_set=weapon_set
+                )
         except (ItemParseFailed, ItemIncompatible, SlotInvalid, EngineError) as exc:
             return {
                 "probe_id": probe_id,
@@ -198,6 +208,15 @@ class ProbeEngine:
         self.pob_recalcs += 1
         self.probe_times_ms.append(elapsed_ms)
 
+        if evaluation.get("status") == "UNAVAILABLE":
+            # The requested weapon set could not be made active: nothing was measured (never "no response").
+            return {
+                "probe_id": probe_id,
+                "status": "UNAVAILABLE",
+                "magnitude": magnitude,
+                "confidence": "UNSUPPORTED",
+                "reason": evaluation.get("reason") or "NOT_VALID_IN_CONTEXT",
+            }
         restore = evaluation.get("restore") or {}
         if not restore.get("pass"):
             return {

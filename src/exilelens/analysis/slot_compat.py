@@ -219,3 +219,61 @@ def slot_compatibility(
         "confidence": "high" if legal else "low",
         "source": info.get("source"),
     }
+
+
+# ----------------------------------------------------------------------------------------------- weapon-local tests
+#
+# Weapon tests are matched by PoB mod group, not by text: "Adds # to # Physical Damage" also exists as a non-local
+# "to Attacks" ring mod, and "% increased Spell Damage" on wands is a zero-weight legacy group in PoB 0.26.
+_WEAPON_PROBE_GROUPS: dict[str, tuple[str, ...]] = {
+    "WEAPON_ADDED_PHYSICAL": ("LocalPhysicalDamage",),
+    "WEAPON_PHYSICAL_PERCENT": ("LocalPhysicalDamagePercent",),
+    "WEAPON_ADDED_FIRE": ("LocalFireDamage",),
+    "WEAPON_ADDED_COLD": ("LocalColdDamage",),
+    "WEAPON_ADDED_LIGHTNING": ("LocalLightningDamage",),
+    "WEAPON_ATTACK_SPEED": ("LocalIncreasedAttackSpeed",),
+    "WEAPON_CRIT_CHANCE": ("LocalCriticalStrikeChance",),
+    "WEAPON_CRIT_DAMAGE": ("LocalCriticalStrikeMultiplier",),
+    "WEAPON_MELEE_LEVELS": ("GlobalIncreaseMeleeSkillGemLevelWeapon", "GlobalIncreaseMeleeSkillGemLevel"),
+    "WEAPON_PROJECTILE_LEVELS": ("GlobalIncreaseProjectileSkillGemLevelWeapon",),
+    "WEAPON_SPELL_MORE": ("WandMoreSpellDamage", "StaffMoreSpellDamage"),
+    "WEAPON_CAST_SPEED": ("IncreasedCastSpeed",),
+    "WEAPON_SPELL_LEVELS": ("GlobalIncreaseSpellSkillGemLevelWeapon",),
+    "WEAPON_MINION_LEVELS": ("GlobalIncreaseMinionSpellSkillGemLevelWeapon",),
+}
+_GROUP_RE = re.compile(r'group = "(\w+)"')
+
+
+@lru_cache(maxsize=4)
+def load_weapon_probe_weights(pob_path: str) -> dict[str, tuple[tuple[tuple[str, ...], tuple[int, ...]], ...]]:
+    """Weapon probe id -> the (weightKey, weightVal) pairs of every PoB mod in its groups. Empty without ModItem.lua."""
+    from exilelens.config import PobConfig
+
+    path = PobConfig(pob_path=Path(pob_path)).program_path / "Data" / "ModItem.lua"
+    if not path.is_file():
+        return {}
+    wanted = {group: probe_id for probe_id, groups in _WEAPON_PROBE_GROUPS.items() for group in groups}
+    found: dict[str, list[tuple[tuple[str, ...], tuple[int, ...]]]] = {probe_id: [] for probe_id in _WEAPON_PROBE_GROUPS}
+    for blob, keys, vals in _parse_moditem(path.read_text(encoding="utf-8", errors="replace")):
+        group = _GROUP_RE.search(blob)
+        probe_id = wanted.get(group.group(1)) if group else None
+        if probe_id:
+            found[probe_id].append((tuple(keys), tuple(vals)))
+    return {probe_id: tuple(rows) for probe_id, rows in found.items()}
+
+
+def weapon_base_tags(base_name: str | None, *, pob_path: str) -> frozenset[str] | None:
+    """PoB tags of a weapon base, or None when PoB has no such base (or no data)."""
+    if not pob_path:
+        return None
+    return load_base_tags(pob_path).get(base_name or "")
+
+
+def weapon_probe_rolls_on_base(probe_id: str, base_name: str | None, *, pob_path: str) -> bool | None:
+    """Whether a mod behind this weapon test can roll on this exact weapon base, by PoB's spawn weights. None when the
+    base or PoB's mod data is unknown (the caller then runs the test and lets the measurement decide)."""
+    tags = weapon_base_tags(base_name, pob_path=pob_path)
+    weights = load_weapon_probe_weights(pob_path) if pob_path else {}
+    if tags is None or not weights:
+        return None
+    return any(_spawn_weight(keys, vals, tags) > 0 for keys, vals in weights.get(probe_id) or ())
