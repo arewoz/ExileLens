@@ -89,9 +89,19 @@ def _tick(watcher: ClipboardWatcher, times: int = 1) -> None:
 # --------------------------------------------------------------------------- clipboard: one read per change, none unasked
 
 
-def test_the_clipboard_watcher_is_off_by_default_and_reads_nothing(qapp, monkeypatch) -> None:
-    assert AppSettings().passive_clipboard_capture is False
-    assert AppSettings.from_dict({"passive_clipboard_capture": "yes"}).passive_clipboard_capture is False  # a real boolean only
+def test_automatic_copy_item_checks_are_on_by_default_and_older_profiles_are_migrated() -> None:
+    assert AppSettings().passive_clipboard_capture is True
+    # 1.1.2-1.1.4 (schema 25) wrote the old off default into every profile: schema 26 turns it back on.
+    assert AppSettings.from_dict({"schema_version": 25, "passive_clipboard_capture": False}).passive_clipboard_capture is True
+    assert AppSettings.from_dict({"schema_version": 1}).passive_clipboard_capture is True
+    # From schema 26 on, the player's own choice is kept.
+    assert AppSettings.from_dict({"schema_version": 26, "passive_clipboard_capture": False}).passive_clipboard_capture is False
+    assert AppSettings.from_dict({"schema_version": 26}).passive_clipboard_capture is True
+    off = AppSettings.from_dict({"schema_version": 26, "passive_clipboard_capture": False}).to_dict()
+    assert AppSettings.from_dict(off).passive_clipboard_capture is False
+
+
+def test_the_clipboard_watcher_reads_nothing_while_turned_off(qapp, monkeypatch) -> None:
     desktop = FakeDesktop(ITEM)
     watcher = _watcher(monkeypatch, desktop, enabled=False)
     assert not watcher.enabled and not watcher._sequence_poll_timer.isActive() and watcher._clipboard_listener is None
@@ -252,7 +262,7 @@ def test_the_app_shell_reads_the_clipboard_exactly_once_per_press(qapp, monkeypa
     assert desktop.reads == 1 and len(calls) == 1
 
 
-def test_the_clipboard_listener_runs_only_with_the_opt_in_and_an_active_item_check(qapp) -> None:
+def test_the_clipboard_listener_runs_only_with_the_setting_on_and_an_active_item_check(qapp) -> None:
     from exilelens.app.main import ExileLensApp as Application
 
     class Watch:
@@ -261,7 +271,7 @@ def test_the_clipboard_listener_runs_only_with_the_opt_in_and_an_active_item_che
         def set_enabled(self, enabled: bool) -> None:
             self.enabled = enabled
 
-    shell = SimpleNamespace(clipboard=Watch(), settings=AppSettings(), _item_check_active=True)
+    shell = SimpleNamespace(clipboard=Watch(), settings=AppSettings(passive_clipboard_capture=False), _item_check_active=True)
     Application._apply_clipboard_watch(shell)
     assert shell.clipboard.enabled is False                      # active Item Check alone is not enough
     shell.settings.passive_clipboard_capture = True
@@ -342,9 +352,9 @@ def test_the_notice_states_what_is_read_what_is_sent_and_the_non_affiliation() -
         "does not read the game's memory, screen or log files", "does not contact the trade site",
     ):
         assert needed in text, needed
-    assert "Off. You can turn this on in Settings" in text
-    settings.passive_clipboard_capture = True
-    assert "reads the clipboard each time it changes" in input_notice.input_notice_text(settings)
+    assert "reads the clipboard each time it changes" in text  # on by default
+    settings.passive_clipboard_capture = False
+    assert "Off. You can turn this on in Settings" in input_notice.input_notice_text(settings)
     assert input_notice.NON_AFFILIATION_NOTICE == (
         "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.")
     assert text.endswith(input_notice.NON_AFFILIATION_NOTICE)
@@ -477,7 +487,7 @@ def test_the_privacy_text_states_the_read_rules_the_tests_above_enforce() -> Non
     text = " ".join((ROOT / "PRIVACY.md").read_text(encoding="utf-8").split())
     for needed in (
         "One press reads the clipboard once",
-        "Automatic checks of copied items — off by default",
+        "Automatic checks of copied items — on by default",
         "It does not read the clipboard at startup",
         "it keeps no history of other keys",
         "`item_history.json`",

@@ -63,7 +63,7 @@ ExileLens needs no account and evaluates items on your PC. By default the only n
 
 - **Item Check (`Shift+C`)** works only while Path of Exile 2 is the active window. One press sends one `Ctrl+C` to the game, so the game copies the item under your cursor, and ExileLens reads the clipboard once. To notice the shortcut it uses a Windows keyboard hook; other keys are not recorded, stored or sent anywhere.
 - **Check copied item (`Alt+Shift+C`)** reads the clipboard once per press, in any window. Nothing is sent to the game.
-- **Automatic checks of copied items** are off by default. If you turn them on in Settings, ExileLens reads the clipboard each time it changes.
+- **Automatic checks of copied items** are on by default: Copy Item on the in-game market or the trade site opens the check without a key press. ExileLens then reads the clipboard each time it changes; you can turn this off in Settings.
 - ExileLens does not read the game's memory, screen or log files, and it does not click, move items or type for you.
 
 ExileLens shows this once, before any of it starts, and you can change both shortcuts in Settings.
