@@ -337,7 +337,7 @@ _ERROR_ENTRIES: tuple[StructuredErrorDefinition, ...] = (
         "ExileLens could not reach GitHub to check for updates.",
         "Check your network connection and try again from Settings.",
         Retryability.USER_ACTION,
-        (),
+        ("reason",),
     ),
     StructuredErrorDefinition(
         "EL-UPD-004",

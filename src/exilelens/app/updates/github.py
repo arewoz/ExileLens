@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import socket
+import ssl
 import urllib.error
 import urllib.request
 from typing import Callable
@@ -8,6 +10,36 @@ from typing import Callable
 from exilelens.app.updates.channels import UpdateChannel, release_matches_channel, select_newest_official_release
 from exilelens.app.updates.constants import GITHUB_RELEASES_API, NETWORK_TIMEOUT_SECONDS
 from exilelens.app.updates.version import ExileLensVersion, Release, parse_release_payload
+
+
+class UpdateRequestError(RuntimeError):
+    """A failed release-listing or manifest request.
+
+    ``str()`` stays "request_failed" / "invalid_response" as before. ``reason`` says why in a short fixed vocabulary
+    (see :func:`request_failure_reason`), safe for logs and error reports: never a URL, a message or a response body.
+    ``cause`` keeps the original exception so an error report can carry its *type* and frames (never its message).
+    """
+
+    def __init__(self, message: str, reason: str, cause: BaseException | None = None) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.cause = cause
+
+
+def request_failure_reason(exc: BaseException) -> str:
+    """Why a request to GitHub failed: "http_<status>", "timeout", "tls", "dns", "connection" or "network"."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"http_{int(exc.code)}"
+    cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+    if isinstance(cause, (TimeoutError, socket.timeout)):
+        return "timeout"
+    if isinstance(cause, ssl.SSLError):
+        return "tls"
+    if isinstance(cause, socket.gaierror):
+        return "dns"
+    if isinstance(cause, ConnectionError):
+        return "connection"
+    return "network"
 
 
 class GitHubReleaseClient:
@@ -24,12 +56,12 @@ class GitHubReleaseClient:
         try:
             with self._opener(request, timeout=NETWORK_TIMEOUT_SECONDS) as response:
                 raw = response.read(2 * 1024 * 1024)
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError):
-            raise RuntimeError("request_failed") from None
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
+            raise UpdateRequestError("request_failed", request_failure_reason(exc), exc) from None
         try:
             payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise RuntimeError("invalid_response") from None
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise UpdateRequestError("invalid_response", "invalid_response", exc) from None
         if not isinstance(payload, list):
             return []
         releases: list[Release] = []
@@ -71,12 +103,12 @@ class GitHubReleaseClient:
         try:
             with self._opener(request, timeout=NETWORK_TIMEOUT_SECONDS) as response:
                 raw = response.read(max_bytes)
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError):
-            raise RuntimeError("request_failed") from None
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
+            raise UpdateRequestError("request_failed", request_failure_reason(exc), exc) from None
         try:
             return json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise RuntimeError("invalid_response") from None
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise UpdateRequestError("invalid_response", "invalid_response", exc) from None
 
 
 def installed_version() -> ExileLensVersion | None:
