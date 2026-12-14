@@ -52,12 +52,14 @@ ExileLens reads the clipboard in exactly these cases:
    after the game answered the copy (see the next section).
 2. **Check copied item (default `Alt+Shift+C`).** One press reads the
    clipboard once, in any window. Use it after Copy Item on the trade site.
-3. **Automatic checks of copied items — off by default.** Only if you turn
-   on Settings → Hotkey → **Check copied items automatically**, ExileLens
-   registers with Windows to be notified of clipboard changes and reads the
-   clipboard once each time it changes, from any application. Text that is
-   not a Path of Exile 2 item is discarded and never shown, stored or sent.
-   Turning the setting on does not read what is already on the clipboard.
+3. **Automatic checks of copied items — on by default.** While Settings →
+   Hotkey → **Check copied items automatically** is on, ExileLens registers
+   with Windows to be notified of clipboard changes and reads the clipboard
+   once each time it changes, from any application, so Copy Item on the
+   in-game market or the trade site opens the check without a key press.
+   Text that is not a Path of Exile 2 item is discarded and never shown,
+   stored or sent. Turning the setting on does not read what is already on
+   the clipboard. You can turn it off there at any time.
 
 While automatic checks are off, ExileLens has no clipboard listener at all.
 It does not read the clipboard at startup.

@@ -135,7 +135,7 @@ class EvaluationController(
     upgrade_session_changed = Signal(object)
     #: UF-05: the slot map / jewel check changed ({"slots": ..., "jewels": ...}).
     upgrade_slot_map_changed = Signal(object)
-    #: The opt-in "check copied items automatically" setting changed (the app shell owns the clipboard listener).
+    #: The "check copied items automatically" setting (on by default) changed (the app shell owns the clipboard listener).
     passive_clipboard_capture_changed = Signal(bool)
     #: Upgrades "Find and check listings": the run's state dict (see upgrade_listings_state).
     upgrade_listings_changed = Signal(object)
@@ -486,7 +486,7 @@ class EvaluationController(
     reset_slot_check = forward("upgrades", UpgradesFeature.reset_slot_check)
 
     def set_passive_clipboard_capture(self, enabled: bool) -> None:
-        """The opt-in "check copied items automatically" setting. The app shell starts or stops the clipboard listener."""
+        """The "check copied items automatically" setting (on by default). The app shell starts or stops the clipboard listener."""
         from exilelens.app.settings import save_settings
 
         self.settings.passive_clipboard_capture = bool(enabled)

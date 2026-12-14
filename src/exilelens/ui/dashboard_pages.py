@@ -107,8 +107,8 @@ COPIED_HOTKEY_LABEL = "Check copied item"
 COPIED_HOTKEY_HELPER = "After Copy Item on the trade site. One press reads the clipboard once; nothing is sent to the game."
 PASSIVE_CAPTURE_LABEL = "Check copied items automatically"
 PASSIVE_CAPTURE_HELPER = (
-    "Off by default. When on, ExileLens reads the clipboard every time it changes, from any program, and checks it "
-    "if it is a Path of Exile 2 item, without a key press."
+    "On by default: Copy Item opens the check without a key press. While on, ExileLens reads the clipboard every time "
+    "it changes, from any program, and checks it if it is a Path of Exile 2 item."
 )
 INPUT_NOTICE_BUTTON = "What ExileLens reads"
 
@@ -301,10 +301,10 @@ class SettingsPage(ColumnPage):
         self._copied_hotkey_status = WrapLabel("")
         self._copied_hotkey_status.setObjectName("helperText")
         self._copied_hotkey_status.setVisible(False)
-        # Opt-in, off by default: check a copied item without a key press (starts the clipboard listener).
+        # On by default: check a copied item without a key press (starts the clipboard listener).
         self._passive_capture = ThemedSwitch(PASSIVE_CAPTURE_LABEL)
         self._passive_capture.setAccessibleName(PASSIVE_CAPTURE_LABEL)
-        self._passive_capture.setChecked(bool(getattr(settings, "passive_clipboard_capture", False)))
+        self._passive_capture.setChecked(bool(getattr(settings, "passive_clipboard_capture", True)))
         self._passive_capture.toggled.connect(self._on_passive_capture_toggled)
 
         self._build_league_controls()

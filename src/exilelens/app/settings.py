@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 
-CURRENT_SCHEMA_VERSION = 25
+CURRENT_SCHEMA_VERSION = 26
 ONBOARDING_VERSION = 1
 DEFAULT_PRICE_CHECK_HOTKEY = "shift+c"
 DEFAULT_REFINE_PRICE_HOTKEY = "ctrl+shift+r"
@@ -170,9 +170,10 @@ class AppSettings:
     price_check_refine_hotkey: str = DEFAULT_REFINE_PRICE_HOTKEY
     # "Check copied item": one key press reads the clipboard once (for Copy Item on the trade site). Sends nothing.
     copied_item_hotkey: str = DEFAULT_COPIED_ITEM_HOTKEY
-    # Opt-in, OFF by default: check a copied item as soon as the clipboard changes, without a key press. While off,
-    # ExileLens has no clipboard listener and reads the clipboard only for a shortcut the player presses.
-    passive_clipboard_capture: bool = False
+    # ON by default (owner decision 2026-12-14): Copy Item on the in-game market or the trade site opens the Item Check
+    # tooltip without a key press. The player can turn it off in Settings; while off, ExileLens has no clipboard listener
+    # and reads the clipboard only for a shortcut the player presses.
+    passive_clipboard_capture: bool = True
     # The INPUT_NOTICE_VERSION the player confirmed. The keyboard hook, the shortcuts and the clipboard features start
     # only after the current notice was confirmed.
     input_notice_version: int = 0
@@ -312,7 +313,9 @@ class AppSettings:
                 data.get("copied_item_hotkey"),
                 item_check_hotkey=_normalize_price_check_hotkey(data.get("price_check_hotkey"), version=version),
             ),
-            passive_clipboard_capture=data.get("passive_clipboard_capture") is True,
+            # Schema 26 turns automatic checks back on for every older profile: 1.1.2-1.1.4 wrote the then off default
+            # into every settings file, so a stored False there is not a choice the player can be told apart from.
+            passive_clipboard_capture=(True if version < 26 else _as_bool(data.get("passive_clipboard_capture"), True)),
             input_notice_version=_as_int(data.get("input_notice_version"), 0, minimum=0),
             price_check_capture_timeout_ms=_as_int(data.get("price_check_capture_timeout_ms"), 600, minimum=0),
             price_check_release_wait_ms=_as_int(data.get("price_check_release_wait_ms"), 500, minimum=0),
