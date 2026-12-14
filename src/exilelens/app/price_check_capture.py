@@ -43,6 +43,9 @@ class PriceCheckCaptureCoordinator(QObject):
     capture_started = Signal(int)
     capture_ready = Signal(int, str, object, object)  # request_id, text, anchor, sequence
     capture_failed = Signal(int, str)  # request_id, message
+    # The game answered the copy, but not with English item text. Carries the copied text so Item Check can tell a
+    # non-English client (LANG-01) apart from any other non-item copy; the text never leaves the process.
+    capture_not_item = Signal(int, str)  # request_id, clipboard text
 
     def __init__(
         self,
@@ -393,7 +396,13 @@ class PriceCheckCaptureCoordinator(QObject):
         if not recognition.recognized:
             session.mark_failed()
             self._session = None
-            log_capture_phase(CapturePhase.NON_ITEM_CLIPBOARD, capture_id=session.session_id, failure_reason=CaptureFailureReason.NON_ITEM_CLIPBOARD.value)
+            # The reason is a fixed classifier phrase ("missing PoE2 item headers"), never a line of the copied text.
+            log_capture_phase(
+                CapturePhase.NON_ITEM_CLIPBOARD,
+                capture_id=session.session_id,
+                failure_reason=CaptureFailureReason.NON_ITEM_CLIPBOARD.value,
+                recognition_reason=recognition.reason,
+            )
             log_capture_failure_terminal(
                 capture_id=session.session_id,
                 failure_reason=CaptureFailureReason.NON_ITEM_CLIPBOARD.value,
@@ -404,7 +413,7 @@ class PriceCheckCaptureCoordinator(QObject):
                 item_recognized=False,
             )
             self._reset_idle(session.session_id, reason="non_item")
-            self.capture_failed.emit(session.session_id, "Could not read hovered item.")
+            self.capture_not_item.emit(session.session_id, text or "")
             return True
 
         log_capture_phase(CapturePhase.ITEM_RECOGNIZED, capture_id=session.session_id, sequence=sequence)

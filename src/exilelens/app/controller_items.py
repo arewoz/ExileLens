@@ -38,6 +38,8 @@ from exilelens.app.controller_worker import (
 
 # Same logger name as before the split: log records and filters stay unchanged.
 logger = logging.getLogger("exilelens.app.controller")
+# An owned Shift+C copy that is not item text (and not a non-English client): same wording as a copy that timed out.
+OWNED_CAPTURE_NOT_ITEM_MESSAGE = "Could not read hovered item."
 
 
 class ItemCheckMixin:
@@ -274,6 +276,31 @@ class ItemCheckMixin:
         self._latest_request_id = max(self._latest_request_id, request_id)
         self._begin_eval_feedback(request_id)
         self._emit_item_check_error(request_id, message)
+
+    def fail_owned_capture_not_item(self, request_id: int, text: str) -> None:
+        """An owned Shift+C copy that is not English item text.
+
+        A non-English client copies item text without the English headers, so recognition rejects it before Item
+        Check runs. Tell that player about the language (LANG-01), as the copied-item path already does, instead of
+        the generic "could not read" error. Any other non-item copy keeps that error.
+        """
+        reason = recognize_input(RawItemInput.from_text(text or "")).reason or "unsupported clipboard text"
+        classified = classify_localization_failure(text or "", NotPoe2Item(reason))
+        if not isinstance(classified, UnsupportedGameLanguage):
+            self.fail_owned_capture(request_id, OWNED_CAPTURE_NOT_ITEM_MESSAGE)
+            return
+        self.lane.raise_request_id(request_id)
+        self._latest_request_id = max(self._latest_request_id, request_id)
+        self._begin_eval_feedback(request_id)
+        self._emit_item_check_error(
+            request_id,
+            classified.message,
+            title=UNSUPPORTED_LANGUAGE_TITLE,
+            stage="unsupported_item_language",
+            detected_language=classified.language_code,
+            confidence=classified.confidence,
+            expected_refusal=True,
+        )
 
     def claim_clipboard_sequence(self, clipboard_sequence: int | None) -> bool:
         """Record ``clipboard_sequence`` as handled; False when that clipboard event was already handled."""

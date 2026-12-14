@@ -145,11 +145,12 @@ def test_item_capture_fail_rejects_empty_and_routes_real_watcher_event(monkeypat
     )
     failed: list[tuple[int, str]] = []
     ready: list[tuple[int, str]] = []
-    coordinator.capture_failed.connect(lambda request_id, message: failed.append((request_id, message)))
+    # A non-item read is handed to Item Check with its text, which words the error (LANG-01 or "could not read").
+    coordinator.capture_not_item.connect(lambda request_id, text: failed.append((request_id, text)))
     coordinator.capture_ready.connect(lambda request_id, text, _anchor, _sequence: ready.append((request_id, text)))
     assert coordinator.begin_capture((120, 240), request_id=40) == 40
     assert coordinator.route_clipboard_event(text="", sequence=2, anchor_screen_px=(120, 240))
-    assert failed == [(40, "Could not read hovered item.")]
+    assert failed == [(40, "")]
     assert ready == []
     assert coordinator.is_idle
 
