@@ -88,11 +88,9 @@ _STRUCTURAL_CLASSES = ("Body Armours", "Helmets", "Gloves", "Boots", "Shields", 
 def _structural_cases() -> list[OpportunityCase]:
     from exilelens.filters.verified_bases import load_base_properties, native_class
     props = load_base_properties()
-    peers: dict[tuple, int] = {}
+    from exilelens.filters.opportunity import _peer_max_required_level
     arch = lambda r: "".join(k for k, f in (("A", "armour"), ("E", "evasion"), ("S", "energy_shield")) if r.get(f))  # noqa: E731
-    for base, rec in props.items():
-        key = (rec["class"], arch(rec))
-        peers[key] = max(peers.get(key, 0), int(rec["required_level"]))
+    peers = {(rec["class"], arch(rec)): _peer_max_required_level(rec["class"], arch(rec)) for rec in props.values()}
     out = []
     for base, rec in sorted(props.items()):
         cls = native_class(base)

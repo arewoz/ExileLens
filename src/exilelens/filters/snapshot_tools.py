@@ -6,7 +6,7 @@ automatically: ``build()`` returns data, ``diff()`` classifies the change, and o
 
 Datasets (all normalised, all derived from GGG-generated PoB2 data, never from memory):
   poe2_bases.json            base name -> PoB class
-  poe2_base_properties.json  class, implicit, required level, intrinsic defences
+  poe2_base_properties.json  class, implicit, required level, intrinsic defences, PoB's hidden flag
   poe2_item_catalog.json     tags, handedness-bearing tags, sub type, quality, socket limit, attribute requirements, weapon stats
   poe2_affix_pools.json      per tag-signature modifier-family eligibility with tier item levels
   poe2_skill_facts.json      skill types and weapon requirements
@@ -101,10 +101,14 @@ def parse_bases(pob_root: Path) -> dict[str, dict[str, Any]]:
                 "energy_shield": _num(armour, "EnergyShield"), "ward": _num(armour, "Ward"),
                 "quality": _num(block, "quality"), "socket_limit": _num(block, "socketLimit"),
                 "weapon": {k: float(v) for k, v in re.findall(r"(\w+) = (\d+(?:\.\d+)?)", weapon)} if weapon else {},
+                # PoB hides unique-only, special and Runemastered bases from its base list (Export/Scripts/bases.lua).
+                "hidden": bool(re.search(r"^\s*hidden = true", block, re.M)),
             }
             previous = bases.get(name)
             if previous is not None and previous["class"] != item_class:
                 raise ValueError(f"Conflicting PoB2 classes for {name}: {previous['class']}, {item_class}")
+            if previous is not None:
+                record["hidden"] = record["hidden"] and previous["hidden"]  # one visible definition makes the name visible
             bases[name] = record
     return bases
 
@@ -195,7 +199,7 @@ def build(pob_root: Path) -> dict[str, Any]:
     data = {
         "poe2_bases.json": {**header, "source_path": "src/Data/Bases/*.lua (generated from GGG item data)",
                             "bases": {n: r["class"] for n, r in sorted(bases.items())}},
-        "poe2_base_properties.json": {**header, "bases": {n: {k: r[k] for k in ("class", "implicit", "required_level", "armour", "evasion", "energy_shield", "ward")}
+        "poe2_base_properties.json": {**header, "bases": {n: {k: r[k] for k in ("class", "implicit", "required_level", "armour", "evasion", "energy_shield", "ward", "hidden")}
                                                           for n, r in sorted(bases.items())}},
         "poe2_item_catalog.json": {**header, "schema_version": SCHEMA_VERSION, "bases": dict(sorted(bases.items()))},
         "poe2_affix_pools.json": {**header, "source_path": "src/Data/ModItem.lua, ModJewel.lua, Bases/*.lua",

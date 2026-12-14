@@ -22,12 +22,12 @@
    "bytes": 67073
   },
   "poe2_base_properties.json": {
-   "sha256": "b991e01142946e6ebc51262295bd8b46a1059485f6f7e023ebaff6684bef5968",
-   "bytes": 344265
+   "sha256": "a20c91ef78e97011a21ce16b89e4e8a0f4620f09d66499544e7c2d2779e99977",
+   "bytes": 380839
   },
   "poe2_item_catalog.json": {
-   "sha256": "0d5ff31d2ae4ab7188aa259917b29a9b899c88cdafd65e3ca3bd68d0db64b213",
-   "bytes": 854043
+   "sha256": "6c8dba9a16d667e20ada65774ce8893f78e0b1eb556941cefed4cc86dbed86bf",
+   "bytes": 890617
   },
   "poe2_affix_pools.json": {
    "sha256": "a2ae46741fc6478174b6b761f3cb4b8306894406b48b391c7d9cc1b506d1088d",

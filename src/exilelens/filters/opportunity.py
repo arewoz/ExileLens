@@ -148,10 +148,20 @@ def _archetype(record: Mapping) -> str:
     return "".join(tag for tag, key in (("A", "armour"), ("E", "evasion"), ("S", "energy_shield")) if record.get(key))
 
 
+_ARMOUR_POB_CLASSES = frozenset({"Helmet", "Body Armour", "Gloves", "Boots", "Shield", "Focus"})
+
+
 @lru_cache(maxsize=None)
 def _peer_max_required_level(pob_class: str, archetype: str) -> int:
-    levels = [r["required_level"] for r in load_base_properties().values()
-              if r["class"] == pob_class and _archetype(r) == archetype]
+    """Top required level among the class and defence archetype. Bases PoB hides (unique-only, special, Runemastered)
+    do not set it: a level-90 unique-only sword must not push every droppable top sword out of the top band.
+
+    Armour without intrinsic defences is not an ordinary drop group (unique-only "Golden" bases, level-scaled wraps), so
+    there every base still counts, as before."""
+    peers = [r for r in load_base_properties().values() if r["class"] == pob_class and _archetype(r) == archetype]
+    levels = [r["required_level"] for r in peers]
+    if archetype or pob_class not in _ARMOUR_POB_CLASSES:
+        levels = [r["required_level"] for r in peers if not r.get("hidden")] or levels
     return max(levels) if levels else 0
 
 
