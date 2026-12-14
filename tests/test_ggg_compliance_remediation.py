@@ -170,6 +170,7 @@ def test_one_item_check_press_sends_one_ctrl_c_and_reads_the_clipboard_once(qapp
     failed: list[tuple] = []
     coordinator.capture_ready.connect(lambda *args: ready.append(args))
     coordinator.capture_failed.connect(lambda *args: failed.append(args))
+    coordinator.capture_not_item.connect(lambda *args: failed.append(args))
 
     assert coordinator.begin_capture((10, 10), request_id=1) == 1
     watcher._on_clipboard_update()

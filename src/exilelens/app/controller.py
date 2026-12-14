@@ -341,6 +341,7 @@ class EvaluationController(
         self.price_check_capture.capture_started.connect(self.price.on_capture_started)
         self.price_check_capture.capture_ready.connect(self.price.on_capture_ready)
         self.price_check_capture.capture_failed.connect(self.price.on_capture_failed)
+        self.price_check_capture.capture_not_item.connect(self.price.on_capture_not_item)
         #: Optional post-paint enrichment: upgrade path, build decomposition and market evidence.
         self.enrichment = EnrichmentFeature(
             settings=self.settings,
