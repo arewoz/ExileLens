@@ -395,7 +395,7 @@ def analyze_build(
     ]
 
     for pob_slot, row in equipped_slots:
-        product_slot = _product_for_pob(pob_slot, row.get("base_name") or row.get("type"))
+        product_slot = _product_for_pob(pob_slot, row.get("type"))  # PoB item type ("Shield", "Focus", "Quiver"), not the base name
         if slot_filter and slot_filter not in {product_slot, pob_slot}:
             skipped.append({"slot": product_slot, "reason": "filtered"})
             continue
@@ -448,7 +448,7 @@ def analyze_build(
         for definition in catalog.all():
             check_yield({"stage": "slot", "slot": product_slot, "global_probes": global_probes})
             compat = (
-                slot_compatibility(definition.probe_id, product_slot, pob_path=pob_path)
+                slot_compatibility(definition.probe_id, product_slot, pob_path=pob_path, base_name=row.get("base_name"))
                 if pob_path
                 else {"compatible": True, "confidence": "low"}
             )

@@ -498,6 +498,8 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # UF-00: contract of the read-only trade_weights verb (PoB's trade query generator). It produces no Item Check
         # verdict, so it has nothing to add to the coverage ratchets.
         "tests/integration/test_uf00_trade_weights_real_pob.py": "UF-00 trade_weights verb contract, not a ratchet case",
+        # Analyze Build off-hand rows (shield, quiver): slot mapping and per-base probe compatibility, no verdict case.
+        "tests/integration/test_analysis_offhand_real_pob.py": "Analyze Build off-hand slot contract, not a ratchet case",
         # PoE2 1.0 readiness P4: checks that an unparsed mod line is counted and disclosed; no verdict/coverage case.
         "tests/integration/test_poe2_1_0_unparsed_mod_lines_real_pob.py": "1.0 readiness unparsed-mod-line disclosure, not a ratchet case",
     }

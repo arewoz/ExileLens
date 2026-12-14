@@ -116,11 +116,15 @@ def load_slot_compat(pob_path: str) -> dict[str, dict[str, Any]]:
     path = PobConfig(pob_path=Path(pob_path)).program_path / "Data" / "ModItem.lua"
     result: dict[str, dict[str, Any]] = {}
     if not path.is_file():
-        return {probe_id: {"slots": set(), "confidence": "low", "source": "missing"} for probe_id in _PROBE_LINE_NEEDLES}
+        return {
+            probe_id: {"slots": set(), "weights": (), "confidence": "low", "source": "missing"}
+            for probe_id in _PROBE_LINE_NEEDLES
+        }
     text = path.read_text(encoding="utf-8", errors="replace")
     rows = _parse_moditem(text)
     for probe_id, needles in _PROBE_LINE_NEEDLES.items():
         slots: set[str] = set()
+        weights: list[tuple[tuple[str, ...], tuple[int, ...]]] = []
         matched = 0
         for blob, keys, vals in rows:
             if not any(needle in blob for needle in needles):
@@ -134,12 +138,14 @@ def load_slot_compat(pob_path: str) -> dict[str, dict[str, Any]]:
                 continue
             if "Minions have" in blob:
                 continue
+            weights.append((tuple(keys), tuple(vals)))
             found = _slots_for_weights(keys, vals)
             if found:
                 matched += 1
                 slots.update(found)
         result[probe_id] = {
             "slots": frozenset(slots),
+            "weights": tuple(weights),
             "confidence": "high" if matched else "low",
             "source": "pob_moditem",
             "matches": matched,
@@ -147,15 +153,63 @@ def load_slot_compat(pob_path: str) -> dict[str, dict[str, Any]]:
     return result
 
 
+_BASE_NAME_RE = re.compile(r'^\s*name = "(?P<name>[^"]+)",', re.MULTILINE)
+_BASE_TAGS_RE = re.compile(r"^\s*tags = \{(?P<tags>[^}]*)\}", re.MULTILINE)
+_TAG_RE = re.compile(r"(\w+)\s*=\s*true")
+
+
+@lru_cache(maxsize=4)
+def load_base_tags(pob_path: str) -> dict[str, frozenset[str]]:
+    """Base name -> PoB base tags (`Data/Bases/*.lua`), e.g. "Crest Shield" -> {"armour", "shield", "str_shield", ...}."""
+    from exilelens.config import PobConfig
+
+    folder = PobConfig(pob_path=Path(pob_path)).program_path / "Data" / "Bases"
+    result: dict[str, frozenset[str]] = {}
+    if not folder.is_dir():
+        return result
+    for path in sorted(folder.glob("*.lua")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for block in text.split("itemBases[")[1:]:
+            name, tags = _BASE_NAME_RE.search(block), _BASE_TAGS_RE.search(block)
+            if name and tags:
+                result.setdefault(name.group("name"), frozenset(_TAG_RE.findall(tags.group("tags"))))
+    return result
+
+
+def _spawn_weight(keys: tuple[str, ...], vals: tuple[int, ...], tags: frozenset[str]) -> int:
+    """PoE spawn weight: the value of the first weight key the base has (`default` is last)."""
+    for key, val in zip(keys, vals):
+        if key in tags:
+            return val
+    return 0
+
+
+def probe_rolls_on_base(probe_id: str, base_name: str | None, *, pob_path: str) -> bool | None:
+    """Whether a mod behind the probe can roll on this exact base, by PoB's spawn weights. None when the base is not
+    in PoB's base data (the caller keeps its slot-level answer)."""
+    tags = load_base_tags(pob_path).get(base_name or "")
+    if tags is None:
+        return None
+    info = load_slot_compat(pob_path).get(probe_id) or {}
+    return any(_spawn_weight(keys, vals, tags) > 0 for keys, vals in info.get("weights") or ())
+
+
 def slot_compatibility(
     probe_id: str,
     product_slot: str,
     *,
     pob_path: str,
+    base_name: str | None = None,
 ) -> dict[str, Any]:
+    """Whether the probe's stat can roll in the slot. For the off-hand slot the equipped base decides (a shield is not
+    offered focus-only stats, a quiver not shield-only ones); an unknown base keeps the slot-level answer."""
     table = load_slot_compat(pob_path)
     info = table.get(probe_id) or {"slots": frozenset(), "confidence": "low", "source": "unknown"}
     legal = product_slot in info["slots"]
+    if product_slot == ProductSlot.OFFHAND_1.value:
+        on_base = probe_rolls_on_base(probe_id, base_name, pob_path=pob_path)
+        if on_base is not None:
+            legal = on_base
     confidence = info["confidence"] if legal else ("high" if info["confidence"] == "high" else "medium")
     return {
         "probe_id": probe_id,
