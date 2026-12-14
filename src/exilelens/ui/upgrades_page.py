@@ -37,6 +37,8 @@ from exilelens.upgrade.search_intent import (
     MODES,
     next_smaller_search,
 )
+from exilelens.ui.upgrades_charts import UpgradeCharts
+from exilelens.upgrade.chart_model import chart_model
 from exilelens.upgrade.learned_weights import refine
 from exilelens.upgrade.service import (
     DEFAULT_MODE,
@@ -245,6 +247,12 @@ class UpgradesPage(ColumnPage):
         self._map_button.clicked.connect(self._on_map_button)
         first_layout.addLayout(self._button_line(self._map_button))
         first_layout.addSpacing(8)
+        # Concept N2: the finished check as charts above the rows; the rows stay the full text version.
+        self._charts = UpgradeCharts()
+        self._charts.setVisible(False)
+        self._charts.search_requested.connect(self._search_from_chart)
+        first_layout.addWidget(self._charts)
+        first_layout.addSpacing(theme.SPACE_MD)
         self._first_group = SettingsGroup()
         first_layout.addWidget(self._first_group)
         list_layout.addWidget(self._first_host)
@@ -670,7 +678,24 @@ class UpgradesPage(ColumnPage):
         self._map_status.setText(text)
         self._map_button.setText(button)
         self._map_button.setVisible(bool(button))
+        self._render_charts(run, equipment)
         self._render_jewels(equipment, dict(state.get("jewels") or {}))
+
+    def _render_charts(self, run: dict[str, Any], equipment: Any) -> None:
+        """Charts once the check stops (done or stopped): a half-drawn ring while slots still run would jump about."""
+        model = None
+        if str(run.get("status") or "IDLE") in {"DONE", "STOPPED"}:
+            model = chart_model(run, order=[row["slot"] for row in upgrade_slot_rows(equipment)])
+        self._charts.set_model(model)
+        self._charts.setVisible(model is not None)
+
+    def charts(self) -> UpgradeCharts:
+        return self._charts
+
+    def _search_from_chart(self, slot: str) -> None:
+        row = next((row for row in upgrade_slot_rows(self._equipment()) if row["slot"] == slot), None)
+        if row is not None:
+            self.open_slot(row)
 
     def map_status(self) -> str:
         return self._map_status.text()
