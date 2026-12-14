@@ -92,9 +92,9 @@ class ClipboardEvent:
 
 
 class ClipboardWatcher(QObject):
-    """Automatic "Copy Item" checks: an OPT-IN clipboard listener (Settings, off by default).
+    """Automatic "Copy Item" checks: a clipboard listener the player can turn off in Settings (on by default).
 
-    While it is off (the default) it has no listener and no timer and never reads the clipboard: the clipboard is then
+    While it is off it has no listener and no timer and never reads the clipboard: the clipboard is then
     read only by an explicit key press (the Item Check shortcut, or "check copied item").
 
     While it is on, the read rules are:

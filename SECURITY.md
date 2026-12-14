@@ -79,9 +79,9 @@ Path of Building 2 is not bundled with ExileLens.
 
 ExileLens uses the Windows clipboard as part of item capture.
 
-The clipboard is read once per key press of one of two shortcuts: Item Check (`Shift+C` by default, after the game answered the copy) and Check copied item (`Alt+Shift+C` by default, for Copy Item on the trade site). ExileLens does not read the clipboard at startup or in the background.
+The clipboard is read once per key press of one of two shortcuts: Item Check (`Shift+C` by default, after the game answered the copy) and Check copied item (`Alt+Shift+C` by default, for Copy Item on the trade site). ExileLens does not read the clipboard at startup.
 
-An optional setting, **Check copied items automatically**, is off by default. Only while it is on does ExileLens register a clipboard listener and read the clipboard each time it changes, from any application; one change is read at most once.
+A setting, **Check copied items automatically**, is on by default and can be turned off. Only while it is on does ExileLens register a clipboard listener and read the clipboard each time it changes, from any application; one change is read at most once.
 
 The intended workflow is to process copied Path of Exile 2 item text. For the exact rules around what is read, retained, logged, or transmitted, see:
 

@@ -153,8 +153,10 @@ ExileLens shows this the first time it starts, before any of it is active.
   runs. Other keys are not recorded, stored or sent anywhere.
 - Check copied item (ALT + SHIFT + C) reads the clipboard once per press.
   Nothing is sent to the game.
-- Automatic checks of copied items are OFF by default. If you turn them on
-  in Settings, ExileLens reads the clipboard each time it changes.
+- Automatic checks of copied items are ON by default: Copy Item on the
+  in-game market or the trade site opens the check without a key press.
+  ExileLens then reads the clipboard each time it changes; you can turn
+  this off in Settings.
 - ExileLens does not read the game's memory, screen or log files. It does
   not click, move items or type for you.
 - ExileLens does not contact the Path of Exile trade service or use your
