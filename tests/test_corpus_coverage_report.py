@@ -500,6 +500,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         "tests/integration/test_uf00_trade_weights_real_pob.py": "UF-00 trade_weights verb contract, not a ratchet case",
         # Analyze Build off-hand rows (shield, quiver): slot mapping and per-base probe compatibility, no verdict case.
         "tests/integration/test_analysis_offhand_real_pob.py": "Analyze Build off-hand slot contract, not a ratchet case",
+        # Analyze Build weapon rows (stage 2): weapon-local probes, weapon-set restore, Item Check agreement; its one
+        # Item Check call only cross-checks the probe direction, so it adds no verdict/coverage case.
+        "tests/integration/test_analyze_weapon_stage2_real_pob.py": "Analyze Build weapon analysis contract, not a ratchet case",
         # PoE2 1.0 readiness P4: checks that an unparsed mod line is counted and disclosed; no verdict/coverage case.
         "tests/integration/test_poe2_1_0_unparsed_mod_lines_real_pob.py": "1.0 readiness unparsed-mod-line disclosure, not a ratchet case",
     }
