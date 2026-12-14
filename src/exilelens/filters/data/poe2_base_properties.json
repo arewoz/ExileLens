@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.25.0",
- "pob_commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
+ "pob_version": "0.26.0",
+ "pob_commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
  "bases": {
   "Aberrant Sledge": {
    "class": "Two Hand Mace",
@@ -23,9 +23,9 @@
   },
   "Abyssal Cuirass": {
    "class": "Body Armour",
-   "implicit": "Regenerate (1.5-2.5)% of maximum Life per second",
+   "implicit": "",
    "required_level": 73,
-   "armour": 496,
+   "armour": 570,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -33,7 +33,7 @@
   "Abyssal Flail": {
    "class": "Flail",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -93,13 +93,22 @@
    "energy_shield": 127,
    "ward": 0
   },
+  "Adorned Coat": {
+   "class": "Body Armour",
+   "implicit": "You are Immune to Bleeding",
+   "required_level": 73,
+   "armour": 0,
+   "evasion": 451,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Adorned Gloves": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 45,
+   "energy_shield": 43,
    "ward": 0
   },
   "Adorned Wraps": {
@@ -114,9 +123,9 @@
   "Aegis Buckler": {
    "class": "Shield",
    "implicit": "Grants Skill: Parry",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 148,
+   "evasion": 139,
    "energy_shield": 0,
    "ward": 0
   },
@@ -124,6 +133,15 @@
    "class": "Quarterstaff",
    "implicit": "+(12-18)% to Block chance",
    "required_level": 79,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Aeonic Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "You can apply an additional Curse",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -149,7 +167,7 @@
   },
   "Akoyan Club": {
    "class": "One Hand Mace",
-   "implicit": "Always Hits",
+   "implicit": "Generate 1 Glory when you kill an enemy",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -158,7 +176,7 @@
   },
   "Akoyan Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
+   "implicit": "Grants Skill: Spear Throw\\nStrikes are Ancestrally Boosted, no more than once every 6 seconds",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -167,7 +185,7 @@
   },
   "Alloy Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "(10-15)% reduced Movement Speed Penalty from using Skills while moving",
    "required_level": 26,
    "armour": 0,
    "evasion": 0,
@@ -219,6 +237,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Amphora Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nGrants Skill: Level (1-20) Release Toxins",
+   "required_level": 72,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Ancestor Tower Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
@@ -234,6 +261,15 @@
    "required_level": 50,
    "armour": 214,
    "evasion": 194,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Ancestral Sword": {
+   "class": "Two Hand Sword",
+   "implicit": "Buried Blades are Ancestrally Boosted",
+   "required_level": 76,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -282,15 +318,6 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Ancient Greatblade": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 49,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Ancient Leggings": {
    "class": "Boots",
    "implicit": "",
@@ -327,10 +354,19 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Anemic Flask": {
+   "class": "Flask",
+   "implicit": "",
+   "required_level": 60,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Anima Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "(10-12)% increased Spirit",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -372,37 +408,28 @@
    "energy_shield": 37,
    "ward": 0
   },
-  "Arcane Dirk": {
-   "class": "Dagger",
-   "implicit": "",
-   "required_level": 56,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Arcane Raiment": {
    "class": "Body Armour",
-   "implicit": "(20-25)% increased Energy Shield Recharge Rate",
-   "required_level": 73,
+   "implicit": "+1 to maximum number of Elemental Infusions",
+   "required_level": 67,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 138,
+   "ward": 0
+  },
+  "Arced Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "",
+   "required_level": 27,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
    "ward": 0
   },
   "Arced Claw": {
    "class": "Claw",
    "implicit": "",
    "required_level": 33,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Arced Longsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 28,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -420,10 +447,10 @@
   "Archon Crown": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 179,
+   "required_level": 61,
+   "armour": 169,
    "evasion": 0,
-   "energy_shield": 50,
+   "energy_shield": 47,
    "ward": 0
   },
   "Arcing Quarterstaff": {
@@ -435,12 +462,12 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Armoured Cap": {
-   "class": "Helmet",
+  "Arming Longsword": {
+   "class": "Two Hand Sword",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 45,
    "armour": 0,
-   "evasion": 296,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -453,19 +480,10 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Armoured Vest": {
-   "class": "Body Armour",
-   "implicit": "(30-40)% increased Elemental Ailment Threshold",
-   "required_level": 73,
-   "armour": 0,
-   "evasion": 451,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Aromatic Sceptre": {
    "class": "Sceptre",
    "implicit": "Grants Skill: Level (1-20) Skeletal Warrior Minion",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -474,9 +492,9 @@
   "Array Buckler": {
    "class": "Shield",
    "implicit": "Grants Skill: Parry",
-   "required_level": 55,
+   "required_level": 59,
    "armour": 0,
-   "evasion": 126,
+   "evasion": 135,
    "energy_shield": 0,
    "ward": 0
   },
@@ -489,9 +507,18 @@
    "energy_shield": 49,
    "ward": 0
   },
+  "Arsonist's Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nIgnites you inflict spread to other Enemies that\\nstay within 1.5 metres for 0.5 seconds",
+   "required_level": 75,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Artillery Bow": {
    "class": "Bow",
-   "implicit": "50% reduced Projectile Range",
+   "implicit": "Bow Rain Skills fire 50% increased number of Projectiles",
    "required_level": 45,
    "armour": 0,
    "evasion": 0,
@@ -527,20 +554,20 @@
   },
   "Assassin Garb": {
    "class": "Body Armour",
-   "implicit": "5% increased Movement Speed",
+   "implicit": "",
    "required_level": 73,
    "armour": 0,
-   "evasion": 248,
-   "energy_shield": 76,
+   "evasion": 285,
+   "energy_shield": 87,
    "ward": 0
   },
   "Attuned Focus": {
    "class": "Focus",
    "implicit": "",
-   "required_level": 57,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 51,
+   "energy_shield": 49,
    "ward": 0
   },
   "Attuned Wand": {
@@ -554,7 +581,7 @@
   },
   "Aureate Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 57,
    "armour": 99,
    "evasion": 90,
@@ -590,7 +617,7 @@
   },
   "Avian Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 62,
    "armour": 107,
    "evasion": 97,
@@ -610,6 +637,15 @@
    "class": "Amulet",
    "implicit": "(20-30)% increased Mana Regeneration Rate",
    "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Balanced Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 79,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -689,7 +725,7 @@
   },
   "Barbed Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals Damage (10-20)% faster",
+   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals damage (10-20)% faster",
    "required_level": 33,
    "armour": 0,
    "evasion": 0,
@@ -707,7 +743,7 @@
   },
   "Baroque Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 70,
    "armour": 123,
    "evasion": 112,
@@ -732,6 +768,24 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Basket Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Bastard Sword": {
+   "class": "Two Hand Sword",
+   "implicit": "",
+   "required_level": 5,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Bastion Sabatons": {
    "class": "Boots",
    "implicit": "",
@@ -744,7 +798,7 @@
   "Battle Axe": {
    "class": "One Hand Axe",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -786,6 +840,15 @@
    "energy_shield": 60,
    "ward": 0
   },
+  "Belted Coat": {
+   "class": "Body Armour",
+   "implicit": "Charms applied to you have (15-25)% increased Effect",
+   "required_level": 67,
+   "armour": 0,
+   "evasion": 451,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Biostatic Ring": {
    "class": "Ring",
    "implicit": "+1% to all maximum Resistances",
@@ -797,7 +860,7 @@
   },
   "Blackfire Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "20% more Ignite duration",
    "required_level": 45,
    "armour": 0,
    "evasion": 0,
@@ -843,8 +906,8 @@
   "Blacksteel Tower Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 203,
+   "required_level": 61,
+   "armour": 192,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -861,16 +924,25 @@
   "Bladed Shoes": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 122,
-   "energy_shield": 37,
+   "evasion": 115,
+   "energy_shield": 35,
+   "ward": 0
+  },
+  "Bladed Spear": {
+   "class": "Spear",
+   "implicit": "Grants Skill: Spear Throw\\n(15-20)% of Blood Loss on enemies Leeched as Life on Killing Blow",
+   "required_level": 54,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
    "ward": 0
   },
   "Bladed Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap",
+   "required_level": 26,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -896,17 +968,8 @@
   },
   "Bleak Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "Loads an additional bolt",
    "required_level": 62,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Blessed Claymore": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 11,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -914,7 +977,7 @@
   },
   "Bloodletting Dagger": {
    "class": "Dagger",
-   "implicit": "25% of Spell Mana Cost Converted to Life Cost",
+   "implicit": "Ambushing Hits with this Weapon inflict Corrupted Blood on\\nHit equal to (21-37)% of Damage dealt",
    "required_level": 39,
    "armour": 0,
    "evasion": 0,
@@ -951,9 +1014,9 @@
   "Bold Sabatons": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 134,
-   "evasion": 122,
+   "required_level": 61,
+   "armour": 126,
+   "evasion": 115,
    "energy_shield": 0,
    "ward": 0
   },
@@ -1083,6 +1146,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Brazier Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nIgnites you inflict spread to other Enemies that\\nstay within 1.5 metres for 0.5 seconds",
+   "required_level": 21,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Breach Ring": {
    "class": "Ring",
    "implicit": "+20% to Maximum Quality",
@@ -1094,7 +1166,7 @@
   },
   "Brigand Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "Breaks (15-25) Armour on Hit",
    "required_level": 33,
    "armour": 0,
    "evasion": 0,
@@ -1119,15 +1191,6 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Broad Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 16,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Broad Spear": {
    "class": "Spear",
    "implicit": "Grants Skill: Spear Throw\\n25% increased Melee Strike Range with this weapon",
@@ -1148,8 +1211,8 @@
   },
   "Broadsword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 6,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 5,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1194,9 +1257,9 @@
   "Burnished Gauntlets": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 73,
-   "evasion": 66,
+   "required_level": 54,
+   "armour": 75,
+   "evasion": 68,
    "energy_shield": 0,
    "ward": 0
   },
@@ -1265,7 +1328,7 @@
   },
   "Carved Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 51,
    "armour": 89,
    "evasion": 81,
@@ -1320,7 +1383,7 @@
   "Ceremonial Halberd": {
    "class": "Two Hand Axe",
    "implicit": "Cannot use Projectile Attacks",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1373,7 +1436,7 @@
   },
   "Champion Cuirass": {
    "class": "Body Armour",
-   "implicit": "",
+   "implicit": "Grants (10-15)% of this item's Armour to Allies in your Presence",
    "required_level": 58,
    "armour": 446,
    "evasion": 0,
@@ -1398,6 +1461,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Charged Dirk": {
+   "class": "Dagger",
+   "implicit": "Impales inflicted with this Weapon are Electrified",
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Charmed Shoes": {
    "class": "Boots",
    "implicit": "",
@@ -1409,8 +1481,17 @@
   },
   "Charred Shortsword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 21,
+   "implicit": "Grants Skill: Parry\\nIgnites you inflict deal Damage (15-25)% faster",
+   "required_level": 22,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Chieftain Bow": {
+   "class": "Bow",
+   "implicit": "Targets can be affected by +1 of your Poisons at the same time",
+   "required_level": 76,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1421,6 +1502,15 @@
    "implicit": "",
    "required_level": 50,
    "armour": 390,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Chieftain Sword": {
+   "class": "Two Hand Sword",
+   "implicit": "Buried Blades are Ancestrally Boosted",
+   "required_level": 47,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -1436,10 +1526,19 @@
   },
   "Chiseled Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 33,
    "armour": 61,
    "evasion": 54,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Chronal Sceptre": {
+   "class": "Sceptre",
+   "implicit": "Grants Skill: Level (1-20) Transience",
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -1463,17 +1562,17 @@
   },
   "Cinquedea": {
    "class": "Dagger",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Extracts an additional Impale on Hit",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
   "Clamping Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nPhysical Damage is Pinning",
+   "required_level": 11,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1482,10 +1581,10 @@
   "Clandestine Jacket": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 201,
-   "energy_shield": 63,
+   "evasion": 208,
+   "energy_shield": 65,
    "ward": 0
   },
   "Clasped Sceptre": {
@@ -1498,9 +1597,18 @@
    "ward": 0
   },
   "Clay Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap",
+   "required_level": 5,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Claymore": {
+   "class": "Two Hand Sword",
+   "implicit": "Culling Strike against Unique Enemies",
+   "required_level": 51,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1533,6 +1641,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Clockwork Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "required_level": 57,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Closed Helm": {
    "class": "Helmet",
    "implicit": "",
@@ -1548,15 +1665,6 @@
    "required_level": 51,
    "armour": 0,
    "evasion": 118,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Coiled Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
-   "armour": 0,
-   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -1580,9 +1688,9 @@
   },
   "Colosseum Plate": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
-   "armour": 404,
+   "implicit": "Cannot be Light Stunned",
+   "required_level": 54,
+   "armour": 418,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -1616,7 +1724,7 @@
   },
   "Commander Sword": {
    "class": "One Hand Sword",
-   "implicit": "",
+   "implicit": "Grants Skill: Parry\\nRallies for (10-12)% of Weapon Damage",
    "required_level": 54,
    "armour": 0,
    "evasion": 0,
@@ -1644,7 +1752,16 @@
   "Condemned Talisman": {
    "class": "Talisman",
    "implicit": "(10-20)% increased Effect of your Mark Skills",
-   "required_level": 65,
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Conduit Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nGrants Skill: Level (1-20) Conduit",
+   "required_level": 38,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1661,16 +1778,25 @@
   },
   "Conqueror Plate": {
    "class": "Body Armour",
-   "implicit": "(30-40)% increased Stun Threshold",
-   "required_level": 68,
+   "implicit": "Intimidate enemies when they Hit you",
+   "required_level": 67,
    "armour": 496,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Conscripted Instrument": {
+   "class": "Crossbow",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
   "Construct Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "(15-25)% increased Cooldown Recovery Rate",
    "required_level": 38,
    "armour": 0,
    "evasion": 0,
@@ -1679,7 +1805,7 @@
   },
   "Construct Hammer": {
    "class": "One Hand Mace",
-   "implicit": "40% chance to Daze on Hit",
+   "implicit": "25% chance for Slam Skills to create Jagged Ground",
    "required_level": 36,
    "armour": 0,
    "evasion": 0,
@@ -1742,8 +1868,8 @@
   },
   "Corvus Mantle": {
    "class": "Body Armour",
-   "implicit": "+(20-30) to Spirit",
-   "required_level": 68,
+   "implicit": "Temporary Minion Skills have +(1-2) to Limit of Minions summoned",
+   "required_level": 67,
    "armour": 273,
    "evasion": 0,
    "energy_shield": 76,
@@ -1770,9 +1896,18 @@
   "Covert Hood": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 56,
+   "required_level": 57,
    "armour": 0,
-   "evasion": 257,
+   "evasion": 261,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Covetous Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "Leeches (15-20)% of Physical Damage as Life",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -1803,9 +1938,18 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Crescent Dagger": {
+   "class": "Dagger",
+   "implicit": "Ambushing Strikes are Lunaris Boosted",
+   "required_level": 79,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Crescent Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "Freeze you inflict can be Consumed +1 times before being removed",
    "required_level": 20,
    "armour": 0,
    "evasion": 0,
@@ -1814,7 +1958,7 @@
   },
   "Crescent Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 26,
    "armour": 50,
    "evasion": 44,
@@ -1833,7 +1977,7 @@
   "Critical Wand": {
    "class": "Wand",
    "implicit": "Grants Skill: Level (1-20) Chaos Bolt",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1841,8 +1985,8 @@
   },
   "Crone Knife": {
    "class": "Dagger",
-   "implicit": "Leeches 4% of Physical Damage as Mana",
-   "required_level": 6,
+   "implicit": "",
+   "required_level": 5,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -1859,7 +2003,7 @@
   },
   "Crown Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "(20-25)% Surpassing chance for Empowered Slams to cause an Aftershock",
    "required_level": 72,
    "armour": 0,
    "evasion": 0,
@@ -2003,8 +2147,17 @@
   },
   "Cumbrous Crossbow": {
    "class": "Crossbow",
-   "implicit": "+1 to maximum number of Summoned Ballista Totems",
-   "required_level": 52,
+   "implicit": "+1 to Ballista Totem Limit",
+   "required_level": 54,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Cursed Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "(10-20)% increased Parried Debuff Magnitude",
+   "required_level": 65,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2021,7 +2174,7 @@
   },
   "Cutlass": {
    "class": "One Hand Sword",
-   "implicit": "",
+   "implicit": "Grants Skill: Parry\\nReady Stance has 25% less Movement Speed Penalty",
    "required_level": 45,
    "armour": 0,
    "evasion": 0,
@@ -2039,8 +2192,8 @@
   },
   "Dark Blade": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Grants Skill: Parry\\nGrants (2-3) Rage on Hit\\nGains 1 to 2 Added Chaos damage per Rage",
+   "required_level": 63,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2049,16 +2202,7 @@
   "Dark Staff": {
    "class": "Staff",
    "implicit": "Grants Skill: Level (1-20) Dark Pact",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Dart Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2094,18 +2238,18 @@
   "Death Mask": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 163,
-   "energy_shield": 50,
+   "evasion": 153,
+   "energy_shield": 47,
    "ward": 0
   },
   "Decorated Helm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 146,
-   "evasion": 132,
+   "required_level": 54,
+   "armour": 151,
+   "evasion": 137,
    "energy_shield": 0,
    "ward": 0
   },
@@ -2120,8 +2264,8 @@
   },
   "Dedalian Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
-   "required_level": 56,
+   "implicit": "Aimed Shot",
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2157,10 +2301,10 @@
   "Deified Crest Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 112,
+   "required_level": 61,
+   "armour": 105,
    "evasion": 0,
-   "energy_shield": 31,
+   "energy_shield": 29,
    "ward": 0
   },
   "Dekharan Crest Shield": {
@@ -2210,9 +2354,18 @@
   },
   "Desolate Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
-   "required_level": 77,
+   "implicit": "(15-25)% increased Cooldown Recovery Rate",
+   "required_level": 75,
    "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Destroyer Mitts": {
+   "class": "Gloves",
+   "implicit": "",
+   "required_level": 61,
+   "armour": 153,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -2242,15 +2395,6 @@
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 0
-  },
-  "Devout Garb": {
-   "class": "Body Armour",
-   "implicit": "+(7-13)% to Chaos Resistance",
-   "required_level": 68,
-   "armour": 0,
-   "evasion": 248,
-   "energy_shield": 76,
    "ward": 0
   },
   "Diamond": {
@@ -2309,8 +2453,8 @@
   },
   "Double Limb Bow": {
    "class": "Bow",
-   "implicit": "",
-   "required_level": 56,
+   "implicit": "Repeatable Attacks have (20-25)% chance to Repeat an additional time",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2355,7 +2499,16 @@
   "Dread Hatchet": {
    "class": "One Hand Axe",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Dread Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Intimidate enemies in your Presence on kill",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2363,7 +2516,7 @@
   },
   "Dreaming Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "50% increased Broken Stance Magnitude",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -2397,9 +2550,18 @@
    "energy_shield": 62,
    "ward": 0
   },
+  "Druidic Staff": {
+   "class": "Staff",
+   "implicit": "Grants Skill: Level (1-20) Crushing Earth",
+   "required_level": 11,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Dualstring Bow": {
    "class": "Bow",
-   "implicit": "+50% Surpassing chance to fire an additional Arrow",
+   "implicit": "Bow Attacks have +50% Surpassing chance to fire an additional Projectile",
    "required_level": 28,
    "armour": 0,
    "evasion": 0,
@@ -2409,7 +2571,7 @@
   "Dueling Wand": {
    "class": "Wand",
    "implicit": "Grants Skill: Level (1-20) Spellslinger",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2453,7 +2615,7 @@
   },
   "Dyad Crossbow": {
    "class": "Crossbow",
-   "implicit": "Loads an additional bolt",
+   "implicit": "Rain Skills fire an additional Projectile",
    "required_level": 20,
    "armour": 0,
    "evasion": 0,
@@ -2490,28 +2652,19 @@
   "Elaborate Sandals": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 68,
+   "energy_shield": 64,
    "ward": 0
   },
   "Elegant Crossbow": {
    "class": "Crossbow",
-   "implicit": "(20-30)% chance to Pierce an Enemy",
+   "implicit": "Bolts Pierce 1 additional target",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 0
-  },
-  "Elegant Focus": {
-   "class": "Focus",
-   "implicit": "",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 47,
    "ward": 0
   },
   "Elegant Glaive": {
@@ -2634,19 +2787,19 @@
   "Embroidered Boots": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 222,
+   "evasion": 209,
    "energy_shield": 0,
    "ward": 0
   },
   "Embroidered Gloves": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 38,
+   "energy_shield": 39,
    "ward": 0
   },
   "Emerald": {
@@ -2697,9 +2850,9 @@
   "Engraved Bracers": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 148,
+   "evasion": 139,
    "energy_shield": 0,
    "ward": 0
   },
@@ -2714,8 +2867,8 @@
   },
   "Engraved Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
-   "required_level": 72,
+   "implicit": "Loads an additional bolt",
+   "required_level": 70,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2741,7 +2894,7 @@
   },
   "Engraved Knife": {
    "class": "Dagger",
-   "implicit": "",
+   "implicit": "Damage of Ambushing Hits with this weapon is Lucky",
    "required_level": 27,
    "armour": 0,
    "evasion": 0,
@@ -2750,8 +2903,8 @@
   },
   "Enlightened Robe": {
    "class": "Body Armour",
-   "implicit": "(40-50)% increased Mana Regeneration Rate",
-   "required_level": 68,
+   "implicit": "(25-35)% increased effect of Arcane Surge on you",
+   "required_level": 73,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 138,
@@ -2759,8 +2912,8 @@
   },
   "Esoteric Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "(15-20)% chance to double Projectiles of Merging Skills",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2795,8 +2948,8 @@
   },
   "Execratus Hammer": {
    "class": "One Hand Mace",
-   "implicit": "",
-   "required_level": 55,
+   "implicit": "Gain 1 Reckoning when Hit by an Enemy",
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2822,10 +2975,10 @@
   },
   "Exquisite Vest": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Ignore all Movement Penalties from Armour",
+   "required_level": 61,
    "armour": 0,
-   "evasion": 451,
+   "evasion": 425,
    "energy_shield": 0,
    "ward": 0
   },
@@ -2833,6 +2986,15 @@
    "class": "One Hand Axe",
    "implicit": "Has no Accuracy Penalty from Range",
    "required_level": 16,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Extravagant Crossbow": {
+   "class": "Crossbow",
+   "implicit": "(15-20)% chance to double Projectiles of Merging Skills",
+   "required_level": 79,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2858,8 +3020,8 @@
   },
   "Falchion": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 33,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -2957,7 +3119,7 @@
   },
   "Feathered Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 37,
    "armour": 67,
    "evasion": 60,
@@ -2971,6 +3133,15 @@
    "armour": 0,
    "evasion": 0,
    "energy_shield": 54,
+   "ward": 0
+  },
+  "Featherweight Boots": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
    "ward": 0
   },
   "Felled Greatclub": {
@@ -3002,7 +3173,7 @@
   },
   "Fine Belt": {
    "class": "Belt",
-   "implicit": "Has (1-3) Charm Slot\\nFlasks gain 0.17 charges per Second",
+   "implicit": "Has (1-3) Charm Slot\\nFlasks gain (0.25-0.33) charges per Second",
    "required_level": 62,
    "armour": 0,
    "evasion": 0,
@@ -3047,17 +3218,17 @@
   },
   "Fists of Stone": {
    "class": "Gloves",
-   "implicit": "{unscalable}Has +3 to Evasion Rating per player level\\n{unscalable}Has +1 to maximum Energy Shield per player level",
+   "implicit": "{unscalable}Has +3 to Evasion Rating per 2 player levels\\n{unscalable}Has +1 to maximum Energy Shield per 2 player levels",
    "required_level": 0,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
-  "Flanged Greatblade": {
+  "Flamberge": {
    "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "Hits have (10-15)% chance to refresh Bleeding Duration",
+   "required_level": 71,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3102,7 +3273,7 @@
   "Flexed Crossbow": {
    "class": "Crossbow",
    "implicit": "(20-30)% increased Bolt Speed",
-   "required_level": 77,
+   "required_level": 67,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3111,9 +3282,18 @@
   "Flexile Sabatons": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 109,
-   "evasion": 99,
+   "required_level": 54,
+   "armour": 113,
+   "evasion": 102,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Flourished Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 33,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -3164,7 +3344,7 @@
   },
   "Forked Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
+   "implicit": "Grants Skill: Spear Throw\\nFinal Strikes can be performed twice in succession",
    "required_level": 26,
    "armour": 0,
    "evasion": 0,
@@ -3182,7 +3362,7 @@
   },
   "Fortified Hammer": {
    "class": "One Hand Mace",
-   "implicit": "40% chance to Daze on Hit",
+   "implicit": "25% chance for Slam Skills to create Jagged Ground",
    "required_level": 79,
    "armour": 0,
    "evasion": 0,
@@ -3236,7 +3416,7 @@
   },
   "Frigid Wand": {
    "class": "Wand",
-   "implicit": "Grants Skill: Level (1-20) Chaos Bolt",
+   "implicit": "Grants Skill: Level (1-20) Shard of Winter",
    "required_level": 45,
    "armour": 0,
    "evasion": 0,
@@ -3272,7 +3452,7 @@
   },
   "Fur-lined Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 48,
    "armour": 85,
    "evasion": 76,
@@ -3282,9 +3462,9 @@
   "Furtive Wraps": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 66,
+   "evasion": 68,
    "energy_shield": 21,
    "ward": 0
   },
@@ -3309,9 +3489,9 @@
   "Gallant Helm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 179,
-   "evasion": 163,
+   "required_level": 61,
+   "armour": 169,
+   "evasion": 153,
    "energy_shield": 0,
    "ward": 0
   },
@@ -3371,7 +3551,7 @@
   },
   "Gemini Bow": {
    "class": "Bow",
-   "implicit": "+50% Surpassing chance to fire an additional Arrow",
+   "implicit": "Bow Attacks have +50% Surpassing chance to fire an additional Projectile",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -3380,7 +3560,7 @@
   },
   "Gemini Crossbow": {
    "class": "Crossbow",
-   "implicit": "Loads an additional bolt",
+   "implicit": "Rain Skills fire an additional Projectile",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -3408,7 +3588,7 @@
   "Giant Maul": {
    "class": "Two Hand Mace",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3417,19 +3597,19 @@
   "Gilded Vestments": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
-   "armour": 222,
+   "required_level": 54,
+   "armour": 230,
    "evasion": 0,
-   "energy_shield": 63,
+   "energy_shield": 65,
    "ward": 0
   },
   "Gilt Leggings": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 109,
+   "required_level": 54,
+   "armour": 113,
    "evasion": 0,
-   "energy_shield": 31,
+   "energy_shield": 32,
    "ward": 0
   },
   "Glacial Fortress": {
@@ -3443,7 +3623,7 @@
   },
   "Gladiator Armour": {
    "class": "Body Armour",
-   "implicit": "",
+   "implicit": "Generate 1 Glory when Hit by an Enemy",
    "required_level": 58,
    "armour": 245,
    "evasion": 223,
@@ -3497,9 +3677,9 @@
   },
   "Glorious Plate": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 496,
+   "implicit": "Skills generate (3-5) Glory when you Warcry",
+   "required_level": 61,
+   "armour": 467,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -3567,6 +3747,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Golden Bracers": {
+   "class": "Gloves",
+   "implicit": "",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Golden Caligae": {
    "class": "Boots",
    "implicit": "+(8-16)% to all Elemental Resistances",
@@ -3589,6 +3778,15 @@
    "class": "Shield",
    "implicit": "+(11-19)% to Chaos Resistance",
    "required_level": 15,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Golden Greaves": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 0,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3630,9 +3828,27 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Golden Plate": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Golden Shield": {
+   "class": "Shield",
+   "implicit": "",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Golden Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 80,
    "armour": 145,
    "evasion": 132,
@@ -3641,8 +3857,8 @@
   },
   "Golden Visage": {
    "class": "Helmet",
-   "implicit": "+(8-16)% to all Elemental Resistances",
-   "required_level": 12,
+   "implicit": "",
+   "required_level": 0,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3678,8 +3894,8 @@
   "Goliath Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 57,
-   "armour": 288,
+   "required_level": 58,
+   "armour": 293,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -3693,10 +3909,19 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Gothic Sword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\nYour Strikes are Vampirically Boosted once every 6 seconds",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Graceful Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
-   "required_level": 56,
+   "implicit": "Gain 1 Tailwind after expending a total of 10 Combo",
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3747,15 +3972,6 @@
    "energy_shield": 17,
    "ward": 0
   },
-  "Grand Mitts": {
-   "class": "Gloves",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 162,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Grand Regalia": {
    "class": "Body Armour",
    "implicit": "",
@@ -3776,10 +3992,10 @@
   },
   "Grand Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 112,
-   "evasion": 102,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 61,
+   "armour": 105,
+   "evasion": 96,
    "energy_shield": 0,
    "ward": 0
   },
@@ -3813,7 +4029,7 @@
   "Great Flail": {
    "class": "Flail",
    "implicit": "",
-   "required_level": 58,
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3821,8 +4037,8 @@
   },
   "Greatbow": {
    "class": "Bow",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "+20% to Maximum Quality\\n50% reduced Projectile Range",
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3849,7 +4065,16 @@
   "Greatmace": {
    "class": "Two Hand Mace",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Greatsword": {
+   "class": "Two Hand Sword",
+   "implicit": "25% increased Melee Strike Range with this weapon",
+   "required_level": 73,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3902,7 +4127,7 @@
   },
   "Guardian Bow": {
    "class": "Bow",
-   "implicit": "(25-35)% chance to Chain an additional time",
+   "implicit": "Projectile Attacks have (25-35)% chance to Chain",
    "required_level": 77,
    "armour": 0,
    "evasion": 0,
@@ -3912,8 +4137,8 @@
   "Guardian Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 325,
+   "required_level": 61,
+   "armour": 306,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -3975,7 +4200,7 @@
   "Hallowed Sceptre": {
    "class": "Sceptre",
    "implicit": "Grants Skill: Level (1-20) Skeletal Warrior Minion",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -3984,18 +4209,18 @@
   "Hardened Bracers": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 120,
+   "evasion": 124,
    "energy_shield": 0,
    "ward": 0
   },
   "Hardleather Coat": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 56,
+   "implicit": "Gain Deflection Rating equal to (15-20)% of Evasion Rating",
+   "required_level": 58,
    "armour": 0,
-   "evasion": 392,
+   "evasion": 405,
    "energy_shield": 0,
    "ward": 0
   },
@@ -4010,7 +4235,7 @@
   },
   "Hardwood Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 0,
    "armour": 10,
    "evasion": 7,
@@ -4028,11 +4253,11 @@
   },
   "Havoc Raiment": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Offering Skills have (20-30)% increased Buff effect",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 138,
+   "energy_shield": 131,
    "ward": 0
   },
   "Hawker's Jacket": {
@@ -4064,7 +4289,7 @@
   },
   "Heavy Belt": {
    "class": "Belt",
-   "implicit": "(20-30)% increased Stun Threshold\\nHas (1-3) Charm Slot",
+   "implicit": "Has (1-3) Charm Slot\\n(20-30)% increased Stun Threshold",
    "required_level": 50,
    "armour": 0,
    "evasion": 0,
@@ -4073,8 +4298,8 @@
   },
   "Heavy Bow": {
    "class": "Bow",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Mark Skills have +1 to Limit",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4107,6 +4332,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Heavy Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nTrap Rearm time is 4 seconds\\nTraps have 100% Surpassing Chance to Rearm",
+   "required_level": 77,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Hefty Quarterstaff": {
    "class": "Quarterstaff",
    "implicit": "(20-50)% chance to Daze on Hit",
@@ -4127,8 +4361,8 @@
   },
   "Helix Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
-   "required_level": 65,
+   "implicit": "Grants Skill: Spear Throw\\nPhysical Damage with Hits is Lucky",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4154,10 +4388,10 @@
   },
   "Heroic Armour": {
    "class": "Body Armour",
-   "implicit": "+(60-80) to maximum Life",
-   "required_level": 65,
-   "armour": 273,
-   "evasion": 248,
+   "implicit": "Banner Skills have (12-20)% increased Aura Magnitudes",
+   "required_level": 61,
+   "armour": 257,
+   "evasion": 234,
    "energy_shield": 0,
    "ward": 0
   },
@@ -4168,6 +4402,15 @@
    "armour": 0,
    "evasion": 20,
    "energy_shield": 13,
+   "ward": 0
+  },
+  "Hexed Blade": {
+   "class": "Dagger",
+   "implicit": "",
+   "required_level": 67,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
    "ward": 0
   },
   "Hexer's Robe": {
@@ -4188,11 +4431,29 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Holy Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Purifies on Killing Blow",
+   "required_level": 75,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Homeguard Greathelm": {
    "class": "Helmet",
    "implicit": "",
    "required_level": 51,
    "armour": 260,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Honed Dagger": {
+   "class": "Dagger",
+   "implicit": "",
+   "required_level": 72,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -4210,6 +4471,15 @@
    "class": "One Hand Axe",
    "implicit": "Grants 1 Rage on Hit",
    "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Hook Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSnares targets Hit",
+   "required_level": 76,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4237,6 +4507,15 @@
    "class": "Talisman",
    "implicit": "+(14-18)% to Block chance",
    "required_level": 55,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Hungering Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Leeches (10-15)% of Physical Damage as Life",
+   "required_level": 67,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4317,16 +4596,25 @@
   "Imperial Robe": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 115,
+   "energy_shield": 119,
    "ward": 0
   },
-  "Incense Trap": {
-   "class": "TrapTool",
-   "implicit": "(20-30)% increased Cooldown Recovery Rate for throwing Traps",
-   "required_level": 0,
+  "Imperial Sword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\nRallies for (10-12)% of Weapon Damage",
+   "required_level": 78,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Infernal Crossbow": {
+   "class": "Crossbow",
+   "implicit": "20% more Ignite duration",
+   "required_level": 77,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4350,6 +4638,15 @@
    "energy_shield": 31,
    "ward": 0
   },
+  "Intricate Crossbow": {
+   "class": "Crossbow",
+   "implicit": "(10-15)% reduced Movement Speed Penalty from using Skills while moving",
+   "required_level": 73,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Intricate Gloves": {
    "class": "Gloves",
    "implicit": "",
@@ -4357,15 +4654,6 @@
    "armour": 0,
    "evasion": 0,
    "energy_shield": 27,
-   "ward": 0
-  },
-  "Intricate Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
    "ward": 0
   },
   "Invoking Belt": {
@@ -4408,15 +4696,6 @@
    "class": "Flail",
    "implicit": "",
    "required_level": 16,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Iron Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 6,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4487,7 +4766,7 @@
   },
   "Ironwood Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 45,
    "armour": 80,
    "evasion": 72,
@@ -4514,7 +4793,7 @@
   },
   "Jade Club": {
    "class": "One Hand Mace",
-   "implicit": "Always Hits",
+   "implicit": "Generate 1 Glory when you kill an enemy",
    "required_level": 49,
    "armour": 0,
    "evasion": 0,
@@ -4541,7 +4820,7 @@
   },
   "Jagged Greataxe": {
    "class": "Two Hand Axe",
-   "implicit": "(15-25)% chance to cause Bleeding on Hit",
+   "implicit": "(15-25)% chance to inflict Bleeding on Hit",
    "required_level": 40,
    "armour": 0,
    "evasion": 0,
@@ -4550,8 +4829,17 @@
   },
   "Jagged Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals Damage (10-20)% faster",
+   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals damage (10-20)% faster",
    "required_level": 59,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Jaw Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nPhysical Damage is Pinning",
+   "required_level": 67,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4629,6 +4917,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Kalguuran Shortsword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\n+1 to maximum Sockets",
+   "required_level": 73,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Kamasan Tiara": {
    "class": "Helmet",
    "implicit": "",
@@ -4636,15 +4933,6 @@
    "armour": 0,
    "evasion": 0,
    "energy_shield": 103,
-   "ward": 0
-  },
-  "Keen Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 45,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
    "ward": 0
   },
   "Keth Raiment": {
@@ -4660,6 +4948,15 @@
    "class": "Two Hand Sword",
    "implicit": "",
    "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Khanda": {
+   "class": "Two Hand Sword",
+   "implicit": "Breaks (100-150) Armour on Hit",
+   "required_level": 77,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4692,10 +4989,10 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Kris Knife": {
-   "class": "Dagger",
-   "implicit": "",
-   "required_level": 49,
+  "Kopis": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 51,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4730,16 +5027,16 @@
   },
   "Lamellar Mail": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
-   "armour": 222,
-   "evasion": 201,
+   "implicit": "(15-20)% increased Cooldown Recovery Rate",
+   "required_level": 54,
+   "armour": 230,
+   "evasion": 208,
    "energy_shield": 0,
    "ward": 0
   },
   "Lament Amulet": {
    "class": "Amulet",
-   "implicit": "-1 Prefix Modifier allowed\\n{variant:1}Grants Skill: Level (1-20) Arctic Armour\\n{variant:2}Grants Skill: Level (1-20) Herald of Ash\\n{variant:3}Grants Skill: Level (1-20) Herald of Ice\\n{variant:4}Grants Skill: Level (1-20) Herald of Thunder\\n{variant:5}Grants Skill: Level (1-20) Plague Bearer\\n{variant:6}Grants Skill: Level (1-20) Barrier Invocation\\n{variant:7}Grants Skill: Level (1-20) Lingering Illusion\\n{variant:8}Grants Skill: Level (1-20) Ghost Dance\\n{variant:9}Grants Skill: Level (1-20) Mana Remnants\\n{variant:10}Grants Skill: Level (1-20) Magma Barrier\\n{variant:11}Grants Skill: Level (1-20) Raging Spirits\\n{variant:12}Grants Skill: Level (1-20) Wind Dancer\\n{variant:13}Grants Skill: Level (1-20) Cast on Minion Death\\n{variant:14}Grants Skill: Level (1-20) Scavenged Plating\\n{variant:15}Grants Skill: Level (1-20) War Banner\\n{variant:16}Grants Skill: Level (1-20) Defiance Banner\\n{variant:17}Grants Skill: Level (1-20) Dread Banner\\n{variant:18}Grants Skill: Level (1-20) Time of Need\\n{variant:19}Grants Skill: Level (1-20) Attrition\\n{variant:20}Grants Skill: Level (1-20) Charge Regulation\\n{variant:21}Grants Skill: Level (1-20) Shard Scavenger\\n{variant:22}Grants Skill: Level (1-20) Overwhelming Presence\\n{variant:23}Grants Skill: Level (1-20) Alchemist's Boon\\n{variant:24}Grants Skill: Level (1-20) Reaper's Invocation\\n{variant:25}Grants Skill: Level (1-20) Berserk\\n{variant:26}Grants Skill: Level (1-20) Herald of Plague\\n{variant:27}Grants Skill: Level (1-20) Herald of Blood\\n{variant:28}Grants Skill: Level (1-20) Withering Presence\\n{variant:29}Grants Skill: Level (1-20) Ravenous Swarm\\n{variant:30}Grants Skill: Level (1-20) Combat Frenzy\\n{variant:31}Grants Skill: Level (1-20) Trail of Caltrops\\n{variant:32}Grants Skill: Level (1-20) Convalescence\\n{variant:33}Grants Skill: Level (1-20) Iron Ward\\n{variant:34}Grants Skill: Level (1-20) Siphon Elements\\n{variant:35}Grants Skill: Level (1-20) Briarpatch\\n{variant:36}Grants Skill: Level (1-20) Savage Fury\\n{variant:37}Grants Skill: Level (1-20) Barkskin",
+   "implicit": "-1 Prefix Modifier allowed\\n{variant:1}Grants Skill: Level (1-20) Arctic Armour\\n{variant:2}Grants Skill: Level (1-20) Herald of Ash\\n{variant:3}Grants Skill: Level (1-20) Herald of Ice\\n{variant:4}Grants Skill: Level (1-20) Herald of Thunder\\n{variant:5}Grants Skill: Level (1-20) Plague Bearer\\n{variant:6}Grants Skill: Level (1-20) Barrier Invocation\\n{variant:7}Grants Skill: Level (1-20) Lingering Illusion\\n{variant:8}Grants Skill: Level (1-20) Ghost Dance\\n{variant:9}Grants Skill: Level (1-20) Mana Remnants\\n{variant:10}Grants Skill: Level (1-20) Magma Barrier\\n{variant:11}Grants Skill: Level (1-20) Arcane Parry\\n{variant:12}Grants Skill: Level (1-20) Raging Spirits\\n{variant:13}Grants Skill: Level (1-20) Wind Dancer\\n{variant:14}Grants Skill: Level (1-20) Cast on Minion Death\\n{variant:15}Grants Skill: Level (1-20) Scavenged Plating\\n{variant:16}Grants Skill: Level (1-20) War Banner\\n{variant:17}Grants Skill: Level (1-20) Defiance Banner\\n{variant:18}Grants Skill: Level (1-20) Dread Banner\\n{variant:19}Grants Skill: Level (1-20) Time of Need\\n{variant:20}Grants Skill: Level (1-20) Attrition\\n{variant:21}Grants Skill: Level (1-20) Charge Regulation\\n{variant:22}Grants Skill: Level (1-20) Shard Scavenger\\n{variant:23}Grants Skill: Level (1-20) Overwhelming Presence\\n{variant:24}Grants Skill: Level (1-20) Alchemist's Boon\\n{variant:25}Grants Skill: Level (1-20) Reaper's Invocation\\n{variant:26}Grants Skill: Level (1-20) Berserk\\n{variant:27}Grants Skill: Level (1-20) Herald of Plague\\n{variant:28}Grants Skill: Level (1-20) Herald of Blood\\n{variant:29}Grants Skill: Level (1-20) Withering Presence\\n{variant:30}Grants Skill: Level (1-20) Ravenous Swarm\\n{variant:31}Grants Skill: Level (1-20) Combat Frenzy\\n{variant:32}Grants Skill: Level (1-20) Trail of Caltrops\\n{variant:33}Grants Skill: Level (1-20) Convalescence\\n{variant:34}Grants Skill: Level (1-20) Iron Ward\\n{variant:35}Grants Skill: Level (1-20) Siphon Elements\\n{variant:36}Grants Skill: Level (1-20) Briarpatch\\n{variant:37}Grants Skill: Level (1-20) Savage Fury\\n{variant:38}Grants Skill: Level (1-20) Barkskin\\n{variant:39}Grants Skill: Level (1-20) Seething Metal\\n{variant:40}Grants Skill: Level (1-20) Scrap Collector\\n{variant:41}Grants Skill: Level (1-20) Jagged Edge\\n{variant:42}Grants Skill: Level (1-20) Spirits of Solerai",
    "required_level": 42,
    "armour": 0,
    "evasion": 0,
@@ -4776,10 +5073,10 @@
   "Lavish Crown": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 146,
+   "required_level": 54,
+   "armour": 151,
    "evasion": 0,
-   "energy_shield": 42,
+   "energy_shield": 43,
    "ward": 0
   },
   "Layered Gauntlets": {
@@ -4810,9 +5107,9 @@
    "ward": 0
   },
   "Lead Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nTrap Rearm time is 4 seconds\\nTraps have 100% Surpassing Chance to Rearm",
+   "required_level": 48,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4857,9 +5154,9 @@
   "Leatherplate Boots": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 180,
+   "evasion": 186,
    "energy_shield": 0,
    "ward": 0
   },
@@ -4876,6 +5173,15 @@
    "class": "Flask",
    "implicit": "",
    "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Lethal Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap",
+   "required_level": 74,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4901,7 +5207,7 @@
   },
   "Linen Belt": {
    "class": "Belt",
-   "implicit": "(20-30)% increased Mana Recovery from Flasks\\nHas (1-3) Charm Slot",
+   "implicit": "Has (1-3) Charm Slot\\n(30-40)% increased Mana Recovery from Flasks",
    "required_level": 0,
    "armour": 0,
    "evasion": 0,
@@ -4926,6 +5232,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Lithe Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "",
+   "required_level": 72,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Lizardscale Boots": {
    "class": "Boots",
    "implicit": "",
@@ -4941,6 +5256,15 @@
    "required_level": 62,
    "armour": 0,
    "evasion": 432,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Loaded Belt": {
+   "class": "Belt",
+   "implicit": "Has (1-3) Charm Slot\\nGrenade Skills have +1 Cooldown Use\\nAmmunition Skills load (100-150)% increased number of Bolts",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -4973,8 +5297,8 @@
   },
   "Lumen Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "Your Strikes are Holyflame Boosted once every 8 seconds",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -4991,7 +5315,7 @@
   },
   "Lunar Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "Freeze you inflict can be Consumed +1 times before being removed",
    "required_level": 72,
    "armour": 0,
    "evasion": 0,
@@ -5025,22 +5349,22 @@
    "energy_shield": 73,
    "ward": 0
   },
-  "Magus Focus": {
-   "class": "Focus",
-   "implicit": "",
-   "required_level": 65,
+  "Machete": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 75,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 56,
+   "energy_shield": 0,
    "ward": 0
   },
   "Magus Tiara": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 90,
+   "energy_shield": 86,
    "ward": 0
   },
   "Mail Belt": {
@@ -5054,19 +5378,10 @@
   },
   "Mail Breaker": {
    "class": "Dagger",
-   "implicit": "Breaks (400-500) Armour on Critical Hit",
+   "implicit": "Ambushing Hits with this weapon Break (400-500) Armour",
    "required_level": 45,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Mail Coat": {
-   "class": "Body Armour",
-   "implicit": "(20-30)% reduced Slowing Potency of Debuffs on You",
-   "required_level": 68,
-   "armour": 0,
-   "evasion": 451,
    "energy_shield": 0,
    "ward": 0
   },
@@ -5097,6 +5412,15 @@
    "energy_shield": 37,
    "ward": 0
   },
+  "Maji Platemail": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 303,
+   "evasion": 276,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Maji Talisman": {
    "class": "Talisman",
    "implicit": "+(7-10) to Maximum Rage",
@@ -5117,7 +5441,7 @@
   },
   "Mammoth Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 65,
    "armour": 112,
    "evasion": 102,
@@ -5153,7 +5477,7 @@
   },
   "Marauding Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "Breaks (150-250) Armour on Hit",
    "required_level": 77,
    "armour": 0,
    "evasion": 0,
@@ -5162,7 +5486,7 @@
   },
   "Marching Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "(20-25)% Surpassing chance for Empowered Slams to cause an Aftershock",
    "required_level": 54,
    "armour": 0,
    "evasion": 0,
@@ -5214,10 +5538,28 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Masterwork Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\n+1 to Trap Limit",
+   "required_level": 78,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Mechanised Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "required_level": 79,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Medallion Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5252,7 +5594,7 @@
   },
   "Mercenary Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 51,
    "armour": 89,
    "evasion": 81,
@@ -5261,8 +5603,8 @@
   },
   "Messer": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "Grants Skill: Parry\\nReady Stance has 25% less Movement Speed Penalty",
+   "required_level": 77,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5273,6 +5615,15 @@
    "implicit": "Grants Skill: Raise Shield",
    "required_level": 48,
    "armour": 154,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Midnight Dirk": {
+   "class": "Dagger",
+   "implicit": "Ambushing Hits with this weapon inflict Bleeding",
+   "required_level": 74,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -5304,19 +5655,37 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Molten Shortsword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\nIgnites you inflict deal Damage (15-25)% faster",
+   "required_level": 79,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Monastic Garb": {
    "class": "Body Armour",
    "implicit": "",
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 223,
+   "energy_shield": 69,
+   "ward": 0
+  },
+  "Montante": {
+   "class": "Two Hand Sword",
+   "implicit": "Bejewelled",
    "required_level": 56,
    "armour": 0,
-   "evasion": 216,
-   "energy_shield": 67,
+   "evasion": 0,
+   "energy_shield": 0,
    "ward": 0
   },
   "Monument Greataxe": {
    "class": "Two Hand Axe",
    "implicit": "",
-   "required_level": 57,
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5325,15 +5694,15 @@
   "Monument Greaves": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 199,
+   "required_level": 54,
+   "armour": 206,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
   "Moon Dagger": {
    "class": "Dagger",
-   "implicit": "",
+   "implicit": "Ambushing Strikes are Lunaris Boosted",
    "required_level": 20,
    "armour": 0,
    "evasion": 0,
@@ -5342,8 +5711,17 @@
   },
   "Morning Star": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "(15-20)% chance to Sunder Fully Broken Armour on hit",
    "required_level": 45,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Mortuary Sword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\nParried Debuff lasts for an additional +1 second",
+   "required_level": 67,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5351,10 +5729,10 @@
   },
   "Mosaic Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 91,
-   "evasion": 82,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 54,
+   "armour": 94,
+   "evasion": 85,
    "energy_shield": 0,
    "ward": 0
   },
@@ -5397,10 +5775,10 @@
   "Noble Circlet": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 76,
+   "energy_shield": 78,
    "ward": 0
   },
   "Noble Greathelm": {
@@ -5459,7 +5837,7 @@
   },
   "Obliterator Bow": {
    "class": "Bow",
-   "implicit": "50% reduced Projectile Range",
+   "implicit": "Bow Rain Skills fire 50% increased number of Projectiles",
    "required_level": 78,
    "armour": 0,
    "evasion": 0,
@@ -5468,17 +5846,8 @@
   },
   "Obsidian Dagger": {
    "class": "Dagger",
-   "implicit": "",
+   "implicit": "Ambushing Hits with this weapon inflict Bleeding",
    "required_level": 33,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Obsidian Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 36,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5565,6 +5934,15 @@
    "energy_shield": 48,
    "ward": 0
   },
+  "Oracular Focus": {
+   "class": "Focus",
+   "implicit": "",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 54,
+   "ward": 0
+  },
   "Orichalcum Spear": {
    "class": "Spear",
    "implicit": "Grants Skill: Spear Throw",
@@ -5604,9 +5982,9 @@
   "Ornate Gauntlets": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
-   "armour": 89,
-   "evasion": 81,
+   "required_level": 61,
+   "armour": 84,
+   "evasion": 77,
    "energy_shield": 0,
    "ward": 0
   },
@@ -5615,6 +5993,24 @@
    "implicit": "",
    "required_level": 70,
    "armour": 256,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Ornate Knife": {
+   "class": "Dagger",
+   "implicit": "Damage of Ambushing Hits with this weapon is Lucky",
+   "required_level": 77,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Ornate Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Bejewelled",
+   "required_level": 74,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -5644,6 +6040,15 @@
    "armour": 749,
    "evasion": 0,
    "energy_shield": 220,
+   "ward": 0
+  },
+  "Overclad Armour": {
+   "class": "Body Armour",
+   "implicit": "Gain (5-8)% of Evasion Rating as extra Armour",
+   "required_level": 73,
+   "armour": 273,
+   "evasion": 248,
+   "energy_shield": 0,
    "ward": 0
   },
   "Padded Leggings": {
@@ -5703,7 +6108,7 @@
   "Paralysing Staff": {
    "class": "Staff",
    "implicit": "Grants Skill: Level (1-20) Enervating Nova",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5720,8 +6125,8 @@
   },
   "Parrying Dagger": {
    "class": "Dagger",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5783,7 +6188,7 @@
   },
   "Pelage Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 8,
    "armour": 21,
    "evasion": 17,
@@ -5810,7 +6215,7 @@
   },
   "Penetrating Quiver": {
    "class": "Quiver",
-   "implicit": "100% chance to Pierce an Enemy",
+   "implicit": "+100% Surpassing chance to Pierce a target",
    "required_level": 55,
    "armour": 0,
    "evasion": 0,
@@ -5837,7 +6242,7 @@
   },
   "Perching Staff": {
    "class": "Staff",
-   "implicit": "Grants Skill: Level (1-20) Spiraling Conspiracy",
+   "implicit": "Grants Skill: Level (1-20) Spiralling Conspiracy",
    "required_level": 65,
    "armour": 0,
    "evasion": 0,
@@ -5856,8 +6261,17 @@
   "Phalanx Tower Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 166,
+   "required_level": 54,
+   "armour": 171,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Phantom Kris": {
+   "class": "Dagger",
+   "implicit": "+(5-7) to Maximum Darkness",
+   "required_level": 49,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -5882,7 +6296,7 @@
   },
   "Piercing Crossbow": {
    "class": "Crossbow",
-   "implicit": "(20-30)% chance to Pierce an Enemy",
+   "implicit": "Bolts Pierce 1 additional target",
    "required_level": 50,
    "armour": 0,
    "evasion": 0,
@@ -5901,16 +6315,16 @@
   "Pious Leggings": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 134,
+   "required_level": 61,
+   "armour": 126,
    "evasion": 0,
-   "energy_shield": 37,
+   "energy_shield": 35,
    "ward": 0
   },
-  "Pious Sceptre": {
-   "class": "Sceptre",
-   "implicit": "Grants Skill: Level (1-20) Skeletal Warrior Minion",
-   "required_level": 58,
+  "Pious Quarterstaff": {
+   "class": "Quarterstaff",
+   "implicit": "(10-12)% increased Spirit",
+   "required_level": 76,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -5931,6 +6345,15 @@
    "required_level": 45,
    "armour": 64,
    "evasion": 58,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Plate Piercer": {
+   "class": "Dagger",
+   "implicit": "Ambushing Hits with this weapon Break (1500-2000) Armour",
+   "required_level": 75,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -5963,7 +6386,7 @@
   },
   "Plated Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "(20-25)% Surpassing chance for Empowered Slams to cause an Aftershock",
    "required_level": 26,
    "armour": 0,
    "evasion": 0,
@@ -5979,15 +6402,6 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Plated Raiment": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 58,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 126,
-   "ward": 0
-  },
   "Plated Vestments": {
    "class": "Body Armour",
    "implicit": "",
@@ -5995,6 +6409,15 @@
    "armour": 249,
    "evasion": 0,
    "energy_shield": 70,
+   "ward": 0
+  },
+  "Plumed Cap": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 279,
+   "energy_shield": 0,
    "ward": 0
   },
   "Plumed Focus": {
@@ -6026,7 +6449,7 @@
   },
   "Polished Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 54,
    "armour": 94,
    "evasion": 85,
@@ -6035,7 +6458,7 @@
   },
   "Portent Amulet": {
    "class": "Amulet",
-   "implicit": "-1 Suffix Modifier allowed\\n{variant:1}Grants Skill: Level (1-20) Wolf Pack\\n{variant:2}Grants Skill: Level (1-20) Blink\\n{variant:3}Grants Skill: Level (1-20) Elemental Invocation\\n{variant:4}Grants Skill: Level (1-20) Elemental Conflux\\n{variant:5}Grants Skill: Level (1-20) Sacrifice\\n{variant:6}Grants Skill: Level (1-20) Mirage Archer\\n{variant:7}Grants Skill: Level (1-20) Feral Invocation",
+   "implicit": "-1 Suffix Modifier allowed\\n{variant:1}Grants Skill: Level (1-20) Wolf Pack\\n{variant:2}Grants Skill: Level (1-20) Blink\\n{variant:3}Grants Skill: Level (1-20) Elemental Invocation\\n{variant:4}Grants Skill: Level (1-20) Elemental Conflux\\n{variant:5}Grants Skill: Level (1-20) Sacrifice\\n{variant:6}Grants Skill: Level (1-20) Projected Mirage\\n{variant:7}Grants Skill: Level (1-20) Feral Invocation\\n{variant:8}Grants Skill: Level (1-20) Grim Bargain\\n{variant:9}Grants Skill: Level (1-20) Cloak of Darkness",
    "required_level": 42,
    "armour": 0,
    "evasion": 0,
@@ -6045,7 +6468,7 @@
   "Precise Greathammer": {
    "class": "Two Hand Mace",
    "implicit": "",
-   "required_level": 54,
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6078,10 +6501,19 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Primordial Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "Bejewelled",
+   "required_level": 90,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Primordial Wand": {
    "class": "Wand",
    "implicit": "Grants Skill: Level (1-20) Wither",
-   "required_level": 56,
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6099,7 +6531,7 @@
   "Profane Cleaver": {
    "class": "One Hand Axe",
    "implicit": "",
-   "required_level": 54,
+   "required_level": 57,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6107,8 +6539,17 @@
   },
   "Pronged Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
+   "implicit": "Grants Skill: Spear Throw\\nFinal Strikes can be performed twice in succession",
    "required_level": 72,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Prospero's Coin": {
+   "class": "Prospero's Coin",
+   "implicit": "",
+   "required_level": 0,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6116,7 +6557,7 @@
   },
   "Protector Bow": {
    "class": "Bow",
-   "implicit": "(25-35)% chance to Chain an additional time",
+   "implicit": "Projectile Attacks have (25-35)% chance to Chain",
    "required_level": 48,
    "armour": 0,
    "evasion": 0,
@@ -6168,6 +6609,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Radiant Focus": {
+   "class": "Focus",
+   "implicit": "",
+   "required_level": 57,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 51,
+   "ward": 0
+  },
   "Raider Plate": {
    "class": "Body Armour",
    "implicit": "",
@@ -6215,7 +6665,7 @@
   },
   "Rawhide Belt": {
    "class": "Belt",
-   "implicit": "(20-30)% increased Life Recovery from Flasks\\nHas (1-3) Charm Slot",
+   "implicit": "Has (1-3) Charm Slot\\n(30-40)% increased Life Recovery from Flasks",
    "required_level": 0,
    "armour": 0,
    "evasion": 0,
@@ -6233,7 +6683,7 @@
   },
   "Razor Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "Fissures Branch an additional time",
    "required_level": 77,
    "armour": 0,
    "evasion": 0,
@@ -6276,6 +6726,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Reckoner Jacket": {
+   "class": "Body Armour",
+   "implicit": "Gain 1 Tailwind when you enter Stealth",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 234,
+   "energy_shield": 72,
+   "ward": 0
+  },
   "Recurve Bow": {
    "class": "Bow",
    "implicit": "",
@@ -6313,9 +6772,9 @@
    "ward": 0
   },
   "Refined Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\n+1 to Trap Limit",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6332,8 +6791,8 @@
   },
   "Regalia Longsword": {
    "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 54,
+   "implicit": "Purifies on Killing Blow",
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6368,11 +6827,11 @@
   },
   "Revered Vestments": {
    "class": "Body Armour",
-   "implicit": "+1% to all Maximum Elemental Resistances",
-   "required_level": 65,
-   "armour": 273,
+   "implicit": "Immune to Curses",
+   "required_level": 61,
+   "armour": 257,
    "evasion": 0,
-   "energy_shield": 76,
+   "energy_shield": 72,
    "ward": 0
   },
   "Rhoahide Coat": {
@@ -6414,8 +6873,8 @@
   "Righteous Cuffs": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 73,
+   "required_level": 54,
+   "armour": 75,
    "evasion": 0,
    "energy_shield": 21,
    "ward": 0
@@ -6465,10 +6924,28 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Rippled Greatsword": {
+  "Rippled Longsword": {
    "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 22,
+   "implicit": "Hits have (10-15)% chance to refresh Bleeding Duration",
+   "required_level": 16,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Ritual Dagger": {
+   "class": "Dagger",
+   "implicit": "Ambushing Hits with this Weapon inflict Corrupted Blood on\\nHit equal to (21-37)% of Damage dealt",
+   "required_level": 78,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Ritual Sword": {
+   "class": "Two Hand Sword",
+   "implicit": "Breaks (10-15) Armour on Hit",
+   "required_level": 23,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6503,8 +6980,8 @@
   },
   "Roaring Talisman": {
    "class": "Talisman",
-   "implicit": "+(7-10) to Maximum Rage",
-   "required_level": 58,
+   "implicit": "Warcries grant (1-2) Rage per 5 Power of Enemies in range",
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6543,6 +7020,15 @@
    "required_level": 45,
    "armour": 0,
    "evasion": 210,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Rotwood Oar": {
+   "class": "Staff",
+   "implicit": "Grants Skill: Level (1-20) Abyssal Pact",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -6629,12 +7115,12 @@
   },
   "Runeforged Abyssal Cuirass": {
    "class": "Body Armour",
-   "implicit": "Regenerate (1.5-2.5)% of maximum Life per second",
+   "implicit": "",
    "required_level": 73,
-   "armour": 0,
+   "armour": 248,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 430
+   "ward": 301
   },
   "Runeforged Adherent Cuffs": {
    "class": "Gloves",
@@ -6654,14 +7140,23 @@
    "energy_shield": 107,
    "ward": 138
   },
+  "Runeforged Adorned Coat": {
+   "class": "Body Armour",
+   "implicit": "You are Immune to Bleeding",
+   "required_level": 73,
+   "armour": 0,
+   "evasion": 203,
+   "energy_shield": 0,
+   "ward": 344
+  },
   "Runeforged Adorned Gloves": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 141
+   "energy_shield": 39,
+   "ward": 48
   },
   "Runeforged Adorned Wraps": {
    "class": "Gloves",
@@ -6675,11 +7170,11 @@
   "Runeforged Aegis Buckler": {
    "class": "Shield",
    "implicit": "Grants Skill: Parry",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 111,
    "energy_shield": 0,
-   "ward": 141
+   "ward": 67
   },
   "Runeforged Aged Cuffs": {
    "class": "Gloves",
@@ -6703,10 +7198,10 @@
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
    "required_level": 50,
-   "armour": 0,
+   "armour": 160,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 148
+   "ward": 42
   },
   "Runeforged Ancestral Mail": {
    "class": "Body Armour",
@@ -6782,48 +7277,39 @@
   },
   "Runeforged Arcane Raiment": {
    "class": "Body Armour",
-   "implicit": "(20-25)% increased Energy Shield Recharge Rate",
-   "required_level": 73,
+   "implicit": "+1 to maximum number of Elemental Infusions",
+   "required_level": 67,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 113,
+   "ward": 181
+  },
+  "Runeforged Arced Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "",
+   "required_level": 48,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 430
+   "ward": 0
   },
   "Runeforged Archon Crown": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 152,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 282
-  },
-  "Runeforged Armoured Cap": {
-   "class": "Helmet",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 282
-  },
-  "Runeforged Armoured Vest": {
-   "class": "Body Armour",
-   "implicit": "(30-40)% increased Elemental Ailment Threshold",
-   "required_level": 73,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 42,
+   "ward": 85
   },
   "Runeforged Array Buckler": {
    "class": "Shield",
    "implicit": "Grants Skill: Parry",
-   "required_level": 55,
+   "required_level": 59,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 122,
    "energy_shield": 0,
-   "ward": 122
+   "ward": 52
   },
   "Runeforged Arrayed Focus": {
    "class": "Focus",
@@ -6845,12 +7331,12 @@
   },
   "Runeforged Assassin Garb": {
    "class": "Body Armour",
-   "implicit": "5% increased Movement Speed",
+   "implicit": "",
    "required_level": 73,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "evasion": 124,
+   "energy_shield": 38,
+   "ward": 301
   },
   "Runeforged Attuned Focus": {
    "class": "Focus",
@@ -6858,17 +7344,17 @@
    "required_level": 57,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 157
+   "energy_shield": 46,
+   "ward": 63
   },
   "Runeforged Aureate Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 57,
-   "armour": 0,
-   "evasion": 0,
+   "armour": 89,
+   "evasion": 81,
    "energy_shield": 0,
-   "ward": 157
+   "ward": 63
   },
   "Runeforged Austere Garb": {
    "class": "Body Armour",
@@ -6890,7 +7376,7 @@
   },
   "Runeforged Avian Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 62,
    "armour": 86,
    "evasion": 78,
@@ -6908,7 +7394,7 @@
   },
   "Runeforged Barbed Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals Damage (10-20)% faster",
+   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals damage (10-20)% faster",
    "required_level": 55,
    "armour": 0,
    "evasion": 0,
@@ -6926,7 +7412,7 @@
   },
   "Runeforged Baroque Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 70,
    "armour": 86,
    "evasion": 78,
@@ -6941,6 +7427,15 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 22
+  },
+  "Runeforged Bastard Sword": {
+   "class": "Two Hand Sword",
+   "implicit": "",
+   "required_level": 46,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
   },
   "Runeforged Bastion Sabatons": {
    "class": "Boots",
@@ -6959,6 +7454,15 @@
    "evasion": 0,
    "energy_shield": 35,
    "ward": 35
+  },
+  "Runeforged Belted Coat": {
+   "class": "Body Armour",
+   "implicit": "Charms applied to you have (15-25)% increased Effect",
+   "required_level": 67,
+   "armour": 0,
+   "evasion": 316,
+   "energy_shield": 0,
+   "ward": 215
   },
   "Runeforged Blacksteel Crest Shield": {
    "class": "Shield",
@@ -6990,20 +7494,20 @@
   "Runeforged Blacksteel Tower Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 153,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 176
+   "ward": 83
   },
   "Runeforged Bladed Shoes": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 211
+   "evasion": 103,
+   "energy_shield": 32,
+   "ward": 70
   },
   "Runeforged Bladeguard Buckler": {
    "class": "Shield",
@@ -7026,11 +7530,11 @@
   "Runeforged Bold Sabatons": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 61,
+   "armour": 114,
+   "evasion": 103,
    "energy_shield": 0,
-   "ward": 211
+   "ward": 70
   },
   "Runeforged Bolstered Mitts": {
    "class": "Gloves",
@@ -7043,7 +7547,7 @@
   },
   "Runeforged Bombard Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "Grenade Skills Fire an additional Projectile",
    "required_level": 55,
    "armour": 0,
    "evasion": 0,
@@ -7161,11 +7665,11 @@
   "Runeforged Burnished Gauntlets": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 54,
+   "armour": 75,
+   "evasion": 68,
    "energy_shield": 0,
-   "ward": 117
+   "ward": 31
   },
   "Runeforged Cabalist Helm": {
    "class": "Helmet",
@@ -7187,7 +7691,7 @@
   },
   "Runeforged Carved Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 51,
    "armour": 89,
    "evasion": 81,
@@ -7232,12 +7736,12 @@
   },
   "Runeforged Champion Cuirass": {
    "class": "Body Armour",
-   "implicit": "+(750-1000) to maximum Runic Ward",
+   "implicit": "Grants (10-15)% of this item's Armour to Allies in your Presence",
    "required_level": 58,
-   "armour": 0,
+   "armour": 402,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 0
+   "ward": 117
   },
   "Runeforged Champion Helm": {
    "class": "Helmet",
@@ -7277,7 +7781,7 @@
   },
   "Runeforged Chiseled Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 33,
    "armour": 61,
    "evasion": 54,
@@ -7296,11 +7800,11 @@
   "Runeforged Clandestine Jacket": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 356
+   "evasion": 208,
+   "energy_shield": 65,
+   "ward": 92
   },
   "Runeforged Cleric Vestments": {
    "class": "Body Armour",
@@ -7331,12 +7835,12 @@
   },
   "Runeforged Colosseum Plate": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "implicit": "Cannot be Light Stunned",
+   "required_level": 54,
+   "armour": 418,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 356
+   "ward": 66
   },
   "Runeforged Commander Gauntlets": {
    "class": "Gloves",
@@ -7376,12 +7880,12 @@
   },
   "Runeforged Conqueror Plate": {
    "class": "Body Armour",
-   "implicit": "(30-40)% increased Stun Threshold",
-   "required_level": 68,
-   "armour": 595,
+   "implicit": "Intimidate enemies when they Hit you",
+   "required_level": 67,
+   "armour": 496,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 0
+   "ward": 129
   },
   "Runeforged Corsair Cap": {
    "class": "Helmet",
@@ -7412,12 +7916,12 @@
   },
   "Runeforged Corvus Mantle": {
    "class": "Body Armour",
-   "implicit": "+(20-30) to Spirit",
-   "required_level": 68,
-   "armour": 0,
+   "implicit": "Temporary Minion Skills have +(1-2) to Limit of Minions summoned",
+   "required_level": 67,
+   "armour": 223,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 62,
+   "ward": 172
   },
   "Runeforged Covered Sabatons": {
    "class": "Boots",
@@ -7431,11 +7935,11 @@
   "Runeforged Covert Hood": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 56,
+   "required_level": 57,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 235,
    "energy_shield": 0,
-   "ward": 248
+   "ward": 81
   },
   "Runeforged Cowled Helm": {
    "class": "Helmet",
@@ -7457,7 +7961,7 @@
   },
   "Runeforged Crescent Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 26,
    "armour": 50,
    "evasion": 44,
@@ -7602,20 +8106,20 @@
   "Runeforged Death Mask": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 282
+   "evasion": 138,
+   "energy_shield": 42,
+   "ward": 85
   },
   "Runeforged Decorated Helm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 54,
+   "armour": 151,
+   "evasion": 137,
    "energy_shield": 0,
-   "ward": 233
+   "ward": 63
   },
   "Runeforged Deerstalker Hood": {
    "class": "Helmet",
@@ -7630,19 +8134,19 @@
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
    "required_level": 58,
-   "armour": 0,
+   "armour": 165,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 160
+   "ward": 64
   },
   "Runeforged Deified Crest Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 84,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 176
+   "energy_shield": 24,
+   "ward": 83
   },
   "Runeforged Dekharan Crest Shield": {
    "class": "Shield",
@@ -7671,6 +8175,15 @@
    "energy_shield": 0,
    "ward": 99
   },
+  "Runeforged Destroyer Mitts": {
+   "class": "Gloves",
+   "implicit": "",
+   "required_level": 61,
+   "armour": 141,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 48
+  },
   "Runeforged Detailed Mitts": {
    "class": "Gloves",
    "implicit": "",
@@ -7679,15 +8192,6 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 26
-  },
-  "Runeforged Devout Garb": {
-   "class": "Body Armour",
-   "implicit": "+(7-13)% to Chaos Resistance",
-   "required_level": 68,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
   },
   "Runeforged Divine Crown": {
    "class": "Helmet",
@@ -7745,7 +8249,7 @@
   },
   "Runeforged Dualstring Bow": {
    "class": "Bow",
-   "implicit": "+50% Surpassing chance to fire an additional Arrow",
+   "implicit": "Bow Attacks have +50% Surpassing chance to fire an additional Projectile",
    "required_level": 55,
    "armour": 0,
    "evasion": 0,
@@ -7763,7 +8267,7 @@
   },
   "Runeforged Dyad Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "Rain Skills fire an additional Projectile",
    "required_level": 40,
    "armour": 0,
    "evasion": 0,
@@ -7791,20 +8295,20 @@
   "Runeforged Elaborate Sandals": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 211
+   "energy_shield": 58,
+   "ward": 70
   },
   "Runeforged Elegant Focus": {
    "class": "Focus",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 146
+   "energy_shield": 49,
+   "ward": 42
   },
   "Runeforged Elegant Greathelm": {
    "class": "Helmet",
@@ -7890,38 +8394,38 @@
   "Runeforged Embroidered Boots": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 188,
    "energy_shield": 0,
-   "ward": 211
+   "ward": 70
   },
   "Runeforged Embroidered Gloves": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 117
+   "energy_shield": 39,
+   "ward": 31
   },
   "Runeforged Empyreal Crest Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
    "required_level": 57,
-   "armour": 0,
+   "armour": 89,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 157
+   "energy_shield": 25,
+   "ward": 63
   },
   "Runeforged Engraved Bracers": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 133,
+   "evasion": 128,
    "energy_shield": 0,
-   "ward": 35
+   "ward": 48
   },
   "Runeforged Engraved Focus": {
    "class": "Focus",
@@ -7934,12 +8438,12 @@
   },
   "Runeforged Enlightened Robe": {
    "class": "Body Armour",
-   "implicit": "(40-50)% increased Mana Regeneration Rate",
-   "required_level": 68,
+   "implicit": "(25-35)% increased effect of Arcane Surge on you",
+   "required_level": 73,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 62,
+   "ward": 387
   },
   "Runeforged Explorer Armour": {
    "class": "Body Armour",
@@ -7952,12 +8456,12 @@
   },
   "Runeforged Exquisite Vest": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Ignore all Movement Penalties from Armour",
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "evasion": 187,
+   "energy_shield": 58,
+   "ward": 142
   },
   "Runeforged Face Mask": {
    "class": "Helmet",
@@ -8042,7 +8546,7 @@
   },
   "Runeforged Feathered Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 37,
    "armour": 67,
    "evasion": 60,
@@ -8105,7 +8609,7 @@
   },
   "Runeforged Fists of Stone": {
    "class": "Gloves",
-   "implicit": "{unscalable}Has +2 to Evasion Rating per player level\\n{unscalable}Has +1 to maximum Energy Shield per player level\\n{unscalable}Has +1 to maximum Runic Ward per player level",
+   "implicit": "{unscalable}Has +2 to Evasion Rating per 2 player levels\\n{unscalable}Has +1 to maximum Energy Shield per 2 player levels\\n{unscalable}Has +1 to maximum Runic Ward per 2 player levels",
    "required_level": 0,
    "armour": 0,
    "evasion": 0,
@@ -8133,11 +8637,11 @@
   "Runeforged Flexile Sabatons": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 54,
+   "armour": 113,
+   "evasion": 102,
    "energy_shield": 0,
-   "ward": 175
+   "ward": 45
   },
   "Runeforged Flowing Raiment": {
    "class": "Body Armour",
@@ -8223,20 +8727,20 @@
   "Runeforged Furtive Wraps": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 117
+   "evasion": 68,
+   "energy_shield": 21,
+   "ward": 31
   },
   "Runeforged Gallant Helm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 61,
+   "armour": 152,
+   "evasion": 138,
    "energy_shield": 0,
-   "ward": 282
+   "ward": 85
   },
   "Runeforged Garment": {
    "class": "Body Armour",
@@ -8259,29 +8763,29 @@
   "Runeforged Gilded Vestments": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 230,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 356
+   "energy_shield": 65,
+   "ward": 95
   },
   "Runeforged Gilt Leggings": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 113,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 175
+   "energy_shield": 32,
+   "ward": 45
   },
   "Runeforged Gladiator Armour": {
    "class": "Body Armour",
-   "implicit": "",
+   "implicit": "Generate 1 Glory when Hit by an Enemy",
    "required_level": 58,
-   "armour": 0,
-   "evasion": 0,
+   "armour": 221,
+   "evasion": 201,
    "energy_shield": 0,
-   "ward": 390
+   "ward": 129
   },
   "Runeforged Gladiatorial Helm": {
    "class": "Helmet",
@@ -8303,12 +8807,12 @@
   },
   "Runeforged Glorious Plate": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "implicit": "Skills generate (3-5) Glory when you Warcry",
+   "required_level": 61,
+   "armour": 351,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 430
+   "ward": 203
   },
   "Runeforged Glowering Crest Shield": {
    "class": "Shield",
@@ -8357,7 +8861,7 @@
   },
   "Runeforged Golden Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 80,
    "armour": 57,
    "evasion": 52,
@@ -8376,11 +8880,11 @@
   "Runeforged Goliath Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 57,
-   "armour": 0,
+   "required_level": 58,
+   "armour": 263,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 252
+   "ward": 82
   },
   "Runeforged Gothic Quarterstaff": {
    "class": "Quarterstaff",
@@ -8418,15 +8922,6 @@
    "energy_shield": 4,
    "ward": 123
   },
-  "Runeforged Grand Mitts": {
-   "class": "Gloves",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 141
-  },
   "Runeforged Grand Regalia": {
    "class": "Body Armour",
    "implicit": "",
@@ -8438,12 +8933,12 @@
   },
   "Runeforged Grand Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 61,
+   "armour": 84,
+   "evasion": 77,
    "energy_shield": 0,
-   "ward": 176
+   "ward": 83
   },
   "Runeforged Grand Visage": {
    "class": "Helmet",
@@ -8493,11 +8988,11 @@
   "Runeforged Guardian Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 245,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 282
+   "ward": 133
   },
   "Runeforged Gutspike Buckler": {
    "class": "Shield",
@@ -8529,20 +9024,20 @@
   "Runeforged Hardened Bracers": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 124,
    "energy_shield": 0,
-   "ward": 117
+   "ward": 31
   },
   "Runeforged Hardleather Coat": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 56,
+   "implicit": "Gain Deflection Rating equal to (15-20)% of Evasion Rating",
+   "required_level": 58,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 365,
    "energy_shield": 0,
-   "ward": 378
+   "ward": 117
   },
   "Runeforged Hardwood Spear": {
    "class": "Spear",
@@ -8555,7 +9050,7 @@
   },
   "Runeforged Hardwood Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 0,
    "armour": 10,
    "evasion": 7,
@@ -8573,12 +9068,12 @@
   },
   "Runeforged Havoc Raiment": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
+   "implicit": "Offering Skills have (20-30)% increased Buff effect",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 88,
+   "ward": 277
   },
   "Runeforged Hawker's Jacket": {
    "class": "Body Armour",
@@ -8636,12 +9131,12 @@
   },
   "Runeforged Heroic Armour": {
    "class": "Body Armour",
-   "implicit": "+(60-80) to maximum Life",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
+   "implicit": "Banner Skills have (12-20)% increased Aura Magnitudes",
+   "required_level": 61,
+   "armour": 193,
+   "evasion": 175,
    "energy_shield": 0,
-   "ward": 430
+   "ward": 203
   },
   "Runeforged Hewn Mask": {
    "class": "Helmet",
@@ -8718,11 +9213,11 @@
   "Runeforged Imperial Robe": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 356
+   "energy_shield": 119,
+   "ward": 73
   },
   "Runeforged Inquisitor Crown": {
    "class": "Helmet",
@@ -8924,12 +9419,12 @@
   },
   "Runeforged Lace Hood": {
    "class": "Helmet",
-   "implicit": "(30-50)% increased Ignite Magnitude",
-   "required_level": 38,
+   "implicit": "",
+   "required_level": 16,
    "armour": 0,
-   "evasion": 90,
+   "evasion": 84,
    "energy_shield": 0,
-   "ward": 72
+   "ward": 35
   },
   "Runeforged Laced Boots": {
    "class": "Boots",
@@ -8942,12 +9437,12 @@
   },
   "Runeforged Lamellar Mail": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
+   "implicit": "(15-20)% increased Cooldown Recovery Rate",
+   "required_level": 54,
+   "armour": 230,
+   "evasion": 208,
    "energy_shield": 0,
-   "ward": 356
+   "ward": 95
   },
   "Runeforged Laminate Buckler": {
    "class": "Shield",
@@ -8970,11 +9465,11 @@
   "Runeforged Lavish Crown": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 151,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 233
+   "energy_shield": 43,
+   "ward": 63
   },
   "Runeforged Layered Gauntlets": {
    "class": "Gloves",
@@ -9033,11 +9528,11 @@
   "Runeforged Leatherplate Boots": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 186,
    "energy_shield": 0,
-   "ward": 175
+   "ward": 45
   },
   "Runeforged Leyline Focus": {
    "class": "Focus",
@@ -9096,29 +9591,20 @@
   "Runeforged Magus Focus": {
    "class": "Focus",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 176
+   "energy_shield": 43,
+   "ward": 83
   },
   "Runeforged Magus Tiara": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 282
-  },
-  "Runeforged Mail Coat": {
-   "class": "Body Armour",
-   "implicit": "(20-30)% reduced Slowing Potency of Debuffs on You",
-   "required_level": 68,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 69,
+   "ward": 133
   },
   "Runeforged Mail Sabatons": {
    "class": "Boots",
@@ -9149,7 +9635,7 @@
   },
   "Runeforged Mammoth Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 65,
    "armour": 106,
    "evasion": 97,
@@ -9185,7 +9671,7 @@
   },
   "Runeforged Marching Mace": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "(20-25)% Surpassing chance for Empowered Slams to cause an Aftershock",
    "required_level": 65,
    "armour": 0,
    "evasion": 0,
@@ -9222,20 +9708,20 @@
   "Runeforged Monastic Garb": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 56,
+   "required_level": 58,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 378
+   "evasion": 201,
+   "energy_shield": 62,
+   "ward": 156
   },
   "Runeforged Monument Greaves": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 206,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 175
+   "ward": 45
   },
   "Runeforged Morning Star": {
    "class": "One Hand Mace",
@@ -9248,12 +9734,12 @@
   },
   "Runeforged Mosaic Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 54,
+   "armour": 94,
+   "evasion": 85,
    "energy_shield": 0,
-   "ward": 146
+   "ward": 42
   },
   "Runeforged Moulded Mitts": {
    "class": "Gloves",
@@ -9285,11 +9771,11 @@
   "Runeforged Noble Circlet": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 233
+   "energy_shield": 78,
+   "ward": 63
   },
   "Runeforged Noble Greathelm": {
    "class": "Helmet",
@@ -9375,11 +9861,11 @@
   "Runeforged Ornate Gauntlets": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 61,
+   "armour": 78,
+   "evasion": 70,
    "energy_shield": 0,
-   "ward": 141
+   "ward": 48
   },
   "Runeforged Ornate Greaves": {
    "class": "Boots",
@@ -9407,6 +9893,15 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 236
+  },
+  "Runeforged Overclad Armour": {
+   "class": "Body Armour",
+   "implicit": "Gain (5-8)% of Evasion Rating as extra Armour",
+   "required_level": 73,
+   "armour": 136,
+   "evasion": 124,
+   "energy_shield": 0,
+   "ward": 344
   },
   "Runeforged Padded Leggings": {
    "class": "Boots",
@@ -9473,7 +9968,7 @@
   },
   "Runeforged Pelage Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 8,
    "armour": 21,
    "evasion": 17,
@@ -9501,11 +9996,11 @@
   "Runeforged Phalanx Tower Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 171,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 146
+   "ward": 42
   },
   "Runeforged Pilgrim Vestments": {
    "class": "Body Armour",
@@ -9519,11 +10014,11 @@
   "Runeforged Pious Leggings": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 114,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 211
+   "energy_shield": 32,
+   "ward": 70
   },
   "Runeforged Plate Gauntlets": {
    "class": "Gloves",
@@ -9543,15 +10038,6 @@
    "energy_shield": 0,
    "ward": 14
   },
-  "Runeforged Plated Raiment": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 58,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 390
-  },
   "Runeforged Plated Vestments": {
    "class": "Body Armour",
    "implicit": "",
@@ -9560,6 +10046,15 @@
    "evasion": 0,
    "energy_shield": 56,
    "ward": 158
+  },
+  "Runeforged Plumed Cap": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 223,
+   "energy_shield": 0,
+   "ward": 133
   },
   "Runeforged Plumed Focus": {
    "class": "Focus",
@@ -9590,7 +10085,7 @@
   },
   "Runeforged Polished Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 54,
    "armour": 79,
    "evasion": 72,
@@ -9669,6 +10164,15 @@
    "energy_shield": 0,
    "ward": 14
   },
+  "Runeforged Reckoner Jacket": {
+   "class": "Body Armour",
+   "implicit": "Gain 1 Tailwind when you enter Stealth",
+   "required_level": 61,
+   "armour": 0,
+   "evasion": 199,
+   "energy_shield": 61,
+   "ward": 163
+  },
   "Runeforged Recurve Bow": {
    "class": "Bow",
    "implicit": "",
@@ -9698,12 +10202,12 @@
   },
   "Runeforged Revered Vestments": {
    "class": "Body Armour",
-   "implicit": "+1% to all Maximum Elemental Resistances",
-   "required_level": 65,
-   "armour": 0,
+   "implicit": "Immune to Curses",
+   "required_level": 61,
+   "armour": 193,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 54,
+   "ward": 203
   },
   "Runeforged Rhoahide Coat": {
    "class": "Body Armour",
@@ -9726,11 +10230,11 @@
   "Runeforged Righteous Cuffs": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 75,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 117
+   "energy_shield": 21,
+   "ward": 31
   },
   "Runeforged Ringed Buckler": {
    "class": "Shield",
@@ -9921,6 +10425,15 @@
    "energy_shield": 51,
    "ward": 82
   },
+  "Runeforged Scholar's Raiment": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 113,
+   "ward": 117
+  },
   "Runeforged Scoundrel Jacket": {
    "class": "Body Armour",
    "implicit": "",
@@ -10014,11 +10527,11 @@
   "Runeforged Sentinel Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 274,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 233
+   "ward": 63
   },
   "Runeforged Serpentscale Boots": {
    "class": "Boots",
@@ -10050,11 +10563,11 @@
   "Runeforged Shaded Mask": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 233
+   "evasion": 137,
+   "energy_shield": 43,
+   "ward": 63
   },
   "Runeforged Shaman Mantle": {
    "class": "Body Armour",
@@ -10122,11 +10635,11 @@
   "Runeforged Signet Cuffs": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 78,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 141
+   "energy_shield": 22,
+   "ward": 48
   },
   "Runeforged Silk Robe": {
    "class": "Body Armour",
@@ -10163,15 +10676,6 @@
    "evasion": 0,
    "energy_shield": 85,
    "ward": 56
-  },
-  "Runeforged Slayer Armour": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 73,
-   "armour": 218,
-   "evasion": 199,
-   "energy_shield": 0,
-   "ward": 107
   },
   "Runeforged Sleek Jacket": {
    "class": "Body Armour",
@@ -10220,7 +10724,7 @@
   },
   "Runeforged Soaring Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry\\nMaintain Ready Stance when you Parry",
    "required_level": 75,
    "armour": 113,
    "evasion": 103,
@@ -10292,7 +10796,7 @@
   },
   "Runeforged Spiked Club": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "25% increased Melee Strike Range with this weapon",
    "required_level": 40,
    "armour": 0,
    "evasion": 0,
@@ -10407,15 +10911,6 @@
    "energy_shield": 28,
    "ward": 39
   },
-  "Runeforged Steeltoe Boots": {
-   "class": "Boots",
-   "implicit": "",
-   "required_level": 28,
-   "armour": 0,
-   "evasion": 102,
-   "energy_shield": 0,
-   "ward": 32
-  },
   "Runeforged Stitched Gloves": {
    "class": "Gloves",
    "implicit": "",
@@ -10437,11 +10932,11 @@
   "Runeforged Stoic Crest Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 94,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 146
+   "energy_shield": 27,
+   "ward": 42
   },
   "Runeforged Stone Cuirass": {
    "class": "Body Armour",
@@ -10463,7 +10958,7 @@
   },
   "Runeforged Stone Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 59,
    "armour": 94,
    "evasion": 85,
@@ -10481,7 +10976,7 @@
   },
   "Runeforged Stratified Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 46,
    "armour": 82,
    "evasion": 74,
@@ -10499,12 +10994,12 @@
   },
   "Runeforged Strider Vest": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "(15-20)% increased Effect of your Mark Skills",
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 379,
    "energy_shield": 0,
-   "ward": 356
+   "ward": 81
   },
   "Runeforged Studded Boots": {
    "class": "Boots",
@@ -10527,15 +11022,15 @@
   "Runeforged Studded Sandals": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 175
+   "energy_shield": 58,
+   "ward": 45
   },
   "Runeforged Studded Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 16,
    "armour": 34,
    "evasion": 29,
@@ -10643,7 +11138,7 @@
   },
   "Runeforged Tense Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "(20-30)% increased Bolt Speed",
    "required_level": 38,
    "armour": 0,
    "evasion": 0,
@@ -10680,11 +11175,11 @@
   "Runeforged Titan Mitts": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 0,
+   "required_level": 54,
+   "armour": 137,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 117
+   "ward": 31
   },
   "Runeforged Tonal Focus": {
    "class": "Focus",
@@ -10694,15 +11189,6 @@
    "evasion": 0,
    "energy_shield": 26,
    "ward": 24
-  },
-  "Runeforged Torment Jacket": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
   },
   "Runeforged Torn Gloves": {
    "class": "Gloves",
@@ -10716,20 +11202,20 @@
   "Runeforged Totemic Greaves": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 0,
+   "required_level": 61,
+   "armour": 207,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 211
+   "ward": 70
   },
   "Runeforged Tournament Mail": {
    "class": "Body Armour",
    "implicit": "+(20-25)% to Lightning Resistance",
-   "required_level": 68,
-   "armour": 0,
-   "evasion": 0,
+   "required_level": 67,
+   "armour": 232,
+   "evasion": 211,
    "energy_shield": 0,
-   "ward": 430
+   "ward": 129
   },
   "Runeforged Trailblazer Armour": {
    "class": "Body Armour",
@@ -10797,20 +11283,29 @@
   "Runeforged Twilight Tiara": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 58,
+   "required_level": 59,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 256
+   "energy_shield": 75,
+   "ward": 83
+  },
+  "Runeforged Umbral Garb": {
+   "class": "Body Armour",
+   "implicit": "Gain Accuracy Rating equal to your Intelligence",
+   "required_level": 67,
+   "armour": 0,
+   "evasion": 236,
+   "energy_shield": 72,
+   "ward": 64
   },
   "Runeforged Utility Wraps": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 141
+   "evasion": 70,
+   "energy_shield": 22,
+   "ward": 48
   },
   "Runeforged Utzaal Cuirass": {
    "class": "Body Armour",
@@ -10905,29 +11400,29 @@
   "Runeforged Velour Shoes": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 175
+   "evasion": 102,
+   "energy_shield": 32,
+   "ward": 45
   },
   "Runeforged Velvet Cap": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 0,
+   "evasion": 248,
    "energy_shield": 0,
-   "ward": 233
+   "ward": 63
   },
   "Runeforged Venerated Mantle": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 54,
-   "armour": 0,
+   "required_level": 58,
+   "armour": 221,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 367
+   "energy_shield": 62,
+   "ward": 125
   },
   "Runeforged Vermeil Circlet": {
    "class": "Helmet",
@@ -11039,7 +11534,7 @@
   },
   "Runeforged Warden Bow": {
    "class": "Bow",
-   "implicit": "(25-35)% chance to Chain an additional time",
+   "implicit": "Projectile Attacks have (25-35)% chance to Chain",
    "required_level": 40,
    "armour": 0,
    "evasion": 0,
@@ -11075,7 +11570,7 @@
   },
   "Runeforged Warpick": {
    "class": "One Hand Mace",
-   "implicit": "(30-40)% increased effect of Fully Broken Armour",
+   "implicit": "+(5-10)% to Critical Damage Bonus\\n(30-40)% increased effect of Fully Broken Armour",
    "required_level": 38,
    "armour": 0,
    "evasion": 0,
@@ -11266,10 +11761,10 @@
    "class": "Body Armour",
    "implicit": "",
    "required_level": 73,
-   "armour": 0,
+   "armour": 82,
    "evasion": 0,
-   "energy_shield": 0,
-   "ward": 430
+   "energy_shield": 23,
+   "ward": 408
   },
   "Runemastered Aberrant Sledge": {
    "class": "Two Hand Mace",
@@ -11279,6 +11774,15 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
+  },
+  "Runemastered Adorned Coat": {
+   "class": "Body Armour",
+   "implicit": "(30-40)% increased Elemental Ailment Threshold",
+   "required_level": 80,
+   "armour": 0,
+   "evasion": 361,
+   "energy_shield": 0,
+   "ward": 129
   },
   "Runemastered Aged Cuffs": {
    "class": "Gloves",
@@ -11352,23 +11856,14 @@
    "energy_shield": 23,
    "ward": 34
   },
-  "Runemastered Armoured Cap": {
-   "class": "Helmet",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 178,
-   "energy_shield": 0,
-   "ward": 113
-  },
-  "Runemastered Armoured Vest": {
+  "Runemastered Arcane Raiment": {
    "class": "Body Armour",
-   "implicit": "(30-40)% increased Elemental Ailment Threshold",
-   "required_level": 80,
+   "implicit": "(40-50)% increased Mana Regeneration Rate",
+   "required_level": 75,
    "armour": 0,
-   "evasion": 361,
-   "energy_shield": 0,
-   "ward": 129
+   "evasion": 0,
+   "energy_shield": 124,
+   "ward": 86
   },
   "Runemastered Array Buckler": {
    "class": "Shield",
@@ -11478,6 +11973,15 @@
    "energy_shield": 0,
    "ward": 20
   },
+  "Runemastered Buckled Wraps": {
+   "class": "Gloves",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 61,
+   "energy_shield": 19,
+   "ward": 70
+  },
   "Runemastered Burnished Gauntlets": {
    "class": "Gloves",
    "implicit": "",
@@ -11579,7 +12083,7 @@
   },
   "Runemastered Crescent Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 38,
    "armour": 52,
    "evasion": 46,
@@ -11588,7 +12092,7 @@
   },
   "Runemastered Crucible Tower Shield": {
    "class": "Shield",
-   "implicit": "(15-25)% of Damage is taken from Mana before Life\\nGrants Skill: Raise Shield",
+   "implicit": "Grants Skill: Raise Shield\\n(15-25)% of Damage is taken from Mana before Life",
    "required_level": 65,
    "armour": 162,
    "evasion": 0,
@@ -11642,7 +12146,7 @@
   },
   "Runemastered Dyad Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "Rain Skills fire an additional Projectile",
    "required_level": 65,
    "armour": 0,
    "evasion": 0,
@@ -11711,15 +12215,6 @@
    "evasion": 0,
    "energy_shield": 38,
    "ward": 45
-  },
-  "Runemastered Enlightened Robe": {
-   "class": "Body Armour",
-   "implicit": "(40-50)% increased Mana Regeneration Rate",
-   "required_level": 75,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 124,
-   "ward": 86
   },
   "Runemastered Explorer Armour": {
    "class": "Body Armour",
@@ -11914,10 +12409,10 @@
    "class": "Boots",
    "implicit": "",
    "required_level": 65,
-   "armour": 45,
-   "evasion": 41,
-   "energy_shield": 12,
-   "ward": 106
+   "armour": 67,
+   "evasion": 61,
+   "energy_shield": 19,
+   "ward": 148
   },
   "Runemastered Grand Manchettes": {
    "class": "Gloves",
@@ -11926,7 +12421,7 @@
    "armour": 30,
    "evasion": 27,
    "energy_shield": 8,
-   "ward": 70
+   "ward": 113
   },
   "Runemastered Grand Regalia": {
    "class": "Body Armour",
@@ -11941,10 +12436,10 @@
    "class": "Helmet",
    "implicit": "",
    "required_level": 65,
-   "armour": 77,
-   "evasion": 71,
-   "energy_shield": 22,
-   "ward": 99
+   "armour": 95,
+   "evasion": 87,
+   "energy_shield": 26,
+   "ward": 155
   },
   "Runemastered Grasping Mail": {
    "class": "Body Armour",
@@ -11966,7 +12461,7 @@
   },
   "Runemastered Hardwood Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 38,
    "armour": 55,
    "evasion": 49,
@@ -11984,7 +12479,7 @@
   },
   "Runemastered Heavy Belt": {
    "class": "Belt",
-   "implicit": "(20-30)% increased Stun Threshold\\nHas (1-3) Charm Slot\\nFlasks gain (0.5-1) charges per Second",
+   "implicit": "Has (1-3) Charm Slot\\n(20-30)% increased Stun Threshold\\nFlasks gain (0.5-1) charges per Second",
    "required_level": 50,
    "armour": 0,
    "evasion": 0,
@@ -12004,7 +12499,7 @@
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
    "required_level": 50,
-   "armour": 96,
+   "armour": 200,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 42
@@ -12197,6 +12692,15 @@
    "evasion": 159,
    "energy_shield": 0,
    "ward": 93
+  },
+  "Runemastered Lace Hood": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 38,
+   "armour": 0,
+   "evasion": 90,
+   "energy_shield": 0,
+   "ward": 72
   },
   "Runemastered Laced Boots": {
    "class": "Boots",
@@ -12441,14 +12945,14 @@
    "energy_shield": 0,
    "ward": 23
   },
-  "Runemastered Plated Raiment": {
-   "class": "Body Armour",
+  "Runemastered Plumed Cap": {
+   "class": "Helmet",
    "implicit": "",
    "required_level": 65,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 124,
-   "ward": 43
+   "evasion": 178,
+   "energy_shield": 0,
+   "ward": 113
   },
   "Runemastered Plumed Focus": {
    "class": "Focus",
@@ -12497,7 +13001,7 @@
   },
   "Runemastered Revered Vestments": {
    "class": "Body Armour",
-   "implicit": "+1% to all Maximum Elemental Resistances",
+   "implicit": "Immune to Curses",
    "required_level": 70,
    "armour": 164,
    "evasion": 0,
@@ -12629,6 +13133,15 @@
    "evasion": 170,
    "energy_shield": 53,
    "ward": 75
+  },
+  "Runemastered Scholar's Raiment": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 124,
+   "ward": 43
   },
   "Runemastered Scout's Vest": {
    "class": "Body Armour",
@@ -12837,15 +13350,6 @@
    "energy_shield": 0,
    "ward": 43
   },
-  "Runemastered Steeltoe Boots": {
-   "class": "Boots",
-   "implicit": "",
-   "required_level": 40,
-   "armour": 0,
-   "evasion": 113,
-   "energy_shield": 0,
-   "ward": 28
-  },
   "Runemastered Stitched Gloves": {
    "class": "Gloves",
    "implicit": "",
@@ -12890,6 +13394,15 @@
    "evasion": 384,
    "energy_shield": 0,
    "ward": 107
+  },
+  "Runemastered Studded Boots": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 40,
+   "armour": 0,
+   "evasion": 113,
+   "energy_shield": 0,
+   "ward": 28
   },
   "Runemastered Studded Greatclub": {
    "class": "Two Hand Mace",
@@ -12947,7 +13460,7 @@
   },
   "Runemastered Tense Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "(20-30)% increased Bolt Speed",
    "required_level": 55,
    "armour": 0,
    "evasion": 0,
@@ -12998,6 +13511,15 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
+  },
+  "Runemastered Torment Jacket": {
+   "class": "Body Armour",
+   "implicit": "Gain 1 Tailwind when you enter Stealth",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 223,
+   "energy_shield": 68,
+   "ward": 150
   },
   "Runemastered Torn Gloves": {
    "class": "Gloves",
@@ -13089,6 +13611,15 @@
    "energy_shield": 0,
    "ward": 41
   },
+  "Runemastered Vampiric Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Leeches (8-12)% of Physical Damage as Life",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Runemastered Veiled Mask": {
    "class": "Helmet",
    "implicit": "",
@@ -13118,7 +13649,7 @@
   },
   "Runemastered Venerable Defender": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 65,
    "armour": 112,
    "evasion": 102,
@@ -13289,8 +13820,8 @@
   },
   "Runic Shortsword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 50,
+   "implicit": "Grants Skill: Parry\\n+1 to maximum Sockets",
+   "required_level": 48,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13319,6 +13850,15 @@
    "implicit": "",
    "required_level": 0,
    "armour": 29,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Sabre": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 71,
+   "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -13398,7 +13938,16 @@
   "Sanctified Staff": {
    "class": "Staff",
    "implicit": "Grants Skill: Level (1-20) Consecrate",
-   "required_level": 56,
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Sanctuary Sword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry\\nParried Debuff lasts for an additional +1 second",
+   "required_level": 10,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13467,6 +14016,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Saw Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "Skills used while Readied have (20-25)% increased Area of Effect",
+   "required_level": 37,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Scale Mail": {
    "class": "Body Armour",
    "implicit": "",
@@ -13485,9 +14043,27 @@
    "energy_shield": 51,
    "ward": 0
   },
+  "Scarlet Pendant": {
+   "class": "Amulet",
+   "implicit": "(15-25)% of Skill Mana Costs Converted to Life Costs",
+   "required_level": 60,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Scholar's Raiment": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 126,
+   "ward": 0
+  },
   "Scimitar": {
    "class": "One Hand Sword",
-   "implicit": "",
+   "implicit": "Grants Skill: Parry",
    "required_level": 16,
    "armour": 0,
    "evasion": 0,
@@ -13523,8 +14099,17 @@
   },
   "Seaglass Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
+   "implicit": "Grants Skill: Spear Throw\\nStrikes are Ancestrally Boosted, no more than once every 6 seconds",
    "required_level": 51,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Searing Wand": {
+   "class": "Wand",
+   "implicit": "Grants Skill: Level (1-20) Burning Effigy",
+   "required_level": 45,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13605,8 +14190,8 @@
   "Sentinel Greathelm": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
-   "armour": 265,
+   "required_level": 54,
+   "armour": 274,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -13631,7 +14216,7 @@
   },
   "Serrated Quiver": {
    "class": "Quiver",
-   "implicit": "Attacks have (20-30)% chance to cause Bleeding",
+   "implicit": "Attacks have (15-20)% chance to Maim on Hit",
    "required_level": 44,
    "armour": 0,
    "evasion": 0,
@@ -13650,10 +14235,10 @@
   "Shaded Mask": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 132,
-   "energy_shield": 42,
+   "evasion": 137,
+   "energy_shield": 43,
    "ward": 0
   },
   "Shaman Mantle": {
@@ -13703,16 +14288,7 @@
   },
   "Shortsword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 0,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Shrapnel Trap": {
-   "class": "TrapTool",
-   "implicit": "",
+   "implicit": "Grants Skill: Parry",
    "required_level": 0,
    "armour": 0,
    "evasion": 0,
@@ -13721,7 +14297,7 @@
   },
   "Shrine Sceptre": {
    "class": "Sceptre",
-   "implicit": "Grants Skill: Level (1-20) Purity of Lightning",
+   "implicit": "Grants Skill: Level (1-20) Impurity",
    "required_level": 26,
    "armour": 0,
    "evasion": 0,
@@ -13748,8 +14324,8 @@
   },
   "Sickle Sword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 28,
+   "implicit": "Grants Skill: Parry\\n25% increased Melee Strike Range with this weapon",
+   "required_level": 27,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13776,10 +14352,10 @@
   "Signet Cuffs": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
-   "armour": 89,
+   "required_level": 61,
+   "armour": 84,
    "evasion": 0,
-   "energy_shield": 25,
+   "energy_shield": 24,
    "ward": 0
   },
   "Silk Robe": {
@@ -13821,7 +14397,7 @@
   "Simple Dagger": {
    "class": "Dagger",
    "implicit": "",
-   "required_level": 12,
+   "required_level": 10,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13865,7 +14441,7 @@
   },
   "Skinning Knife": {
    "class": "Dagger",
-   "implicit": "",
+   "implicit": "Gain (8-12) Life per enemy killed",
    "required_level": 16,
    "armour": 0,
    "evasion": 0,
@@ -13899,12 +14475,12 @@
    "energy_shield": 90,
    "ward": 0
   },
-  "Slayer Armour": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 73,
-   "armour": 273,
-   "evasion": 248,
+  "Slaughter Blade": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 33,
+   "armour": 0,
+   "evasion": 0,
    "energy_shield": 0,
    "ward": 0
   },
@@ -13922,8 +14498,8 @@
    "implicit": "",
    "required_level": 65,
    "armour": 0,
-   "evasion": 285,
-   "energy_shield": 87,
+   "evasion": 248,
+   "energy_shield": 76,
    "ward": 0
   },
   "Slender Flail": {
@@ -13937,7 +14513,7 @@
   },
   "Slicing Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "Fissures Branch an additional time",
    "required_level": 33,
    "armour": 0,
    "evasion": 0,
@@ -13973,7 +14549,7 @@
   },
   "Smooth Quarterstaff": {
    "class": "Quarterstaff",
-   "implicit": "",
+   "implicit": "50% increased Broken Stance Magnitude",
    "required_level": 49,
    "armour": 0,
    "evasion": 0,
@@ -14007,6 +14583,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Snare Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSnares targets Hit",
+   "required_level": 45,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Soaring Mask": {
    "class": "Helmet",
    "implicit": "",
@@ -14027,7 +14612,7 @@
   },
   "Soaring Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 75,
    "armour": 134,
    "evasion": 122,
@@ -14047,7 +14632,7 @@
    "class": "Body Armour",
    "implicit": "",
    "required_level": 65,
-   "armour": 570,
+   "armour": 496,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -14115,10 +14700,19 @@
    "energy_shield": 97,
    "ward": 0
   },
+  "Spectral Kris": {
+   "class": "Dagger",
+   "implicit": "+(5-7) to Maximum Darkness",
+   "required_level": 76,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Spike Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nImpaling Hits with this Weapon Impale +1 time",
+   "required_level": 33,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14144,7 +14738,7 @@
   },
   "Spiked Club": {
    "class": "One Hand Mace",
-   "implicit": "",
+   "implicit": "25% increased Melee Strike Range with this weapon",
    "required_level": 16,
    "armour": 0,
    "evasion": 0,
@@ -14153,7 +14747,7 @@
   },
   "Spiked Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals Damage (10-20)% faster",
+   "implicit": "Grants Skill: Spear Throw\\nBleeding you inflict deals damage (10-20)% faster",
    "required_level": 77,
    "armour": 0,
    "evasion": 0,
@@ -14236,15 +14830,6 @@
    "class": "Two Hand Axe",
    "implicit": "",
    "required_level": 0,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
-  "Spriggan Staff": {
-   "class": "Staff",
-   "implicit": "Grants Skill: Level (1-20) Firebolt",
-   "required_level": 11,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14358,15 +14943,6 @@
    "energy_shield": 28,
    "ward": 0
   },
-  "Steeltoe Boots": {
-   "class": "Boots",
-   "implicit": "",
-   "required_level": 28,
-   "armour": 0,
-   "evasion": 102,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Stellar Amulet": {
    "class": "Amulet",
    "implicit": "+(5-7) to all Attributes",
@@ -14397,10 +14973,10 @@
   "Stoic Crest Shield": {
    "class": "Shield",
    "implicit": "Grants Skill: Raise Shield",
-   "required_level": 52,
-   "armour": 91,
+   "required_level": 54,
+   "armour": 94,
    "evasion": 0,
-   "energy_shield": 26,
+   "energy_shield": 27,
    "ward": 0
   },
   "Stoic Sceptre": {
@@ -14439,15 +15015,6 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Stone Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 33,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Stone Greaves": {
    "class": "Boots",
    "implicit": "",
@@ -14459,7 +15026,7 @@
   },
   "Stone Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 59,
    "armour": 102,
    "evasion": 93,
@@ -14475,6 +15042,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Storm Dagger": {
+   "class": "Dagger",
+   "implicit": "Impales inflicted with this Weapon are Electrified",
+   "required_level": 77,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Stout Crossbow": {
    "class": "Crossbow",
    "implicit": "",
@@ -14486,10 +15062,10 @@
   },
   "Stratified Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
-   "required_level": 46,
-   "armour": 82,
-   "evasion": 74,
+   "implicit": "Grants Skill: Parry",
+   "required_level": 45,
+   "armour": 80,
+   "evasion": 72,
    "energy_shield": 0,
    "ward": 0
   },
@@ -14504,10 +15080,10 @@
   },
   "Strider Vest": {
    "class": "Body Armour",
-   "implicit": "",
-   "required_level": 52,
+   "implicit": "(15-20)% increased Effect of your Mark Skills",
+   "required_level": 54,
    "armour": 0,
-   "evasion": 366,
+   "evasion": 379,
    "energy_shield": 0,
    "ward": 0
   },
@@ -14531,8 +15107,8 @@
   },
   "Striking Spear": {
    "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
-   "required_level": 55,
+   "implicit": "Grants Skill: Spear Throw\\n+20 to Spirit",
+   "required_level": 58,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14568,15 +15144,15 @@
   "Studded Sandals": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 57,
+   "energy_shield": 58,
    "ward": 0
   },
   "Studded Targe": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 16,
    "armour": 34,
    "evasion": 29,
@@ -14664,15 +15240,6 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Sword Spear": {
-   "class": "Spear",
-   "implicit": "Grants Skill: Spear Throw",
-   "required_level": 52,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Talon Claw": {
    "class": "Claw",
    "implicit": "",
@@ -14739,7 +15306,7 @@
   "Tearing Flail": {
    "class": "Flail",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14767,6 +15334,24 @@
    "class": "Two Hand Mace",
    "implicit": "",
    "required_level": 28,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Temple Spear": {
+   "class": "Spear",
+   "implicit": "Grants Skill: Spear Throw\\n+20 to Spirit",
+   "required_level": 76,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Temporal Blade": {
+   "class": "One Hand Sword",
+   "implicit": "(8-12)% increased Skill Speed",
+   "required_level": 76,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14802,7 +15387,7 @@
   "Tense Crossbow": {
    "class": "Crossbow",
    "implicit": "(20-30)% increased Bolt Speed",
-   "required_level": 0,
+   "required_level": 5,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -14910,8 +15495,8 @@
   "Titan Mitts": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 52,
-   "armour": 132,
+   "required_level": 54,
+   "armour": 137,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -14946,19 +15531,10 @@
   "Torment Club": {
    "class": "One Hand Mace",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 0
-  },
-  "Torment Jacket": {
-   "class": "Body Armour",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 248,
-   "energy_shield": 76,
    "ward": 0
   },
   "Torn Gloves": {
@@ -14991,8 +15567,8 @@
   "Totemic Greaves": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 65,
-   "armour": 244,
+   "required_level": 61,
+   "armour": 230,
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0
@@ -15000,7 +15576,7 @@
   "Tournament Mail": {
    "class": "Body Armour",
    "implicit": "+(20-25)% to Lightning Resistance",
-   "required_level": 68,
+   "required_level": 67,
    "armour": 273,
    "evasion": 248,
    "energy_shield": 0,
@@ -15008,7 +15584,7 @@
   },
   "Toxic Quiver": {
    "class": "Quiver",
-   "implicit": "(20-30)% chance to Poison on Hit with Attacks",
+   "implicit": "(15-25)% increased Magnitude of Poison you inflict",
    "required_level": 39,
    "armour": 0,
    "evasion": 0,
@@ -15053,7 +15629,7 @@
   },
   "Trarthan Cannon": {
    "class": "Crossbow",
-   "implicit": "Cannot load or fire Ammunition",
+   "implicit": "(25-35)% increased Cooldown Recovery Rate for Grenade Skills\\nCannot load or fire Ammunition",
    "required_level": 65,
    "armour": 0,
    "evasion": 0,
@@ -15062,8 +15638,8 @@
   },
   "Treasured Blade": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 40,
+   "implicit": "Grants Skill: Parry\\n(15-20)% increased Rarity of Items found",
+   "required_level": 37,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15080,7 +15656,7 @@
   },
   "Tribal Bow": {
    "class": "Bow",
-   "implicit": "",
+   "implicit": "Targets can be affected by +1 of your Poisons at the same time",
    "required_level": 50,
    "armour": 0,
    "evasion": 0,
@@ -15123,18 +15699,27 @@
    "energy_shield": 12,
    "ward": 0
   },
+  "Twilight Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Bejewelled",
+   "required_level": 54,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Twilight Tiara": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 58,
+   "required_level": 59,
    "armour": 0,
    "evasion": 0,
-   "energy_shield": 82,
+   "energy_shield": 84,
    "ward": 0
   },
   "Twin Bow": {
    "class": "Bow",
-   "implicit": "+50% Surpassing chance to fire an additional Arrow",
+   "implicit": "Bow Attacks have +50% Surpassing chance to fire an additional Projectile",
    "required_level": 54,
    "armour": 0,
    "evasion": 0,
@@ -15143,7 +15728,7 @@
   },
   "Twin Crossbow": {
    "class": "Crossbow",
-   "implicit": "Loads an additional bolt",
+   "implicit": "Rain Skills fire an additional Projectile",
    "required_level": 54,
    "armour": 0,
    "evasion": 0,
@@ -15195,6 +15780,15 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Tyrant Blade": {
+   "class": "Two Hand Sword",
+   "implicit": "Intimidate enemies in your Presence on kill",
+   "required_level": 78,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Ultimate Life Flask": {
    "class": "Flask",
    "implicit": "",
@@ -15213,13 +15807,13 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Ultra Greatsword": {
-   "class": "Two Hand Sword",
-   "implicit": "",
-   "required_level": 65,
+  "Umbral Garb": {
+   "class": "Body Armour",
+   "implicit": "Gain Accuracy Rating equal to your Intelligence",
+   "required_level": 67,
    "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
+   "evasion": 248,
+   "energy_shield": 76,
    "ward": 0
   },
   "Unset Ring": {
@@ -15232,9 +15826,9 @@
    "ward": 0
   },
   "Urn Trap": {
-   "class": "TrapTool",
-   "implicit": "",
-   "required_level": 0,
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nGrants Skill: Level (1-20) Release Toxins",
+   "required_level": 16,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15252,10 +15846,10 @@
   "Utility Wraps": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
-   "evasion": 81,
-   "energy_shield": 25,
+   "evasion": 77,
+   "energy_shield": 24,
    "ward": 0
   },
   "Utzaal Cuirass": {
@@ -15339,10 +15933,19 @@
    "energy_shield": 0,
    "ward": 0
   },
-  "Vampiric Blade": {
+  "Vampiric Longsword": {
+   "class": "Two Hand Sword",
+   "implicit": "Leeches (8-12)% of Physical Damage as Life",
+   "required_level": 9,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Vampiric Sword": {
    "class": "One Hand Sword",
-   "implicit": "",
-   "required_level": 11,
+   "implicit": "Grants Skill: Parry\\nYour Strikes are Vampirically Boosted once every 6 seconds",
+   "required_level": 76,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15350,7 +15953,7 @@
   },
   "Varnished Crossbow": {
    "class": "Crossbow",
-   "implicit": "",
+   "implicit": "Loads an additional bolt",
    "required_level": 16,
    "armour": 0,
    "evasion": 0,
@@ -15369,24 +15972,24 @@
   "Velour Shoes": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 99,
-   "energy_shield": 31,
+   "evasion": 102,
+   "energy_shield": 32,
    "ward": 0
   },
   "Velvet Cap": {
    "class": "Helmet",
    "implicit": "",
-   "required_level": 52,
+   "required_level": 54,
    "armour": 0,
-   "evasion": 240,
+   "evasion": 248,
    "energy_shield": 0,
    "ward": 0
   },
   "Venerable Defender": {
    "class": "Shield",
-   "implicit": "Grants Skill: Raise Shield",
+   "implicit": "Grants Skill: Parry",
    "required_level": 62,
    "armour": 107,
    "evasion": 97,
@@ -15396,10 +15999,10 @@
   "Venerated Mantle": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 54,
-   "armour": 230,
+   "required_level": 57,
+   "armour": 242,
    "evasion": 0,
-   "energy_shield": 65,
+   "energy_shield": 68,
    "ward": 0
   },
   "Veridical Chain": {
@@ -15441,7 +16044,7 @@
   "Vile Greataxe": {
    "class": "Two Hand Axe",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15519,10 +16122,19 @@
    "energy_shield": 0,
    "ward": 0
   },
+  "Voltaic Trap": {
+   "class": "Trap",
+   "implicit": "Grants Skill: Shrapnel Trap\\nGrants Skill: Level (1-20) Conduit",
+   "required_level": 78,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Voltfang Talisman": {
    "class": "Talisman",
    "implicit": "(20-30)% increased Magnitude of Shock you inflict",
-   "required_level": 46,
+   "required_level": 45,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15582,6 +16194,15 @@
    "energy_shield": 29,
    "ward": 0
   },
+  "Warbow": {
+   "class": "Bow",
+   "implicit": "+20% to Maximum Quality\\n50% reduced Projectile Range",
+   "required_level": 75,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
   "Warded Helm": {
    "class": "Helmet",
    "implicit": "",
@@ -15593,7 +16214,7 @@
   },
   "Warden Bow": {
    "class": "Bow",
-   "implicit": "(25-35)% chance to Chain an additional time",
+   "implicit": "Projectile Attacks have (25-35)% chance to Chain",
    "required_level": 11,
    "armour": 0,
    "evasion": 0,
@@ -15756,7 +16377,16 @@
   "Wingbeat Talisman": {
    "class": "Talisman",
    "implicit": "",
-   "required_level": 65,
+   "required_level": 58,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0
+  },
+  "Winged Dagger": {
+   "class": "Dagger",
+   "implicit": "Projectile Attacks Chain an additional time",
+   "required_level": 61,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -15793,9 +16423,9 @@
    "class": "Body Armour",
    "implicit": "",
    "required_level": 65,
-   "armour": 313,
+   "armour": 273,
    "evasion": 0,
-   "energy_shield": 87,
+   "energy_shield": 76,
    "ward": 0
   },
   "Wooden Buckler": {
@@ -15897,15 +16527,6 @@
    "energy_shield": 42,
    "ward": 0
   },
-  "Wyrm Quarterstaff": {
-   "class": "Quarterstaff",
-   "implicit": "",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0
-  },
   "Wyrmscale Coat": {
    "class": "Body Armour",
    "implicit": "(30-40)% increased Elemental Ailment Threshold",
@@ -15955,9 +16576,9 @@
    "class": "Body Armour",
    "implicit": "",
    "required_level": 73,
-   "armour": 273,
+   "armour": 313,
    "evasion": 0,
-   "energy_shield": 76,
+   "energy_shield": 87,
    "ward": 0
   }
  }

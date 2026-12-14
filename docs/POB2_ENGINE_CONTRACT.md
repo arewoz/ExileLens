@@ -514,4 +514,4 @@ outcome. No exact community (Voltaic Barrier) fixture exists locally.
 
 ## Tested engine revision
 
-`9a094f80853e72e5ca4a71530363dd5ea478dcb0`
+`3d6df1a6600976d50131baa5698e606f31e51db5`

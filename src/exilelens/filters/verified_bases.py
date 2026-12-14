@@ -71,7 +71,8 @@ FILTER_TO_POB_CLASS = {
     "Bucklers": "Shield",
     # FILTER-08E: PoE2DB lists "Charms" and "Traps" as item classes (https://poe2db.tw/us/Items, checked 2026-10-03). They carry no role in
     # build-aware rules; classifying them only makes their native Class verified (valid in the validator, counted as classified).
-    "Charms": "Charm", "Traps": "TrapTool",
+    # PoB2 1.0 data renamed the trap-tool item class from "TrapTool" to "Trap".
+    "Charms": "Charm", "Traps": "Trap",
 }
 
 

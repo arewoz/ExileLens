@@ -34,6 +34,8 @@ UNCLASSIFIED_DISPOSITION = {
     "Transcendent Limb": ("AMBIGUOUS IN PINNED DATA", "PoB2 0.23.1 carries 12 Arm/Leg bases (required level 0, implicit-only), but the PoE2DB "
                           "item-class list (checked 2026-10-03) does not list them, so the native Class name cannot be verified. They are a "
                           "class-specific special item, not ground-filter gear; unsupported until a verified class name exists."),
+    "Prospero's Coin": ("AMBIGUOUS IN PINNED DATA", "New in the PoB2 1.0 item export (its own equipment slot). The PoE2DB item page (checked 2026-12-13) gives class `Coin`, but no PoE2DB item-class listing carries it, so no native Class name can be verified. "
+                        "No rule is generated until a verified class name exists."),
 }
 
 

@@ -56,7 +56,9 @@ RINGS = {
     "fire_up": _ring(fire="Adds 90 to 140 Fire damage to Attacks"),
     "fire_down": _ring(fire="Adds 8 to 14 Fire damage to Attacks"),
     "cooldown": _ring(extra="20% increased Cooldown Recovery Rate"),
-    "ignite": _ring(extra="30% chance to Ignite"),
+    # PoB 0.26.0: "30% chance to Ignite" moves ignite only +3%, too little to move the total rate; a
+    # longer ignite (+9.8%, hit unchanged) keeps this an ignite-only change.
+    "ignite": _ring(extra="50% increased Ignite Duration on Enemies"),
     "totems": _ring(extra="+1 to maximum number of Summoned Totems"),
     "life": _ring(life="+170 to maximum Life"),
     "tradeoff": _ring(fire="Adds 90 to 140 Fire damage to Attacks", res="+9% to all Elemental Resistances"),
@@ -282,8 +284,9 @@ def test_ignite_only_change_is_not_claimed_as_measured(real_pob_engine, tmp_path
     outcome = row["evaluation_outcome"]
     reference = _assert_matches_fresh(real_pob_engine, MORTAR, tmp_path, "ignite", "Ring 1", RINGS["ignite"], row)
     baseline = row["baseline"]["metrics"]
-    # Ignite clearly moves while the hit does not: x1.5+ on PoB 0.24.0, x1.15 on 0.25.0.
-    assert _close(reference["TotalDPS"], baseline["TotalDPS"]) and reference["IgniteDPS"] > baseline["IgniteDPS"] * 1.1
+    # Ignite moves while the hit does not (30% ignite chance: x1.5+ on PoB 0.24.0, x1.15 on 0.25.0;
+    # 50% ignite duration: x1.098 on PoB 0.26.0).
+    assert _close(reference["TotalDPS"], baseline["TotalDPS"]) and reference["IgniteDPS"] > baseline["IgniteDPS"] * 1.05
     assert outcome["evaluation_quality"] == "PARTIAL" and outcome["verdict"] == "UNCERTAIN"
     assert "PER_USE_DOT_NOT_MEASURED" in _codes(outcome)
 

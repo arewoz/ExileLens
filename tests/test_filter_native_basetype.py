@@ -47,7 +47,7 @@ def _base_types(text: str) -> set[str]:
 # -- the two universes ---------------------------------------------------------------------------------------------------------------
 def test_pob_universe_is_larger_than_the_native_ground_universe():
     pob, ground = set(load_pob_bases()), set(load_verified_bases())
-    assert len(pob) == 1773 and ground < pob  # PoB 0.25.0: +7 Runeforged/Runemastered Quarterstaffs, -3 Shrine Sceptre names
+    assert len(pob) == 1842 and ground < pob  # PoB with the 1.0 item export: 1773 in 0.25.0, +110 new 1.0 bases, -41 removed
     assert set(load_base_properties()) == ground
     assert ground == {b for b in pob if nb.is_ground_base(b)}
 
@@ -88,7 +88,8 @@ def test_suspicious_families_are_classified_explicitly():
     assert all(nb.status_of(n) is nb.Status.STALE_OBSOLETE for n in rune if n in nb.REMOVED_IN_GAME)
     # the demigods / time-lost bases exist for uniques only: valid names, scope recorded, never silently 'any'
     assert nb.entry_of("Golden Mantle").scope == "unique_only" and nb.entry_of("Time-Lost Ruby").scope == "unique_only"
-    assert nb.entry_of("Golden Blade").scope == "any"        # the same name is also an ordinary sellable base: both variants share it
+    # Up to PoB 0.25.0 "Golden Blade" was also an ordinary sellable sword; PoE2DB 1.0 lists only the demigods variant.
+    assert nb.entry_of("Golden Blade").scope == "unique_only"
     assert nb.entry_of("Utility Belt").scope == "any" and nb.entry_of("Utility Belt").native_class == "Belts"
 
 

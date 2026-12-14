@@ -2,6 +2,73 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.6",
+      "released": "2026-12-14",
+      "previous": "1.1.5",
+      "highlights": [
+        {
+          "id": "pob-0-26-0",
+          "title": "Path of Building 0.26.0",
+          "text": "ExileLens now targets Path of Building 0.26.0, which adds the Path of Exile 2 1.0 item data, so items with new 1.0 bases, such as Bastard Sword, can be checked.",
+          "introduced": "1.1.6",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "filters-1-0-bases",
+          "title": "Loot filters know the 1.0 bases",
+          "text": "Loot filter base data now comes from Path of Building 0.26.0, so generated filters cover the new 1.0 bases. Generate and save your filter again.",
+          "introduced": "1.1.6",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "copy-item-automatic-again",
+          "title": "Copy Item checks items again",
+          "text": "Copy Item on the in-game market or the trade site opens Item Check right away. You can turn this off in Settings, under Check copied items automatically.",
+          "introduced": "1.1.6",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "item-check-names-game-language",
+          "title": "Item Check names a non-English client",
+          "text": "On a game client in another language, Item Check now says that ExileLens reads English item text and names the language, instead of Could not read hovered item.",
+          "introduced": "1.1.6",
+          "priority": 4,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "item-check-admin-hint",
+          "text": "When the game runs as administrator and ExileLens does not, Item Check now says so instead of only Could not read hovered item.",
+          "introduced": "1.1.6"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "third-weapon-set",
+          "text": "Item Check does not use a build's third weapon set yet.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": {
+        "text": "Update Path of Building to 0.26.0 or newer, then restart ExileLens.",
+        "link": null
+      }
+    },
+    {
       "version": "1.1.5",
       "released": "2026-12-14",
       "previous": "1.1.4",

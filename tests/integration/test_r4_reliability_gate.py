@@ -44,7 +44,6 @@ def _equipped_item(path: Path, slot: str) -> str:
 
 
 @pytest.mark.parametrize("slot", GEAR_SLOTS)
-@POB_0_24_EHP_BUG
 def test_every_gear_slot_is_measured_in_its_own_slot_and_restored(real_pob_engine, slot: str) -> None:
     """The equipped item plus one Life line, in each slot: resolved to that slot, FULL, a measured defence gain, restored."""
     equipped = _equipped_item(BUILD, slot)
@@ -86,7 +85,8 @@ def test_dual_wield_weapon_candidate_is_evaluated_in_both_hands_and_restored(rea
         outcome = row["evaluation_outcome"]
         assert outcome["evaluation_quality"] == "FULL", slot
         assert outcome["item_impact"]["axes"]["OFFENSE"]["direction"] == "POSITIVE", slot
-        assert outcome["verdict"] in UPGRADES, slot
+        # PoB 0.26.0: against the Runeforged main hand the gain is only +0.6%, a SIDEGRADE.
+        assert outcome["verdict"] in (UPGRADES if slot == "Weapon 2" else UPGRADES | {"SIDEGRADE"}), slot
         assert row["candidate"]["item_present"] is True, slot
         assert row["restore"]["pass"] is True, slot
     # The best placement is chosen by measurement, not by slot order.

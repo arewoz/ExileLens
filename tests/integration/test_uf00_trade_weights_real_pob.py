@@ -154,7 +154,10 @@ def test_missing_querymods_refuses_before_constructing_the_generator(pob_config)
         assert parse_trade_weights(engine.trade_weights("Ring 1"))["weights"]
 
 
-@pytest.mark.parametrize("build, expect_depends", [(LIFE01, True), (MIXED, False)])
+# PoB 0.26.0 gives LIFE01's Ember Fusillade an ignite of its own (IgniteDPS 0 -> 21.8k), so its primary is
+# already CombinedDPS and emptying Ring 2 no longer changes the damage type. The "depends on it" branch is
+# covered by tests/test_uf02_uf05_upgrade_session.py; no corpus build exercises it on PoB 0.26.0.
+@pytest.mark.parametrize("build, expect_depends", [(LIFE01, False), (MIXED, False)])
 def test_uf05_depends_on_it_is_a_change_of_measured_damage_type(real_pob_engine, build, expect_depends) -> None:
     """UF-05 decision 7, on the real build: the slot map flags "depends on it" only when PoB measures a different
     primary damage type with the slot empty. One generator pass; the build is left untouched."""
@@ -173,4 +176,5 @@ def test_uf05_depends_on_it_is_a_change_of_measured_damage_type(real_pob_engine,
     _assert_unchanged(before, engine.get_metrics())
     assert fields["base_field"] == primary["pob_field"]
     assert (row["kind"] == STAND_OUT_DEPENDS) is expect_depends
-    # Measured 2026-11-12: LIFE01 Ring 2 TotalDPS -> CombinedDPS with the ring removed; CORE04 mixed stays CombinedDPS.
+    # Measured 2026-11-12 (PoB 0.25.0): LIFE01 Ring 2 TotalDPS -> CombinedDPS with the ring removed.
+    # Measured 2026-12-14 (PoB 0.26.0): LIFE01 stays CombinedDPS; CORE04 mixed stays CombinedDPS.

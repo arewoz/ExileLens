@@ -787,7 +787,8 @@ def test_weapon_swap_offhand_candidate_substitution_resolves_the_active_slot(rea
     offense = outcome["item_impact"]["axes"]["OFFENSE"]
     assert offense["support"] == "MEASURED"
     assert offense["direction"] == "POSITIVE"
-    assert offense["magnitude_pct"] == pytest.approx(20.70, abs=0.01)
+    # PoB 0.25.0: +20.70%. PoB 0.26.0 (1.0 skill and poison data): +19.38%; direction and verdict unchanged.
+    assert offense["magnitude_pct"] == pytest.approx(19.38, abs=0.01)
     assert row["baseline_primary_metric"]["pob_field"] == "PoisonDPS"
     assert row["ailment_breakdown"]["combined_includes_fake_hit"] is False  # PoB 0.25.0 fakeHit
     assert outcome["evaluation_quality"] == "FULL"
@@ -931,6 +932,11 @@ def test_stage_context_channel_release_ignite_offense_is_measured_truthfully(rea
     docs/POB_NATIVE_DAMAGE_POLICY.md), a correctly measured ailment change still
     reports PARTIAL quality / UNCERTAIN verdict -- truthful caution for this
     mechanic, never a confident directional verdict.
+
+    PoB 0.26.0 (measured 2026-12-14): Flameblast's channel release is now
+    reported per release (showAverage), so the primary metric is TotalDPS and
+    the ring is a measured hit upgrade. The ignite-dominant evidence above held
+    up to PoB 0.25.0 only.
     """
     result = evaluate_item(_item("core04_offense_ring.txt"), real_pob_engine, build_path=str(STAGE_CHANNEL_BUILD))
 
@@ -944,11 +950,15 @@ def test_stage_context_channel_release_ignite_offense_is_measured_truthfully(rea
         assert row["candidate"]["primary_skill"]["calculation_mode"] == "CHANNEL_RELEASE"
         assert row["candidate"]["item_present"] is True
 
+        # PoB 0.26.0 changed Flameblast's channel-release calculation (Speed 0.0997/s -> 4.92/s), so
+        # PoB's showAverage now stays on and CombinedDPS is AverageDamage per release. The showAverage
+        # rule then scores PoB's TotalDPS, ahead of the ignite-dominant branch this test used to reach
+        # on PoB 0.25.0 (IgniteDPS / DOT_DPS / AILMENT_DPS).
         baseline_metric = row["baseline_primary_metric"]
-        assert baseline_metric["pob_field"] == "IgniteDPS"
-        assert baseline_metric["selected"] == "DOT_DPS"
-        assert baseline_metric["semantic_quantity"] == "AILMENT_DPS"
-        assert baseline_metric["ailment"] == "IGNITE"
+        assert baseline_metric["pob_field"] == "TotalDPS"
+        assert baseline_metric["selected"] == "HIT_DPS"
+        assert baseline_metric["semantic_quantity"] == "HIT_DPS"
+        assert row["baseline"]["metrics"]["CombinedDPS"] == pytest.approx(row["baseline"]["metrics"]["AverageDamage"])
         assert baseline_metric["stat_set_key"] == "FlameblastPlayer:sole-set"
         assert baseline_metric["part_key"] == "FlameblastPlayer:whole"
         assert baseline_metric["stage_count"] == 1
@@ -956,11 +966,15 @@ def test_stage_context_channel_release_ignite_offense_is_measured_truthfully(rea
 
         outcome = row["evaluation_outcome"]
         offense = outcome["item_impact"]["axes"]["OFFENSE"]
+        # PoB 0.26.0: the ring's hit gain (+30%) is measured on TotalDPS; the ignite moves -2 to -3%.
         assert offense["support"] == "MEASURED"
-        assert offense["direction"] == "NEGATIVE"
+        assert offense["direction"] == "POSITIVE"
         assert offense["significant"] is True
-        assert offense["magnitude_pct"] < -5.0
-        assert outcome["evaluation_quality"] == "PARTIAL"
-        assert outcome["verdict"] == "UNCERTAIN"
+        assert offense["magnitude_pct"] > 25.0
+        assert outcome["evaluation_quality"] == "FULL"
+        assert row["candidate"]["metrics"]["IgniteDPS"] < row["baseline"]["metrics"]["IgniteDPS"]
 
         assert row["restore"]["pass"] is True
+    verdicts = {row["pob_slot"]: row["evaluation_outcome"]["verdict"] for row in result["slot_comparisons"]}
+    # Ring 2 gains Energy Shield too; Ring 1 loses defences the current ring gives.
+    assert verdicts == {"Ring 2": "MEANINGFUL_UPGRADE", "Ring 1": "MINOR_DOWNGRADE"}

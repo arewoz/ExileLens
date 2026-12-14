@@ -126,9 +126,11 @@ def active_skill_set_span(xml_text: str) -> tuple[int, int, int]:
 
 def gem_group_xml(gem: Mapping[str, Any], *, selector: int = 1, level: int = 10) -> str:
     gem_name = str(gem["name"]).replace("&", "&amp;").replace('"', "&quot;")
+    # PoB saves and resolves the gem's game id; the data key only worked through PoB's old name fallback.
+    game_id = gem.get("game_id") or gem["gem_id"]
     return (
         f'<Skill includeInFullDPS="false" enabled="true" mainActiveSkillCalcs="{selector}" mainActiveSkill="{selector}" label="">'
-        f'<Gem gemId="{gem["gem_id"]}" variantId="{gem["variant_id"]}" corruptLevel="0" enabled="true" enableGlobal1="true" '
+        f'<Gem gemId="{game_id}" variantId="{gem["variant_id"]}" corruptLevel="0" enabled="true" enableGlobal1="true" '
         f'corrupted="false" nameSpec="{gem_name}" count="1" quality="0" level="{level}" enableGlobal2="true" '
         f'skillId="{gem["granted_effect_id"]}" statSetIndex="nil" statSetIndexCalcs="nil"/></Skill>'
     )

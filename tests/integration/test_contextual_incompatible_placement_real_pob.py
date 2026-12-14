@@ -33,6 +33,11 @@ def _fresh_refs(engine):
         catalog = engine.list_calculable_effects(indices=[index])
         for row in catalog.get("effects") or []:
             refs[row["reference"]["effect_id"]] = row["reference"]
+    # From PoB 0.26.0 weapon implicit skills (Spear Throw, Raise Shield) are
+    # per-set Default Attack groups that list effects only in their own set.
+    for weapon_set in (1, 2):
+        for row in engine.list_calculable_effects(weapon_set=weapon_set).get("effects") or []:
+            refs.setdefault(row["reference"]["effect_id"], row["reference"])
     physical = engine.get_weapon_set_context()["physical_weapons"]
     return refs, physical
 

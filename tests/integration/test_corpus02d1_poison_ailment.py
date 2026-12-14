@@ -121,8 +121,8 @@ def test_poison_magnitude_upgrade_is_fully_measured_and_matches_a_fresh_load(rea
     assert result["offense_coverage"]["dimension_evidence"]["POISON_DURATION"] == "RESPONSIVE"
     assert outcome["evaluation_quality"] == "FULL"
     assert outcome["verdict"] == "MEANINGFUL_UPGRADE"
-    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(9.24, abs=0.01)
-    assert _factor(row, "PoisonMagnitudeEffect")["percent_delta"] == pytest.approx(9.24, abs=0.01)
+    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(10.08, abs=0.01)
+    assert _factor(row, "PoisonMagnitudeEffect")["percent_delta"] == pytest.approx(10.08, abs=0.01)
     assert row["ailment_breakdown"]["composition"]["status"] == "EXPLAINED"
     assert row["restore"]["pass"] is True
 
@@ -133,25 +133,29 @@ def test_poison_magnitude_upgrade_is_fully_measured_and_matches_a_fresh_load(rea
 
 
 def test_duration_and_stack_cap_interaction_follows_pob(real_pob_engine, tmp_path) -> None:
-    """PoisonStackPotential 0.94 of 4 stacks: more duration is partly capped by the
-    stack limit, an extra stack alone changes nothing, and both together scale fully."""
+    """More duration is partly capped by the stack limit; duration and an extra stack together scale fully.
+
+    PoB 0.25.0: PoisonStackPotential was 0.94 of 4 stacks, so an extra stack alone changed nothing.
+    PoB 0.26.0 (1.0 data): the build sits at 1.58x the 4-stack cap, so the fifth stack is a real gain."""
     rows = {
         name: _row(evaluate_item(raw, real_pob_engine, build_path=str(BUILD)), "Weapon 2")
         for name, raw in (("duration", DURATION_QUIVER), ("stack", STACK_QUIVER), ("both", DURATION_STACK_QUIVER))
     }
     duration, stack, both = rows["duration"], rows["stack"], rows["both"]
 
-    assert _factor(duration, "PoisonDuration")["percent_delta"] == pytest.approx(20.0, abs=1e-6)
+    assert _factor(duration, "PoisonDuration")["percent_delta"] == pytest.approx(16.6667, abs=1e-3)
     assert _factor(duration, "PoisonStackPotential")["after"] > 1.0
-    assert duration["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(15.59, abs=0.01)
+    assert duration["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(9.62, abs=0.01)
     assert duration["evaluation_outcome"]["verdict"] == "MEANINGFUL_UPGRADE"
 
     assert _factor(stack, "PoisonStacksMax")["after"] == 5
-    assert stack["metric_profile"]["primary_offense"]["delta_kind"] == "MEASURED_ZERO"
+    assert _factor(stack, "PoisonStackPotential")["before"] > 1.0  # over the cap on PoB 0.26.0
+    assert stack["metric_profile"]["primary_offense"]["delta_kind"] == "MEASURED"
     assert stack["evaluation_outcome"]["evaluation_quality"] == "FULL"
-    assert stack["evaluation_outcome"]["verdict"] == "SIDEGRADE"
+    assert stack["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(8.64, abs=0.01)
+    assert stack["evaluation_outcome"]["verdict"] == "MEANINGFUL_UPGRADE"
 
-    assert both["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(20.0, abs=0.01)
+    assert both["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(19.99, abs=0.01)  # 20.0 on PoB 0.25.0
     assert both["evaluation_outcome"]["evaluation_quality"] == "FULL"
 
     for name, raw in (("duration", DURATION_QUIVER), ("both", DURATION_STACK_QUIVER)):
@@ -163,18 +167,20 @@ def test_attack_speed_downgrade_and_offense_defense_tradeoff(real_pob_engine, tm
     slow = _row(evaluate_item(SLOW_GLOVES, real_pob_engine, build_path=str(BUILD)), "Gloves")
     assert slow["evaluation_outcome"]["evaluation_quality"] == "FULL"
     assert slow["evaluation_outcome"]["verdict"] == "MEANINGFUL_DOWNGRADE"
-    assert slow["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(-11.48, abs=0.01)
+    assert slow["evaluation_outcome"]["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(-7.34, abs=0.01)
     # Fewer hits per second means fewer active poisons: PoB lowers the stack potential.
     assert _factor(slow, "PoisonStackPotential")["percent_delta"] == pytest.approx(-11.48, abs=0.01)
 
     trade = _row(evaluate_item(TRADEOFF_GLOVES, real_pob_engine, build_path=str(BUILD)), "Gloves")
     outcome = trade["evaluation_outcome"]
     assert outcome["evaluation_quality"] == "FULL"
-    assert outcome["verdict"] == "SIDEGRADE"
-    assert outcome["verdict_reason"].startswith("Meaningful trade-off")
+    # PoB 0.25.0: offense +10.95% against defence -10%, a SIDEGRADE. PoB 0.26.0's stack cap leaves
+    # +7.66% offense, which no longer pays for the lost defence: MINOR_DOWNGRADE, still a named trade-off.
+    assert outcome["verdict"] == "MINOR_DOWNGRADE"
+    assert "Trade-off: offense +7.7%; defense -10.0%" in outcome["verdict_reason"]
     assert outcome["item_impact"]["axes"]["OFFENSE"]["direction"] == "POSITIVE"
     assert outcome["item_impact"]["axes"]["DEFENSE"]["direction"] == "NEGATIVE"
-    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(10.95, abs=0.01)
+    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(7.66, abs=0.01)
 
     for name, raw, row in (("slow", SLOW_GLOVES, slow), ("trade", TRADEOFF_GLOVES, trade)):
         fresh = _fresh_metrics(real_pob_engine, tmp_path, name, slots={"Gloves": raw})
@@ -210,27 +216,30 @@ def test_fake_hit_is_excluded_and_repeated_evaluations_restore_exactly(real_pob_
 
 
 def test_real_hit_stat_set_scores_pobs_combined_hit_and_poison(real_pob_engine, tmp_path) -> None:
-    """The "Arrow" stat set really hits (~19% of CombinedDPS): losing poison chance
-    while gaining hit damage is measured on PoB's own hit + poison sum."""
+    """The "Arrow" stat set really hits, but on PoB 0.26.0 only ~10% of CombinedDPS.
+
+    PoB 0.25.0: the hit was ~19% of CombinedDPS, so the comparison used PoB's hit + poison
+    sum (CombinedDPS, MEANINGFUL_DOWNGRADE at -31.46%). PoB 0.26.0's 1.0 poison data raises
+    PoisonDPS, the hit falls under the material share (15%), and the stat set is poison-dominant.
+    Hit up / poison down then stays a visible, refused tradeoff: PARTIAL / UNCERTAIN."""
     build = _variant(tmp_path, "arrow", arrow_stat_set=True)
     candidate = _edit(QUIVER, remove=("30% chance to Poison",), add=("60% increased Damage with Bow Skills",))
     row = _row(evaluate_item(candidate, real_pob_engine, build_path=str(build)), "Weapon 2")
     outcome = row["evaluation_outcome"]
 
     assert row["baseline"]["primary_skill"]["stat_set"] == "Arrow"
-    assert row["baseline_primary_metric"]["pob_field"] == "CombinedDPS"
-    assert row["baseline_primary_metric"]["semantic_quantity"] == "HIT_PLUS_AILMENT"
+    baseline = row["baseline"]["metrics"]
+    assert 0 < baseline["TotalDPS"] < 0.15 * baseline["CombinedDPS"]
+    assert row["baseline_primary_metric"]["pob_field"] == "PoisonDPS"
+    assert row["baseline_primary_metric"]["semantic_quantity"] == "AILMENT_DPS"
     breakdown = row["ailment_breakdown"]
     assert breakdown["hit_damage_real"] is True
-    assert breakdown["composition"]["status"] == "EXPLAINED"
-    assert breakdown["hit_percent_delta"] == pytest.approx(12.43, abs=0.01)
-    assert breakdown["ailment_percent_delta"] == pytest.approx(-42.02, abs=0.01)
+    assert breakdown["hit_percent_delta"] == pytest.approx(12.45, abs=0.01)
+    assert breakdown["ailment_percent_delta"] == pytest.approx(-36.89, abs=0.01)
     assert _factor(row, "PoisonChancePerHit")["after"] == pytest.approx(44.8)
-    assert outcome["evaluation_quality"] == "FULL"
-    assert outcome["verdict"] == "MEANINGFUL_DOWNGRADE"
-    # PoB 0.24.0: -31.54. PoB 0.25.0 calc change; the hit and ailment deltas above
-    # are unchanged.
-    assert outcome["item_impact"]["axes"]["OFFENSE"]["magnitude_pct"] == pytest.approx(-31.46, abs=0.01)
+    assert outcome["evaluation_quality"] == "PARTIAL"
+    assert outcome["verdict"] == "UNCERTAIN"
+    assert outcome["item_impact"]["axes"]["OFFENSE"]["direction"] == "UNKNOWN"
     assert row["restore"]["pass"] is True
 
     fresh = _fresh_metrics(real_pob_engine, tmp_path, "arrow_candidate", slots={"Weapon 2": candidate},

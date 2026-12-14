@@ -43,10 +43,10 @@ def _row(result: dict, slot: str) -> dict:
 def test_item_requirement_and_character_level_come_from_pob(real_pob_engine) -> None:
     real_pob_engine.load_build(BUILD)
     parsed = real_pob_engine.parse_item(PLATE)
-    # 121 * (1 + 400%): PoB applies the item's own local requirement mod.
-    assert parsed["item"]["req_str"] == 605
+    # 113 * (1 + 400%) (Glorious Plate needs 113 Strength in PoE2 1.0, 121 before): PoB applies the item's own local requirement mod.
+    assert parsed["item"]["req_str"] == 565
     assert parsed["item"]["req_dex"] == 0 and parsed["item"]["req_int"] == 0
-    assert parsed["item"]["level_req"] >= 65
+    assert parsed["item"]["level_req"] >= 61  # Glorious Plate: level 61 in PoE2 1.0 (65 before)
     metrics = real_pob_engine.get_metrics()["raw"]
     assert metrics["CharacterLevel"] == 98
 
@@ -69,11 +69,11 @@ def test_strength_requirement_above_character_is_not_viable_despite_big_gain(rea
     strength = next(c for c in row["equipability"]["checks"] if c["kind"] == "strength")
     # While PoB has no passive tree for the current game (`pob_tree`), the shortfall is a warning to check in game.
     if pob_tree_predates_game(row["candidate"]["metrics"]):
-        assert strength["status"] == "UNVERIFIED" and strength["required"] == 605 and strength["available"] < 605
+        assert strength["status"] == "UNVERIFIED" and strength["required"] == 565 and strength["available"] < 565
         assert row["evaluation_outcome"]["verdict"] != "NOT_VIABLE"
         assert "EQUIP_REQUIREMENT_UNVERIFIED" in {w["code"] for w in row["warnings"]}
         return
-    assert strength["status"] == "FAIL" and strength["required"] == 605 and strength["available"] < 605
+    assert strength["status"] == "FAIL" and strength["required"] == 565 and strength["available"] < 565
     outcome = row["evaluation_outcome"]
     assert outcome["verdict"] == "NOT_VIABLE"
-    assert outcome["guardrails_applied"][0]["reason"] == f"Requires 605 Strength · Character has {int(strength['available'])}"
+    assert outcome["guardrails_applied"][0]["reason"] == f"Requires 565 Strength · Character has {int(strength['available'])}"

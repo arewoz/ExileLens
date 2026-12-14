@@ -44,7 +44,7 @@ FIXED_GLOVE = (
     "+37 to maximum Energy Shield\n+82 to maximum Life\nGain 5 Life per enemy killed"
 )
 # Hand-transformed from game data: LocalIncreasedEnergyShield5 -> +3 Evasion / +1 ES
-# per level; IncreasedLife6 -> 10% less damage taken on Low Life;
+# per 2 player levels (PoE2 1.0, PoB 0.26.0; earlier per player level); IncreasedLife6 -> 10% less damage taken on Low Life;
 # LifeGainedFromEnemyDeath1 -> Recover 1% of maximum Life on Kill; Fists of Stone base.
 FIXED_GLOVE_TRANSFORMED = """Rarity: RARE
 Test Grip
@@ -52,10 +52,10 @@ Fists of Stone
 Item Level: 82
 Quality: 0
 Implicits: 2
-Has +3 to Evasion Rating per player level
-Has +1 to maximum Energy Shield per player level
-Has +3 to Evasion Rating per player level
-Has +1 to maximum Energy Shield per player level
+Has +3 to Evasion Rating per 2 player levels
+Has +1 to maximum Energy Shield per 2 player levels
+Has +3 to Evasion Rating per 2 player levels
+Has +1 to maximum Energy Shield per 2 player levels
 10% less damage taken while on Low Life
 Recover 1% of maximum Life on Kill"""
 
@@ -75,8 +75,8 @@ Implicits: 5
 {enchant}{rune}Bonded: +20 to maximum Life
 {enchant}{rune}Bonded: +20 to maximum Mana
 {enchant}{rune}+18% to Fire Resistance
-Has +3 to Evasion Rating per player level
-Has +1 to maximum Energy Shield per player level
+Has +3 to Evasion Rating per 2 player levels
+Has +1 to maximum Energy Shield per 2 player levels
 """
 MITTS_WORST = _MITTS_HEADER + """Attacks Gain 15% of Damage as Extra Cold Damage
 Attacks Gain 15% of Damage as Extra Lightning Damage
@@ -265,13 +265,12 @@ def test_ranged_rolls_are_bounded_by_independent_reference_items(real_pob_engine
     [
         (CORPUS / "core04_minion_actor.xml", "Vaal Gloves"),
         (CORPUS / "core04_onehand_weapon.xml", "Runeforged Massive Mitts, two decompositions"),
-        (CORPUS / "core04_bow_quiver.xml", "Secured Wraps"),
         (CORPUS / "core04_stage_context.xml", "corrupted Secured Wraps"),
         (CORPUS / "core04_mixed_hit_ailment.xml", "Massive Mitts"),
         (CORPUS / "core04_poison_ailment.xml", "Sirenscale Gloves, separate same-stat lines"),
         (CORPUS / "core04_melee_weapon.xml", "Plate Gauntlets, overlapping Added Physical tiers"),
     ],
-    ids=["vaal_gloves", "runeforged_mitts", "secured_wraps", "corrupted_wraps", "massive_mitts",
+    ids=["vaal_gloves", "runeforged_mitts", "corrupted_wraps", "massive_mitts",
          "sirenscale_separate_lines", "plate_gauntlets_overlap"],
 )
 def test_ordinary_real_gloves_receive_verified_verdicts(real_pob_engine, source: Path, note: str) -> None:
@@ -299,6 +298,22 @@ def test_ordinary_real_gloves_receive_verified_verdicts(real_pob_engine, source:
         assert bounds["verified_configurations"] >= (3 if transform["bounded"] else transform["alternatives"])
     if "two decompositions" in note:
         assert transform["alternatives"] == 2
+    assert row["restore"]["pass"] is True
+    assert real_pob_engine.get_metrics()["fingerprint_hash"] == original_hash
+
+
+def test_secured_wraps_whose_verdict_depends_on_the_rolls_is_refused(real_pob_engine) -> None:
+    """From PoB 0.26.0 (Hand Wraps defences per 2 player levels) this glove's transformed
+    rolls change the comparison's character across their range: refused, not guessed."""
+    candidate = _equipped_item(CORPUS / "core04_bow_quiver.xml", "Gloves")
+    real_pob_engine.load_build(BUILD)
+    original_hash = real_pob_engine.get_metrics()["fingerprint_hash"]
+
+    row = _row(evaluate_item(candidate, real_pob_engine, build_path=str(BUILD)))
+
+    assert row["evaluation_outcome"]["verdict"] == "UNSUPPORTED"
+    assert row["unmodeled_item_transform"]["code"] == "ITEM_TRANSFORM_UNMODELED"
+    assert "so no single verdict" in row["evaluation_outcome"]["evaluation_quality_reasons"][0]["detail"]
     assert row["restore"]["pass"] is True
     assert real_pob_engine.get_metrics()["fingerprint_hash"] == original_hash
 
@@ -412,12 +427,12 @@ def test_guaranteed_upgrade_across_every_roll_is_communicated(real_pob_engine, t
     """Hand-built baseline with weak ordinary gloves; a better ordinary glove is an upgrade at every roll."""
     hand_built = _variant(tmp_path, "hand_built", slots={"Gloves": FIXED_GLOVE})
     candidate = FIXED_GLOVE + "\n27% increased Critical Damage Bonus\n15% increased Attack Speed"
-    # CriticalMultiplier4 -> +(2.1-2.5)% Critical Hit Chance; IncreasedAttackSpeed4 -> (26-30)% Onslaught.
+    # CriticalMultiplier4 -> +(1.4-1.7)% Critical Hit Chance (1.0; was 2.1-2.5); IncreasedAttackSpeed4 -> (26-30)% Onslaught.
     base_ref = _fresh(real_pob_engine, _variant(tmp_path, "base", slots={"Gloves": FIXED_GLOVE_TRANSFORMED}))
     worst_ref = _fresh(real_pob_engine, _variant(tmp_path, "worst", slots={"Gloves": FIXED_GLOVE_TRANSFORMED
-        + "\n+2.1% to Critical Hit Chance\n26% chance to gain Onslaught for 4 seconds on Hit"}))
+        + "\n+1.4% to Critical Hit Chance\n26% chance to gain Onslaught for 4 seconds on Hit"}))
     best_ref = _fresh(real_pob_engine, _variant(tmp_path, "best", slots={"Gloves": FIXED_GLOVE_TRANSFORMED
-        + "\n+2.5% to Critical Hit Chance\n30% chance to gain Onslaught for 4 seconds on Hit"}))
+        + "\n+1.7% to Critical Hit Chance\n30% chance to gain Onslaught for 4 seconds on Hit"}))
 
     result = evaluate_item(candidate, real_pob_engine, build_path=str(hand_built))
 
@@ -528,6 +543,20 @@ def test_a_failed_batch_restore_invalidates_the_build(real_pob_engine) -> None:
 UNIQUE_EVIDENCE = json.loads((ROOT / "fixtures" / "items" / "stonefist_unique_gloves_poeninja.json").read_text(encoding="utf-8"))["uniques"]
 # Modifiers whose line is not part of an item's text (granted skills, markers).
 _NOT_IN_ITEM_TEXT = {"UniqueCrushingFearSkill1", "UniqueAtziriHeraldSkill1", "UniqueNothingHappened"}
+# The evidence is a pre-1.0 league snapshot. PoE2 1.0 (PoB 0.26.0) changed these
+# uniques' HandWraps modifiers, so their old transformed items no longer fit the
+# 1.0 data; refresh them from 1.0 items to drop the xfail.
+_PRE_1_0_EVIDENCE = {
+    "Northpaw": "1.0 Hand Wraps defences are per 2 player levels, the evidence per player level",
+    "Maligaro's Virtuosity": "1.0 lowered the transformed Critical Hit chance for Attacks below the evidence's 40%",
+    "Doedre's Tenure": "1.0 Hand Wraps defences are per 2 player levels, the evidence per player level",
+}
+
+
+def _unique_case(name: str):
+    reason = _PRE_1_0_EVIDENCE.get(name)
+    marks = [pytest.mark.xfail(strict=True, reason="pre-1.0 evidence: " + reason)] if reason else []
+    return pytest.param(name, marks=marks, id=name)
 
 
 def _unique_raw(name: str, item: dict) -> str:
@@ -563,7 +592,7 @@ def _assert_real_transformed_items_are_bracketed(name: str, worst, best, real_it
                     assert min(column) - 1e-9 <= value <= max(column) + 1e-9, (name, line, ends)
 
 
-@pytest.mark.parametrize("name", [n for n, e in UNIQUE_EVIDENCE.items() if e.get("untransformed")])
+@pytest.mark.parametrize("name", [_unique_case(n) for n, e in UNIQUE_EVIDENCE.items() if e.get("untransformed")])
 def test_unique_gloves_transform_exactly_like_the_games_transformed_items(real_pob_engine, name: str) -> None:
     """A real untransformed unique, transformed here, must equal the real transformed ones
     (same HandWraps modifiers, each real value within the measured roll range)."""
@@ -611,7 +640,9 @@ def test_a_unique_whose_pob_results_are_not_ordered_stays_unsupported(real_pob_e
     result = evaluate_item(raw, real_pob_engine, build_path=str(BUILD))
     row = _row(result)
     assert row["evaluation_outcome"]["verdict"] == "UNSUPPORTED"
-    assert "not ordered across the roll range (CombinedDPS)" in row["evaluation_outcome"]["evaluation_quality_reasons"][0]["detail"]
+    # Either roll-range guard may trip first ("not ordered across the roll range" or, from
+    # PoB 0.26.0's per-2-levels Hand Wraps defences, "changes character"); both refuse.
+    assert "so no single verdict" in row["evaluation_outcome"]["evaluation_quality_reasons"][0]["detail"]
     assert row["restore"]["pass"] is True
 
 

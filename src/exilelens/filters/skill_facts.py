@@ -86,7 +86,8 @@ def lookup(skill_id: str = "", name: str = "") -> SkillProfile | None:
         pick = player or matches
         # A unique item can grant its own copy of a gem skill under the same name (PoB 0.25.0:
         # UniqueEarthboundTriggeredSparkPlayer next to SparkPlayer); a name means the gem.
-        gem = [match for match in pick if not match[0].startswith("Unique")]
+        # PoB 1.0 data adds support-granted copies too (TriggeredEmpoweredSparkPlayer, skill type SkillGrantedBySupport).
+        gem = [match for match in pick if not match[0].startswith("Unique") and "SkillGrantedBySupport" not in match[1]["types"]]
         if len(pick) > 1 and gem:
             pick = gem
         if len(pick) != 1:
