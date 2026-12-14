@@ -507,6 +507,23 @@ local function apply_weapon_set(target)
 	return true
 end
 
+-- Switch to `target` and recalc. From v0.26.0 PoB's own recalc
+-- (SkillsTab:ReconcileSocketGroupWeaponSets) can disable a set on a group that
+-- is not valid there, e.g. a bow skill in a spear+shield set, after
+-- apply_weapon_set kept it as main. Then the main group resolves to the other
+-- set again; re-pin with the reconciled flags and recalc once more. Returns
+-- whether `target` is active, and the number of settle recalcs.
+local function settle_weapon_set(target)
+	apply_weapon_set(target)
+	recalc()
+	if calc_weapon_set() == target then
+		return true, 1
+	end
+	apply_weapon_set(target)
+	recalc()
+	return calc_weapon_set() == target, 2
+end
+
 -- Exact physical weapon access, bypassing `active_weapon_slot`. Normal Item
 -- Check must never call these: they exist only for Slice 3 contextual
 -- evaluation, which addresses the inactive set explicitly.
@@ -2418,6 +2435,10 @@ local function describe_gem_effects()
 			end
 			gems[#gems + 1] = {
 				gem_id = gem_id,
+				-- The id PoB itself saves in <Gem gemId=...> and resolves on load (gemsByGameId). It differs from the
+				-- data.gems key ("Metadata/Items/Gem/..." vs "Metadata/Items/Gems/..."); PoB 1.0 data no longer falls
+				-- back to a name search for item-granted gems such as Requiem, so a build must carry this one.
+				game_id = gem.gameId or "",
 				name = gem.name or "",
 				base_type_name = gem.baseTypeName or "",
 				variant_id = gem.variantId or "",
@@ -2789,7 +2810,14 @@ end
 -- Per-group state that changes what PoB calculates.
 -- set1/set2/forcedBoth: PoB v0.24.0 per-skill weapon sets, which BuildOutput can
 -- rewrite (SkillsTab:ReconcileSocketGroupWeaponSets); nil on older PoB.
-local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount", "set1", "set2", "set3", "forcedBoth" }
+-- source/slot/sourceItem/sourceNode: from v0.26.0 CalcSetup migrates a legacy
+-- item-granted group of the active set in place to a "Default Attack" group, so
+-- a weapon-set switch rewrites them (and the lead gem, see LEAD_GEM_FIELDS).
+-- displaySkillList(Calcs): CalcSetup only rebuilds them for groups of the active
+-- set, so a group of the other set would keep the list from the switched context.
+local GROUP_STATE_FIELDS = { "enabled", "includeInFullDPS", "label", "mainActiveSkill", "mainActiveSkillCalcs", "groupCount", "set1", "set2", "set3", "forcedBoth",
+	"source", "slot", "sourceItem", "sourceNode", "displaySkillList", "displaySkillListCalcs" }
+local LEAD_GEM_FIELDS = { "fromItem", "fromTree", "sourceLevel", "skillId", "gemId", "level", "quality", "enabled", "count" }
 
 local function snapshot_skill_state()
 	local list = build.skillsTab.socketGroupList
@@ -2799,6 +2827,14 @@ local function snapshot_skill_state()
 		local state = {}
 		for _, field in ipairs(GROUP_STATE_FIELDS) do
 			state[field] = group[field]
+		end
+		local lead = group.gemList and group.gemList[1]
+		if lead then
+			local lead_state = {}
+			for _, field in ipairs(LEAD_GEM_FIELDS) do
+				lead_state[field] = lead[field]
+			end
+			state.lead_gem, state.lead_gem_state = lead, lead_state
 		end
 		states[i] = state
 	end
@@ -2823,8 +2859,14 @@ local function restore_skill_state(snap)
 	end
 	for i, group in ipairs(snap.groups) do
 		list[i] = group
+		local state = snap.states[i]
 		for _, field in ipairs(GROUP_STATE_FIELDS) do
-			group[field] = snap.states[i][field]
+			group[field] = state[field]
+		end
+		if state.lead_gem then
+			for _, field in ipairs(LEAD_GEM_FIELDS) do
+				state.lead_gem[field] = state.lead_gem_state[field]
+			end
 		end
 	end
 	build.mainSocketGroup = snap.main_index
@@ -3121,18 +3163,29 @@ local function read_effect_in_weapon_context(reference, target_set, opts)
 	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
 	if target_set ~= original_set then
-		apply_weapon_set(target_set)
-		recalc()
-		frames.context_settle = frames.context_settle + 1
-		if weapon_set_number() ~= target_set then
+		local activated, settles = settle_weapon_set(target_set)
+		frames.context_settle = frames.context_settle + settles
+		if not activated then
+			-- No skill group can be main in the requested set (PoB disabled
+			-- that set on every candidate): the component has no context there.
 			local actual = weapon_set_number()
-			pcall(function()
+			local restore_ok, restore_err = pcall(function()
 				apply_weapon_set(original_set)
 				restore_skill_state(original_snap)
 				recalc()
 			end)
-			error({ code = "CALC_FAILED", message = "requested weapon context did not activate",
-				details = { requested_weapon_set = target_set, actual_weapon_set = actual } })
+			frames.restore_settle = frames.restore_settle + 1
+			if not restore_ok then
+				STATE.healthy = false
+				error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+					details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
+			end
+			return {
+				status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", reference = reference,
+				context = weapon_set_context(), requested_weapon_set = target_set,
+				actual_weapon_set = actual, frames = frames,
+				restore = { status = "OK", pass = true },
+			}
 		end
 	end
 	local active = weapon_set_context()
@@ -3206,10 +3259,9 @@ local function list_effects_in_weapon_context(indices, requested_max, target_set
 	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
 	if target_set ~= original_set then
-		apply_weapon_set(target_set)
-		recalc()
-		frames.context_settle = frames.context_settle + 1
-		if weapon_set_number() ~= target_set then
+		local activated, settles = settle_weapon_set(target_set)
+		frames.context_settle = frames.context_settle + settles
+		if not activated then
 			local actual = weapon_set_number()
 			pcall(function()
 				apply_weapon_set(original_set)
@@ -3458,10 +3510,9 @@ local function evaluate_effect_candidate_in_context(params)
 
 	-- Settle into the requested context first (PoB computes; ExileLens compares).
 	if target_set ~= original_set then
-		apply_weapon_set(target_set)
-		recalc()
-		frames.context_settle = frames.context_settle + 1
-		if weapon_set_number() ~= target_set then
+		local activated, settles = settle_weapon_set(target_set)
+		frames.context_settle = frames.context_settle + settles
+		if not activated then
 			local actual = weapon_set_number()
 			pcall(restore_all)
 			error({ code = "CALC_FAILED", message = "requested weapon context did not activate",

@@ -83,7 +83,6 @@ def test_jewel_candidate_is_routed_to_jewel_sockets_not_equipment_slots() -> Non
     assert not is_jewel_socket_pob_slot("Weapon 2")
 
 
-@POB_0_24_EHP_BUG
 def test_occupied_socket_replacement_measurable_and_restored(real_pob_engine) -> None:
     """Scenario 1: real build, real equipped Jewel, candidate produces a real
     measurable delta, verdict, and clean restore."""
@@ -112,7 +111,6 @@ def test_occupied_socket_replacement_measurable_and_restored(real_pob_engine) ->
     assert rows["Jewel 11184"]["baseline_item"]["name"] == "Spirit Shard, Ruby"
 
 
-@POB_0_24_EHP_BUG
 def test_repeated_evaluation_is_stable_and_restores_cleanly(real_pob_engine) -> None:
     """Restore correctness + repeated-evaluation stability (milestone-blocking
     if violated): running the identical jewel evaluation twice in a row must
@@ -165,15 +163,17 @@ def test_multi_axis_tradeoff_is_reported_not_hidden(real_pob_engine) -> None:
     into a single-axis upgrade/downgrade."""
     result = evaluate_item(CANDIDATE_RUBY, real_pob_engine, build_path=str(MELEE_WEAPON_BUILD))
     rows = _rows(result)
-    # Socket 26196 holds a Timeless Jewel granting Conquered/Desecrated
-    # attribute bonuses across a large radius; removing it is an offense
-    # upgrade (loses no damage-relevant mods) but a defense-relevant
-    # attribute loss -- a real, PoB-measured multi-axis tradeoff.
-    row = rows["Jewel 26196"]
+    # Up to PoB 0.25.0 the tradeoff was socket 26196 (the Timeless Jewel). On
+    # PoB 0.26.0 replacing that jewel raises both offense and defense
+    # (CLEAR_UPGRADE). Socket 2491 (Heart of the Well) is now the real,
+    # PoB-measured tradeoff: the ruby costs ~6% offense and adds defense.
+    assert rows["Jewel 26196"]["verdict"] == "CLEAR_UPGRADE"
+    row = rows["Jewel 2491"]
     assert row["verdict"] == "TRADEOFF"
     assert row["evaluation_outcome"]["evaluation_quality"] == "FULL"
     metric_profile = row["evaluation_outcome"]["item_impact"]["axes"]
-    assert "OFFENSE" in metric_profile and "DEFENSE" in metric_profile
+    assert metric_profile["OFFENSE"]["direction"] == "NEGATIVE"
+    assert metric_profile["DEFENSE"]["direction"] == "POSITIVE"
 
 
 def test_unallocated_jewel_socket_nodes_are_excluded_from_discovery(real_pob_engine) -> None:
@@ -239,7 +239,6 @@ def _with_socket_emptied(tmp_path: Path, node_id: int, mode: str) -> Path:
 
 
 @pytest.mark.parametrize("mode", ["explicit_zero", "omitted"])
-@POB_0_24_EHP_BUG
 def test_empty_allocated_socket_is_compared_against_no_jewel(real_pob_engine, tmp_path: Path, mode: str) -> None:
     """Scenario 3: an allocated but EMPTY jewel socket is discovered and compared against no jewel, never inferred
     from a neighbouring socket, and nothing leaks into the next evaluation.

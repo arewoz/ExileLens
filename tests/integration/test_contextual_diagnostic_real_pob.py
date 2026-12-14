@@ -85,7 +85,9 @@ def test_both_weapon_set_catalogs_enumerate_with_restore(real_pob_engine) -> Non
     assert catalog_set2["frames"] == {"context_settle": 0, "restore_settle": 0}
     assert catalog_set1["requested_weapon_set"] == 1
     assert catalog_set1["context"]["weapon_set"] == 1
-    assert catalog_set1["frames"] == {"context_settle": 1, "restore_settle": 1}
+    # Two settles from PoB 0.26.0: its recalc disables set 1 on the bow main
+    # group, so the bridge re-pins main to a set-1 group and recalcs again.
+    assert catalog_set1["frames"] == {"context_settle": 2, "restore_settle": 1}
     for catalog in (catalog_set1, catalog_set2):
         assert isinstance(catalog.get("truncated"), bool)
         assert catalog.get("effects")

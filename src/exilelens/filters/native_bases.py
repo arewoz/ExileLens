@@ -357,7 +357,13 @@ def classify_pob_base(name: str, pob_class: str, pob_tags: list[str], ev: dict |
         return done(Status.NON_GROUND_GAME_OBJECT, "curated:non-ground", "medium",
                     note=f"PoB class `{pob_class}` has no native equipment class in the generator", drop=ev.get("drop_level"))
     variants = _variants(ev)
-    matching = [v for v in variants if native in (v.get("class") or "")]
+    accepted = {native}
+    if native == "Shields":
+        # PoE2 1.0 split Shields into Tower Shields, Crest Shields and Targes; the generator keeps the "Shields" family
+        # (its Class conditions are widened with "Targes", see verified_bases.widen_shield_class_line).
+        from exilelens.filters.verified_bases import SHIELD_CLASSES_1_0
+        accepted |= set(SHIELD_CLASSES_1_0)
+    matching = [v for v in variants if any(cls in (v.get("class") or "") for cls in accepted)]
     if not matching:
         return done(Status.AMBIGUOUS, SOURCE_CODE, "low", note=f"PoE2DB class {sorted({v.get('class') for v in variants})} does not contain "
                     f"the expected native class `{native}`")
@@ -398,6 +404,11 @@ def build_registry(pob_bases: dict[str, str], pob_tags: dict[str, list[str]], sp
         if name in entries:
             continue
         entries[name] = classify_special(name, items.get(name))
+    # Names the game renamed or removed stay in the registry as STALE_OBSOLETE after PoB drops them from its data, so an old
+    # name keeps an explicit rejection reason instead of silently becoming "not a known base".
+    for name in sorted(set(RENAMED_IN_GAME) | set(REMOVED_IN_GAME)):
+        if name not in entries:
+            entries[name] = classify_pob_base(name, None, [], items.get(name))
     counts: dict[str, int] = {}
     for entry in entries.values():
         counts[entry["status"]] = counts.get(entry["status"], 0) + 1

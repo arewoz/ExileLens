@@ -139,8 +139,8 @@ def test_family_matrix_reports_gaps_instead_of_hiding_them():
     matrix = audit.family_matrix()
     detections, coverage = matrix["detections"], matrix["coverage"]
     # FILTER-08E: Charms and Traps got verified native classes; what remains is explicit, sourced and ambiguous in the pinned data.
-    assert detections["unclassified_bases (no native class)"]["count"] == 13
-    assert set(detections["valid_pob_classes_without_filter_native_class"]) == {"Fishing Rod", "Transcendent Limb"}
+    assert detections["unclassified_bases (no native class)"]["count"] == 14
+    assert set(detections["valid_pob_classes_without_filter_native_class"]) == {"Fishing Rod", "Prospero's Coin", "Transcendent Limb"}
     assert set(detections["valid_pob_classes_without_filter_native_class"]) <= set(audit.UNCLASSIFIED_DISPOSITION)
     assert detections["bases_in_multiple_incompatible_classes"] == []
     assert detections["dead_skill_map_entries"] == [] and detections["curated_tier_entries_in_wrong_native_class (active)"] == []
@@ -156,7 +156,7 @@ def test_every_native_class_is_known_and_slots_have_one_explicit_gap():
     for name in records:
         native = native_class(name)
         assert native is None or native in FILTER_TO_POB_CLASS
-    assert {r["class"] for r in records.values() if audit.slot_of(r) is None} == {"Transcendent Limb"}
+    assert {r["class"] for r in records.values() if audit.slot_of(r) is None} == {"Prospero's Coin", "Transcendent Limb"}
 
 
 def test_modifier_family_registry_is_complete_and_language_safe():

@@ -1,6 +1,13 @@
 EXILELENS CHANGELOG
 ===================
 
+1.1.6
+-------
+
+- **Path of Building 0.26.0:** ExileLens now targets Path of Building 0.26.0, which adds the Path of Exile 2 1.0 item data. Update Path of Building and restart ExileLens.
+- **Loot filters know the 1.0 bases:** loot filter base data now comes from Path of Building 0.26.0, so generated filters cover the new 1.0 bases, such as Bastard Sword. Generate and save your filter again after updating.
+- **Clearer Item Check error when the game runs as administrator:** when Shift+C gets no item text and Path of Exile 2 or Steam runs as administrator while ExileLens does not, "Could not read hovered item." now says so. Start both the same way.
+
 1.1.5
 -------
 

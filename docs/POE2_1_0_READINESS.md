@@ -19,7 +19,7 @@ Early Access, plus a day-1 runbook. This was a read-only audit. Three small fail
 | Clipboard / Copy Item format changes | **not announced** | none |
 | A PoB2 release for 1.0 | **not announced**. Latest is **0.23.1** (Jul 28, game data 0.5). | PathOfBuilding-PoE2 GitHub releases |
 
-ExileLens is pinned to PoB2 **0.25.0** (`SUPPORTED_POB_HEAD = 9a094f80…`, the v0.25.0 tag, `TESTED_POB_VERSION = "0.25.0"`); 0.25.0 ships the 1.0 passive tree (`1_0`). Earlier: 0.24.0 at `473b801a…` (tree data up to `0_5`), 0.23.1 at `97cb973f…`.
+ExileLens is pinned to PoB2 **0.26.0** (`SUPPORTED_POB_HEAD = 3d6df1a6…`, the v0.26.0 tag, `TESTED_POB_VERSION = "0.26.0"`); 0.26.0 ships the 1.0 passive tree (`1_0`) and the 1.0 item data. Earlier: 0.25.0 at `9a094f80…` (1.0 tree, pre-1.0 items), 0.24.0 at `473b801a…` (tree data up to `0_5`), 0.23.1 at `97cb973f…`.
 The filter datasets are a snapshot of that same release (`game_version_hint: 0.5`).
 
 ---

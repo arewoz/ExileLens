@@ -25,7 +25,7 @@ DATA = ROOT / "src" / "exilelens" / "filters" / "data"
 BASE_URL = "https://poe2db.tw/us/"
 CLASS_PAGES = ("Amulets", "Belts", "Body_Armours", "Boots", "Bows", "Bucklers", "Charms", "Claws", "Crossbows", "Daggers", "Flails", "Flasks",
                "Foci", "Gloves", "Helmets", "Jewels", "One_Hand_Axes", "One_Hand_Maces", "One_Hand_Swords", "Quarterstaves", "Quivers", "Rings",
-               "Sceptres", "Shields", "Spears", "Staves", "Talismans", "Traps", "Two_Hand_Axes", "Two_Hand_Maces", "Two_Hand_Swords", "Wands",
+               "Sceptres", "Shields", "Tower_Shields", "Crest_Shields", "Targes", "Spears", "Staves", "Talismans", "Traps", "Two_Hand_Axes", "Two_Hand_Maces", "Two_Hand_Swords", "Wands",
                "Life_Flasks", "Mana_Flasks", "Stackable_Currency", "Abyss", "Essence", "Incubators")
 _ANCHOR = re.compile(r'class="whiteitem[^"]*"[^>]*href="([^"]+)">([^<]+)<')
 # currency-like pages do not use the equipment anchor class; their item anchors are matched by text against the item pages instead

@@ -37,7 +37,7 @@ UPGRADE_SLOTS = ARMOUR_SLOTS + JEWELLERY_SLOTS + WEAPON_SLOTS
 SLOT_LABELS = {"Body Armour": "Body armour", "Weapon 1": "Main hand", "Weapon 2": "Off hand"}
 #: PoB item types held in both hands with nothing in the off hand (a bow keeps its quiver there).
 TWO_HANDED_TYPES = frozenset(
-    {"Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Staff", "Crossbow", "Talisman", "TrapTool", "Fishing Rod"}
+    {"Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Staff", "Crossbow", "Talisman", "TrapTool", "Trap", "Fishing Rod"}
 )
 DEFAULT_MODE = "BETTER_FOR_BUILD"
 # No default trade league: a link is built only for a league the player has (Auto-detect resolved or picked).

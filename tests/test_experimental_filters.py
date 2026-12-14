@@ -258,8 +258,9 @@ def test_pinned_base_properties_explain_implicit_and_impossible_floor_is_removed
     # 1755 = 1748 + 7 Runeforged/Runemastered Quarterstaffs added in PoB 0.25.0;
     # 1708 = 1755 minus the 47 pre-1.0 bases PoE2 1.0.0 no longer has (native_bases.REMOVED_IN_GAME, now STALE_OBSOLETE)
     from exilelens.filters.verified_bases import load_pob_bases
-    assert len(load_pob_bases()) == 1773
-    assert len(bases) == len(load_verified_bases()) == 1708
+    # PoB with the 1.0 item export: 1842 PoB names, 1824 native ground-valid after the 2026-12-13 PoE2DB 1.0 evidence refresh
+    assert len(load_pob_bases()) == 1842
+    assert len(bases) == len(load_verified_bases()) == 1824
     assert "Firebolt" in bases["Ashen Staff"]["implicit"]
     assert bases["Vile Robe"]["energy_shield"] == 171
     rules = _sample_rules(FilterProfileName.RECOMMENDED, FilterThemeName.VOID_GOLD)

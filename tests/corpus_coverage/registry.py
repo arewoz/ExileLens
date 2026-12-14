@@ -588,23 +588,17 @@ REAL_POB_VERDICT_CASES: tuple[CoverageCase, ...] = (
         test_file="tests/integration/test_public_real_pob.py",
         node_name="test_stage_context_channel_release_ignite_offense_is_measured_truthfully",
         depth=EvaluationDepth.VERDICT,
-        expected=ExpectedResult.UNCERTAIN,
+        expected=ExpectedResult.CONFIDENT,
         description=(
-            "The corpus's first ignite-dominant verdict-level evidence (the mixed "
-            "hit+ailment fixture covers ignite only as a CombinedDPS component): the "
-            "channel-release Flameblast build resolves IgniteDPS/AILMENT_DPS/DOT_DPS, "
-            "retains stage_count 1 / CHANNEL_RELEASE / sole stat set on both sides, "
-            "measures a real ignite loss with MEASURED support, and still reports "
-            "PARTIAL quality / UNCERTAIN verdict -- the truthful ailment-dominant "
-            "classification, never a confident directional verdict. CORPUS-02D1: counted as "
-            "partially measured -- PoB measures the ignite change, but ExileLens has no "
-            "verified ignite stack/stage scope check (AILMENT_SCOPE_UNVERIFIED)."
+            "Channel-release Flameblast build, stage_count 1 / CHANNEL_RELEASE / sole stat set retained on "
+            "both sides. PoB 0.26.0 reports the release per hit (showAverage), so the primary is TotalDPS and "
+            "the offense ring is a measured FULL hit upgrade (Ring 2 MEANINGFUL_UPGRADE, Ring 1 "
+            "MINOR_DOWNGRADE), exact restore. Up to PoB 0.25.0 this was the ignite-dominant "
+            "(IgniteDPS, PARTIAL / UNCERTAIN) case; no corpus build selects IgniteDPS on PoB 0.26.0."
         ),
         archetypes=(Archetype.SPELL, Archetype.AILMENT, Archetype.DOT, Archetype.UNUSUAL_SKILL_PART),
         manifest_id="CORE04-STAGE-CONTEXT",
-        functional=FunctionalMeasurement.PARTIALLY_MEASURED,
-        audit=UncertaintyAudit.FIXABLE_MEASUREMENT_GAP,
-        audit_note='Only POISON has a PoB stack/stage scope proof (AILMENT_STACK_SCOPE_PROBES); ignite- and bleed-dominant primary outputs stay PARTIAL on every Item Check although PoB measures the ailment. Medium effort (per-ailment proof plus ignite and bleed corpus builds). Population unmeasured (1 of 21 corpus builds). Documented limitation, not a blocker.',
+        functional=FunctionalMeasurement.FULLY_MEASURED,
     ),
 )
 
@@ -1105,7 +1099,7 @@ CORPUS_02C_REAL_POB_CASES: tuple[CoverageCase, ...] = (
         depth=EvaluationDepth.VERDICT,
         expected=ExpectedResult.CONFIDENT,
         description=(
-            "Seven real ordinary gloves (runeforged, corrupted, separate same-stat lines, overlapping tiers) "
+            "Six real ordinary gloves (runeforged, corrupted, separate same-stat lines, overlapping tiers) "
             "receive FULL verdicts on the transformed item, verified across their roll range, with exact restore."
         ),
         archetypes=(Archetype.ASCENDANCY,),
@@ -1577,14 +1571,17 @@ CORPUS_02D1_CASES: tuple[CoverageCase, ...] = (
         test_file=_D1_FILE,
         node_name="test_real_hit_stat_set_scores_pobs_combined_hit_and_poison",
         depth=EvaluationDepth.VERDICT,
-        expected=ExpectedResult.CONFIDENT,
+        expected=ExpectedResult.UNCERTAIN,
         description=(
-            "Edited copy on the 'Arrow' stat set (real hit ~19%): poison -42% with hit +12% is "
-            "scored on PoB's CombinedDPS (-31.54%), FULL / MEANINGFUL_DOWNGRADE, fresh-load checked."
+            "Edited copy on the 'Arrow' stat set. Up to PoB 0.25.0 the real hit was ~19% and the comparison "
+            "used CombinedDPS. PoB 0.26.0's poison data puts the hit at ~10% (under the 15% material share), "
+            "so the stat set is poison-dominant: poison -37% with hit +12% is PARTIAL / UNCERTAIN, exact restore."
         ),
         archetypes=(Archetype.AILMENT, Archetype.DOT, Archetype.RANGED_ATTACK),
         manifest_id="CORE04-POISON-AILMENT",
-        functional=FunctionalMeasurement.FULLY_MEASURED,
+        functional=FunctionalMeasurement.PARTIALLY_MEASURED,
+        audit=UncertaintyAudit.FIXABLE_MEASUREMENT_GAP,
+        audit_note="PoB measures both the hit and the poison change; ExileLens scores an ailment-dominant stat set on the ailment alone, so a real hit under the 15% material share makes a hit-up/poison-down candidate PARTIAL. Scoring it on CombinedDPS would be a primary-metric rule change (owner decision).",
     ),
     CoverageCase(
         id="POISON-CONFIGURED-STACKS-UNCERTAIN",

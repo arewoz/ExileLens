@@ -40,7 +40,7 @@ def test_no_base_is_unexplained():
 
 
 def test_charms_and_traps_have_verified_native_classes():
-    classes = {native_class(b) for b, r in load_base_properties().items() if r["class"] in ("Charm", "TrapTool")}
+    classes = {native_class(b) for b, r in load_base_properties().items() if r["class"] in ("Charm", "Trap")}
     assert classes == {"Charms", "Traps"}
 
 
