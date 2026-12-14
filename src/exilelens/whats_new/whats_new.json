@@ -33,7 +33,10 @@
           "introduced": "1.0.0"
         }
       ],
-      "action": null
+      "action": {
+        "text": "Update Path of Building to 0.26.0 or newer, then restart ExileLens. It adds the Path of Exile 2 1.0 item data, so items with new 1.0 bases, such as Bastard Sword, can be checked.",
+        "link": null
+      }
     },
     {
       "version": "1.1.4",

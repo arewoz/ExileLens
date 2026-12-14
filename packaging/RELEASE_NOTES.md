@@ -8,7 +8,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 
 Everything from 1.1.4 is included: loot filters that load in Path of Exile 2 1.0 again and the Overview fix after the "Help improve ExileLens?" card. From 1.1.3: Path of Building 0.25.0 support with the Path of Exile 2 1.0 passive tree, Change build opening your PoB builds folder and no false NOT VIABLE for item-granted skills.
 
-Items with bases that are new in Path of Exile 2 1.0, such as Bastard Sword, show "Item base not recognized" until ExileLens supports the Path of Building release with the 1.0 item data.
+**Update Path of Building to 0.26.0 or newer**, then restart ExileLens. Path of Building 0.26.0 adds the Path of Exile 2 1.0 item data. With an older Path of Building, items with bases that are new in 1.0, such as Bastard Sword, show "Item base not recognized". Loot filter base data inside ExileLens still comes from Path of Building 0.25.0, so generated filters do not name the new 1.0 bases yet.
 
 ## Installation
 
