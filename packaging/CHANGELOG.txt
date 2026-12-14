@@ -5,6 +5,7 @@ EXILELENS CHANGELOG
 -------
 
 - **Copy Item opens Item Check again:** clicking Copy Item on the in-game market or the trade site checks the item right away, as before 1.1.2. Settings -> Hotkey -> Check copied items automatically is on by default again, including for players updating from 1.1.2-1.1.4; turn it off there if you prefer pressing Alt+Shift+C.
+- **Non-English game client:** Item Check (Shift+C) on a client in another language now says that ExileLens reads English item text and names the detected language, instead of "Could not read hovered item." (EL-CHK-013) for every item.
 - **Update Path of Building to 0.26.0 or newer:** it adds the Path of Exile 2 1.0 item data, so Item Check recognizes new 1.0 bases such as Bastard Sword. Restart ExileLens after updating. Loot filter base data still comes from Path of Building 0.25.0.
 
 1.1.4

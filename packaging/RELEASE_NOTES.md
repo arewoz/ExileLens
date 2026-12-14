@@ -5,6 +5,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 ## What changed since 1.1.4
 
 - **Copy Item opens Item Check again.** Clicking Copy Item on the in-game market or the trade site checks the item right away, as before 1.1.2. **Settings → Hotkey → Check copied items automatically** is on by default again, also for players updating from 1.1.2, 1.1.3 or 1.1.4. Turn it off there if you prefer to press Alt+Shift+C after Copy Item.
+- **Non-English game client.** Item Check (Shift+C) on a game client in another language now says that ExileLens reads English item text and names the detected language. Before, it showed "Could not read hovered item." (EL-CHK-013) for every item. Switch the game language to English to check items.
 
 Everything from 1.1.4 is included: loot filters that load in Path of Exile 2 1.0 again and the Overview fix after the "Help improve ExileLens?" card. From 1.1.3: Path of Building 0.25.0 support with the Path of Exile 2 1.0 passive tree, Change build opening your PoB builds folder and no false NOT VIABLE for item-granted skills.
 

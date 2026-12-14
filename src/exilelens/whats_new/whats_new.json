@@ -13,6 +13,14 @@
           "introduced": "1.1.5",
           "priority": 1,
           "link": null
+        },
+        {
+          "id": "item-check-names-game-language",
+          "title": "Item Check names a non-English client",
+          "text": "On a game client in another language, Item Check now says that ExileLens reads English item text and names the language, instead of Could not read hovered item.",
+          "introduced": "1.1.5",
+          "priority": 2,
+          "link": null
         }
       ],
       "minor": [],
