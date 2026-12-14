@@ -2,6 +2,51 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.1.5",
+      "released": "2026-12-14",
+      "previous": "1.1.4",
+      "highlights": [
+        {
+          "id": "copy-item-automatic-again",
+          "title": "Copy Item checks items again",
+          "text": "Copy Item on the in-game market or the trade site opens Item Check right away. You can turn this off in Settings, under Check copied items automatically.",
+          "introduced": "1.1.5",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "item-check-names-game-language",
+          "title": "Item Check names a non-English client",
+          "text": "On a game client in another language, Item Check now says that ExileLens reads English item text and names the language, instead of Could not read hovered item.",
+          "introduced": "1.1.5",
+          "priority": 2,
+          "link": null
+        }
+      ],
+      "minor": [],
+      "limitations": [
+        {
+          "id": "third-weapon-set",
+          "text": "Item Check does not use a build's third weapon set yet.",
+          "introduced": "1.1.3"
+        },
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": {
+        "text": "Update Path of Building to 0.26.0 or newer, then restart ExileLens. It adds the Path of Exile 2 1.0 item data, so items with new 1.0 bases, such as Bastard Sword, can be checked.",
+        "link": null
+      }
+    },
+    {
       "version": "1.1.4",
       "released": "2026-12-11",
       "previous": "1.1.3",
