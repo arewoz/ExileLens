@@ -112,6 +112,19 @@ def test_a_soft_resistance_warning_does_not_hand_the_slot_to_a_downgrade(deficit
     assert result["presentation"]["verdict"] == "MEANINGFUL_UPGRADE"
 
 
+def test_slots_held_at_the_same_ceiling_are_separated_by_what_they_lose() -> None:
+    """Ring 2 has the larger plain damage/EHP sum, but pays for it with a resistance: it must not win the tie."""
+    before = _metrics(**_resist("Fire", 60.0))
+    trade_off = {**_defence(1.3), "LifeRegenRecovery": 20.0}
+    ranking = rank_slot_comparisons([
+        _comparison("Ring 1", before, {**_damage(1.30), **trade_off}),
+        _comparison("Ring 2", before, {**_damage(1.31), **trade_off, **_resist("Fire", 55.0)}),
+    ])
+    rows = {row["pob_slot"]: row["evaluation_outcome"] for row in ranking["slot_comparisons"]}
+    assert rows["Ring 1"]["final_score"] == rows["Ring 2"]["final_score"] == 59.0
+    assert ranking["recommendation"]["pob_slot"] == "Ring 1"
+
+
 @pytest.mark.parametrize("gate", [
     pytest.param({"restore": {"pass": False, "status": "FAILED"}}, id="failed-restore"),
     pytest.param({"changes": _resist("Lightning", 60.0)}, id="cap-lost"),

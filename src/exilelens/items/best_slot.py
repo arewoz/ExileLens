@@ -35,6 +35,11 @@ def _rating(comparison: dict[str, Any]) -> float:
     return float(rating)
 
 
+def _pre_ceiling_rating(comparison: dict[str, Any]) -> float:
+    raw = (comparison.get("value") or {}).get("raw_rating")
+    return _rating(comparison) if raw is None else float(raw)
+
+
 def _verdict_rank(comparison: dict[str, Any]) -> int:
     outcome = comparison.get("evaluation_outcome")
     if outcome:
@@ -44,7 +49,11 @@ def _verdict_rank(comparison: dict[str, Any]) -> int:
 
 
 def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:
-    """Lower is better. Hard gates, then the public verdict, then the final score."""
+    """Lower is better. Hard gates, then the public verdict, then the final score.
+
+    Slots held at the same ceiling tie on the final score; the pre-ceiling score, which still prices every loss,
+    separates them before the plain damage/EHP sum does.
+    """
     guardrail = _guardrail_penalty(comparison)
     rating = _rating(comparison)
     profile = comparison.get("metric_profile") or {}
@@ -54,6 +63,7 @@ def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:
         guardrail,
         _verdict_rank(comparison),
         -rating,
+        -_pre_ceiling_rating(comparison),
         -(offense + ehp * 0.001),
         str(comparison.get("pob_slot") or ""),
     )
