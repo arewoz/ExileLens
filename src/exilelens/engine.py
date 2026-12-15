@@ -200,7 +200,8 @@ class SubprocessWorkerClient:
 
     def _unhealthy(self, message: str, *, method: str, not_running: bool = False) -> WorkerUnhealthy:
         tail = self.stderr_tail[-20:]
-        logger.error("pob_worker_unhealthy method=%s message=%s stderr_tail=%s", method, message, tail)
+        # Joined text, not the list: its repr doubles every backslash of a path.
+        logger.error("pob_worker_unhealthy method=%s message=%s stderr_tail=%s", method, message, " | ".join(tail))
         details: dict[str, Any] = {"method": method, "stderr_tail": tail}
         if not_running:
             details[WORKER_STATE] = WORKER_NOT_RUNNING
