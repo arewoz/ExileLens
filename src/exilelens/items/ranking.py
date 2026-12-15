@@ -286,6 +286,9 @@ def enrich_slot_comparison(
     value = score_profile(metric_profile, resist, warnings, profile)
     # Internal / regression verdict. The player-facing verdict is the outcome's.
     verdict, reasons, explanation = classify_verdict_v2(metric_profile, warnings, thresholds=thresholds)
+    if comparison.get("unallocated_passives"):
+        # Not the item's effect (items/passive_loss.py): no internal verdict either.
+        verdict, reasons, explanation = Verdict.UNRESOLVED, [], ""
     outcome = build_evaluation_outcome(
         comparison,
         value=value,

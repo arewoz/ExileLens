@@ -265,8 +265,23 @@ nothing: with `allocMode` lost, the paths through those passives are different o
 `allocMode` too and the paths are rebuilt afterwards, so `evaluate_slot_cleared` on this socket restores exactly
 (`tests/integration/test_restore_verification_real_pob.py`). The same loss was present on `corpus02c_stonefist_martial_artist.xml`,
 where no metric of the active weapon set showed it: after one Item Check of a jewel the other set read CombinedDPS 1686.6
-instead of 1538.4 until the build was loaded again. The exclusion from jewel-socket discovery is unchanged. The rest of this
-section is the original investigation.
+instead of 1538.4 until the build was loaded again. The rest of this section is the original investigation; the next
+paragraph is what Item Check does with these sockets now.
+
+**Sockets whose jewel holds passives (Split Personality change).** `jewel_socket_is_connectivity_risky` now excludes only
+`intuitiveLeapLike` sockets; an `alternateClassStart` socket is measured. Measured on `core04_stage_context.xml`
+("Jewel 54127", "Shadow's starting point"): with an ordinary jewel, or a Split Personality of another class, in the socket,
+PoB unallocates every passive reachable only from that start, 88 of 155 (three of them other jewel sockets). Life
+1748 → 1649, CombinedDPS 222 724 → 162 880, TotalEHP 372 625 → 97 931. Those numbers measure the lost passives, not the
+jewel. A Split Personality of the same class loses none. The restore is exact in every case (`restore.pass`, full
+fingerprint, equal to a fresh reload). The app compares the candidate frame's `fingerprint.tree_nodes` with the build's
+(`items/passive_loss.py`). When passives were lost, the row carries the note `CANDIDATE_UNALLOCATES_PASSIVES` ("<jewel>
+holds N allocated passives; with this jewel in its place Path of Building unallocates them, so this socket is not
+compared"): public verdict `UNSUPPORTED` with no score and no deltas, internal verdict `UNRESOLVED`, ranked below every
+compared socket (`best_slot._guardrail_penalty`), and Build Intelligence reads nothing from it. The rule is not specific to
+Split Personality. Across the public corpus it also applies to "From Nothing" (PoB flags it with neither field; 2-7
+passives on 7 builds) and to "Voices" (its 2-3 Sinister Jewel sockets on 5 builds). Those rows had a verdict before.
+The investigation below is kept for its evidence; its conclusion (exclusion) no longer holds.
 
 **One residual, not-locally-fixed case:** `core04_stage_context.xml`'s "Split
 Personality"-style socket (`jewelData.alternateClassStart`) restores its PRIMARY offense
@@ -321,10 +336,10 @@ narrow secondary-metric path remains open, further invasive PoB lifecycle emulat
 `SetSelItemId` that neither of the above experiments reproduced) was judged not
 justified without a new, evidence-backed hypothesis — continuing to guess at additional
 repair calls without one would trade a known, safely-excluded gap for speculative,
-unverified state mutation. The exclusion remains in place. This socket stays excluded
-from jewel-socket discovery (`jewel_socket_is_connectivity_risky` now checks both
-`intuitiveLeapLike` and `alternateClassStart`) rather than risking the small wrong
-value — `excluded_connectivity_risky_socket_count` reports it.
+unverified state mutation. The exclusion was kept at the time (`jewel_socket_is_connectivity_risky`
+checked both `intuitiveLeapLike` and `alternateClassStart`). PB-03 later found the cause, and the socket is now
+measured with the lost-passives note described above; only `intuitiveLeapLike` sockets are still excluded and counted
+in `excluded_connectivity_risky_socket_count`.
 
 ## Jewel evaluation performance (M1.3 Part B)
 

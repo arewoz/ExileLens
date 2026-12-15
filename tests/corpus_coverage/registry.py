@@ -2573,14 +2573,29 @@ R4_CASES: tuple[CoverageCase, ...] = (
         role=CaseRole.STATE_INTEGRITY,
     ),
     CoverageCase(
-        id="JEWEL-ALTERNATE-START-SOCKET-EXCLUDED",
+        id="JEWEL-LOST-PASSIVES-SOCKET-NOTED",
         test_file=_JEWEL_RESTORE_FILE,
-        node_name="test_stage_context_split_personality_socket_is_excluded",
+        node_name="test_a_candidate_that_unallocates_the_split_personality_passives_gets_a_note",
+        node_name_is_prefix=True,
         depth=EvaluationDepth.VERDICT,
         expected=ExpectedResult.CONFIDENT,
         description=(
-            "A socket holding a Split Personality-class jewel (alternateClassStart) is left out of the evaluation and counted in "
-            "the diagnostics instead of risking a wrong delivered Life value. Rationale: restoring that socket leaves an unexplained ~2.5% Life discrepancy; user-facing copy does not yet name skipped sockets (P2)."
+            "The Split Personality socket (alternateClassStart) is offered again. An ordinary jewel or a Split Personality of "
+            "another class leaves 88 of 155 passives unallocated in its frame: that row carries a note instead of a verdict "
+            "(no score, no deltas), is never the recommendation, and every row restores."
+        ),
+        manifest_id="CORE04-STAGE-CONTEXT",
+        role=CaseRole.STATE_INTEGRITY,
+    ),
+    CoverageCase(
+        id="JEWEL-SAME-ALTERNATE-START-COMPARED",
+        test_file=_JEWEL_RESTORE_FILE,
+        node_name="test_a_split_personality_of_the_same_class_is_compared",
+        depth=EvaluationDepth.VERDICT,
+        expected=ExpectedResult.CONFIDENT,
+        description=(
+            "A Split Personality of the same class keeps every passive allocated, so its socket gets an ordinary comparison "
+            "with a passing restore."
         ),
         manifest_id="CORE04-STAGE-CONTEXT",
         role=CaseRole.STATE_INTEGRITY,

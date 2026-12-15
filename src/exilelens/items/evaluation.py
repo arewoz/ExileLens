@@ -44,6 +44,7 @@ from exilelens.items.offense_coverage import (
     align_incidental_ailment_pair,
     infer_offense_coverage,
 )
+from exilelens.items.passive_loss import unallocated_passives
 from exilelens.items.ranking import rank_slot_comparisons
 from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import ItemClassification
@@ -747,6 +748,11 @@ def _evaluate_item_steps(
             effective_item(comparison["candidate_item"], candidate_transform if pob_slot == "Gloves" else None),
             unresolved=unresolved_reasons(candidate_transform, baseline_transform),
         )
+        # A jewel that keeps passives connected (Split Personality): the candidate frame lost them, so the row
+        # carries a note instead of a verdict (items/passive_loss.py).
+        lost_passives = unallocated_passives(pob_slot, baseline_block, entry.get("candidate") or {})
+        if lost_passives is not None:
+            comparison["unallocated_passives"] = lost_passives
         comparisons.append(comparison)
         debug_payload["slots"].append(
             {

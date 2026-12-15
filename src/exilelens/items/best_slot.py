@@ -23,6 +23,10 @@ def _guardrail_penalty(comparison: dict[str, Any]) -> int:
     # A deferred restore (PERF-02) reports `pass: None` -- pending, not failed.
     if restore.get("pass") is False:
         penalty += 5000
+    # The candidate's numbers measured the build without passives the current jewel keeps connected
+    # (items/passive_loss.py): a note, never a best slot while any other row exists.
+    if comparison.get("unallocated_passives"):
+        penalty += 10000
     return penalty
 
 
