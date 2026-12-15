@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication
 
 from exilelens.app.controller import UpgradeRecheckRequest
 from exilelens.app.controller_upgrades import UpgradesFeature
+from exilelens import runtime_mode
 from exilelens.price_check import market_policy
 from exilelens.price_check.transport import TransportRequest, TransportResponse
 from exilelens.upgrade import listings as L
@@ -126,7 +127,7 @@ def test_no_trade_request_is_authorized_in_the_shipped_build(monkeypatch) -> Non
     assert market_policy.UPGRADE_LISTINGS_AUTHORIZED is False and L.UPGRADE_LISTINGS_AUTHORIZED is False
     assert market_policy.LIVE_TRADE2_AUTHORIZED is False
     assert market_policy.upgrade_listings_offered() is False
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(runtime_mode, "_active", False)
     for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
         monkeypatch.setenv(name, "1")
     access = L.upgrade_listings_access()
@@ -138,7 +139,7 @@ def test_the_user_agent_names_the_app_and_no_person() -> None:
 
 
 def test_one_kill_switch_turns_off_listings_and_price_check_together(monkeypatch, listings_policy_on) -> None:
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(runtime_mode, "_active", False)
     for name in (market_policy.TRADE2_KILL_SWITCH_ENV, *market_policy.LEGACY_TRADE2_KILL_SWITCH_ENVS):
         monkeypatch.delenv(name, raising=False)
     assert L.DISABLE_ENV == market_policy.TRADE2_KILL_SWITCH_ENV == "EXILELENS_TRADE2"
@@ -154,7 +155,7 @@ def test_one_kill_switch_turns_off_listings_and_price_check_together(monkeypatch
 
 
 def test_the_upgrades_policy_constant_lives_in_market_policy(monkeypatch) -> None:
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(runtime_mode, "_active", False)
     monkeypatch.setattr(market_policy, "UPGRADE_LISTINGS_AUTHORIZED", False)
     assert L.upgrade_listings_access().state == L.NOT_AUTHORIZED
     # Opening the Upgrades listings never opens price check, and the other way round.
@@ -166,7 +167,7 @@ def test_the_upgrades_policy_constant_lives_in_market_policy(monkeypatch) -> Non
 
 def test_the_gate_refuses_in_tests_in_no_network_builds_and_when_turned_off(monkeypatch, listings_policy_on) -> None:
     assert L.upgrade_listings_access().state == L.TEST_RUNTIME
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(runtime_mode, "_active", False)
     assert L.upgrade_listings_access().network_permitted is True
     monkeypatch.setenv(L.DISABLE_ENV, "0")
     assert L.upgrade_listings_access().state == L.DISABLED_BY_ENV
@@ -525,7 +526,7 @@ def test_the_shipped_page_offers_no_trade_request_and_opens_the_plain_link(qapp,
 
 
 def test_the_real_controller_starts_no_listing_run_while_the_policy_is_off(monkeypatch) -> None:
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)  # the policy refuses, not the test guard
+    monkeypatch.setattr(runtime_mode, "_active", False)  # the policy refuses, not the test guard
     controller = _Controller()
     assert UpgradesFeature.fetch_upgrade_listings(controller, slot="Gloves", slot_label="Gloves", mode="STRONGER",
                                                   mode_label="", current_item="", url="x", league=LEAGUE,

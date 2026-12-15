@@ -15,6 +15,24 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 
+def pytest_configure(config):
+    """Tell production code it runs under the test suite (exilelens.runtime_mode): no trade request, strict live off by default."""
+    from exilelens.runtime_mode import enable_test_runtime
+
+    enable_test_runtime()
+
+
+@pytest.fixture(autouse=True)
+def _restore_market_settings_reader():
+    """A controller registers how the market policy reads settings (a module global). Put back whatever was there before each
+    test, so a controller built by one test never answers for the next."""
+    from exilelens.price_check import market_policy
+
+    saved = market_policy._settings_reader
+    yield
+    market_policy._settings_reader = saved
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip `ci_skip` tests on the hosted CI runner only (`EXILELENS_CI_RUNNER=1`, set by real-pob.yml).
 

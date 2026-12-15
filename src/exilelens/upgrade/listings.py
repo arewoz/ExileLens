@@ -24,7 +24,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 import re
 import time
 import urllib.parse
@@ -73,6 +72,7 @@ class ListingsAccess:
 
 def upgrade_listings_access() -> ListingsAccess:
     """May the Upgrades tab send a trade request right now? Checked again before every request."""
+    from exilelens.runtime_mode import is_test_runtime
     from exilelens.security_audit import network_disabled
 
     if network_disabled():
@@ -81,7 +81,7 @@ def upgrade_listings_access() -> ListingsAccess:
         state = DISABLED_BY_ENV
     elif not market_policy.trade2_feature_authorized(market_policy.Trade2Feature.UPGRADE_LISTINGS):
         state = NOT_AUTHORIZED
-    elif os.environ.get("PYTEST_CURRENT_TEST"):
+    elif is_test_runtime():
         state = TEST_RUNTIME
     else:
         state = AVAILABLE

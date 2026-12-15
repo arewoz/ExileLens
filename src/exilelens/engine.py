@@ -27,7 +27,7 @@ from exilelens.config import PobConfig, load_config
 from exilelens.tooltip_perf import perf_enabled
 from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, RestoreFailed, WorkerUnhealthy
 from exilelens.platform.windows.process_job import end_with_this_process
-from exilelens.worker import WorkerSession, decorate_build_result, decorate_evaluation, decorate_metrics
+from exilelens.worker import WorkerSession, allowed_test_fault, decorate_build_result, decorate_evaluation, decorate_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -702,7 +702,7 @@ class Engine:
             "item_raw": str(item_raw),
         }
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         return self._guard_restore(lambda: decorate_contextual_effect_result(self._call("evaluate_effect_candidate", params)))
 
     def invalidate_build(self) -> None:
@@ -754,7 +754,7 @@ class Engine:
         if weapon_set is not None:
             params["weapon_set"] = int(weapon_set)
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         if component_keys:
             params["component_keys"] = component_keys
         if perf_enabled():
@@ -803,7 +803,7 @@ class Engine:
         if defer_restore:
             params["defer_restore"] = True
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         if baseline_overrides:
             params["baseline_overrides"] = dict(baseline_overrides)
         if perf_enabled():
@@ -844,7 +844,7 @@ class Engine:
         if component_keys:
             params["component_keys"] = component_keys
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         if baseline_overrides:
             params["baseline_overrides"] = dict(baseline_overrides)
         if perf_enabled():
