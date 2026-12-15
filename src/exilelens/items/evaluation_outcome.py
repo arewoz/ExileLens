@@ -345,7 +345,7 @@ def decide_verdict(
     # A guardrail never switches the trade-off off: a warning whose ceiling does not bind has limited nothing,
     # and a binding ceiling keeps its own reason only while its verdict is at least as strict. Otherwise an
     # additional loss (a mild resistance deficit, ceiling 72) would raise the verdict.
-    material_detail = ""
+    material_detail = "; ".join(item_impact.conflict.reasons) if item_impact is not None else ""
     if item_impact is not None and item_impact.conflict.kind == CONFLICT_MATERIAL:
         detail = "; ".join(item_impact.conflict.reasons) or "important build dimensions disagree"
         unguarded = apply_score_ceilings(raw, ())

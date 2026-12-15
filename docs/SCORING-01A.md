@@ -36,6 +36,7 @@ no weight in the score, so a tiny absolute change could discard the whole score:
    - `MATERIAL`, otherwise: the canonical SIDEGRADE at 50.0 ("Meaningful trade-off: ...").
 
    Since 2026-12-15 an applied guardrail no longer skips conflict resolution; see `SCORING-01B.md`.
+   A repaired resistance deficit alone no longer creates a `MATERIAL` conflict, and resistance and mana scoring changed (same file).
    A lost resistance cap keeps its ceiling but no longer outranks the verdict when the best slot is chosen (same file).
 
 No dominance ratio, weight change or new score is introduced: importance still comes from the existing profile-weighted score.

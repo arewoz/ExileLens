@@ -120,7 +120,8 @@ class ConflictAssessment:
     kind: str = CONFLICT_NONE
     positive_axes: tuple[str, ...] = ()
     negative_axes: tuple[str, ...] = ()
-    # The material drivers only, for the "Meaningful trade-off" wording.
+    # The material drivers only, for the trade-off wording. Also filled when the only gain is a resistance repair
+    # (kind NONE): that trade-off is named, but the ordinary score decides.
     reasons: tuple[str, ...] = ()
     negligible_opposition: tuple[NegligibleOpposition, ...] = ()
 
@@ -388,10 +389,14 @@ def _recovery_gate(thresholds: ImpactThresholds) -> Callable[[ImpactMetric], boo
 _EXPLANATORY_ONLY = frozenset({"life", "energy_shield"})
 
 
-def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds) -> ConflictAssessment:
+def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds, *,
+                     repair_only: frozenset[str] = frozenset()) -> ConflictAssessment:
+    """``repair_only`` names the axes whose only material gain is a repaired resistance deficit. The score already
+    pays for a repair in proportion, so it never creates the conflict by itself: otherwise the point of resistance
+    that makes the repair material would turn an upgrade into a sidegrade."""
     positive = tuple(axis.axis for axis in core if axis.material_positive)
     negative = tuple(axis.axis for axis in core if axis.material_negative)
-    kind = CONFLICT_MATERIAL if positive and negative else CONFLICT_NONE
+    kind = CONFLICT_MATERIAL if set(positive) - repair_only and negative else CONFLICT_NONE
 
     # A measured change that opposes a material effect but is not material itself is kept, not dropped.
     negligible: list[NegligibleOpposition] = []
@@ -417,7 +422,7 @@ def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds)
                 text=_metric_text(metric),
             ))
     reasons: list[str] = []
-    if kind == CONFLICT_MATERIAL:
+    if positive and negative:
         for axis in core:
             reasons.extend(_axis_reasons(axis, thresholds, material_only=True))
     return ConflictAssessment(kind, positive, negative, tuple(reasons), tuple(negligible))
@@ -481,6 +486,7 @@ def interpret_item_impact(
     # Resistance target movement is categorical. A capped buffer is not a target gain.
     target_direction, target_significant, target_up, target_down = _resistance_direction(
         resist, thresholds.resistance_deficit_points)
+    repair_only = frozenset({"UTILITY"}) if target_up and not utility.material_positive else frozenset()
     if resistance.support == "MEASURED" and target_direction != "NEUTRAL":
         direction = "MIXED" if utility.direction not in {"NEUTRAL", target_direction} else target_direction
         utility = ImpactAxis("UTILITY", "MEASURED", direction,
@@ -527,4 +533,5 @@ def interpret_item_impact(
     reasons_list: list[str] = []
     for axis in core:
         reasons_list.extend(_axis_reasons(axis, thresholds))
-    return ItemImpact(axes, tuple(constraints), pattern, tuple(reasons_list), _assess_conflict(core, thresholds))
+    return ItemImpact(axes, tuple(constraints), pattern, tuple(reasons_list),
+                      _assess_conflict(core, thresholds, repair_only=repair_only))

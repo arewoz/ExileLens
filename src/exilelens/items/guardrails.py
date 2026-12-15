@@ -44,13 +44,16 @@ class GuardrailRule:
     reason: str
 
 
+# The 95% is `mana_sustain.MIN_COVERAGE`.
+_MANA_REASON = "Mana regeneration covers less than 95% of the main skill's cost."
+
 GUARDRAIL_RULES: dict[str, GuardrailRule] = {
     rule.code: rule
     for rule in (
         GuardrailRule("BUILD_INVALID", 0.0, True, "The build does not resolve with this item."),
         GuardrailRule("MAIN_SKILL_INVALID", 15.0, True, "The main skill can no longer be used."),
-        GuardrailRule("RESOURCE_FAILURE", NOT_VIABLE_CEILING, True, "Mana cost per second exceeds regeneration."),
-        GuardrailRule("RESOURCE_SUSTAIN_LOST", NOT_VIABLE_CEILING, True, "Mana cost per second exceeds regeneration."),
+        GuardrailRule("RESOURCE_FAILURE", NOT_VIABLE_CEILING, True, _MANA_REASON),
+        GuardrailRule("RESOURCE_SUSTAIN_LOST", NOT_VIABLE_CEILING, True, _MANA_REASON),
         GuardrailRule("ATTRIBUTE_REQUIREMENT_LOST", NOT_VIABLE_CEILING, True, "Attribute requirements are not met."),
         GuardrailRule("EQUIP_REQUIREMENT_NOT_MET", NOT_VIABLE_CEILING, True, "This item cannot be equipped."),
         GuardrailRule("RES_CAP_LOST", SIDEGRADE_CEILING, False, "{element} resistance cap lost."),

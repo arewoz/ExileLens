@@ -7,6 +7,7 @@ from exilelens.items.equipability import equipability_warnings
 from exilelens.items.requirement_gates import attribute_requirement_warnings
 from exilelens.items.display_thresholds import DEFAULT_DISPLAY_THRESHOLDS, DisplayThresholds
 from exilelens.items.main_skill_identity import main_skill_measured_across_skills
+from exilelens.items.mana_sustain import ManaChange, compare_mana_sustain, coverage_text
 
 
 def _number(value: Any) -> float | None:
@@ -213,33 +214,20 @@ def build_warnings(
             }
         )
 
-    current_cost = _number(raw_current.get("ManaPerSecondCost"))
-    candidate_cost = _number(raw_candidate.get("ManaPerSecondCost"))
-    current_regen = _number(raw_current.get("ManaRegenRecovery"))
-    candidate_regen = _number(raw_candidate.get("ManaRegenRecovery"))
-    if (
-        same_main_skill
-        and current_cost is not None
-        and candidate_cost is not None
-        and current_regen is not None
-        and candidate_regen is not None
-        and candidate_cost > 0
-        and "ManaPerSecondCost" in raw_candidate
-        and "ManaRegenRecovery" in raw_candidate
-    ):
-        current_ok = current_cost <= current_regen + 0.01
-        candidate_fail = candidate_cost > candidate_regen + 0.01
-        if current_ok and candidate_fail:
-            warnings.append(
-                {
-                    "code": "RESOURCE_FAILURE",
-                    "severity": "critical",
-                    "metric": "mana_sustain",
-                    "before": current_regen - current_cost,
-                    "after": candidate_regen - candidate_cost,
-                    "detail": "mana cost per second exceeds regen",
-                }
-            )
+    # Another skill's mana cost is no evidence about the baseline main skill.
+    mana = compare_mana_sustain(raw_current, raw_candidate) if same_main_skill else None
+    if mana is not None and mana.change in {ManaChange.LOST, ManaChange.SHORTFALL}:
+        lost = mana.change is ManaChange.LOST
+        warnings.append(
+            {
+                "code": "RESOURCE_FAILURE" if lost else "MANA_SHORTFALL",
+                "severity": "critical" if lost else "warning",
+                "metric": "mana_sustain",
+                "before": mana.before,
+                "after": mana.after,
+                "detail": f"Mana regeneration covers only {coverage_text(mana.coverage)} of the main skill's cost",
+            }
+        )
 
     requirement = attribute_requirement_warnings(raw_current, raw_candidate)
     # TRUST-01A: the candidate itself cannot be worn (level / attributes from PoB).
