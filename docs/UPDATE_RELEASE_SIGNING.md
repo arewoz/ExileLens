@@ -194,13 +194,15 @@ Releases are published only by the `Windows release` workflow (`.github/workflow
 
 1. Dispatch it from `main` with the new tag (and `dry_run` on first). It refuses any other ref, runs one at a time
    (`concurrency: release-production`, never cancelled mid-publication) and checks out without persisted git credentials.
-2. It runs the static checks (release lock `--check`, version resources, source secret scan), the source gate and regressions, builds the
+2. A first job, `regressions`, runs the mandatory release regressions. Its test tools are not hash-locked, so it has no environment, no
+   secret and a read-only token; a failed, skipped or expected-to-fail test blocks the release.
+3. The `release` job runs the static checks (release lock `--check`, version resources, source secret scan) and the source gate, builds the
    onedir package **once** (`scripts\build_exe.ps1`; the updater is built once inside it, hashed in provenance and shipped as that exact
    binary), and runs the artifact gate (`release-gate --require-artifact`).
-3. The production signing key exists only for the signing step: it is decoded from the `production-release` environment secret by one step,
+4. The production signing key exists only for the signing step: it is decoded from the `production-release` environment secret by one step,
    used to sign the manifest, verified under the production trust profile, and the key file is deleted by an `always()` step before anything
    is leak-scanned or published. Nothing echoes key material.
-4. It leak-scans the package directory and the final ZIP, validates the release notes, and (unless `dry_run`) creates the tag and the GitHub
+5. It leak-scans the package directory and the final ZIP, validates the release notes, and (unless `dry_run`) creates the tag and the GitHub
    Release with the ZIP, `SHA256SUMS.txt` and the signed `.update.json` in one `gh release create` call.
 
 `update-signing-validation.yml` is split so that `use_production_secret=false` runs a job with **no environment**: the production key cannot

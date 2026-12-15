@@ -72,12 +72,14 @@ class DownloadManager:
         self._clock = clock
         self._cancel = threading.Event()
         self._thread: threading.Thread | None = None
+        self._busy = False
 
     def cancel(self) -> None:
         self._cancel.set()
 
     def is_active(self) -> bool:
-        return self._thread is not None and self._thread.is_alive()
+        """A background download has not reported yet (its thread may outlive the report by a moment)."""
+        return self._busy
 
     def download(
         self,
@@ -206,6 +208,7 @@ class DownloadManager:
             return False
 
         def run() -> None:
+            result: DownloadResult | DownloadError
             try:
                 result = self.download(
                     url=url,
@@ -215,15 +218,16 @@ class DownloadManager:
                     on_progress=on_progress,
                 )
             except DownloadError as exc:
-                on_finished(exc)
+                result = exc
             except OSError:
-                on_finished(DownloadError("disk_error"))
+                result = DownloadError("disk_error")
             except Exception:  # noqa: BLE001 - the UI waits for exactly one answer; a dead thread never gives it
                 logger.exception("update_download_unexpected_error")
-                on_finished(DownloadError("request_failed"))
-            else:
-                on_finished(result)
+                result = DownloadError("request_failed")
+            self._busy = False  # before the report: its receiver may start the next download at once
+            on_finished(result)
 
+        self._busy = True
         self._thread = threading.Thread(target=run, name="exilelens-update-download", daemon=True)
         self._thread.start()
         return True

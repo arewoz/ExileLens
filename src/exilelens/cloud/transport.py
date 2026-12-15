@@ -7,6 +7,7 @@ mapped to one of a few actions and retries back off exponentially (honouring ``R
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import random
@@ -25,6 +26,8 @@ MAX_RESPONSE_BYTES = 64 * 1024
 BACKOFF_BASE_SECONDS = 60.0
 BACKOFF_CAP_SECONDS = 6 * 3600.0
 RETRY_AFTER_CAP_SECONDS = 24 * 3600.0
+#: No usable answer arrived. ``HTTPException`` (a garbled status line, a cut body) is not an ``OSError``.
+NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException, ValueError)
 
 
 class Action(str, Enum):
@@ -83,7 +86,7 @@ class CloudHttp:
                 return self._result(int(exc.code), exc)
             finally:
                 exc.close()
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        except NETWORK_ERRORS:
             return PostResult(status=0, code="network")
 
     def get_json(self, path: str, *, headers: dict[str, str] | None = None) -> PostResult:
@@ -102,7 +105,7 @@ class CloudHttp:
                 return self._result(int(exc.code), exc)
             finally:
                 exc.close()
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        except NETWORK_ERRORS:
             return PostResult(status=0, code="network")
 
     def delete_json(self, path: str, *, headers: dict[str, str] | None = None) -> PostResult:
@@ -121,7 +124,7 @@ class CloudHttp:
                 return self._result(int(exc.code), exc)
             finally:
                 exc.close()
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        except NETWORK_ERRORS:
             return PostResult(status=0, code="network")
 
     @staticmethod
@@ -132,7 +135,7 @@ class CloudHttp:
             parsed = json.loads(raw.decode("utf-8")) if raw else {}
             if isinstance(parsed, dict):
                 body = parsed
-        except (ValueError, UnicodeError, OSError):
+        except (ValueError, UnicodeError, OSError, http.client.HTTPException):
             body = {}
         headers = getattr(response, "headers", None)
         retry_after: float | None = None

@@ -507,6 +507,7 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         "tests/integration/test_poe2_1_0_unparsed_mod_lines_real_pob.py": "1.0 readiness unparsed-mod-line disclosure, not a ratchet case",
         # PB-01/02/06: the context after a loadout switch, PoB frame errors and unreadable requests; no verdict case.
         "tests/integration/test_bridge_context_and_frame_errors_real_pob.py": "bridge context and frame error contract, not a ratchet case",
+        "tests/integration/test_restore_verification_real_pob.py": "restore verification contract, not a ratchet case",
     }
     for path in sorted((ROOT / "tests" / "integration").glob("test_*.py")):
         text = path.read_text(encoding="utf-8")

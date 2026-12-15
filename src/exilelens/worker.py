@@ -98,6 +98,25 @@ def decorate_metrics(result: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _restore_report(restore: dict[str, Any], before: dict[str, Any], restored: dict[str, Any]) -> dict[str, Any]:
+    """The one rule for "the build came back", given the decorated blocks from before and after the transaction.
+
+    The bridge (``tx_finish``) compared equipment, skills and metrics and reports those in ``restore``; a difference there
+    is a RESTORE_FAILED error, never a result. The fingerprint also covers the tree, jewels and configuration.
+    """
+    equipment = restored.get("restore_ok") is True and restore.get("equipment_match") is True
+    metrics = restore.get("metrics_match") is True
+    fingerprint = before["fingerprint_hash"] == restored["fingerprint_hash"]
+    return {
+        "status": str(restore.get("status") or "OK"),
+        "equipment_match": equipment,
+        "fingerprint_match": fingerprint,
+        # Exact equality, stricter than the bridge's tolerance; reported, not part of ``pass``.
+        "metrics_match": metrics and normalize_metrics(before["metrics"]) == normalize_metrics(restored["metrics"]),
+        "pass": equipment and metrics and fingerprint,
+    }
+
+
 def decorate_gear_plan_evaluation(result: dict[str, Any]) -> dict[str, Any]:
     baseline_raw = result["baseline"]["metrics"]
     final_raw = result["final"]["metrics"]
@@ -112,12 +131,7 @@ def decorate_gear_plan_evaluation(result: dict[str, Any]) -> dict[str, Any]:
     result["final"]["fingerprint_hash"] = fingerprint_hash(result["final"]["fingerprint"])
     result["restored"]["fingerprint_hash"] = fingerprint_hash(result["restored"]["fingerprint"])
     result["delta"] = metric_delta(baseline_norm, final_norm)
-    result["restore"] = {
-        "equipment_match": result["restore"].get("equipment_match", result["restored"].get("restore_ok")),
-        "fingerprint_match": result["baseline"]["fingerprint_hash"] == result["restored"]["fingerprint_hash"],
-        "metrics_match": baseline_norm == restored_norm,
-        "pass": bool(result["restore"].get("pass", False)),
-    }
+    result["restore"] = _restore_report(result.get("restore") or {}, result["baseline"], result["restored"])
     return result
 
 
@@ -138,23 +152,20 @@ def decorate_evaluation(result: dict[str, Any]) -> dict[str, Any]:
     result["candidate"]["fingerprint_hash"] = fingerprint_hash(result["candidate"]["fingerprint"])
     result["restored"]["fingerprint_hash"] = fingerprint_hash(result["restored"]["fingerprint"])
     result["delta"] = metric_delta(baseline_norm, candidate_norm)
-    result["restore"] = {
-        "equipment_match": result["restored"]["restore_ok"],
-        "fingerprint_match": result["baseline"]["fingerprint_hash"]
-        == result["restored"]["fingerprint_hash"],
-        "metrics_match": baseline_norm == restored_norm,
-        "pass": result["restored"]["restore_ok"]
-        and result["baseline"]["fingerprint_hash"] == result["restored"]["fingerprint_hash"],
-    }
+    result["restore"] = _restore_report(result.get("restore") or {}, result["baseline"], result["restored"])
     return result
 
 
 def decorate_restored_block(result: dict[str, Any]) -> dict[str, Any]:
-    """Normalise the restored block a finalised deferred transaction returns."""
+    """Normalise the restored block a finalised deferred transaction returns, and compare it with the build the
+    transaction started from: the true one, also when the measured baseline was an override."""
     restored = result.get("restored")
     if restored is not None:
         restored["normalized"] = normalize_metrics(restored["metrics"])
         restored["fingerprint_hash"] = fingerprint_hash(restored["fingerprint"])
+        before = result["true_baseline"]
+        before["fingerprint_hash"] = fingerprint_hash(before["fingerprint"])
+        result["restore"] = _restore_report(result.get("restore") or {}, before, restored)
     return result
 
 
@@ -177,30 +188,18 @@ def decorate_item_slot_evaluation(result: dict[str, Any]) -> dict[str, Any]:
     # the TRUE, un-stripped equipped item at the end, so restore verification must
     # compare against the true pre-override fingerprint the worker returns
     # separately, never against the (deliberately different) override baseline.
-    true_baseline = result.get("true_baseline") or baseline
-    true_baseline_hash = fingerprint_hash(true_baseline["fingerprint"])
-    true_baseline_norm = (
-        normalize_metrics(true_baseline["metrics"]) if "metrics" in true_baseline else baseline_norm
-    )
-
     restore = result.get("restore") or {}
-    status = str(restore.get("status") or "")
     restored = result.get("restored")
     if restored is not None:
-        restored_norm = normalize_metrics(restored["metrics"])
-        restored["normalized"] = restored_norm
+        true_baseline = result.get("true_baseline") or baseline
+        true_baseline["fingerprint_hash"] = fingerprint_hash(true_baseline["fingerprint"])
+        restored["normalized"] = normalize_metrics(restored["metrics"])
         restored["fingerprint_hash"] = fingerprint_hash(restored["fingerprint"])
-        restore = {
-            "status": status or "OK",
-            "equipment_match": restored["restore_ok"],
-            "fingerprint_match": true_baseline_hash == restored["fingerprint_hash"],
-            "metrics_match": true_baseline_norm == restored_norm,
-            "pass": restored["restore_ok"] and true_baseline_hash == restored["fingerprint_hash"],
-        }
+        restore = _restore_report(restore, true_baseline, restored)
     else:
         # Deferred: the restore has not run yet, so there is nothing to pass or fail.
         # `pass` is None, never True -- a caller must not read "not failed" as "verified".
-        restore = {"status": status or "DEFERRED", "pass": None}
+        restore = {"status": str(restore.get("status") or "DEFERRED"), "pass": None}
     result["restore"] = restore
 
     for entry in result.get("slots") or []:
@@ -255,14 +254,7 @@ def decorate_slot_cleared(result: dict[str, Any]) -> dict[str, Any]:
     result["cleared"]["fingerprint_hash"] = fingerprint_hash(result["cleared"]["fingerprint"])
     result["restored"]["fingerprint_hash"] = fingerprint_hash(result["restored"]["fingerprint"])
     result["delta"] = metric_delta(baseline_norm, cleared_norm)
-    restore = result.get("restore") or {}
-    if "pass" not in restore:
-        result["restore"] = {
-            "equipment_match": restore.get("equipment_match", True),
-            "fingerprint_match": result["baseline"]["fingerprint_hash"] == result["restored"]["fingerprint_hash"],
-            "metrics_match": baseline_norm == restored_norm,
-            "pass": bool(restore.get("pass", result["restored"].get("restore_ok"))),
-        }
+    result["restore"] = _restore_report(result.get("restore") or {}, result["baseline"], result["restored"])
     return result
 
 
@@ -418,11 +410,10 @@ class WorkerSession:
         item_raw: str,
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
         component_keys: list[str] | None = None,
         weapon_set: int | None = None,
     ) -> dict[str, Any]:
-        params: dict[str, Any] = {"slot": slot, "item_raw": item_raw, "tolerance": tolerance}
+        params: dict[str, Any] = {"slot": slot, "item_raw": item_raw}
         if context:
             params["context"] = context
         if component_keys:
@@ -440,9 +431,8 @@ class WorkerSession:
         slot: str,
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
     ) -> dict[str, Any]:
-        params: dict[str, Any] = {"slot": slot, "tolerance": tolerance}
+        params: dict[str, Any] = {"slot": slot}
         if context:
             params["context"] = context
         result = self.request("evaluate_slot_cleared", params)
@@ -453,9 +443,8 @@ class WorkerSession:
         replacements: list[dict[str, Any]],
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
     ) -> dict[str, Any]:
-        params: dict[str, Any] = {"replacements": replacements, "tolerance": tolerance}
+        params: dict[str, Any] = {"replacements": replacements}
         if context:
             params["context"] = context
         result = self.request("evaluate_gear_plan", params)
@@ -467,13 +456,12 @@ class WorkerSession:
         item_raw: str,
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
         component_keys: list[str] | None = None,
         defer_restore: bool = False,
         test_fault: str | None = None,
         baseline_overrides: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        params: dict[str, Any] = {"slots": list(slots), "item_raw": item_raw, "tolerance": tolerance}
+        params: dict[str, Any] = {"slots": list(slots), "item_raw": item_raw}
         if context:
             params["context"] = context
         if component_keys:
@@ -494,12 +482,11 @@ class WorkerSession:
         item_raws: list[str],
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
         component_keys: list[str] | None = None,
         baseline_overrides: dict[str, str] | None = None,
     ) -> list[dict[str, Any]]:
         params: dict[str, Any] = {
-            "slots": list(slots), "item_raws": list(item_raws), "tolerance": tolerance,
+            "slots": list(slots), "item_raws": list(item_raws),
         }
         if context:
             params["context"] = context

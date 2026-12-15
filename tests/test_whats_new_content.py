@@ -438,5 +438,5 @@ def test_packaged_release_gate_check_is_only_required_for_a_built_artifact(tmp_p
     from exilelens.ops.models import GateVerdict
     from exilelens.ops.release_gate import _packaged_whats_new
 
-    assert _packaged_whats_new(tmp_path).status is GateVerdict.PASS
+    assert _packaged_whats_new(tmp_path).status is GateVerdict.NOT_RUN
     assert _packaged_whats_new(tmp_path, required=True).status is GateVerdict.BLOCKED

@@ -47,12 +47,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require credentials and a real database id
+      - name: Require credentials and real database ids
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN missing on the environment"; exit 1; }
-          node -e "const t=require('fs').readFileSync('wrangler.toml','utf8');const s=t.split('[[env.'+process.env.TARGET_ENV+'.d1_databases]]')[1]||'';const m=s.match(/database_id\s*=\s*\"([^\"]+)\"/);if(!m||/^[0-]+$/.test(m[1])){console.error('Replace the placeholder database_id for '+process.env.TARGET_ENV+' in wrangler.toml first');process.exit(1)}"
+          node scripts/check-database-ids.mjs
+
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 

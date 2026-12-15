@@ -95,7 +95,7 @@ For trying the current main as a real exe. It fetches `origin`, then creates the
 
 ## Gates
 
-`python -m exilelens.ops.cli release-gate` (**pre-build**: the configuration appears valid) and `... release-gate --require-artifact` (**post-build**: the artifact is verified). The pre-build mode never claims artifact compliance.
+`python -m exilelens.ops.cli release-gate` (**pre-build**: the configuration appears valid) and `... release-gate --require-artifact` (**post-build**: the artifact is verified). The pre-build mode never claims artifact compliance: checks that need a built package are listed as `NOT RUN`, not as passed.
 
 Pre-build checks include: version coherence (both version resources), the spec audit (`exilelens.ops.packaging_spec`: structural AST checks of both specs: entry points, icon, version resource, UPX off, hookspath, runtime hook, excludes, onedir vs onefile, no code-signing configuration), dependency-lock and license documentation consistency, shipping copy, update trust set, cloud config.
 
@@ -137,7 +137,7 @@ The full contract, transaction and recovery are in `docs/UPDATE_RELEASE_SIGNING.
 
 ## Release workflow (summary)
 
-`release.yml` (workflow_dispatch; **main only**; one run at a time via `concurrency: release-production`, never cancelled mid-publication): reject non-main → checkout without persisted credentials → pinned Python → static checks (lock `--check`, version resources, source secret scan) → tag/release must not exist → source gate → release regressions → cloud config → **one** build (`build_exe.ps1`) → `release-gate --require-artifact` → materialize the production signing key (only this step sees the secret) → ZIP, `SHA256SUMS.txt`, signed manifest, verification under the production trust profile → remove the key file (always) → leak scan of directory and ZIP → release-notes check → (unless `dry_run`) `gh release create` with all assets in one call. The previous manual asset-upload flow no longer exists. See `docs/UPDATE_RELEASE_SIGNING.md` for key handling.
+`release.yml` (workflow_dispatch; **main only**; one run at a time via `concurrency: release-production`, never cancelled mid-publication) has two jobs. `regressions` installs the test tools and runs the release regressions; it has no environment, no secret and a read-only token. Only when it passes does `release` start, where nothing outside the hash lock is installed: reject non-main → checkout without persisted credentials → pinned Python → static checks (lock `--check`, version resources, source secret scan) → tag/release must not exist → source gate → cloud config → **one** build (`build_exe.ps1`) → `release-gate --require-artifact` → materialize the production signing key (only this step sees the secret) → ZIP, `SHA256SUMS.txt`, signed manifest, verification under the production trust profile → remove the key file (always) → leak scan of directory and ZIP → release-notes check → (unless `dry_run`) `gh release create` with all assets in one call. The previous manual asset-upload flow no longer exists. See `docs/UPDATE_RELEASE_SIGNING.md` for key handling.
 
 ## Supported PoB folders
 

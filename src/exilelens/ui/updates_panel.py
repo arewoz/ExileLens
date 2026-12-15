@@ -273,6 +273,8 @@ class UpdatesPanel(QWidget):
             self._bar.setVisible(False)
         else:
             self._cancel_btn.setVisible(False)
+            self._restart_btn.setVisible(False)
+            self._progress.setVisible(False)
             self._bar.setVisible(False)
         self._sync_extras()
 
