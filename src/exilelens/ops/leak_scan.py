@@ -82,6 +82,12 @@ _FILENAME_RULES: tuple[tuple[str, str], ...] = (
 _SOURCE_SKIP_SUFFIXES = {".png", ".ico", ".webp", ".jpg", ".jpeg", ".gif", ".ttf", ".otf", ".woff", ".woff2", ".zip", ".pdf", ".exe", ".dll", ".pyd", ".pyc", ".svg"}
 _MAX_FILE_BYTES = 64 * 1024 * 1024
 _MAX_SOURCE_BYTES = 2 * 1024 * 1024
+#: RuntimeError: an encrypted member, or (NotImplementedError) an unknown compression method.
+_ZIP_ERRORS = (zipfile.BadZipFile, OSError, RuntimeError)
+
+
+#: A wrong path or an empty folder proves nothing, so it is a finding and not a clean scan.
+NOTHING_TO_SCAN = "nothing-to-scan"
 
 
 @dataclass(frozen=True)
@@ -164,11 +170,14 @@ def _scan_named(rel: str, data: bytes, literals: tuple[bytes, ...], paths: bool,
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as nested:
                 for info in nested.infolist():
-                    if info.is_dir() or info.file_size > _MAX_FILE_BYTES:
+                    if info.is_dir():
+                        continue
+                    if info.file_size > _MAX_FILE_BYTES:
+                        findings.append(Finding("file-too-large-to-scan", f"{rel}!{info.filename}", 1))
                         continue
                     _scan_named(f"{rel}!{info.filename}", nested.read(info), literals, paths, findings)
-        except (zipfile.BadZipFile, OSError):
-            pass
+        except _ZIP_ERRORS:
+            findings.append(Finding("zip-unreadable", rel, 1))
 
 
 def _release_config(rel: str, data: bytes) -> list[Finding]:
@@ -194,7 +203,10 @@ def scan_package(root: Path, *, zip_path: Path | None = None, literals: tuple[st
         {variant.encode("utf-8") for item in literals if item for variant in (item, item.replace("\\", "/"), item.replace("\\", "\\\\"))}
     )
     findings: list[Finding] = []
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+    files = sorted(p for p in root.rglob("*") if p.is_file())
+    if not files:
+        findings.append(Finding(NOTHING_TO_SCAN, root.name, 1))
+    for path in files:
         if path.stat().st_size > _MAX_FILE_BYTES:
             findings.append(Finding("file-too-large-to-scan", path.relative_to(root).as_posix(), 1))
             continue
@@ -209,7 +221,7 @@ def scan_package(root: Path, *, zip_path: Path | None = None, literals: tuple[st
                         findings.append(Finding("file-too-large-to-scan", f"{zip_path.name}!{info.filename}", 1))
                         continue
                     _scan_named(f"{zip_path.name}!{info.filename}", archive.read(info), needles, True, findings)
-        except (zipfile.BadZipFile, OSError):
+        except _ZIP_ERRORS:
             findings.append(Finding("zip-unreadable", zip_path.name, 1))
     return findings
 
@@ -225,10 +237,16 @@ def _tracked_files(root: Path) -> list[Path]:
 def scan_source(root: Path) -> list[Finding]:
     """Obvious committed credentials in tracked files (current tree only)."""
     findings: list[Finding] = []
-    for path in _tracked_files(root):
-        if not path.is_file() or path.suffix.lower() in _SOURCE_SKIP_SUFFIXES or path.stat().st_size > _MAX_SOURCE_BYTES:
+    files = [path for path in _tracked_files(root) if path.is_file()]
+    if not files:
+        findings.append(Finding(NOTHING_TO_SCAN, root.name, 1))
+    for path in files:
+        if path.suffix.lower() in _SOURCE_SKIP_SUFFIXES:
             continue
         rel = path.relative_to(root).as_posix()
+        if path.stat().st_size > _MAX_SOURCE_BYTES:
+            findings.append(Finding("file-too-large-to-scan", rel, 1))
+            continue
         _scan_named(rel, path.read_bytes(), (), False, findings)
     return findings
 

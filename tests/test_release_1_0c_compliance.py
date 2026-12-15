@@ -112,7 +112,7 @@ def test_the_gate_checks_notices_against_the_bundled_runtime_openssl_cffi_and_py
 
 def test_the_new_qt_and_dependency_gate_is_not_an_artifact_claim_before_a_build():
     result = rg._artifact_qt_and_dependencies(ROOT, required=False)
-    assert result.status is GateVerdict.PASS and "not required pre-build" in result.detail
+    assert result.status is GateVerdict.NOT_RUN and "needs a built package" in result.detail
 
 
 # --- Qt attributions ----------------------------------------------------------------------------------------------------

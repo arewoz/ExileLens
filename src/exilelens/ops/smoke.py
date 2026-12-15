@@ -21,10 +21,10 @@ SMOKE_TARGETS = (
 )
 
 
-def _passed_count(stdout: str) -> int:
-    """How many tests passed, from pytest's closing line (`3 passed, 1 skipped in 0.12s`)."""
+def _count(stdout: str, outcome: str) -> int:
+    """How many tests ended as `outcome`, from pytest's closing line (`3 passed, 1 skipped in 0.12s`)."""
     lines = [line for line in stdout.splitlines() if line.strip()]
-    match = re.search(r"(\d+) passed", lines[-1]) if lines else None
+    match = re.search(rf"(\d+) {outcome}\b", lines[-1]) if lines else None
     return int(match.group(1)) if match else 0
 
 
@@ -37,10 +37,12 @@ def run_pytest(targets: list[str] | None = None, *, root: Path | None = None, ex
     args.extend(targets or ["-m", "smoke"])
     completed = subprocess.run(args, cwd=str(base), env=env, capture_output=True, text=True)
     # pytest exits 0 when every test was skipped. Nothing passed, so nothing is proven.
-    passed = _passed_count(completed.stdout)
+    passed = _count(completed.stdout, "passed")
     return {
         "ok": completed.returncode == 0 and passed > 0,
         "passed": passed,
+        "skipped": _count(completed.stdout, "skipped"),
+        "xfailed": _count(completed.stdout, "xfailed"),
         "returncode": completed.returncode,
         "args": args[3:],
         "stdout": completed.stdout[-4000:],

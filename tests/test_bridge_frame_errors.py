@@ -222,10 +222,10 @@ end
 
 function tests.nan_is_unchanged_nan()
   local nan = 0 / 0
-  assert(bridge.floats_close(nan, nan, 0.5))
-  assert(not bridge.floats_close(nan, 1, 0.5) and not bridge.floats_close(1, nan, 0.5))
-  assert(not bridge.floats_close(nan, nil, 0.5))
-  assert(bridge.floats_close(math.huge, math.huge, 0.5) and not bridge.floats_close(1, 2, 0.5))
+  assert(bridge.floats_close(nan, nan))
+  assert(not bridge.floats_close(nan, 1) and not bridge.floats_close(1, nan))
+  assert(not bridge.floats_close(nan, nil))
+  assert(bridge.floats_close(math.huge, math.huge) and not bridge.floats_close(1, 2))
 end
 
 tests[arg[2]]()

@@ -223,8 +223,8 @@ def test_the_artifact_gate_blocks_a_package_without_both_executables(tmp_path):
     result = _artifact_executables(tmp_path, required=True)
     assert result.status == GateVerdict.BLOCKED
     assert "ExileLens.exe missing" in result.detail and "ExileLensUpdater.exe missing" in result.detail
-    assert _artifact_executables(tmp_path, required=False).status == GateVerdict.PASS  # pre-build makes no artifact claim
-    assert "not required pre-build" in _artifact_executables(tmp_path, required=False).detail
+    # Pre-build makes no artifact claim, and does not look like one either.
+    assert _artifact_executables(tmp_path, required=False).status == GateVerdict.NOT_RUN
 
 
 def test_the_manifest_json_schema_is_stable(tmp_path):

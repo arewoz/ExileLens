@@ -13,8 +13,9 @@ was restored to its socket. This is fixed locally (`repair_tree_allocation` in
 runtime/lua/bridge.lua, mirroring PoB's own `spec.allocNodes`/`node.alloc`/
 `spec.hashOverrides`/`spec.masterySelections` mutations in reverse) for 2 of 3
 previously-failing fixture classes; the third (a jewel with PoB's
-`jewelData.alternateClassStart` flag) has a small, understood-but-unresolved
-residual and stays in the existing connectivity-risk exclusion instead.
+`jewelData.alternateClassStart` flag) restores exactly
+since PB-03 (tests/integration/test_restore_verification_real_pob.py) and stays in
+the existing connectivity-risk exclusion.
 
 A separate, real bug was found and fixed in passing: `tx_finish`'s and
 `tx_assert_reverted_full`'s RESTORE_FAILED error details had `baseline_value`/
@@ -75,10 +76,8 @@ def test_previously_failing_fixtures_now_restore_correctly(real_pob_engine, fixt
 
 
 def test_stage_context_split_personality_socket_is_excluded(real_pob_engine):
-    """The one residual, not-locally-fixable case (core04_stage_context.xml,
-    socket holding a jewel with PoB's `jewelData.alternateClassStart` flag,
-    "Split Personality"-style) stays in the connectivity-risk exclusion rather
-    than being silently included and risking a delivered wrong Life value."""
+    """A socket holding a jewel with PoB's `jewelData.alternateClassStart` flag
+    ("Split Personality"-style) stays in the connectivity-risk exclusion."""
     build = CORPUS / "core04_stage_context.xml"
     result = evaluate_item(CANDIDATE_RUBY, real_pob_engine, build_path=str(build))
     assert result["ok"] is True
