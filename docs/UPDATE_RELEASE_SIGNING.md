@@ -205,6 +205,7 @@ Releases are published only by the `Windows release` workflow (`.github/workflow
 
 `update-signing-validation.yml` is split so that `use_production_secret=false` runs a job with **no environment**: the production key cannot
 reach it. The production variant runs only on `main`, inside `production-release`, materializes the key in one step and always removes it.
+Both variants install only `cryptography` and its dependencies, with the versions and hashes of `packaging/requirements-release.lock`.
 `cloud-deploy.yml` runs only from `main`, serializes per target environment, and exposes the Cloudflare credentials only to the three steps
 that talk to Cloudflare (not to `npm ci`, typecheck or tests).
 
