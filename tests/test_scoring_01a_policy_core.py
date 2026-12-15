@@ -107,13 +107,20 @@ def _pair(*, dps: float = 100.0, ehp: float = 1_000.0, regen: float = 40.0, life
 # =========================================================================== 1. replay fidelity
 
 
+# Raw scores moved on purpose since the capture (owner decisions of 2026-12-15, SCORING-01B "Resistance and mana").
+_RESCORED = {
+    "boots_life_ms_res_vs_regen_loss": 88.7,  # was 79.3: repaired points below the cap now score
+    "corpus02h_helmet_chaos_res_cap_lost": 87.2,  # was 73.7: chaos left the res_cap axis (its ceiling stays)
+}
+
+
 @pytest.mark.parametrize("fixture_id", fixture_ids())
 def test_replay_reproduces_the_recorded_score_quality_and_guardrails(fixture_id: str) -> None:
-    """The replay measures nothing and rescoring is untouched by SCORING-01a: only the verdict policy may differ."""
+    """The replay measures nothing: apart from the named rescored fixtures, only the verdict policy may differ."""
     fixture = load_fixture(fixture_id)
     recorded = fixture["recorded"]
     outcome = replay(fixture)["evaluation_outcome"]
-    assert outcome["raw_score"] == pytest.approx(recorded["raw_score"])
+    assert outcome["raw_score"] == pytest.approx(_RESCORED.get(fixture_id, recorded["raw_score"]))
     assert outcome["evaluation_quality"] == recorded["evaluation_quality"]
     assert sorted(g["code"] for g in outcome["guardrails_applied"]) == recorded["guardrails"]
     assert outcome["item_impact"]["pattern"] == recorded["pattern"]
