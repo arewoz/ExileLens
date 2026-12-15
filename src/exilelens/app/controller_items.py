@@ -270,14 +270,33 @@ class ItemCheckMixin:
     def note_copy_anchor(self, anchor: tuple[int, int]) -> None:
         self._last_copy_anchor_physical = anchor
 
-    def fail_owned_capture(self, request_id: int, message: str) -> None:
-        """An owned Shift+C capture failed: show it as this Item Check's error."""
-        self.lane.raise_request_id(request_id)
-        self._latest_request_id = max(self._latest_request_id, request_id)
-        self._begin_eval_feedback(request_id)
-        self._emit_item_check_error(request_id, message)
+    def remember_capture_anchor(self, capture_id: int, anchor: tuple[int, int]) -> None:
+        """Screen position of the running Shift+C capture, used only when that capture fails.
 
-    def fail_owned_capture_not_item(self, request_id: int, text: str) -> None:
+        Capture ids are the hotkey's own numbering, so they must not be keys of ``_request_anchors``."""
+        self._owned_capture_anchor = (capture_id, anchor)
+
+    def _begin_failed_capture(self, capture_id: int | None) -> int:
+        """Make a failed capture the newest Item Check and return its request id.
+
+        The hotkey numbers its captures itself; that number is usually older than the last Item Check, and an error
+        under it would be dropped as superseded. It is kept only for the log."""
+        request_id = self.lane.next_request_id()
+        self._latest_request_id = request_id
+        logger.info("item_check_capture_failed capture_id=%s request_id=%s", capture_id, request_id)
+        captured = self._owned_capture_anchor
+        if captured is not None and captured[0] == capture_id:
+            self._request_anchors[request_id] = captured[1]
+        self._begin_eval_feedback(request_id)
+        return request_id
+
+    def fail_owned_capture(self, capture_id: int | None, message: str) -> int:
+        """An owned Shift+C capture failed: show it as a new Item Check's error. Returns that check's request id."""
+        request_id = self._begin_failed_capture(capture_id)
+        self._emit_item_check_error(request_id, message)
+        return request_id
+
+    def fail_owned_capture_not_item(self, capture_id: int, text: str) -> None:
         """An owned Shift+C copy that is not English item text.
 
         A non-English client copies item text without the English headers, so recognition rejects it before Item
@@ -287,11 +306,9 @@ class ItemCheckMixin:
         reason = recognize_input(RawItemInput.from_text(text or "")).reason or "unsupported clipboard text"
         classified = classify_localization_failure(text or "", NotPoe2Item(reason))
         if not isinstance(classified, UnsupportedGameLanguage):
-            self.fail_owned_capture(request_id, OWNED_CAPTURE_NOT_ITEM_MESSAGE)
+            self.fail_owned_capture(capture_id, OWNED_CAPTURE_NOT_ITEM_MESSAGE)
             return
-        self.lane.raise_request_id(request_id)
-        self._latest_request_id = max(self._latest_request_id, request_id)
-        self._begin_eval_feedback(request_id)
+        request_id = self._begin_failed_capture(capture_id)
         self._emit_item_check_error(
             request_id,
             classified.message,
@@ -728,16 +745,6 @@ class ItemCheckMixin:
         if recovery_error is not None:
             self._attempt_recovery(recovery_error)
 
-        if not is_latest:
-            return
-
-        if (
-            request_gen is not None
-            and request_gen != self._presentation_generation
-            and request_id != self._latest_request_id
-        ):
-            return
-
     def _deliver_evaluation_result(
         self,
         request_id: int,
@@ -776,12 +783,8 @@ class ItemCheckMixin:
         if worker_revision and expected_revision and worker_revision != expected_revision:
             self._emit_item_check_error(request_id, "Build revision changed during evaluation — copy the item again.")
             return
-        if (
-            meta.get("presentation_generation", self._presentation_generation) != self._presentation_generation
-            and request_id != self._latest_request_id
-        ):
-            self._item_check_lifecycle.advance(request_id, ItemCheckPhase.SUPERSEDED)
-            return
+        # A dismissed presentation (older presentation_generation) is not a reason to drop the result: history, the result
+        # cache and an interrupted analysis still need it. The app shell decides whether the overlay shows it.
 
         audited = meta.pop("offense_coverage_audit", None)
         if isinstance(audited, dict) and self._offense_coverage is None:

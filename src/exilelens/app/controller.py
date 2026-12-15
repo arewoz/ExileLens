@@ -273,6 +273,8 @@ class EvaluationController(
         self._last_copy_anchor_physical: tuple[int, int] | None = None
         self._overlay_placement_diag: dict[str, Any] = {}
         self._request_anchors: dict[int, tuple[int, int]] = {}
+        #: (capture id, anchor) of the last started Shift+C capture; capture ids are not request ids.
+        self._owned_capture_anchor: tuple[int, tuple[int, int]] | None = None
         self.progress_hub = OperationProgressHub(self)
         self.progress = ProgressTracker(self.progress_hub)
         #: Build Analysis and the tree tools.

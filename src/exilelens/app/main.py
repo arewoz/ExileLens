@@ -1141,12 +1141,8 @@ class ExileLensApp:
             if ax is not None and ay is not None:
                 self.overlay.set_anchor_cursor(request_id, None, physical_anchor=(int(ax), int(ay)))
         result_gen = meta.get("presentation_generation")
-        latest_request_id = self.controller.latest_request_id
-        if (
-            result_gen is not None
-            and result_gen != self.controller.presentation_generation
-            and request_id != latest_request_id
-        ):
+        if result_gen is not None and result_gen != self.controller.presentation_generation:
+            # Dismissed or invalidated while PoB was still working: the result is kept, the overlay stays as it is.
             return
         meta["build_name"] = self.controller.build_info.name if self.controller else ""
         if self.controller.active_loadout:
