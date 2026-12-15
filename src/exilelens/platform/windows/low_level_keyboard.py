@@ -40,12 +40,15 @@ WM_KEYUP = 0x0101
 WM_SYSKEYDOWN = 0x0104
 WM_SYSKEYUP = 0x0105
 WM_QUIT = 0x0012
+WM_TIMER = 0x0113
 WM_REFRESH_FOREGROUND = 0x8000 + 1  # WM_APP + 1, posted by the hook thread to itself
 EVENT_SYSTEM_FOREGROUND = 0x0003
 WINEVENT_OUTOFCONTEXT = 0x0000
 LLKHF_INJECTED = 0x10
 EXILELENS_INJECT_TAG = 0x4558494C454C454E & ((1 << (ctypes.sizeof(ctypes.c_void_p) * 8)) - 1)
 _DOWN_MASK = 0x8000
+#: How often the hook thread checks that Windows still delivers key events to the hook (same as the mouse hook).
+HOOK_CHECK_MS = 2000
 
 user32 = ctypes.windll.user32 if sys.platform == "win32" else None
 kernel32 = ctypes.windll.kernel32 if sys.platform == "win32" else None
@@ -77,6 +80,10 @@ if user32 is not None and HOOKPROC is not None:
     user32.UnhookWinEvent.restype = wintypes.BOOL
     kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
     kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+
+
+class LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
 
 
 class KBDLLHOOKSTRUCT(ctypes.Structure):
@@ -118,11 +125,13 @@ class KeyboardMatcher:
             self._down = False
             self._swallowed = False
             return HookDecision(matched=swallowed, consume=swallowed and not test_mode)
+        if self._down:
+            # Auto-repeat of the held key. Checked before the modifiers (APP-12): after the player lets go of Shift
+            # first, a repeat must not reach the game either, or the game sees a key go down that never comes up.
+            return HookDecision(matched=True, consume=self._swallowed and not test_mode)
         matched = modifiers == set(self.binding.modifiers)
         if not matched:
             return HookDecision()
-        if self._down:
-            return HookDecision(matched=True, consume=self._swallowed and not test_mode)
         self._down = True
         self._swallowed = bool(poe_foreground and not test_mode)
         return HookDecision(matched=True, consume=self._swallowed, fire=bool(test_mode or poe_foreground))
@@ -160,11 +169,16 @@ class LowLevelKeyboardHook(QObject):
         self._running = threading.Event()
         self._started = threading.Event()
         self._test_mode = False
+        self._event_seen = False
+        self._input_tick: int | None = None
+        self._cursor: tuple[int, int] | None = None
+        self._loss_logged = False
         self.install_error = ""
 
     @property
     def installed(self) -> bool:
-        return self._running.is_set()
+        """Whether the hook is set now; a hook Windows dropped is noticed within ``HOOK_CHECK_MS``."""
+        return self._running.is_set() and bool(self._hook)
 
     def set_test_mode(self, enabled: bool) -> None:
         self._test_mode = bool(enabled)
@@ -178,6 +192,8 @@ class LowLevelKeyboardHook(QObject):
     def start(self) -> bool:
         if self.installed:
             return True
+        if self._thread is not None and self._thread.is_alive():
+            return False  # its hook was dropped and could not be set again yet: the running thread keeps trying
         global _ACTIVE_CHORD_TRACKER
         _ACTIVE_CHORD_TRACKER = self.chord_tracker
         if user32 is None or kernel32 is None:
@@ -245,10 +261,41 @@ class LowLevelKeyboardHook(QObject):
         self._refresh_posted = False
         self._foreground.refresh()
 
+    def _check_hook(self) -> None:
+        """Windows drops a hook that answered too slowly and tells nobody; Shift+C would then do nothing.
+
+        Input the system saw (``GetLastInputInfo``) while the cursor stayed put and no key event came through the hook
+        gives it away. A click without moving, or typing into a program running as administrator, looks the same:
+        setting the hook again is harmless then.
+        """
+        info = LASTINPUTINFO(cbSize=ctypes.sizeof(LASTINPUTINFO))
+        tick = int(info.dwTime) if user32.GetLastInputInfo(ctypes.byref(info)) else self._input_tick
+        point = wintypes.POINT()
+        cursor = (int(point.x), int(point.y)) if user32.GetCursorPos(ctypes.byref(point)) else self._cursor
+        typed = self._input_tick is not None and tick != self._input_tick
+        moved = self._cursor is not None and cursor != self._cursor
+        self._input_tick, self._cursor = tick, cursor
+        seen, self._event_seen = self._event_seen, False
+        if seen:
+            self._loss_logged = False
+        if self._hook and (seen or not typed or moved):
+            return
+        was_installed = bool(self._hook)
+        if self._hook:
+            user32.UnhookWindowsHookEx(self._hook)
+        self._hook = user32.SetWindowsHookExW(WH_KEYBOARD_LL, self._callback, kernel32.GetModuleHandleW(None), 0)
+        if not self._loss_logged:
+            self._loss_logged = True
+            logger.warning("keyboard_hook_lost binding=%s set_again=%s", self.binding.canonical, bool(self._hook))
+        if bool(self._hook) != was_installed:
+            self.install_error = "" if self._hook else "Windows removed the keyboard hook and it could not be set again."
+            self.install_changed.emit(bool(self._hook), self.install_error)
+
     def _message_loop(self) -> None:
         self._thread_id = int(kernel32.GetCurrentThreadId())
         self._refresh_foreground()
         def callback(code: int, wparam: int, lparam: int) -> int:
+            self._event_seen = True
             if code < 0:
                 return int(user32.CallNextHookEx(self._hook, code, wparam, lparam))
             event = ctypes.cast(lparam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
@@ -281,15 +328,22 @@ class LowLevelKeyboardHook(QObject):
         logger.info("hotkey_hook_installed binding=%s", self.binding.canonical)
         self.install_changed.emit(True, "")
         msg = wintypes.MSG()
+        timer = int(user32.SetTimer(None, ctypes.c_size_t(0), wintypes.UINT(HOOK_CHECK_MS), None) or 0)
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == WM_REFRESH_FOREGROUND:
                 self._refresh_foreground()
                 continue
+            if msg.message == WM_TIMER:
+                self._check_hook()
+                continue
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
+        if timer:
+            user32.KillTimer(None, ctypes.c_size_t(timer))
         if foreground_events:
             user32.UnhookWinEvent(foreground_events)
-        user32.UnhookWindowsHookEx(self._hook)
+        if self._hook:
+            user32.UnhookWindowsHookEx(self._hook)
         self._hook = None
         self._thread_id = 0
         self._running.clear()

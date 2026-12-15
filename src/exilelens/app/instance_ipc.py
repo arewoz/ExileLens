@@ -21,6 +21,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Callable
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -34,6 +35,10 @@ _ACK = b"ok\n"
 INSTANCE_RECORD_NAME = "instance.json"
 QUIT_ARG = "--quit"
 DEFAULT_ACK_TIMEOUT_MS = 3000
+#: How long a new launch waits for a closing copy to let go of the lock. Longer than the exit watchdog in ``main``
+#: (20 s), which ends a copy whose shutdown hangs.
+CLOSING_INSTANCE_WAIT_S = 25.0
+CLOSING_INSTANCE_POLL_S = 0.25
 
 
 def _current_user() -> str:
@@ -168,6 +173,8 @@ class InstanceRecord:
     pid: int
     exe: str
     started_at: float
+    #: The copy is shutting down: it answers no command any more, but it is not hung and exits by itself.
+    closing: bool = False
 
 
 def record_path() -> Path:
@@ -194,9 +201,42 @@ def read_instance_record(path: Path | None = None) -> InstanceRecord | None:
     target = path or record_path()
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
-        return InstanceRecord(pid=int(data["pid"]), exe=str(data["exe"]), started_at=float(data.get("started_at", 0)))
+        return InstanceRecord(
+            pid=int(data["pid"]),
+            exe=str(data["exe"]),
+            started_at=float(data.get("started_at", 0)),
+            closing=bool(data.get("closing", False)),
+        )
     except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def mark_instance_closing(path: Path | None = None) -> None:
+    """Tell a later launch that this copy is shutting down, so it waits instead of offering to end it."""
+    target = path or record_path()
+    record = read_instance_record(target)
+    if record is None or record.pid != os.getpid():
+        return
+    try:
+        target.write_text(
+            json.dumps({"pid": record.pid, "exe": record.exe, "started_at": record.started_at, "closing": True}),
+            encoding="utf-8",
+        )
+    except OSError:
+        logger.debug("instance_record mark_closing_failed", exc_info=True)
+
+
+def wait_for_closing_instance(acquire: Callable[[], Any]) -> Any | None:
+    """The lock once the closing copy let go of it (``acquire`` is the single-instance lock), or None if it did not
+    within ``CLOSING_INSTANCE_WAIT_S``."""
+    deadline = time.monotonic() + CLOSING_INSTANCE_WAIT_S
+    while True:
+        lock = acquire()
+        if lock.acquired:
+            return lock
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(CLOSING_INSTANCE_POLL_S)
 
 
 def clear_instance_record(path: Path | None = None) -> None:

@@ -3,6 +3,9 @@ from __future__ import annotations
 from exilelens.gear.models import GearPlanEvaluation
 
 MEANINGFUL_VERDICTS = {
+    "MEANINGFUL_UPGRADE",
+    "MINOR_UPGRADE",
+    # Names stored by older versions.
     "STRONG_UPGRADE",
     "CLEAR_UPGRADE",
     "OFFENSE_UPGRADE",

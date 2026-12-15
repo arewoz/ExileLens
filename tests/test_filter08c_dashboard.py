@@ -55,12 +55,6 @@ def harness(monkeypatch):
 
     controller = Controller()
     page = FiltersPage(controller, SimpleNamespace())
-    from exilelens.filters.intel_generate import fingerprint_from_needs
-    from exilelens.filters.build_needs import BuildNeedsSnapshot
-    page._fingerprint = fingerprint_from_needs(
-        BuildNeedsSnapshot.unavailable("spark", "fixture", skill_name="Spark", equipped={"WEAPON_1": "Ashen Staff"}),
-        class_name="Witch", ascendancy="Blood Mage")
-    page._config_changed()
     yield page, controller
     page.close()
 

@@ -25,7 +25,7 @@ from exilelens.items.item_check_settings import ItemCheckProSettings
 from exilelens.items.potential import UpgradePotentialAnalyzer
 from exilelens.items.price import ManualPrice
 from exilelens.items.result_cache import EvaluationResultCache
-from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BaselineState, BuildInfo, BuildState
 from exilelens.app.item_dismiss import ItemDismissController
 from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
 from exilelens.price_check.panel_edits import apply_panel_edits
@@ -224,7 +224,6 @@ class EvaluationController(
         self.lane.thread.start()
         self._last_result: dict[str, Any] | None = None
         self._last_timing: EvaluationTiming | None = None
-        self._analyzing_timers: dict[int, QTimer] = {}
         self._item_check_watchdogs: dict[int, QTimer] = {}
         self._item_check_user_timeouts: dict[int, QTimer] = {}
         self._item_check_lifecycle = ItemCheckLifecycleRegistry()
@@ -706,7 +705,10 @@ class EvaluationController(
             except OSError as exc:
                 logger.warning("settings_save_failed stage=engine_restart reason=%s", error_log_text(exc))
         # Loads of the old worker: their outcome no longer counts, and nobody may wait for it instead of loading again.
+        replaced = list(self._baseline_jobs.values())
         self._baseline_jobs.clear()
+        for job in replaced:
+            self.build_load_finished.emit(False, job.path, BUILD_LOAD_SUPERSEDED)
         started = self.start_engine_async()
         if path:
             # Booting is already visible when this publishes the new state.
@@ -895,6 +897,14 @@ class EvaluationController(
             logger.warning("item_history_not_saved_on_exit")
         self.lane.thread.quit()
         thread_done = self.lane.thread.wait(5000)
+        if not thread_done and self.lane.engine is not None:
+            # PB-05: a PoB call is still running (it may run up to its full timeout). Stop the worker now instead of
+            # letting the engine's shutdown queue behind that call.
+            logger.warning("shutdown_pob_call_in_flight: stopping the worker")
+            try:
+                self.lane.engine.kill()
+            except Exception:  # noqa: BLE001 - the engine's own shutdown below still stops it
+                logger.exception("shutdown_worker_kill_failed")
         self.analysis.shutdown_tracked_loader()
         self.shutdown_engine()
         if not thread_done:

@@ -26,6 +26,7 @@ from exilelens.build_sources import (
 from exilelens.config import PobConfig, load_config
 from exilelens.tooltip_perf import perf_enabled
 from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, RestoreFailed, WorkerUnhealthy
+from exilelens.platform.windows.process_job import end_with_this_process
 from exilelens.worker import WorkerSession, decorate_build_result, decorate_evaluation, decorate_metrics
 
 logger = logging.getLogger(__name__)
@@ -35,8 +36,14 @@ BOOT_TIMEOUT_S = 180.0
 #: One Lua call. Generous: a legitimately slow evaluation must not be cut off.
 DEFAULT_REQUEST_TIMEOUT_S = 120.0
 SHUTDOWN_TIMEOUT_S = 5.0
+#: After answering ``shutdown`` the worker closes PoB and exits by itself; only then is it terminated.
+SHUTDOWN_GRACE_S = 2.0
 STDERR_TAIL_LINES = 200
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+
+
+class WorkerBusy(RuntimeError):
+    """A request with ``lock_timeout_s`` could not be sent: another call held the worker the whole time."""
 
 
 def _timeout_from_env(default: float) -> float:
@@ -146,6 +153,8 @@ class SubprocessWorkerClient:
             creationflags=CREATE_NO_WINDOW,
         )
         self._proc = proc
+        # PB-10: Windows ends the worker when ExileLens ends, also when ExileLens crashes or is killed mid-call.
+        end_with_this_process(proc)
         if self._killed:
             proc.kill()  # ``kill`` came while the process was being created and found none
         self._responses = queue.Queue()
@@ -177,11 +186,24 @@ class SubprocessWorkerClient:
         except (OSError, ValueError):
             pass
 
-    def request(self, method: str, params: dict[str, Any] | None = None, *, timeout_s: float | None = None) -> Any:
+    def request(
+        self,
+        method: str,
+        params: dict[str, Any] | None = None,
+        *,
+        timeout_s: float | None = None,
+        lock_timeout_s: float | None = None,
+    ) -> Any:
+        """Send one request and wait for its answer. Requests go one at a time: a second caller waits for the first.
+
+        ``lock_timeout_s`` bounds that wait; past it ``WorkerBusy`` is raised and nothing is sent.
+        """
         proc = self._proc
         if not proc or proc.poll() is not None:
             raise self._unhealthy(f"PoB worker is not running (method {method})", method=method, not_running=True)
-        with self._lock:
+        if not self._lock.acquire(timeout=-1 if lock_timeout_s is None else max(0.0, lock_timeout_s)):
+            raise WorkerBusy(f"PoB worker is still busy with another call (method {method})")
+        try:
             # Under the lock: two threads must never send the same id.
             self._request_id += 1
             request_id = self._request_id
@@ -195,6 +217,8 @@ class SubprocessWorkerClient:
                 self._kill()
                 raise self._unhealthy(f"PoB worker stopped accepting requests: {exc}", method=method) from exc
             response = self._read_response(method, request_id, timeout_s or self._request_timeout_s)
+        finally:
+            self._lock.release()
         if not response.get("ok"):
             from exilelens.errors import raise_from_payload
 
@@ -274,6 +298,11 @@ class SubprocessWorkerClient:
             logger.exception("pob_worker_kill_failed pid=%s", proc.pid)
 
     def shutdown(self) -> None:
+        """Ask the worker to end, give it a moment to close PoB and exit, and stop it if it does not.
+
+        Never waits longer than ``SHUTDOWN_TIMEOUT_S`` for a call another thread has in flight (PB-05): such a call can
+        run for the whole request timeout, so the worker is killed instead and that call raises ``WorkerUnhealthy``.
+        """
         proc = self._proc
         if not proc:
             return
@@ -281,7 +310,17 @@ class SubprocessWorkerClient:
             if self._killed:
                 proc.wait(timeout=SHUTDOWN_TIMEOUT_S)  # already told to stop: nothing is asked of it any more
             elif proc.poll() is None:
-                self.request("shutdown", timeout_s=SHUTDOWN_TIMEOUT_S)
+                try:
+                    self.request("shutdown", timeout_s=SHUTDOWN_TIMEOUT_S, lock_timeout_s=SHUTDOWN_TIMEOUT_S)
+                except WorkerBusy:
+                    logger.warning("pob_worker_busy_at_shutdown pid=%s: stopping it", proc.pid)
+                    self.kill()
+                    proc.wait(timeout=SHUTDOWN_TIMEOUT_S)
+                else:
+                    try:
+                        proc.wait(timeout=SHUTDOWN_GRACE_S)  # it answered and is on its way out
+                    except subprocess.TimeoutExpired:
+                        logger.info("pob_worker_slow_to_exit pid=%s: terminating it", proc.pid)
         except Exception:  # noqa: BLE001 - shutdown continues to the hard stop below
             logger.warning("pob_worker_graceful_shutdown_failed pid=%s", proc.pid, exc_info=True)
         finally:

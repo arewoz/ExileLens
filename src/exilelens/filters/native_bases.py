@@ -195,6 +195,17 @@ def partition_base_types(names, native_class: str | None = None) -> tuple[list[s
     return valid, rejected
 
 
+# statuses the evidence does not settle: the name may be a real item
+_UNSETTLED = frozenset({Status.AMBIGUOUS, Status.UNKNOWN})
+
+
+def unsettled_equipment() -> tuple[tuple[str, str], ...]:
+    """[(base name, reason)] of the PoB2 equipment bases the registry cannot settle. No rule may name them, so the generator enumerates
+    the catalog without them; the caller reports them (a base must not leave the filter unnoticed). Empty in the pinned data."""
+    return tuple((name, rejection_reason(name)) for name, entry in sorted(load_registry().items())
+                 if entry.pob_class and entry.status in _UNSETTLED)
+
+
 # statuses for which no item on the ground can carry the name: leaving it out of a grouped rule cannot change what the rule matches
 _PROVABLY_ABSENT = frozenset({Status.POB_SYNTHETIC, Status.NON_GROUND_GAME_OBJECT, Status.STALE_OBSOLETE,
                               Status.SPECIAL_OBJECT_NOT_FILTERABLE_AS_BASE})

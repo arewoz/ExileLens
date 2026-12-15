@@ -5,6 +5,9 @@ from typing import Any
 from exilelens.market.models import CandidateEvaluation, MarketCandidateResult
 
 MEANINGFUL_VERDICTS = {
+    "MEANINGFUL_UPGRADE",
+    "MINOR_UPGRADE",
+    # Names stored by older versions.
     "STRONG_UPGRADE",
     "CLEAR_UPGRADE",
     "OFFENSE_UPGRADE",

@@ -26,7 +26,7 @@ from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import LocalPobBuildSource
 from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, EngineError, WorkerUnhealthy
 from exilelens.items.compare import STALE_BUILD_CHANGED
-from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BaselineState, BuildInfo, BuildState
 from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.analysis.identity import AnalysisBaseline
 from exilelens.items.build_context import build_item_context, intelligence_status
@@ -802,8 +802,9 @@ class BuildMixin:
         if active is not None:
             live.add(getattr(active, "request_id", None))
         live.update(getattr(queued, "request_id", None) for queued in self.lane.scheduler.queued)
-        for stale_id in [job_id for job_id in self._baseline_jobs if job_id not in live]:
-            self._baseline_jobs.pop(stale_id, None)     # a queued load replaced by this one never runs
+        dropped = [self._baseline_jobs.pop(job_id) for job_id in list(self._baseline_jobs) if job_id not in live]
+        for job in dropped:   # a queued load replaced by this one never runs, but it was asked for: it is answered
+            self.build_load_finished.emit(False, job.path, BUILD_LOAD_SUPERSEDED)
 
     def _keep_last_good_build(self, reason: str) -> None:
         """Keep the last loaded build active, but reject the check that saw newer bytes."""
@@ -971,6 +972,7 @@ class BuildMixin:
                 self._baseline_generation,
                 job.path,
             )
+            self.build_load_finished.emit(False, job.path, BUILD_LOAD_SUPERSEDED)
             return
         data = payload if isinstance(payload, dict) else {}
         extras = data.get("extras") or {}

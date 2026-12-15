@@ -130,8 +130,7 @@ class PersistentItemHistory(ResultHistory):
             "evaluation_identity": dict(result.get("evaluation_identity") or {}),
             "content_hash": content_hash,
             "item_name": (result.get("pob_parse") or {}).get("display_name"),
-            # Persist the player-facing verdict, not Ranking V2's compatibility
-            # verdict. Older stored payloads still fall back to that field.
+            # Payloads without an outcome (older versions) still carry the verdict on the comparison itself.
             "verdict": outcome.get("verdict") or recommendation.get("verdict"),
             "best_slot": (result.get("best_slot") or {}).get("label"),
             "upgrade_path_hint": history_upgrade_path_hint(result),

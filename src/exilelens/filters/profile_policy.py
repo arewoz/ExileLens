@@ -116,13 +116,11 @@ def ladder_rows() -> frozenset[str]:
 
 
 def drop_group_max(drop_level: int | None) -> int | None:
-    """Highest drop level of the group that holds ``drop_level`` (None: no group, never outdated)."""
+    """Highest drop level of the group that holds ``drop_level`` (None: no drop level, never outdated). The approved groups leave gaps (no
+    base had those levels when they were drawn up); a level inside a gap counts with the next group up, so it is never outdated early."""
     if drop_level is None:
         return None
-    for lo, hi in campaign_ladder()["drop_level_groups"]:
-        if lo <= drop_level <= hi:
-            return hi
-    return None
+    return next((hi for _lo, hi in sorted(campaign_ladder()["drop_level_groups"]) if drop_level <= hi), None)
 
 
 def outdated_threshold(level: str, drop_level: int | None) -> int | None:

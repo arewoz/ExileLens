@@ -6,6 +6,10 @@ from typing import Any
 
 from exilelens.build_sources import BuildSourceRef
 
+#: ``build_load_finished`` reason of a load that a newer load, loadout or item-set switch replaced before it was
+#: applied (APP-10). Not a failure: the newer transaction reports its own outcome.
+BUILD_LOAD_SUPERSEDED = "superseded"
+
 
 class BuildState(str, Enum):
     NO_BUILD = "NO_BUILD"

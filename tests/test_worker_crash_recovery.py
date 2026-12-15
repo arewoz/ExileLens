@@ -158,7 +158,6 @@ def test_controller_discards_queued_requests_before_worker_recovery() -> None:
             cls.pending.append(request_id)
 
     class _Harness:
-        _analyzing_timers: dict[int, object] = {}
         lane = SimpleNamespace(scheduler=scheduler, heartbeat_state=_Heartbeat(), pending_request_id=18)
         lane.mark_pending = lambda request_id: setattr(_Harness.lane, "pending_request_id", request_id)
         _latest_request_id = 18

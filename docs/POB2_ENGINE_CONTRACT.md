@@ -277,7 +277,7 @@ jewel. A Split Personality of the same class loses none. The restore is exact in
 fingerprint, equal to a fresh reload). The app compares the candidate frame's `fingerprint.tree_nodes` with the build's
 (`items/passive_loss.py`). When passives were lost, the row carries the note `CANDIDATE_UNALLOCATES_PASSIVES` ("<jewel>
 holds N allocated passives; with this jewel in its place Path of Building unallocates them, so this socket is not
-compared"): public verdict `UNSUPPORTED` with no score and no deltas, internal verdict `UNRESOLVED`, ranked below every
+compared"): verdict `UNSUPPORTED` with no score and no deltas, ranked below every
 compared socket (`best_slot._guardrail_penalty`), and Build Intelligence reads nothing from it. The rule is not specific to
 Split Personality. Across the public corpus it also applies to "From Nothing" (PoB flags it with neither field; 2-7
 passives on 7 builds) and to "Voices" (its 2-3 Sinister Jewel sockets on 5 builds). Those rows had a verdict before.

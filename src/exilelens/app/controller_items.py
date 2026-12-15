@@ -46,6 +46,8 @@ from exilelens.app.controller_worker import (
 
 # Same logger name as before the split: log records and filters stay unchanged.
 logger = logging.getLogger("exilelens.app.controller")
+#: Overlay anchors kept for the newest Item Checks; an older check can no longer open its overlay.
+KEPT_REQUEST_ANCHORS = 16
 # An owned Shift+C copy that is not item text (and not a non-English client): same wording as a copy that timed out.
 OWNED_CAPTURE_NOT_ITEM_MESSAGE = "Could not read hovered item."
 
@@ -213,7 +215,7 @@ class ItemCheckMixin:
         )
         self._retry_request = request
         if anchor is not None:
-            self._request_anchors[request_id] = anchor
+            self._remember_anchor(request_id, anchor)
 
         build_path = self.build_info.path
         if build_path and self._disk_revision_changed(build_path):
@@ -290,7 +292,15 @@ class ItemCheckMixin:
 
     def remember_request_anchor(self, request_id: int, anchor: tuple[int, int]) -> None:
         """Screen position the overlay of ``request_id`` opens next to."""
-        self._request_anchors[request_id] = anchor
+        self._remember_anchor(request_id, anchor)
+
+    def _remember_anchor(self, request_id: int, anchor: tuple[int, int]) -> None:
+        """Only the newest checks can still open an overlay: older anchors are let go (APP-10)."""
+        anchors = self._request_anchors
+        anchors.pop(request_id, None)
+        anchors[request_id] = anchor
+        while len(anchors) > KEPT_REQUEST_ANCHORS:
+            del anchors[min(anchors)]
 
     def note_copy_anchor(self, anchor: tuple[int, int]) -> None:
         self._last_copy_anchor_physical = anchor
@@ -311,7 +321,7 @@ class ItemCheckMixin:
         logger.info("item_check_capture_failed capture_id=%s request_id=%s", capture_id, request_id)
         captured = self._owned_capture_anchor
         if captured is not None and captured[0] == capture_id:
-            self._request_anchors[request_id] = captured[1]
+            self._remember_anchor(request_id, captured[1])
         self._begin_eval_feedback(request_id)
         return request_id
 
@@ -511,9 +521,6 @@ class ItemCheckMixin:
         return request_id
 
     def _begin_eval_feedback(self, request_id: int) -> None:
-        timer = self._analyzing_timers.pop(request_id, None)
-        if timer:
-            timer.stop()
         self.evaluation_started.emit(request_id)
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.EVAL_STARTED)
         cold = self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}
@@ -583,6 +590,9 @@ class ItemCheckMixin:
         self._paint_analyzing(request_id)
 
     def _start_item_check_watchdog(self, request_id: int) -> None:
+        # Both timers only ever act for the newest check: those of older checks would wait for nothing (APP-10).
+        for older in [rid for rid in (*self._item_check_watchdogs, *self._item_check_user_timeouts) if rid < request_id]:
+            self._stop_item_check_watchdog(older)
         timer = self._item_check_watchdogs.pop(request_id, None)
         if timer:
             timer.stop()
@@ -614,6 +624,7 @@ class ItemCheckMixin:
             timer.stop()
 
     def _on_item_check_user_timeout(self, request_id: int) -> None:
+        self._item_check_user_timeouts.pop(request_id, None)  # single shot: it has fired
         if self._item_check_lifecycle.is_terminal(request_id):
             return
         if request_id != self._latest_request_id:
@@ -624,6 +635,7 @@ class ItemCheckMixin:
         self.evaluation_timeout.emit(request_id)
 
     def _on_item_check_watchdog(self, request_id: int) -> None:
+        self._item_check_watchdogs.pop(request_id, None)  # single shot: it has fired
         if self._item_check_lifecycle.is_terminal(request_id):
             return
         if request_id != self._latest_request_id:
@@ -656,13 +668,11 @@ class ItemCheckMixin:
         client): recorded locally, never forwarded to cloud error reports. Engine errors are classified
         by ``error_catalog.refusals`` instead.
         """
-        if request_id != self._latest_request_id:
-            self._item_check_lifecycle.advance(request_id, ItemCheckPhase.SUPERSEDED, **extra)
-            return
-        if (
+        if request_id != self._latest_request_id or (
             presentation_generation is not None
             and presentation_generation != self._presentation_generation
         ):
+            self._stop_item_check_watchdog(request_id)
             self._item_check_lifecycle.advance(request_id, ItemCheckPhase.SUPERSEDED, **extra)
             return
         self._stop_item_check_watchdog(request_id)
@@ -693,10 +703,6 @@ class ItemCheckMixin:
             self.evaluation_error.emit(request_id, message)
 
     def _on_worker_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
-        timer = self._analyzing_timers.pop(request_id, None)
-        if timer:
-            timer.stop()
-
         active = self.lane.scheduler.active
         finishing = None
         if active is not None and active.request_id == request_id:

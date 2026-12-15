@@ -54,7 +54,7 @@ Get-Content fixtures/items/ring1_candidate.txt | exilelens evaluate-item --build
         "primary_offense": { "current": 0, "candidate": 0, "absolute_delta": 0, "percent_delta": null },
         "ehp": { "...": "..." }
       },
-      "verdict": "OFFENSE_UPGRADE",
+      "verdict": "MEANINGFUL_UPGRADE",
       "restore": { "pass": true }
     }
   ],
@@ -64,23 +64,23 @@ Get-Content fixtures/items/ring1_candidate.txt | exilelens evaluate-item --build
 }
 ```
 
-## Verdict values (internal ranking verdicts)
+## Verdict values
 
-The table below lists the **internal** Ranking V2 verdicts, kept as regression signals. The one player-facing verdict is
-`evaluation_outcome.verdict`, described in [Public verdict policy](#public-verdict-policy-evaluationoutcomeverdict) below.
+There is one verdict: `evaluation_outcome.verdict`, described in [Public verdict policy](#public-verdict-policy-evaluationoutcomeverdict) below.
+`verdict` and `verdict_explanation` on a comparison are copies of it and of `verdict_reason`, for readers that do not open the outcome.
 
 | Verdict | Meaning |
 |---|---|
-| `STRONG_UPGRADE` | Large offense and defense gains, no cap-loss guardrail |
-| `CLEAR_UPGRADE` | Offense and defense metrics improve |
-| `OFFENSE_UPGRADE` | Offense improves without defense loss |
-| `DEFENSE_UPGRADE` | Defense improves without offense loss **and** without an active uncapped elemental-res deficit getting worse |
-| `TRADEOFF` | Mixed direction, resistance cap lost, or already-below-cap elemental resist worsened |
-| `SIDEGRADE` | Small mixed/no meaningful movement |
-| `NO_CHANGE` | Candidate matches equipped item |
-| `DOWNGRADE` | Offense and defense worsen |
-| `STRONG_DOWNGRADE` | Severe dual loss or skill/build invalid |
-| `UNRESOLVED` | Insufficient signal under thresholds |
+| `MEANINGFUL_UPGRADE`, `MINOR_UPGRADE` | The score is in an upgrade band |
+| `SIDEGRADE` | The score is near the equipped item's, or a material trade-off holds it there |
+| `MINOR_DOWNGRADE`, `MEANINGFUL_DOWNGRADE` | The score is in a downgrade band |
+| `NOT_VIABLE` | The item cannot be used, or the build stops working with it |
+| `UNCERTAIN` | Only part of the effect was measured |
+| `UNSUPPORTED` | PoB cannot model the comparison |
+| `NOT_EVALUATED` | The evaluation failed |
+
+History written by older versions can still hold the names of the former internal classifier (`STRONG_UPGRADE`, `CLEAR_UPGRADE`,
+`OFFENSE_UPGRADE`, `DEFENSE_UPGRADE`, `TRADEOFF`, `NO_CHANGE`, `DOWNGRADE`, `STRONG_DOWNGRADE`, `UNRESOLVED`). They are read, never written.
 
 Value Profile scores (`rating` 0–100, `score_delta` vs 50) are heuristics. Raw PoB metrics remain on each comparison.
 

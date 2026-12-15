@@ -39,6 +39,11 @@ def _first_known(raw: dict[str, Any], *fields: str) -> float | None:
     return None
 
 
+def required_attribute(raw: dict[str, Any], field: str) -> float | None:
+    """The highest requirement of the build for an attribute. The bridge sends ``ReqStr``; the others are older spellings."""
+    return _first_known(raw, f"{field}Req", f"Required{field}", f"Req{field}")
+
+
 def _attribute_requirement_detail(metric: str, required: float | None, current: float | None) -> str:
     label = metric.title()
     req_text = str(int(round(required))) if required is not None else "?"
@@ -62,9 +67,8 @@ def attribute_requirement_warnings(
             continue
         cur = _num(raw_current, field)
         cand = _num(raw_candidate, field)
-        names = (f"{field}Req", f"Required{field}", f"Req{field}")
-        req_cur = _first_known(raw_current, *names)
-        req_cand = _first_known(raw_candidate, *names)
+        req_cur = required_attribute(raw_current, field)
+        req_cand = required_attribute(raw_candidate, field)
         missing_cur = _num(raw_current, f"Missing{field}")
         missing_cand = _num(raw_candidate, f"Missing{field}")
         if missing_cur is None and cur is not None and req_cur is not None:

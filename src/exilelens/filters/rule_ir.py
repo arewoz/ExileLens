@@ -25,11 +25,11 @@ from functools import lru_cache
 from typing import Callable, Iterable, Sequence
 
 from exilelens.filters.base_match import BaseCondition, BaseMatch
-from exilelens.filters.preview import RARITY_ORDER as RARITIES, PreviewItem, _matches_condition, preview_decision
+from exilelens.filters.preview import RARITY_ORDER as RARITIES, PreviewItem, _matches_condition, preview_decision, unknown_conditions
+from exilelens.filters.rule_pruning import condition_lines
 from exilelens.filters.rules import GeneratedRule
 from exilelens.filters.verified_bases import SPECIAL_BASES as PINNED_SPECIAL_BASES, load_base_properties, native_class
 
-NON_CONDITION_PREFIX = ("Show", "Hide", "Set", "Play", "MinimapIcon", "Continue", "DisableDropSound", "#")
 PROTECTIVE_CATEGORIES = frozenset({"PROTECTIVE", "TRADE_HERO", "TRADE_SPECIAL", "CURRENCY_TOP", "CURRENCY_PREMIUM", "CURRENCY_CRAFT",
                                    "CURRENCY_VALUABLE", "CURRENCY_LOW"})
 # axis name -> (item attribute used by preview, default value, (lo, hi) clamp). Quality: the item cap is 50% since PoE2 1.0.0.
@@ -70,7 +70,7 @@ class IRRule:
     effect: Effect
     provenance: str                              # the rule's evidence text (why it exists)
     justification: str
-    unmodelled: tuple[str, ...]                  # condition keys the simulator can never satisfy (rule is dead)
+    unmodelled: tuple[str, ...]                  # conditions the simulator cannot evaluate (nothing can be said about the rule)
     base_types: frozenset[str]
     protective: bool
 
@@ -89,22 +89,21 @@ def to_ir(rules: Sequence[GeneratedRule]) -> list[IRRule]:
         action = next((line.strip() for line in rule.lines if line.strip() in {"Show", "Hide"}), None)
         if action is None:
             continue
-        conditions = tuple(" ".join(line.split()) for line in rule.lines if line.strip() and not line.strip().startswith(NON_CONDITION_PREFIX))
+        conditions = condition_lines(rule.lines)
+        unmodelled = unknown_conditions(conditions)
         style: dict[str, str] = {}
         for line in rule.lines:
             parts = line.strip().split(None, 1)
             if parts and parts[0].startswith(("Set", "Play", "MinimapIcon", "DisableDropSound")):
                 style[parts[0]] = " ".join(parts[1].split()) if len(parts) > 1 else ""
-        keys = [shlex.split(c)[0] for c in conditions if shlex.split(c)]
-        known = set(GROUP_KEYS) | set(NUMERIC) | set(BOOL_KEYS) | {"Rarity"}
         base_types: set[str] = set()
         for condition in conditions:
-            base_condition = BaseCondition.parse(condition)
+            base_condition = BaseCondition.parse(condition) if condition not in unmodelled else None
             if base_condition is not None:
                 base_types.update(base_condition.names)
         evidence = rule.evidence.explain() if rule.evidence else ""
         out.append(IRRule(index, rule.name, rule.category, action, conditions, Effect(action, tuple(sorted(style.items()))), evidence,
-                          rule.justification, tuple(k for k in keys if k not in known), frozenset(base_types),
+                          rule.justification, unmodelled, frozenset(base_types),
                           rule.category in PROTECTIVE_CATEGORIES))
     return out
 
@@ -135,7 +134,7 @@ class Universe:
     @staticmethod
     def build(rule_lists: Iterable[Sequence[IRRule]], cooperate: Callable[[], None] | None = None) -> "Universe":
         lists = [list(rl) for rl in rule_lists]
-        lines = sorted({c for rules in lists for r in rules for c in r.conditions})
+        lines = sorted({c for rules in lists for r in rules for c in r.conditions if c not in r.unmodelled})
         thresholds: dict[str, set[int]] = defaultdict(set)
         classes: set[str] = set()
         named: set[str] = set()
@@ -384,7 +383,7 @@ def region_map(rules: Sequence[IRRule], universe: Universe) -> RegionMap:
     return RegionMap(ir, universe, boxes, owned, rest)
 
 
-SEVERITY = {"DEAD": "DEFECT", "CONTRADICTORY": "DEFECT", "UNREACHABLE": "DEFECT", "PROTECTIVE_NEVER_MATCHES": "DEFECT",
+SEVERITY = {"UNKNOWN_CONDITION": "DEFECT", "DEAD": "DEFECT", "CONTRADICTORY": "DEFECT", "UNREACHABLE": "DEFECT", "PROTECTIVE_NEVER_MATCHES": "DEFECT",
             "PROTECTIVE_SHADOWED_BY_HIDE": "DEFECT", "SHADOWED": "WARN", "DUPLICATE": "WARN", "REDUNDANT": "WARN", "HIDE_TOO_BROAD": "WARN",
             "SHOW_PREEMPTED_BY_HIDE": "WARN", "PARTIALLY_SHADOWED": "INFO"}
 
@@ -439,7 +438,7 @@ def analyse(rules: Sequence[GeneratedRule] | Sequence[IRRule], *, universe: Univ
         box = rmap.boxes[k]
         if rule.unmodelled:
             findings.append(RuleFinding("DEAD", rule.name, rule.category, rule.index,
-                                        "condition(s) the matcher never satisfies: " + ", ".join(rule.unmodelled)))
+                                        "condition(s) the simulation does not know: " + ", ".join(rule.unmodelled)))
             continue
         if is_empty(box):
             findings.append(RuleFinding("CONTRADICTORY", rule.name, rule.category, rule.index, "its conditions cannot all hold on any item"))
@@ -509,11 +508,16 @@ FALLBACK_ROWS: dict[str, frozenset[str] | None] = {"unknown_new_items": None, "k
 
 
 def gate(rules: Sequence[GeneratedRule], *, cooperate: Callable[[], None] | None = None) -> list[RuleFinding]:
-    """The findings that block generation: HIDE_TOO_BROAD (a Hide takes Rare and Unique items) and SHOW_PREEMPTED_BY_HIDE (a Hide stands
-    before a Show that matches the same item). Same definitions as `analyse`, which is too slow to run for every generated filter; the
+    """The findings that block generation: UNKNOWN_CONDITION (the simulation cannot evaluate a rule, so no check can vouch for the filter),
+    HIDE_TOO_BROAD (a Hide takes Rare and Unique items) and SHOW_PREEMPTED_BY_HIDE (a Hide stands before a Show that matches the same item).
+    Same definitions as `analyse`, which is too slow to run for every generated filter; the
     only exceptions are `NO_RARITY_CLASSES` and `FALLBACK_ROWS`. Unlike `analyse` it also checks protective Show rules.
     `cooperate` is called between bounded batches (see `intel_generate.generate`)."""
     ir = to_ir(rules)
+    unknown = [RuleFinding("UNKNOWN_CONDITION", rule.name, rule.category, rule.index,
+                           "condition(s) the simulation does not know: " + ", ".join(rule.unmodelled)) for rule in ir if rule.unmodelled]
+    if unknown:
+        return unknown
     first_hide = next((position for position, rule in enumerate(ir) if rule.is_hide), None)
     if first_hide is None:
         return []

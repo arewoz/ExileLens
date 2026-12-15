@@ -127,7 +127,6 @@ def _finish_with_error(error: Exception) -> list[tuple[Any, ...]]:
         def note_pending(self, request_id: int | None) -> None: ...
 
     class _Harness:
-        _analyzing_timers: dict[int, object] = {}
         lane = SimpleNamespace(scheduler=scheduler, heartbeat_state=_Heartbeat(), pending_request_id=None)
         lane.mark_pending = lambda request_id: setattr(_Harness.lane, "pending_request_id", request_id)
         _latest_request_id = 7

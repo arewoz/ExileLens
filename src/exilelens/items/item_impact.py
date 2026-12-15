@@ -24,8 +24,9 @@ import math
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Callable, Iterable, Mapping
 
-from exilelens.items.requirement_gates import ATTR_FIELDS
 from exilelens.items.guardrails import ELEMENTAL, RES_MATERIAL_DEFICIT_POINTS
+from exilelens.items.pob_tree import stale_tree_note
+from exilelens.items.requirement_gates import ATTR_FIELDS, required_attribute
 from exilelens.items.value_profiles import CONTRIBUTION_SCALES
 from exilelens.metrics import UNUSABLE_AVAILABILITY
 
@@ -314,32 +315,40 @@ def _resistance_direction(resist: dict[str, Any], material_points: float) -> tup
 
 
 def _requirement_constraints(before: dict[str, Any], after: dict[str, Any]) -> tuple[ImpactConstraint, ...]:
+    """Attribute requirements after the swap, by the rules of `requirement_gates`: a shortfall the build already had is
+    not critical, and attributes calculated on an older passive tree are not the character's."""
     rows = []
     seen: set[str] = set()
+    stale_tree = stale_tree_note(before, after)
     for field, name in ATTR_FIELDS:
         if name in seen:
             continue
         current, candidate = _raw(before, field), _raw(after, field)
-        required = _raw(after, f"{field}Req")
+        required_before = required_attribute(before, field)
+        required = required_attribute(after, field)
         if required is None:
-            required = _raw(after, f"Required{field}")
-        if required is None:
-            required = _raw(before, f"{field}Req")
-        if required is None:
-            required = _raw(before, f"Required{field}")
+            required = required_before
         missing = _raw(after, f"Missing{field}")
-        if required is None and missing is None:
+        if not required and missing is None:
             continue
         if candidate is None and missing is None:
             continue
         seen.add(name)
         deficit = missing if missing is not None else max(0.0, required - candidate)
+        missing_before = _raw(before, f"Missing{field}")
+        if missing_before is None and required_before is not None and current is not None:
+            missing_before = max(0.0, required_before - current)
         status = "BROKEN" if deficit > 0.05 else "SATISFIED"
         detail = f"{name.title()} requirement {'not met' if status == 'BROKEN' else 'met'}"
         if required is not None and candidate is not None:
             detail += f" ({candidate:g}/{required:g})"
+        if status == "BROKEN" and stale_tree:
+            rows.append(ImpactConstraint("ATTRIBUTE_REQUIREMENT", "UNMEASURED", "UNKNOWN", name,
+                                         f"{detail} ({stale_tree})"))
+            continue
+        caused = missing_before is None or deficit > missing_before + 0.05
         rows.append(ImpactConstraint("ATTRIBUTE_REQUIREMENT", "MEASURED", status, name, detail,
-                                     critical=status == "BROKEN"))
+                                     critical=status == "BROKEN" and caused))
     return tuple(rows)
 
 

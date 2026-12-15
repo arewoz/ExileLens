@@ -12,9 +12,9 @@ and that verdict is classified from the same `final_score` it publishes:
                                         semantic axis; COULDN'T EVALUATE if quality
                                         is FAILED)
 
-Ranking V2 (`ranking.Verdict`) and the build-intel product verdict
-(`build_intel.models.BuildVerdict`) stay internal/regression signals. Neither is an
-input to the public verdict; hard constraints reach it only as guardrail codes.
+`comparison["verdict"]` is a copy of this verdict. The build-intel product verdict
+(`build_intel.models.BuildVerdict`) stays an internal signal and is no input to the
+public verdict; hard constraints reach it only as guardrail codes.
 
 Evaluation quality is built from detectable evidence only (see `assess_quality`).
 """
@@ -122,7 +122,7 @@ VERDICT_ORDER: dict[str, int] = {
     )
 }
 
-# Ranking V2 names, reachable only through `authoritative_public_verdict` for payloads stored without an outcome.
+# Names of the classifier used before this module, reachable only through `authoritative_public_verdict` for payloads stored without an outcome.
 _LEGACY_UPGRADES = frozenset({"STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE"})
 _LEGACY_DOWNGRADES = frozenset({"DOWNGRADE", "STRONG_DOWNGRADE"})
 _UPGRADES = frozenset({PublicVerdict.MEANINGFUL_UPGRADE.value, PublicVerdict.MINOR_UPGRADE.value}) | _LEGACY_UPGRADES

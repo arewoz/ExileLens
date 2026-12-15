@@ -107,7 +107,7 @@ def test_a_row_that_lost_passives_has_a_note_and_no_score() -> None:
     assert [reason["code"] for reason in noted["evaluation_quality_reasons"]] == [CODE]
     assert "Split Personality holds 88 allocated passives" in noted["evaluation_quality_reasons"][0]["detail"]
     assert noted["verdict_reason"].startswith("Not compared: ")
-    assert _by_slot(result, "Jewel 54127")["verdict"] == "UNRESOLVED"
+    assert _by_slot(result, "Jewel 54127")["verdict"] == "UNSUPPORTED"
     assert _by_slot(result, "Jewel 100")["evaluation_outcome"]["final_score"] is not None
 
 
