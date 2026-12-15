@@ -52,6 +52,19 @@ def _axes(raw: Any) -> dict[str, float]:
     return out
 
 
+def _current_item(raw: Any) -> dict[str, Any] | None:
+    """The equipped item, its explicit lines as ``{"line", "tag"}`` rows. No ``explicit_mods`` key: not reported."""
+    if not isinstance(raw, Mapping):
+        return None
+    item = dict(raw)
+    if "explicit_mods" in item:
+        item["explicit_mods"] = [
+            {"line": str(row["line"]), "tag": str(row.get("tag") or "")}
+            for row in item["explicit_mods"] or [] if isinstance(row, Mapping) and row.get("line")
+        ]
+    return item
+
+
 def pob_minimum(query: Mapping[str, Any] | None) -> float | None:
     """The weighted-sum minimum PoB put in its query: half the equipped item's PoB score."""
     stats = ((query or {}).get("query") or {}).get("stats") or []
@@ -95,6 +108,7 @@ def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
         per_mod.append({
             "trade_id": str(row["trade_id"]),
             "group": row.get("group"),
+            "text": row.get("text"),
             "line": row.get("line"),
             "value": _finite(row.get("value")),
             "axes": _axes(row.get("axes")),
@@ -105,7 +119,7 @@ def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
         "slot": str(payload["slot"]),
         "pob_slot": str(payload["pob_slot"]),
         "physical_slot": str(payload.get("physical_slot") or payload["pob_slot"]),
-        "current_item": dict(current) if isinstance(current, Mapping) else None,
+        "current_item": _current_item(current),
         "item_category": payload.get("item_category"),
         "item_category_query": payload.get("item_category_query"),
         "stat_weights": [dict(s) for s in payload.get("stat_weights") or []],

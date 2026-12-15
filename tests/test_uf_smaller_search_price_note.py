@@ -23,7 +23,7 @@ def _wide_generator() -> dict:
     """The fake ring generator with 20 weights: the strongest are the highest indexes, so order is checkable."""
     generator = copy.deepcopy(_generator())
     generator["weights"] = [
-        {"trade_id": f"explicit.stat_{i:02d}", "text": f"Stat {i}", "weight": float(i + 1) * (-1 if i == 5 else 1),
+        {"trade_id": f"explicit.stat_{i:02d}", "text": f"#% Stat {i}", "weight": float(i + 1) * (-1 if i == 5 else 1),
          "mean_stat_diff": 10.0}
         for i in range(WIDE)
     ]
@@ -31,6 +31,7 @@ def _wide_generator() -> dict:
     generator["query"]["query"]["stats"][0]["filters"] = [
         {"id": w["trade_id"], "value": {"weight": w["weight"]}} for w in generator["weights"]
     ]
+    generator["current_item"]["explicit_mods"] = [{"line": "10% Stat 19"}]
     return generator
 
 
@@ -131,7 +132,7 @@ def test_page_steps_down_opens_the_smaller_search_and_goes_back(qapp, monkeypatc
     page._full_btn.click()
     assert page.search_size() == {"weights": WIDE, "full": WIDE, "reduced": False}
     assert page.trade_url() == full_url and page._full_btn.isHidden()
-    assert page._beat_switch.isEnabled() and "half your current item's score" in page._beat_row.helper.text()
+    assert page._beat_switch.isEnabled() and "list weaker items too" in page._beat_row.helper.text()
 
 
 def test_a_small_search_has_no_smaller_step(qapp) -> None:

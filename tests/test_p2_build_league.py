@@ -137,7 +137,8 @@ def test_auto_detect_uses_the_imported_character_league_and_lists_it(monkeypatch
     resolution = cls.resolve_price_check_league(harness, allow_network=False)
     assert resolution.resolved and resolution.context.league == NEW_LEAGUE and resolution.source == "build"
     assert harness.settings.market_league_observed == [NEW_LEAGUE]
-    assert harness.settings.market_league == NEW_LEAGUE  # remembered for a later build without an import
+    assert harness.settings.market_league_detected == NEW_LEAGUE  # remembered for a later build without an import
+    assert harness.settings.market_league == "Dawn of the Hunt"  # the player's own league is never overwritten
     assert _upgrade_league_options(harness)["league_choices"][0] == NEW_LEAGUE
 
 

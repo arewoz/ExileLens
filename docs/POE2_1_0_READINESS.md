@@ -251,7 +251,8 @@ write into the installed PoB.
   PoB writes the league of an imported character into the build file (`<Import lastLeague>`, `Classes/ImportTab.lua`).
   `price_check/build_league.py` reads it from the loaded build (local file only, cached per file revision); SSF leagues
   and malformed names are ignored. Auto-detect resolves to it (`resolve_market_league` source `build`, after a PINNED
-  choice and before the saved league), and every league seen joins the picker list (`LeagueCatalog.observed`, newest
+  choice and before the saved league; since MK-04 the result is kept in `market_league_detected`, never in the player's
+  own `market_league`), and every league seen joins the picker list (`LeagueCatalog.observed`, newest
   first, at most 6, saved as `market_league_observed`). A league missing from a fresh live list has ended and is
   ignored; an old cache cannot hide the new league. The Upgrades picker shows "Auto-detect (<league>, from your PoB
   build)". Launch day: the player imports their 1.0 character into PoB once, and the league is there. A build without

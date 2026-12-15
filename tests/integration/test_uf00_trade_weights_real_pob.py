@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from exilelens.engine import Engine
-from exilelens.errors import SlotInvalid, TradeWeightsUnavailable
+from exilelens.errors import SlotInvalid, TradeWeightsFailed, TradeWeightsUnavailable
 from exilelens.upgrade.trade_weights import parse_trade_weights
 
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob]
@@ -52,7 +52,7 @@ def test_ring_weights_are_deterministic_and_leave_the_build_untouched(real_pob_e
     group = first["query"]["query"]["stats"][0]
     assert group["type"] == "weight" and group["filters"]
     assert first["query"]["sort"] == {"statgroup.0": "desc"}
-    # PoB's default minimum is half the equipped item's PoB score; the stricter minimum is the score itself.
+    # PoB's default minimum is half the equipped item's PoB score. ExileLens uses neither (see the minimum test below).
     assert first["equipped_score"] > 0
     assert first["pob_minimum"] == pytest.approx(first["equipped_score"] * 0.5, rel=1e-6)
     assert engine.ping()["healthy"] is True
@@ -79,8 +79,49 @@ def test_upgrades_service_builds_a_link_from_the_real_build(real_pob_engine) -> 
                               primary=primary, league="Standard")
     assert composed["view"]["status"] == "READY" and composed["url"]
     query = decode_search_query(composed["url"])  # the link also carries the sort
-    # The intent rounds the minimum to two decimals (search_intent: EQUIPPED_ITEM_SCORE).
-    assert query["stats"][0]["value"]["min"] == round(float(generator["equipped_score"]), 2)
+    assert composed["view"]["minimum_source"] == "EQUIPPED_ITEM_SUM"
+    assert 0 < query["stats"][0]["value"]["min"] <= _own_sum(composed, generator)
+    _assert_unchanged(before, engine.get_metrics())
+
+
+def _own_sum(composed, generator) -> float:
+    """What the trade site would show in its Sum column for the equipped item."""
+    from exilelens.upgrade.mod_values import equipped_values
+    from exilelens.upgrade.search_intent import weighted_sum
+
+    values = equipped_values(generator, composed["intent"]["retrieval"]["weights"])
+    assert values is not None, "the bridge reports the equipped item's explicit mods"
+    return weighted_sum(composed["body"], values)
+
+
+@pytest.mark.parametrize("build", [LIFE01, SWAP, CORPUS / "core04_bow_quiver.xml"], ids=lambda path: path.stem)
+def test_the_equipped_item_always_passes_its_own_minimum(real_pob_engine, build) -> None:
+    """MK-01: the minimum used to be PoB's measurement of the whole item, which no listing's Sum could reach."""
+    from exilelens.upgrade.service import compose_search, measure_context, measure_slot, upgrade_slot_rows
+
+    engine = real_pob_engine
+    engine.load_build(build)
+    before = engine.get_metrics()
+    primary, _blob = measure_context(engine)
+    with_minimum = 0
+    for row in upgrade_slot_rows(engine.get_equipment()):
+        try:
+            generator, _cached = measure_slot(engine, slot=row["slot"], mode="BETTER_FOR_BUILD", primary=primary)
+        except TradeWeightsFailed:
+            continue  # PoB has no weighted search for this item type
+        for margin in (0, 5, 20):
+            composed = compose_search(generator, mode="BETTER_FOR_BUILD", build={}, primary=primary, league="Standard",
+                                      margin_pct=margin, judge_profile="BALANCED")
+            if composed["body"] is None:
+                continue
+            minimum = composed["body"]["query"]["stats"][0]["value"].get("min")
+            own = _own_sum(composed, generator)
+            if minimum is None:
+                assert own <= 0, row["slot"]
+                continue
+            with_minimum += 1
+            assert minimum <= own * (1 + margin / 100) + 1e-6, row["slot"]
+    assert with_minimum > 0
     _assert_unchanged(before, engine.get_metrics())
 
 

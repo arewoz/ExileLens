@@ -148,6 +148,7 @@ from exilelens.app.settings import (
     AppSettings,
     acknowledge_input_notice,
     input_notice_required,
+    known_market_league,
     load_settings_result,
     onboarding_required,
     recovery_notice_text,
@@ -954,7 +955,7 @@ class ExileLensApp:
         try:
             chosen = prompt_for_league(
                 options,
-                current=self.settings.market_league,
+                current=known_market_league(self.settings),
                 failure_code=str(failure_code or ""),
                 stale_league=str(stale_league or ""),
                 parent=self.dashboard,

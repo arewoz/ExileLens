@@ -197,6 +197,7 @@ def log_price_check_startup_mode(settings) -> dict[str, object]:
 
     mode = resolve_price_check_diagnostic_mode(getattr(settings, "price_check_diagnostic_mode", ""))
     saved_league = str(getattr(settings, "market_league", "") or "") or None
+    detected_league = str(getattr(settings, "market_league_detected", "") or "") or None
     payload = {
         "price_check_mode": "NORMAL" if mode.value == "" else mode.value.upper(),
         "live_provider_enabled": is_live_market_enabled(live_market_mode_for_settings(settings)),
@@ -207,6 +208,7 @@ def log_price_check_startup_mode(settings) -> dict[str, object]:
         "price_check_hotkey": getattr(settings, "price_check_hotkey", ""),
         "league_mode": str(getattr(settings, "market_league_mode", "AUTO") or "AUTO").upper(),
         "saved_league": saved_league,
+        "detected_league": detected_league,
         "cached_leagues": len(getattr(settings, "market_league_cache", None) or []),
     }
     logging.getLogger("exilelens.app.main").info("price_check_startup %s", payload)
