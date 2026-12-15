@@ -22,9 +22,7 @@ def _feature() -> SimpleNamespace:
     calls: dict[str, list] = {"generic": [], "errors": []}
     feature = SimpleNamespace(
         calls=calls,
-        _latest_request_id=0,
-        lane=SimpleNamespace(raise_request_id=lambda _request_id: None),
-        _begin_eval_feedback=lambda _request_id: None,
+        _begin_failed_capture=lambda _capture_id: 12,
         fail_owned_capture=lambda request_id, message: calls["generic"].append((request_id, message)),
         _emit_item_check_error=lambda request_id, message, **kwargs: calls["errors"].append((request_id, message, kwargs)),
     )
@@ -37,7 +35,7 @@ def test_a_non_english_item_copy_gets_the_language_message() -> None:
 
     assert feature.calls["generic"] == []
     [(request_id, message, kwargs)] = feature.calls["errors"]
-    assert request_id == 7 and feature._latest_request_id == 7
+    assert request_id == 12  # the Item Check request of the failure, not capture number 7
     assert kwargs["title"] == UNSUPPORTED_LANGUAGE_TITLE
     assert kwargs["stage"] == "unsupported_item_language" and kwargs["detected_language"] == "de"
     assert kwargs["expected_refusal"] is True

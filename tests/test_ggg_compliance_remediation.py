@@ -210,8 +210,9 @@ class _Items:
         self.submitted.append({"text": text, **kwargs})
         return 7
 
-    def fail_owned_capture(self, request_id: int, message: str) -> None:
-        self.failed.append((request_id, message))
+    def fail_owned_capture(self, capture_id: int | None, message: str) -> int:
+        self.failed.append((capture_id, message))
+        return 3
 
 
 def _price_feature(desktop: FakeDesktop):
@@ -220,7 +221,7 @@ def _price_feature(desktop: FakeDesktop):
     coordinator, sent = _coordinator(desktop, answer=ITEM)
     feature = SimpleNamespace(
         price_check_capture=coordinator, _items=_Items(), _external_clipboard_counts={},
-        _last_external_clipboard_decision="", lane=SimpleNamespace(next_request_id=lambda: 3),
+        _last_external_clipboard_decision="",
     )
     return feature, sent, lambda **kwargs: PriceCheckFeature.check_copied_item(feature, **kwargs)
 
@@ -241,7 +242,7 @@ def test_check_copied_item_says_so_when_the_clipboard_is_empty(qapp) -> None:
 
     feature, sent, check = _price_feature(FakeDesktop())
     assert check(text="  ", sequence=9) == 3
-    assert feature._items.failed == [(3, COPIED_ITEM_EMPTY_MESSAGE)] and feature._items.submitted == [] and sent == []
+    assert feature._items.failed == [(None, COPIED_ITEM_EMPTY_MESSAGE)] and feature._items.submitted == [] and sent == []
 
 
 def test_the_app_shell_reads_the_clipboard_exactly_once_per_press(qapp, monkeypatch) -> None:

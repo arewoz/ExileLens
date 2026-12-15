@@ -64,6 +64,16 @@ class OverlayHideReason(str, Enum):
     SHUTDOWN = "shutdown"
 
 
+#: Hides the player asked for. A reload or a timer hiding the overlay says nothing about what the player wants to see.
+PLAYER_HIDE_REASONS = frozenset(
+    {
+        OverlayHideReason.CLOSE_BUTTON,
+        OverlayHideReason.CLICK_THROUGH,
+        OverlayHideReason.ESCAPE,
+    }
+)
+
+
 class OverlayVisibilityState:
     """`requested_visible` is the single source of truth for "logically open"."""
 
@@ -77,6 +87,9 @@ class OverlayVisibilityState:
         self._dismissed = False
         # Highest request id covered by a dismissal, for diagnostics.
         self._dismissed_through_request_id = -1
+        # Highest request id the player dismissed. An Item Check deferred by a build reload starts a second time under
+        # the same id; that must not reopen what the player closed. A new Item Check always has a higher id.
+        self._player_dismissed_through_request_id = -1
 
     @property
     def requested_visible(self) -> bool:
@@ -103,6 +116,9 @@ class OverlayVisibilityState:
     def dismissed_through_request_id(self) -> int:
         return self._dismissed_through_request_id
 
+    def _dismissed_by_player(self, request_id: int) -> bool:
+        return 0 <= int(request_id) <= self._player_dismissed_through_request_id
+
     def allows_show(self, reason: OverlayShowReason, request_id: int = -1) -> bool:
         """Decide a show request without mutating state.
 
@@ -110,11 +126,11 @@ class OverlayVisibilityState:
         other reason — a late worker result, a user timeout, a rescore, a layout
         refresh — is a continuation and needs an overlay that is still open. The
         request id is not an escape hatch: a newer in-flight request whose own
-        explicit paint never ran must not resurrect a dismissed window.
+        explicit paint never ran must not resurrect a dismissed window. It only
+        narrows: a show command for a request the player dismissed is refused.
         """
-        del request_id
         if reason in EXPLICIT_SHOW_REASONS:
-            return True
+            return not self._dismissed_by_player(request_id)
         if self._requested_visible:
             return True
         # Idle-but-never-dismissed is the app's normal starting state: the first
@@ -154,9 +170,13 @@ class OverlayVisibilityState:
         Called when a capture ExileLens owns starts. It clears the dismissal latch
         so the paints belonging to *that* session may open the window, even if the
         session's own first paint is skipped. It never shows anything by itself.
+        A request the player already dismissed stays dismissed.
         """
         if reason not in EXPLICIT_SHOW_REASONS:
             raise ValueError(f"{reason} is not an ExileLens-owned show command")
+        if self._dismissed_by_player(request_id):
+            logger.info("overlay_show_not_authorized reason=%s request_id=%s dismissed_by_player", reason.value, request_id)
+            return
         logger.info(
             "overlay_show_authorized reason=%s request_id=%s", reason.value, request_id
         )
@@ -171,6 +191,8 @@ class OverlayVisibilityState:
         self._dismissed = True
         if int(request_id) > self._dismissed_through_request_id:
             self._dismissed_through_request_id = int(request_id)
+        if reason in PLAYER_HIDE_REASONS:
+            self._player_dismissed_through_request_id = max(self._player_dismissed_through_request_id, int(request_id))
         self._state = OverlayLifecycleState.CLOSED
         logger.info("overlay_actual_hide reason=%s request_id=%s", reason.value, request_id)
 
