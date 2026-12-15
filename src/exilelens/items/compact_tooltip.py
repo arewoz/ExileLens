@@ -687,6 +687,8 @@ def _semantic_notes(model: dict[str, Any], impact_rows: list[dict[str, Any]]) ->
                 add("⚠ Build does not resolve with this item")
             elif code == "RESOURCE_FAILURE":
                 add("⚠ Resource reservation fails")
+            elif code == "MANA_SHORTFALL":
+                add(f"⚠ {item.get('text')}")
             elif code in _UNVERIFIED_REQUIREMENT_CODES:
                 text = str(item.get("text") or "").strip()
                 add(f"◐ {text}" if text else "")

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from exilelens.items.guardrails import GUARDRAIL_RULES, apply_score_ceilings, evaluate_guardrails
+from exilelens.items.guardrails import ELEMENTAL, GUARDRAIL_RULES, apply_score_ceilings, evaluate_guardrails
 from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
@@ -70,6 +70,14 @@ CONTRIBUTION_SCALES = {
     "chaos_res": 25.0,
     "res_flex": 12.0,
 }
+
+# The `res_cap` axis: fire, cold and lightning resistance below cap (chaos is scored by `chaos_res` only).
+# A change of this many points is a full-size change, in both directions.
+RES_DEFICIT_SCALE_POINTS = 15.0
+# Repairing a deficit earns up to RES_REPAIR_SIGNAL in proportion to the points removed; reaching a cap adds the
+# smaller bonus once. Together 0.85, which the axis used to give for reaching a cap (and nothing below it).
+RES_REPAIR_SIGNAL = 0.70
+RES_CAP_REACHED_BONUS = 0.15
 
 CONTRIBUTION_LABELS = {
     "primary_offense": "primary offense",
@@ -170,6 +178,45 @@ def _movement_pct(metric: dict[str, Any] | None) -> float:
 _NON_AUTHORITATIVE_OFFENSE = frozenset({"ESTIMATED", "MISSING", "UNSUPPORTED", "UNMEASURED"})
 
 
+def elemental_cap_signal(resist: dict[str, Any]) -> float:
+    """Signal of the `res_cap` axis, -1 to +0.85: what the item repairs minus what it breaks.
+
+    Both sides always count, so one more loss can only lower the signal and one more repaired point can only raise
+    it, whatever the other elements do.
+    """
+    elements = [(resist.get("elements") or {}).get(element) or {} for element in ELEMENTAL]
+    return _elemental_repair(elements) - _elemental_loss(elements)
+
+
+def _elemental_repair(elements: list[dict[str, Any]]) -> float:
+    points = 0.0
+    reached = False
+    for info in elements:
+        if info.get("state") not in {"BELOW_CAP_IMPROVED", "CAP_REACHED"}:
+            continue
+        # Only gained resistance repairs a deficit: an item that lowers the cap itself also shrinks the gap.
+        gained = float(info.get("candidate") or 0.0) - float(info.get("current") or 0.0)
+        removed = min(gained, -float(info.get("deficit_delta") or 0.0))
+        if removed <= 0:
+            continue
+        points += removed
+        reached = reached or info.get("state") == "CAP_REACHED"
+    return RES_REPAIR_SIGNAL * min(1.0, points / RES_DEFICIT_SCALE_POINTS) + (RES_CAP_REACHED_BONUS if reached else 0.0)
+
+
+def _elemental_loss(elements: list[dict[str, Any]]) -> float:
+    if any(info.get("state") == "CAP_LOST" for info in elements):
+        return 1.0
+    worsened = [info for info in elements if info.get("state") == "BELOW_CAP_WORSENED"]
+    if not worsened:
+        return 0.0
+    worst_delta = max(abs(float(info.get("deficit_delta") or 0.0)) for info in worsened)
+    worst_abs = max(abs(float(info.get("candidate_deficit") or 0.0)) for info in worsened)
+    # Explainable: tiny 74→73 is mild; deep deficit like -33→-37 is heavier.
+    unit = min(1.0, (worst_delta / RES_DEFICIT_SCALE_POINTS) + min(1.0, worst_abs / 75.0) * 0.45)
+    return 0.35 + 0.45 * unit
+
+
 def score_profile(
     metrics: dict[str, Any],
     resist: dict[str, Any],
@@ -190,23 +237,6 @@ def score_profile(
     movement = _movement_pct(metrics.get("movement_speed"))
     chaos_abs = float((metrics.get("chaos_res") or {}).get("absolute_delta") or 0.0)
 
-    cap_penalty = 0.0
-    if resist.get("any_cap_lost"):
-        cap_penalty = -1.0
-    elif resist.get("elemental_deficit_worsened") or resist.get("deficit_worsened_elements"):
-        worst_delta = 0.0
-        worst_abs = 0.0
-        for element, info in (resist.get("elements") or {}).items():
-            if info.get("state") != "BELOW_CAP_WORSENED":
-                continue
-            worst_delta = max(worst_delta, abs(float(info.get("deficit_delta") or 0.0)))
-            worst_abs = max(worst_abs, abs(float(info.get("candidate_deficit") or 0.0)))
-        # Explainable: tiny 74→73 is mild; deep deficit like -33→-37 is heavier.
-        unit = min(1.0, (worst_delta / 15.0) + min(1.0, worst_abs / 75.0) * 0.45)
-        cap_penalty = -0.35 - 0.45 * unit
-    elif resist.get("reached_elements"):
-        cap_penalty = 0.85
-
     # Buffer-above-cap only (diminishing, saturating). Independent of EHP/Max Hit,
     # which keep every downstream effect of uncapped resistance at full weight.
     flex = float(resist.get("flexibility_delta") or 0.0)
@@ -215,7 +245,7 @@ def score_profile(
         "primary_offense": weights.primary_offense * _signed_unit(offense, CONTRIBUTION_SCALES["primary_offense"]),
         "ehp": weights.ehp * _signed_unit(ehp, CONTRIBUTION_SCALES["ehp"]),
         "max_hit": weights.max_hit * _signed_unit(max_hit, CONTRIBUTION_SCALES["max_hit"]),
-        "res_cap": weights.res_cap * cap_penalty,
+        "res_cap": weights.res_cap * elemental_cap_signal(resist),
         "res_flex": weights.res_flex * _signed_unit(flex, CONTRIBUTION_SCALES["res_flex"]),
         "movement": weights.movement * _signed_unit(movement, CONTRIBUTION_SCALES["movement"]),
         "chaos_res": weights.chaos_res * _signed_unit(chaos_abs, CONTRIBUTION_SCALES["chaos_res"]),
