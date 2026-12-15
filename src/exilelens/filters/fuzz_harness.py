@@ -15,7 +15,6 @@ Invariants (ids are stable; a failing case is minimised and persisted as a regre
   N  CRAFT lane realised: a PREMIUM/RELEVANT substrate the matrix gives a visible state (crafting_intel.craft_state) is never hidden,
      whatever the build evidence says (BUILD_LOW, measured NO_RESPONSE, missing / incomplete Build Intelligence and missing market data
      never erase the CRAFT lane)
-  Q  the verified optimiser invents no CRAFT_OPPORTUNITY base, keeps lane provenance, and a base that leaves the lane is still shown
   R  the theme never changes a CRAFT_OPPORTUNITY rule's bases or conditions
   S  BaseType semantics: every base list is exact (`==`), and an exact rule never matches a different catalog base whose name merely
      contains a listed name (Runeforged / Runemastered variants, `Ring` inside `Amethyst Ring`, ...)
@@ -48,7 +47,7 @@ OBSERVABLE = frozenset({"Class", "BaseType", "Rarity", "ItemLevel", "AreaLevel",
                         "WaystoneTier", "GemLevel", "BaseArmour", "BaseEvasion", "BaseEnergyShield", "Corrupted", "Mirrored"})
 FORBIDDEN_CLAIMS = ("has your best stat", "this item has", "contains the stat", "rolled")
 CURRENT = DataStatus(DataState.CURRENT, ())
-ALL_INVARIANTS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "P", "N", "Q", "R", "S")
+ALL_INVARIANTS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "P", "N", "R", "S")
 
 
 # -- variants ------------------------------------------------------------------------------------------------------------------------
@@ -351,32 +350,6 @@ def check_N(ev: Evaluator, v: Variant, cases, profiles=PROFILES) -> list[Violati
     return out
 
 
-def check_Q(ev: Evaluator, v: Variant, cases, profiles=("Recommended", "Strict")) -> list[Violation]:
-    from exilelens.filters import rule_ir
-    out = []
-    for profile in profiles:
-        rules = ev.result(v.needs, profile).rules
-        optimised, _ = rule_ir.optimise(rules)
-        before = {b for r in rules if r.category == "CRAFT_OPPORTUNITY" for b in r.base_types}
-        after = {b for r in optimised if r.category == "CRAFT_OPPORTUNITY" for b in r.base_types}
-        if after - before:
-            out.append(Violation("Q", v.name, profile, "-", f"optimiser invented CRAFT lane bases: {sorted(after - before)[:3]}"))
-        if any(not r.class_reasons for r in optimised if r.category == "CRAFT_OPPORTUNITY"):
-            out.append(Violation("Q", v.name, profile, "-", "optimiser dropped CRAFT lane provenance"))
-        # a base may leave the lane only because an earlier rule already shows it: the decision must be unchanged
-        from exilelens.filters import crafting_intel as ci
-        from exilelens.filters.inspector import make_item
-        for base in sorted(before - after)[:40]:
-            gate = ci.breakpoint_gate(ci.assess(base))
-            if gate is None:
-                continue
-            for rarity in ("Normal", "Magic", "Rare"):
-                item = make_item(base, rarity=rarity, item_level=max(gate, 82))
-                if preview_decision(optimised, item).hidden != preview_decision(rules, item).hidden:
-                    out.append(Violation("Q", v.name, profile, base, f"optimiser changed the decision for {base} {rarity}"))
-    return out
-
-
 def check_R(ev: Evaluator, v: Variant, cases, profiles=("Recommended", "Uber Strict")) -> list[Violation]:
     themes = [t.value for t in FilterThemeName]
     out = []
@@ -423,7 +396,7 @@ def check_S(ev: Evaluator, v: Variant, cases, profiles=("Recommended", "Uber Str
 
 CHECKS: dict[str, Callable] = {"A": check_A, "B": check_B, "C": check_C, "D": check_D, "E": check_E, "F": check_F, "G": check_G,
                                "H": check_H, "I": check_I, "J": check_J, "K": check_K, "M": check_M, "P": check_P,
-                               "N": check_N, "Q": check_Q, "R": check_R, "S": check_S}
+                               "N": check_N, "R": check_R, "S": check_S}
 
 
 # -- runner / minimiser ---------------------------------------------------------------------------------------------------------------------

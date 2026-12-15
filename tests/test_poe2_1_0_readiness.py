@@ -239,3 +239,32 @@ def test_unparsed_mod_line_count_tolerates_old_or_odd_bridge_results() -> None:
     assert _unparsed_mod_lines({}) == 0                    # an older bridge without the field
     assert _unparsed_mod_lines({"unparsed_mod_lines": -1}) == 0
     assert _unparsed_mod_lines(None) == 0
+
+
+def test_overview_names_a_connected_pob_of_another_version_without_blocking(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Owner decision (N4): a non-blocking notice on Overview, the page the player sees first."""
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QApplication
+
+    from exilelens.ui.components import StatusValue
+    from exilelens.ui.overview_page import OverviewPage
+
+    QApplication.instance() or QApplication([])
+    health = _ready_health(monkeypatch, _fake_pob(tmp_path / "pob", "1.0.0"))
+    notice = StatusValue("", "neutral")
+    notice.setVisible(False)
+    OverviewPage._apply_pob_version_notice(SimpleNamespace(_notice=notice), health.pob)
+    assert not notice.isHidden() and notice.status() == "neutral"
+    assert "version 1.0.0" in notice.text() and f"tested with {TESTED_POB_VERSION}" in notice.text()
+
+    build_problem = StatusValue("Build reload failed — still using the build loaded at 12:00:00.", "error")
+    build_problem.setVisible(True)
+    OverviewPage._apply_pob_version_notice(SimpleNamespace(_notice=build_problem), health.pob)
+    assert build_problem.text().startswith("Build reload failed"), "a build problem keeps the line"
+
+    quiet = StatusValue("", "neutral")
+    quiet.setVisible(False)
+    tested = _ready_health(monkeypatch, _fake_pob(tmp_path / "tested", TESTED_POB_VERSION))
+    OverviewPage._apply_pob_version_notice(SimpleNamespace(_notice=quiet), tested.pob)
+    assert quiet.isHidden()

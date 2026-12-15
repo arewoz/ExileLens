@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from exilelens.filters import benchmark08b as bm, legal_corpus as lc, profile_contract as pc, rule_ir as ri
+from exilelens.filters import benchmark08b as bm, profile_contract as pc, rule_ir as ri
 from exilelens.filters.intel_generate import generate
 from exilelens.filters.preview import PreviewItem, preview_decision
 from exilelens.filters.rules import GeneratedRule
@@ -83,8 +83,6 @@ def test_ir_matches_the_simulator_on_first_match():
     items = [PreviewItem("Plated Greaves", "", "Boots", "Plated Greaves", "Magic", item_level=lv) for lv in (60, 79, 80, 81, 100)]
     decisions = [preview_decision(rules, item).hidden for item in items]
     assert decisions == [True, True, False, False, False]
-    optimised, report = ri.optimise(rules)
-    assert report.verified and [preview_decision(optimised, item).hidden for item in items] == decisions
 
 
 # -- comparison ------------------------------------------------------------------------------------------------------------------------
@@ -106,60 +104,12 @@ def test_compare_reports_a_concrete_example():
     assert diff.example.item_class == "Boots" and diff.example.item_level >= 84
 
 
-# -- optimiser -------------------------------------------------------------------------------------------------------------------------
-def test_optimiser_removes_only_unreachable_rules():
-    rules = [rule("a", "BUILD_DEFENSE", "Show", 'Class "Boots"'), rule("a2", "BUILD_DEFENSE", "Show", 'Class "Boots"'),
-             rule("never", "BUILD_DEFENSE", "Show", 'Class "Boots"', "Rarity Rare", style=("SetFontSize 50",)),
-             rule("other", "BUILD_WEAPON", "Show", 'Class "Wands"')]
-    optimised, report = ri.optimise(rules)
-    assert [r.name for r in optimised] == ["a", "other"]
-    assert report.verified and (report.removed_duplicate, report.removed_shadowed) == (1, 1)
-    assert ri.compare(rules, optimised).equivalent(strict=True)
-
-
-def test_optimiser_merges_base_type_lists_only_when_order_cannot_matter():
-    from exilelens.filters.verified_bases import load_base_properties, native_class
-    a, b, c = [x for x in sorted(load_base_properties()) if native_class(x) == "Boots"][:3]
-    one = rule("Trade", "TRADE_BASES", "Show", 'Class "Boots"', f'BaseType "{a}" "{b}"', base_types=[a, b])
-    two = rule("Trade", "TRADE_BASES", "Show", 'Class "Boots"', f'BaseType "{c}"', base_types=[c])
-    merged, report = ri.optimise([one, two])
-    assert report.merged == 1 and len(merged) == 1 and set(merged[0].base_types) == {a, b, c}
-    assert 'BaseType "{}" "{}" "{}"'.format(a, b, c) in " ".join(merged[0].lines)
-    blocker = rule("Block", "HIDE", "Hide", f'BaseType "{c}"', base_types=[c])
-    kept, report2 = ri.optimise([one, blocker, two])
-    assert report2.merged == 0 and report2.removed_shadowed == 1       # `two` is fully pre-empted by the blocker instead
-    assert [r.name for r in kept] == ["Trade", "Block"]
-
-
-def test_optimiser_returns_the_original_if_it_cannot_prove_equivalence(monkeypatch):
-    rules = [rule("a", "BUILD_DEFENSE", "Show", 'Class "Boots"'), rule("a2", "BUILD_DEFENSE", "Show", 'Class "Boots"')]
-
-    def failing(*args, **kwargs):
-        report = ri.EquivalenceReport([], 0, 0.0)
-        report.diffs.append(ri.Diff("VISIBILITY", "a", "b", False, True, 1, 1, PreviewItem("x", "", "Boots")))
-        return report
-
-    monkeypatch.setattr(ri, "compare", failing)
-    result, report = ri.optimise(rules)
-    assert result == rules and not report.verified
-
-
 # -- real filters ----------------------------------------------------------------------------------------------------------------------
 def test_real_filters_have_no_rule_defects(snapshots):
     for name in list(snapshots)[:4]:
         for profile in bm.PROFILES:
             report = ri.analyse(generate(snapshots[name], profile).rules)
             assert report.defects() == [], (name, profile, report.defects()[:2])
-
-
-def test_optimised_real_filter_is_exactly_equivalent_and_smaller(snapshots):
-    needs = snapshots[next(iter(snapshots))]
-    plain = generate(needs, "Recommended")
-    optimised = generate(needs, "Recommended", optimize=True)
-    assert optimised.valid and len(optimised.rules) < len(plain.rules) and len(optimised.text) < len(plain.text)
-    assert ri.compare(plain.rules, optimised.rules).equivalent(strict=True)
-    items = [c.item for c in lc.sample(800, 5)]
-    assert ri.compare_on_items(plain.rules, optimised.rules, items)["diffs"] == {}
 
 
 @pytest.mark.slow

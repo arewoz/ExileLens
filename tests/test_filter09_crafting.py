@@ -232,16 +232,6 @@ def test_drift_widens_the_craft_lane_one_step(blood):
     assert not preview_decision(widened.rules, item).hidden
 
 
-def test_optimiser_keeps_craft_lane_provenance(generated):
-    for profile in ("Recommended", "Uber Strict"):
-        rules = generated[profile].rules
-        optimised, report = rule_ir.optimise(rules)
-        before = {b for r in rules if r.category == "CRAFT_OPPORTUNITY" for b in r.base_types}
-        after = {b for r in optimised if r.category == "CRAFT_OPPORTUNITY" for b in r.base_types}
-        assert after <= before                        # the optimiser invents no craft base; one may leave a rule an earlier rule already covers
-        assert all(r.class_reasons for r in optimised if r.category == "CRAFT_OPPORTUNITY")
-
-
 def test_rule_ir_finds_no_defect_in_the_craft_lane(generated):
     for profile, result in generated.items():
         report = rule_ir.analyse(result.rules)
@@ -278,13 +268,13 @@ def test_generic_opportunity_miss_and_craft_clutter_per_profile(generated):
     assert recall == sorted(recall, reverse=True)
 
 
-# -- fuzz invariants N / Q / R -----------------------------------------------------------------------------------------------------------
+# -- fuzz invariants N / R ---------------------------------------------------------------------------------------------------------------
 @pytest.mark.slow
 def test_fuzz_craft_invariants_hold_on_real_degraded_and_random_variants(snaps):
     cases = lc.sample(1500, seed=9)
-    report, _, _ = fh.run(snaps, cases, seed=9, per_base=1, invariants=("N", "Q", "R"), variant_limit=14, sweep_items=1500)
+    report, _, _ = fh.run(snaps, cases, seed=9, per_base=1, invariants=("N", "R"), variant_limit=14, sweep_items=1500)
     assert report.violations == [], report.violations[:3]
-    assert {"N", "Q", "R"} <= set(report.invariants)
+    assert {"N", "R"} <= set(report.invariants)
 
 
 def test_invariant_n_can_fail(blood):

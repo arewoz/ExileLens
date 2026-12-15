@@ -122,7 +122,7 @@ def _default_data_status() -> DataStatus:
 def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = "Recommended",
              theme: str | FilterThemeName = FilterThemeName.VOID_GOLD, *, intel: bool = True,
              fingerprint: BuildFingerprint | None = None, data_status: DataStatus | None = None,
-             optimize: bool = False, cooperate: Callable[[], None] | None = None,
+             cooperate: Callable[[], None] | None = None,
              generated_at: datetime | None = None) -> GenerationResult:
     """generated_at stamps the header's "Generated:" line. Leave it out for deterministic output (tests, corpus diffs); the app passes the
     real time, so a file installed in the game says when it was made instead of the fixed 2026-01-01 stamp."""
@@ -153,9 +153,6 @@ def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = 
         metadata = replace(metadata, generated_at=generated_at)
     if intel:
         metadata = replace(metadata, **intelligence_header(needs), data_state=data_header(status))
-    if optimize:
-        from exilelens.filters.rule_ir import optimize_rules
-        rules = optimize_rules(rules)
     text = FilterSerializer(metadata).serialize(rules)
     validity = validate_all(text)
     for finding in gate(rules, cooperate=cooperate):

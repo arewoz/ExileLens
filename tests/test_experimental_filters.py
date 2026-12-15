@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from exilelens.filters.install import (TEST_FILTER_FILENAME, get_filter_path, get_installed_filter_info,
-                                       install_test_filter, install_batch_filters)
+                                       install_test_filter)
 from exilelens.filters.validation import validate_all, validate_base_types
 from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfileName, FilterThemeName, ProductSlot, SlotPriority, get_profile_with_theme
 from exilelens.filters.rules import RuleGenerator
@@ -118,16 +118,6 @@ def test_validation_failure_preserves_installed_filter(tmp_path):
     result = install_test_filter(invalid, tmp_path, "Recommended", "Void Gold")
     assert not result.success and "Terror Staff" in result.error_message
     assert destination.read_text(encoding="utf-8") == original
-
-
-def test_batch_validation_is_atomic_before_install(tmp_path):
-    good = '# ExileLens Build-Aware Loot Filter\n' + '# heading\n' * 10 + 'Show\n\tClass "Currency"\n'
-    bad = good + 'Show\n\tBaseType "Primordial Staff"\n'
-    result = install_batch_filters([(good, "Relaxed", "Void Gold"),
-                                    (bad, "Recommended", "Void Gold")], tmp_path)
-    assert not result.all_successful and result.successful == 0
-    assert not list(tmp_path.glob("*.filter"))
-    assert "Primordial Staff" in result.results[0].error_message
 
 
 def test_native_action_error_blocks_install_and_preserves_existing_file(tmp_path):

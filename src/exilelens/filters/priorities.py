@@ -392,16 +392,6 @@ class SlotPriorityResolver:
         return (0, 0)
 
 
-def get_base_tier(equipment_class: str, base_type: str) -> BaseTier:
-    """Look up base tier for a specific equipment class and base type."""
-    return BASE_TIERS.get(equipment_class, {}).get(base_type, BaseTier.IGNORE)
-
-
-def get_all_bases_for_class(equipment_class: str) -> Dict[str, BaseTier]:
-    """Get all base types and tiers for an equipment class."""
-    return BASE_TIERS.get(equipment_class, {}).copy()
-
-
 def get_weapon_classes_for_skill(skill: str) -> List[str]:
     """Get relevant weapon classes for a skill."""
     classes = SKILL_WEAPON_CLASSES.get(skill, DEFAULT_WEAPON_CLASSES)

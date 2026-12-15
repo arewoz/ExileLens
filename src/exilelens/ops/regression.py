@@ -20,7 +20,7 @@ VALID_STATUSES = frozenset({"covered", "uncovered", "open", "broken"})
 
 PATH_HINTS: dict[str, tuple[str, ...]] = {
     "game_client_input_ui": ("hotkey", "clipboard", "overlay", "foreground", "tray", "capture", "platform/windows"),
-    "item_slots_classes": ("items/", "recognition", "slots", "supported_matrix"),
+    "item_slots_classes": ("items/", "recognition", "slots"),
     "items_modifiers": ("items/", "evaluation", "ranking", "presentation"),
     "skills_gems": ("offense", "gem", "skills"),
     "pob_import": ("build_source", "build_reload", "build_cache", "build_revision", "engine", "worker", "pob/"),

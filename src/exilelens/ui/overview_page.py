@@ -531,6 +531,7 @@ class OverviewPage(ColumnPage):
             self._notice.setVisible(True)
         self._apply_freshness_notice(build)
         self._apply_passive_tree_notice()
+        self._apply_pob_version_notice(status.health.pob)
         import time
 
         sync = self.controller.build_sync.status()
@@ -569,6 +570,18 @@ class OverviewPage(ColumnPage):
             return
         if status == "warn" and detail:
             self._notice.set_value(detail, "warn")
+            self._notice.setVisible(True)
+
+    def _apply_pob_version_notice(self, pob) -> None:
+        """Owner decision (N4): a connected PoB of another version than the tested one is named here, plainly.
+
+        Informational only: Item Check keeps working, and any build problem already shown wins the line.
+        """
+        if not self._notice.isHidden():
+            return
+        detail = (getattr(pob, "detail", "") or "").strip()
+        if getattr(pob, "status", "") == "ok" and detail:
+            self._notice.set_value(detail, "neutral")
             self._notice.setVisible(True)
 
     def _refresh_fix_first(self) -> None:

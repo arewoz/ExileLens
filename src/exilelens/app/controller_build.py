@@ -705,6 +705,7 @@ class BuildMixin:
         fallback: tuple[str, str] | None = None,
         source: BuildSource | None = None,
         skip_unchanged: bool = False,
+        restore_reason: str = "",
     ) -> None:
         """PERF-01: ``load_build`` without blocking the UI thread.
 
@@ -718,7 +719,11 @@ class BuildMixin:
         if self.lane.engine is None and self._recovery_reload is not None:
             # The replacement worker of a crash recovery is still booting: the newest request is what gets loaded
             # when it is up (its outcome is reported by that load), instead of failing "PoB engine is not started".
-            self._recovery_reload = (resolved, context)
+            replaced, self._recovery_reload = self._recovery_reload, (resolved, context)
+            if self._recovery_restore is not None:
+                # The last good bytes waited to be restored for a load that killed the worker: that load is answered.
+                self._recovery_restore = None
+                self.build_load_finished.emit(False, replaced[0], BUILD_LOAD_SUPERSEDED)
             return
         plan, reason = self._begin_build_load(resolved, context, source=source, skip_unchanged=skip_unchanged)
         if plan is None:
@@ -756,6 +761,8 @@ class BuildMixin:
             prepare=prepare,
             fallback=fallback_for_job,
             rollback=rollback if restore_source is not None else None,
+            restore_source=restore_source,
+            restore_reason=restore_reason,
         )
 
     def _submit_baseline_job(
@@ -770,6 +777,8 @@ class BuildMixin:
         fallback: tuple[str, str] | None = None,
         after_prepare: Callable[[dict[str, Any]], None] | None = None,
         rollback: Callable[[Any, dict[str, Any], Exception], None] | None = None,
+        restore_source: BuildSource | None = None,
+        restore_reason: str = "",
     ) -> None:
         """Queue one ``baseline`` job on the PoB lane (the transaction was already begun by the caller)."""
         engine = self.lane.engine
@@ -785,6 +794,8 @@ class BuildMixin:
             plain_error_text=plain_error_text,
             fallback=fallback,
             after_prepare=after_prepare,
+            restore_source=restore_source,
+            restore_reason=restore_reason,
         )
         request = BaselineLoadRequest(
             request_id=request_id,
@@ -979,6 +990,8 @@ class BuildMixin:
         capture = data.get("capture")
         if error is not None and capture is None and self._recover_worker_for_load(job, error):
             return
+        if error is not None and capture is None and self._restore_after_worker_died(job, error):
+            return
         if error is not None or capture is None:
             if error is None:
                 message = "baseline reload returned no payload"
@@ -997,7 +1010,9 @@ class BuildMixin:
             return
         if job.after_prepare is not None:
             job.after_prepare(extras)
-        restored = bool(extras.get("restored"))
+        restored = bool(extras.get("restored")) or bool(job.restore_reason)
+        if job.restore_reason and not extras.get("reason"):
+            extras["reason"] = job.restore_reason
         name = str(extras.get("build_name") or Path(job.path).stem)
         reloading = restored or job.reloading
         self.build_info = BuildInfo(
@@ -1047,6 +1062,33 @@ class BuildMixin:
             return False
         logger.warning("build_load_worker_not_running path=%s: starting a replacement worker", job.path)
         self._attempt_recovery(error)
+        return True
+
+    def _restore_after_worker_died(self, job: _BaselineLoadJob, error: Exception) -> bool:
+        """The worker died while loading newer bytes of the loaded build: start a new one with the last good bytes.
+
+        Owner decision (package N4): the player keeps the build that worked and is told the new version did not load.
+        The bytes that killed the worker are not loaded again; only a new save (build sync) or the player tries them.
+        One attempt until a build loads again (``recovery_attempted``): if the last good bytes kill the new worker
+        too, that load fails as before instead of looping. Its answer comes from the restore load.
+        """
+        source = job.restore_source
+        if source is None or not isinstance(error, WorkerUnhealthy) or self.lane.recovery_attempted:
+            return False
+        message = error.message if isinstance(error, EngineError) else str(error)
+        logger.warning(
+            "build_load_killed_worker path=%s sha=%s reason=%s: restarting the worker with the last good build",
+            job.path,
+            source.short_sha,
+            message,
+        )
+        reason = f"Path of Building stopped while loading the new version and was restarted ({message})."
+        self._attempt_recovery(error)
+        if self._recovery_reload is None:
+            # No replacement worker could be started: the state already says so; the request still gets its answer.
+            self.build_load_finished.emit(False, job.path, message)
+            return True
+        self._recovery_restore = (source, reason)
         return True
 
     def _persist_build_settings(self, path: str, context: str) -> None:

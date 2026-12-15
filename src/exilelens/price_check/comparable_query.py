@@ -260,21 +260,6 @@ def build_search_query(
         item_raw=item_raw,
         hypothesis=resolved,
     )
-    raw = RawItemInput.from_text(item_raw)
-    meta = parse_lightweight_metadata(raw)
-    features = build_features(item_raw, category=meta.category)
-    hypothesis = build_auto_hypothesis(item_raw, league=league)
-    return ComparableSearchQuery(
-        base_type=str(meta.base_type or ""),
-        rarity=meta.rarity,
-        item_name=meta.name,
-        mods=build_mod_signatures(item_raw, category=meta.category),
-        features=features,
-        relaxation_tier=relaxation_tier,
-        league=league,
-        item_raw=item_raw,
-        hypothesis=hypothesis,
-    )
 
 
 def with_relaxation(query: ComparableSearchQuery, tier: RelaxationTier) -> ComparableSearchQuery:
@@ -321,19 +306,6 @@ def listing_similarity_score(item_raw: str, query: ComparableSearchQuery) -> flo
     listing_medium = sum(1 for row in listing_features if row.importance == ModImportance.MEDIUM)
     bonus = min(0.05, 0.01 * listing_medium)
     return max(0.0, min(1.0, avg - missing_penalty + bonus))
-
-
-def _legacy_mod_match_score(query_mod: ModSignature, listing_mods: tuple[ModSignature, ...]) -> float:
-    if query_mod.feature is not None:
-        listing_features = tuple(row.feature for row in listing_mods if row.feature is not None)
-        if listing_features:
-            return best_feature_score(query_mod.feature, listing_features)
-    for listing_mod in listing_mods:
-        if query_mod.normalized == listing_mod.normalized:
-            return 1.0
-        if query_mod.pseudo and query_mod.pseudo == listing_mod.pseudo:
-            return FAMILY_MATCH_THRESHOLD
-    return 0.0
 
 
 def listing_matches_query(item_raw: str, query: ComparableSearchQuery) -> bool:
