@@ -6,7 +6,10 @@ Covers every workflow, and the PowerShell scripts such a job runs. Static text c
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -118,3 +121,35 @@ def test_extract_refuses_an_unknown_or_missing_name(tmp_path, names, capsys):
     assert _lock_tool().main(["--extract", str(out), *names]) != 0
     assert not out.exists()
     assert capsys.readouterr().err
+
+
+# --- the test-key check ends green although its last command is meant to fail -------------------------------------------
+
+# What GitHub puts around a `shell: pwsh` step: stop on errors, and end with the last exit code.
+_PWSH_STEP = "$ErrorActionPreference = 'stop'\n{body}\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) {{ exit $LASTEXITCODE }}\n"
+
+
+def _test_key_step() -> str:
+    text = (WORKFLOWS / VALIDATION).read_text(encoding="utf-8").replace("\r\n", "\n")
+    step = text.split("      - name: Sign and verify sample update manifest with the TEST key\n", 1)[1]
+    body = re.split(r"(?m)^ {0,9}\S", step.split("        run: |\n", 1)[1])[0]
+    return re.sub(r"(?m)^ {10}", "", body)
+
+
+@pytest.mark.skipif(not (shutil.which("pwsh") or shutil.which("powershell")), reason="needs PowerShell")
+@pytest.mark.parametrize("production_exit_code,step_passes", [(1, True), (0, False)])
+def test_the_test_key_step_passes_only_if_the_production_profile_refuses(tmp_path, production_exit_code, step_passes):
+    fake_python = (
+        "function python { $global:LASTEXITCODE = $(if ($args -contains 'production') "
+        f"{{ {production_exit_code} }} else {{ 0 }}) }}\n"
+    )
+    script = tmp_path / "step.ps1"
+    script.write_text(_PWSH_STEP.format(body=fake_python + _test_key_step()), encoding="utf-8-sig")
+    result = subprocess.run(
+        [shutil.which("pwsh") or shutil.which("powershell"), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+        env={**os.environ, "GITHUB_WORKSPACE": str(ROOT), "RUNNER_TEMP": str(tmp_path)},
+        capture_output=True, text=True, timeout=120, check=False,
+    )
+    assert (result.returncode == 0) is step_passes, result.stdout + result.stderr
+    if not step_passes:
+        assert "Production trust profile accepted" in result.stdout + result.stderr

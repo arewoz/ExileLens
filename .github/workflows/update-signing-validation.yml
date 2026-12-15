@@ -74,6 +74,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Manifest verification (test profile) failed.' }
           python .\scripts\verify_signed_update_manifest.py $signedPath --trust-profile production
           if ($LASTEXITCODE -eq 0) { throw 'Production trust profile accepted a test-signed manifest.' }
+          # The non-zero exit code above is the expected refusal; clear it so the pwsh wrapper passes.
+          $global:LASTEXITCODE = 0
 
   # Production-key validation: only from main, only inside the reviewer-gated environment, and only when explicitly requested.
   validate-production-signing:
