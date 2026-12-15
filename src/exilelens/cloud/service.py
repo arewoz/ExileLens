@@ -7,6 +7,9 @@
 * ``apply_consent`` is idempotent. Switching a category off removes its queue and ID immediately
   (memory, disk and the in-flight batch), then makes one best-effort server-side ``forget`` request.
   A request that was already on the wire when the switch was flipped may still complete.
+* An ID left over from an earlier run while its category is off (an older app version, a new version of the
+  consent text, an edited settings file) is removed at startup the same way, with one forget request. Without
+  an endpoint there is nowhere to send it, so only the local files go.
 * Unexpected session end is observed with a local marker (``cloud/session.json``): ``running`` while
   the app is up, ``clean`` after an orderly shutdown. A leftover ``running`` at the next start can mean
   power loss, Task Manager, a forced Windows shutdown or a native crash. It is *not* proof of a crash.
@@ -28,7 +31,7 @@ from exilelens.cloud import contract
 from exilelens.cloud.endpoint import cloud_base_url
 from exilelens.cloud.errors import ErrorReporter
 from exilelens.cloud.patreon import PatreonLink, PatreonStore
-from exilelens.cloud.sink import FIRST_FLUSH_DELAY_SECONDS, FLUSH_INTERVAL_SECONDS, NullSink, Sink
+from exilelens.cloud.sink import FIRST_FLUSH_DELAY_SECONDS, FLUSH_INTERVAL_SECONDS, NullSink, Sink, send_forget
 from exilelens.cloud.store import CategoryStore, cloud_dir
 from exilelens.cloud.telemetry import UsageTelemetry
 from exilelens.cloud.transport import CloudHttp
@@ -149,9 +152,12 @@ class CloudServices:
                 self.usage.discard_counters()
             else:
                 self.errors.discard_open()
-            if known_id and url and isinstance(old, Sink):
+            if known_id and url:
                 threading.Thread(
-                    target=old.forget_remote, args=(known_id,), name=f"exilelens-cloud-forget-{category}", daemon=True
+                    target=send_forget,
+                    args=(self._http_factory(url), category, known_id),
+                    name=f"exilelens-cloud-forget-{category}",
+                    daemon=True,
                 ).start()
 
     # -- session marker -------------------------------------------------------------------------

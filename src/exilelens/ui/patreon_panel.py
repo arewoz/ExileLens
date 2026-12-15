@@ -50,6 +50,11 @@ def describe_view(view: PatreonView, *, available: bool) -> str:
             return f"Patreon linking isn't available in this build. {MANUAL_NOTE}"
         return "Link Patreon to turn these on."
     if state is PatreonState.LINKING:
+        if view.link_code:
+            return (
+                f"Your code is {view.link_code}. Finish connecting in your browser, and press Connect there "
+                "only if it shows the same code."
+            )
         return "Finish connecting in your browser. This can take a minute."
     if state is PatreonState.ACTIVE:
         return "Connected as a supporter. Thank you."

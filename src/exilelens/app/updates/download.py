@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
+import logging
 import os
 import re
 import threading
@@ -12,6 +14,8 @@ from pathlib import Path
 from typing import Callable
 
 from exilelens.app.updates.constants import DOWNLOAD_CHUNK_BYTES, DOWNLOAD_STALL_SECONDS, NETWORK_TIMEOUT_SECONDS
+
+logger = logging.getLogger(__name__)
 
 _CONTENT_RANGE_RE = re.compile(r"bytes\s+(\d+)-(\d+)/(\d+|\*)", re.IGNORECASE)
 
@@ -165,7 +169,8 @@ class DownloadManager:
             if resume_from and exc.code == 416:
                 raise _RestartFromZero() from exc
             raise DownloadError("request_failed") from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            # HTTPException (a cut chunked body, a garbled status line) is not an OSError. The .part stays.
             raise DownloadError("request_failed") from exc
         if downloaded != expected_size:
             # Short read: keep the .part so the next attempt can resume it.
@@ -213,6 +218,9 @@ class DownloadManager:
                 on_finished(exc)
             except OSError:
                 on_finished(DownloadError("disk_error"))
+            except Exception:  # noqa: BLE001 - the UI waits for exactly one answer; a dead thread never gives it
+                logger.exception("update_download_unexpected_error")
+                on_finished(DownloadError("request_failed"))
             else:
                 on_finished(result)
 

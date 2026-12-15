@@ -1564,7 +1564,12 @@ class DiagnosticsPage(ColumnPage):
 
     def _on_support_report_sent(self, result) -> None:
         self._send_report_btn.setEnabled(True)
-        if getattr(result, "ok", False):
+        if getattr(result, "ok", False) and getattr(result, "queued", False):
+            self._set_report_status(
+                f"Report received. It will reach the developer later, within 7 days. Reference: {result.reference}. "
+                "Mention it if you also open a GitHub issue."
+            )
+        elif getattr(result, "ok", False):
             self._set_report_status(
                 f"Report sent to the developer. Reference: {result.reference}. Mention it if you also open a GitHub issue."
             )
