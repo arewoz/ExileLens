@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import ctypes
-import os
 import sys
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -199,21 +198,49 @@ def describe_poe_foreground_match() -> dict[str, Any]:
     return evaluate_poe_foreground_match()
 
 
-def is_own_app_foreground() -> bool:
-    """True when this process owns the foreground window."""
-    fg = get_foreground_window_info()
-    if fg is None:
-        return False
-    return int(fg.pid or 0) == int(os.getpid())
+def _foreground_hwnd() -> int:
+    if user32 is None:
+        return 0
+    try:
+        return int(user32.GetForegroundWindow() or 0)
+    except Exception:
+        return 0
+
+
+def _window_is_poe(hwnd: int) -> bool | None:
+    """Whether the game's process owns the window; None when that process cannot be read (yet).
+
+    Same rule as ``evaluate_poe_foreground_match()["accepted"]``, without titles and without the window list.
+    """
+    executable = _read_process_executable(_window_pid(hwnd))
+    return _executable_matches_poe(executable) if executable else None
 
 
 def is_poe_foreground() -> bool:
     """True when the Path of Exile 2 window owns foreground focus."""
-    if user32 is None:
-        return False
-    try:
-        if is_own_app_foreground():
+    hwnd = _foreground_hwnd()
+    return bool(hwnd and _window_is_poe(hwnd))
+
+
+class PoeForegroundCache:
+    """"Is the game in front?" for a keyboard hook callback, which Windows calls for every key in every app.
+
+    ``in_front`` only compares the foreground handle with the one ``refresh`` looked up last. The hook thread calls
+    ``refresh`` outside the callback: on EVENT_SYSTEM_FOREGROUND, and whenever ``in_front`` answered None.
+    """
+
+    def __init__(self) -> None:
+        # One tuple, replaced whole: a reader never pairs one window with another window's answer.
+        self._known: tuple[int, bool | None] = (0, None)
+
+    def refresh(self) -> None:
+        hwnd = _foreground_hwnd()
+        self._known = (hwnd, _window_is_poe(hwnd) if hwnd else None)
+
+    def in_front(self) -> bool | None:
+        """None: the window in front is not looked up yet (missed event) or its process could not be read."""
+        hwnd = _foreground_hwnd()
+        if not hwnd:
             return False
-        return bool(evaluate_poe_foreground_match().get("accepted"))
-    except Exception:
-        return False
+        known_hwnd, is_poe = self._known
+        return is_poe if hwnd == known_hwnd else None
