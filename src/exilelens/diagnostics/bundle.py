@@ -34,7 +34,8 @@ def _read_log_tail() -> list[str]:
     except OSError:
         return []
     if len(data) > MAX_LOG_TAIL_BYTES:
-        data = data[-MAX_LOG_TAIL_BYTES:]
+        # Drop the line the cut went through: it can start inside a path, where nothing marks it as one any more.
+        data = data[-MAX_LOG_TAIL_BYTES:].partition(b"\n")[2]
     try:
         text = data.decode("utf-8", errors="replace")
     except Exception:  # noqa: BLE001

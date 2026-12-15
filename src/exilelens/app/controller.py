@@ -19,7 +19,7 @@ from exilelens.branding import APP_NAME
 from exilelens.build_source import BuildSource
 from exilelens.config import PobConfig, pob_version_mismatch_note, validate_pob_path
 from exilelens.engine import Engine
-from exilelens.errors import PobBootFailed
+from exilelens.errors import PobBootFailed, error_log_text
 from exilelens.items.history import baseline_identity
 from exilelens.items.item_check_settings import ItemCheckProSettings
 from exilelens.items.potential import UpgradePotentialAnalyzer
@@ -777,7 +777,9 @@ class EvaluationController(
                 note = pob_version_mismatch_note(self.settings.pob_path)
                 if note:
                     self._engine_error = f"{self._engine_error}\n\n{note}"
-            logger.error("engine_failed reason=%s", detail)
+            # ``detail`` is for the player's screen; the log can end up in a support package.
+            reason = error_log_text(error) if isinstance(error, BaseException) else detail
+            logger.error("engine_failed reason=%s", reason)
             if self._recovery_reload is not None:
                 pending_path = self._recovery_reload[0]
                 self._recovery_reload = None

@@ -16,6 +16,13 @@ class EngineError(Exception):
         return payload
 
 
+def error_log_text(error: BaseException) -> str:
+    """What a log line says about ``error``. Never ``str(OSError)``: it contains the full file name."""
+    if isinstance(error, OSError):
+        return f"{type(error).__name__} errno={error.errno} strerror={error.strerror}"
+    return str(getattr(error, "message", None) or "") or str(error) or type(error).__name__
+
+
 class PobPathInvalid(EngineError):
     def __init__(self, message: str, details: dict | None = None):
         super().__init__("POB_PATH_INVALID", message, details)

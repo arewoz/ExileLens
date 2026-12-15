@@ -683,6 +683,17 @@ def test_network_kill_switch_disables_cloud(monkeypatch) -> None:
     assert endpoint.cloud_base_url() is None
 
 
+def test_an_unreadable_network_kill_switch_disables_cloud(monkeypatch) -> None:
+    from exilelens.cloud import endpoint
+
+    def unreadable() -> str:
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+
+    monkeypatch.setenv(endpoint.ENV_OVERRIDE, "https://api.example.test")
+    monkeypatch.setattr("exilelens.security_audit.variant", unreadable)
+    assert endpoint.cloud_base_url() is None
+
+
 # ----------------------------------------------------------------------------- transparency / UI
 
 
