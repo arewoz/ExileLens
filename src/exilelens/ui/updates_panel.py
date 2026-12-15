@@ -136,7 +136,7 @@ class UpdatesPanel(QWidget):
         self._row.label.setText(f"ExileLens {installed}")
 
     def _refresh_latest_line(self, version: str) -> None:
-        known = str(version or getattr(self.settings, "update_latest_version", "") or "").strip()
+        known = str(version or self.settings.update_latest_version or "").strip()
         self._latest.setText(f"Latest available: {known}" if known else "Latest available: not checked yet")
 
     def _installed_is_prerelease(self) -> bool:

@@ -117,7 +117,7 @@ def _controller(monkeypatch, tmp_path, *, league: str | None, cache: list[str] |
     path.write_text(_build_xml(league), encoding="utf-8")
     settings = SimpleNamespace(market_league=saved, market_league_mode=mode, market_league_cache=list(cache or []),
                                market_league_cache_at=time.time() - cache_age if cache else 0.0,
-                               market_league_observed=[])
+                               market_league_observed=[], market_league_detected="")
     harness = SimpleNamespace(settings=settings, league_catalog=LeagueCatalog.from_settings(settings),
                               _build=SimpleNamespace(build_info=SimpleNamespace(path=str(path))), _live_gear_sync=None)
     harness._character_league_for_price_check = lambda: None

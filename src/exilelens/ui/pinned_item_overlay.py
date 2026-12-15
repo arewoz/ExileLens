@@ -49,7 +49,7 @@ class PinnedItemOverlay(ManagedToolWindow):
         self.setObjectName("pinnedItemOverlay")
         self.setWindowTitle(f"Pinned {pin_label}")
         apply_window_interaction_policy(self, WindowInteractionPolicy.INTERACTIVE_TOOL, activate_on_show=False)
-        scale = float(getattr(settings, "ui_scale", 1.0) or 1.0)
+        scale = float(settings.ui_scale or 1.0)
         self.setStyleSheet(overlay_stylesheet(scale))
         apply_overlay_theme(self)
         self.setFixedWidth(overlay_compact_width(scale))

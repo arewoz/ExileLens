@@ -63,7 +63,7 @@ QLabel#onboardingCardTitle { font-size:14px; font-weight:700; color:#f5f3ee; }
         if button: row.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
         return card, status, detail, button
 
-    def _hotkey(self) -> str: return str(getattr(self.settings, "price_check_hotkey", "shift+c") or "shift+c").upper()
+    def _hotkey(self) -> str: return str(self.settings.price_check_hotkey or "shift+c").upper()
     def _pob_text(self) -> str:
         from exilelens.app.setup_status import check_pob_folder
         check = check_pob_folder(self.settings.pob_path)

@@ -248,7 +248,7 @@ class PriceCheckFeature(QObject):
     def resolve_price_check_league(self, *, allow_network: bool = True) -> LeagueResolution:
         resolution = resolve_market_league(
             settings_league=self.settings.market_league,
-            detected_league=getattr(self.settings, "market_league_detected", ""),
+            detected_league=self.settings.market_league_detected,
             settings_mode=self.settings.market_league_mode,
             character_league=self._character_league_for_price_check(),
             build_league=self._build_league_for_price_check(),
@@ -271,7 +271,7 @@ class PriceCheckFeature(QObject):
 
     def _remember_resolved_league(self, league: str) -> None:
         cleaned = str(league or "").strip()
-        if not cleaned or cleaned == getattr(self.settings, "market_league_detected", ""):
+        if not cleaned or cleaned == self.settings.market_league_detected:
             return
         self.settings.market_league_detected = cleaned
         self.league_catalog.write_to_settings(self.settings)

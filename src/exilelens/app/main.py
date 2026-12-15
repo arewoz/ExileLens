@@ -907,7 +907,7 @@ class ExileLensApp:
         """The clipboard listener runs only while Item Check is active AND automatic checks are on (the default)."""
         if self.clipboard is None:
             return
-        wanted = self._item_check_active and bool(getattr(self.settings, "passive_clipboard_capture", False))
+        wanted = self._item_check_active and bool(self.settings.passive_clipboard_capture)
         if wanted != self.clipboard.enabled:
             self.clipboard.set_enabled(wanted)
 

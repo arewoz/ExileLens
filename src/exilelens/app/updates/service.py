@@ -149,10 +149,10 @@ class UpdateService(QObject):
         return manifest is not None and manifest.seamless_eligible and self._supporter()
 
     def auto_download_enabled(self, manifest: VerifiedUpdateManifest | None = None) -> bool:
-        return self.automation_permitted(manifest) and bool(getattr(self.settings, "updates_auto_download", True))
+        return self.automation_permitted(manifest) and bool(self.settings.updates_auto_download)
 
     def install_on_exit_enabled(self, manifest: VerifiedUpdateManifest | None = None) -> bool:
-        return self.automation_permitted(manifest) and bool(getattr(self.settings, "updates_install_on_exit", True))
+        return self.automation_permitted(manifest) and bool(self.settings.updates_install_on_exit)
 
     def _cooldown_seconds(self) -> int:
         return SUPPORTER_CHECK_COOLDOWN_SECONDS if self._supporter() else CHECK_COOLDOWN_SECONDS
@@ -165,7 +165,7 @@ class UpdateService(QObject):
         return __version__
 
     def channel(self) -> UpdateChannel:
-        return UpdateChannel.parse(getattr(self.settings, "update_channel", UpdateChannel.STABLE.value))
+        return UpdateChannel.parse(self.settings.update_channel)
 
     def set_channel(self, channel: UpdateChannel) -> None:
         self.settings.update_channel = channel.value
@@ -239,7 +239,7 @@ class UpdateService(QObject):
             # A check is already running: neither touch the cooldown timestamp nor re-emit stale state.
             return False
         now = float(self.clock())
-        previous = float(getattr(self.settings, "update_last_check_at", 0.0) or 0.0)
+        previous = float(self.settings.update_last_check_at or 0.0)
         if previous > 0 and now - previous < self._cooldown_seconds():
             self._emit_known_state()
             self._schedule_next_automatic()
@@ -253,7 +253,7 @@ class UpdateService(QObject):
     def next_automatic_delay_ms(self) -> int:
         """Milliseconds until the next automatic check becomes eligible (last check + cooldown)."""
         now = float(self.clock())
-        previous = float(getattr(self.settings, "update_last_check_at", 0.0) or 0.0)
+        previous = float(self.settings.update_last_check_at or 0.0)
         due = (previous + self._cooldown_seconds()) if previous > 0 else now
         # +1s tolerance so the wake-up lands just after the cooldown; never faster than every 60s.
         return int(max(60.0, due - now + 1.0) * 1000)
@@ -283,7 +283,7 @@ class UpdateService(QObject):
         self.downloader.cancel()
 
     def _pending_remote_is_newer(self) -> bool:
-        remote = ExileLensVersion.parse(getattr(self.settings, "update_latest_version", ""))
+        remote = ExileLensVersion.parse(self.settings.update_latest_version)
         installed = installed_version()
         return remote is not None and installed is not None and remote > installed
 
@@ -712,7 +712,7 @@ class UpdateService(QObject):
             self._maybe_auto_download()
 
     def _emit_known_state(self) -> None:
-        remote = ExileLensVersion.parse(getattr(self.settings, "update_latest_version", ""))
+        remote = ExileLensVersion.parse(self.settings.update_latest_version)
         installed = installed_version()
         if remote is not None and installed is not None:
             state = "available" if remote > installed else ("ahead" if remote < installed else "current")

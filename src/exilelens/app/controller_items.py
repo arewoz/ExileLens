@@ -551,11 +551,11 @@ class ItemCheckMixin:
         )
 
     def _note_successful_item_check(self) -> None:
-        if not bool(getattr(self.settings, "show_hotkey_hints", True)):
+        if not bool(self.settings.show_hotkey_hints):
             return
-        if bool(getattr(self.settings, "hotkey_hints_dismissed", False)):
+        if bool(self.settings.hotkey_hints_dismissed):
             return
-        count = int(getattr(self.settings, "hotkey_hints_success_count", 0) or 0) + 1
+        count = int(self.settings.hotkey_hints_success_count or 0) + 1
         self.settings.hotkey_hints_success_count = count
         if count >= 5:
             self.settings.show_hotkey_hints = False

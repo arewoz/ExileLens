@@ -344,8 +344,8 @@ class EnrichmentFeature(QObject):
 
     def _market_settings_key(self) -> tuple[bool, int, str]:
         return (
-            bool(getattr(self.settings, "market_prices_enabled", False)),
-            int(getattr(self.settings, "market_consent_version", 0) or 0),
+            bool(self.settings.market_prices_enabled),
+            int(self.settings.market_consent_version or 0),
             known_market_league(self.settings),
         )
 

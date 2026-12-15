@@ -694,12 +694,12 @@ def save_settings(settings: AppSettings) -> bool:
 
 
 def onboarding_required(settings: AppSettings) -> bool:
-    return int(getattr(settings, "onboarding_version_completed", 0) or 0) < ONBOARDING_VERSION
+    return int(settings.onboarding_version_completed or 0) < ONBOARDING_VERSION
 
 
 def input_notice_required(settings: AppSettings) -> bool:
     """True until the player confirmed the current statement of what ExileLens reads and sends to the game."""
-    return int(getattr(settings, "input_notice_version", 0) or 0) < INPUT_NOTICE_VERSION
+    return int(settings.input_notice_version or 0) < INPUT_NOTICE_VERSION
 
 
 def acknowledge_input_notice(settings: AppSettings) -> None:
