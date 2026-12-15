@@ -143,12 +143,6 @@ class FilterSerializer:
 
         return "\n".join(lines)
 
-    def write_file(self, rules: List[GeneratedRule], path: str) -> None:
-        """Write filter to file."""
-        content = self.serialize(rules)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
-
 
 def create_metadata_from_fingerprint(
     fingerprint: BuildFingerprint,

@@ -20,11 +20,11 @@ from exilelens.app.settings import AppSettings
 from exilelens.filters.build_needs import BuildNeedsSnapshot, Coverage
 from exilelens.filters.fingerprint import BuildFingerprintExtractor
 from exilelens.filters.install import get_installed_filter_info, install_test_filter, open_filter_folder
-from exilelens.filters.intel_generate import filter_body_sha256, generate as generate_filter
+from exilelens.filters.intel_generate import EQUIPMENT_CATALOG, filter_body_sha256, generate as generate_filter, unsettled_note
 from exilelens.filters.intel_status import IntelState, describe, is_build_analysis, is_current
 from exilelens.filters.native_bases import RegistryUnavailable
 from exilelens.filters.preview import preview_decision, preview_scene_items, visible_preview_entries
-from exilelens.filters.scene_pool import RANDOM_SCENE, pool_size, random_scene_items
+from exilelens.filters.scene_pool import CAMPAIGN_SCENE, RANDOM_SCENE, campaign_scene_area, campaign_scene_items, pool_size, random_scene_items
 from exilelens.filters.profiles import PROFILE_INTENT as PROFILE_INTENT_TEXT
 from exilelens.filters.profiles import FilterProfileName, FilterThemeName, get_profile_with_theme
 from exilelens.filters.style_system import native_style
@@ -202,11 +202,11 @@ class _GenerationTask:
         self.thread = None
 
     def run(self) -> None:
-        profile, selected_theme, needs, fingerprint, _generation = self.inputs
+        profile, selected_theme, needs, _generation = self.inputs
         try:
             # CPython's GIL is shared with Qt callbacks. Yield between bounded
             # generation batches so timer/input events can acquire it promptly.
-            outcome = generate_filter(needs, profile, selected_theme, intel=True, fingerprint=fingerprint,
+            outcome = generate_filter(needs, profile, selected_theme, intel=True,
                                       cooperate=lambda: sleep(.001), generated_at=datetime.now(timezone.utc))
         except Exception as exc:
             outcome = exc
@@ -221,7 +221,6 @@ class FiltersPage(QWidget):
         self.controller = controller
         self.settings = settings
         self._filter_dir: Path | None = None
-        self._fingerprint = None
         self._needs: BuildNeedsSnapshot | None = None        # production Build Intelligence for the CURRENT build
         self._intel_state = IntelState.NOT_ANALYZED
         self._intel_error = ""
@@ -316,7 +315,7 @@ class FiltersPage(QWidget):
         preview_controls = QHBoxLayout()
         self._scene_preset = _stretch_combo()
         self._scene_preset.setAccessibleName("Preview sample")
-        for name in ("Mixed Loot", "Showcase", RANDOM_SCENE, "Real Game Cluster", "Hero Cluster", "Value Dense",
+        for name in ("Mixed Loot", "Showcase", RANDOM_SCENE, CAMPAIGN_SCENE, "Real Game Cluster", "Hero Cluster", "Value Dense",
                      "Hero Drop", "Clutter Stress Test", "Observed Currency"):
             self._scene_preset.addItem(name)
         self._environment = _stretch_combo()
@@ -438,7 +437,6 @@ class FiltersPage(QWidget):
         self._refresh_build_info()
 
     def _build_changed(self, *_args) -> None:
-        self._fingerprint = None
         had_measurement = self._needs is not None
         self._needs = None
         self._intel_error = ""
@@ -558,10 +556,6 @@ class FiltersPage(QWidget):
             return
         self._build_label.setText(f"{info.name or Path(info.path).stem}\n{info.path}")
 
-    def _ensure_build_model(self) -> None:
-        # Generation reconstructs identity from the cached measurement. No synchronous engine calls.
-        return
-
     def on_page_shown(self) -> None:
         self._adopt_cached_analysis()
         self._refresh_build_info()
@@ -574,34 +568,32 @@ class FiltersPage(QWidget):
             save_settings(self.settings)
 
     def _current_needs(self) -> BuildNeedsSnapshot:
-        """Measured needs when a current analysis exists; otherwise an explicit conservative fallback (never silent)."""
+        """Measured needs when a current analysis exists; otherwise an explicit conservative fallback (never silent).
+
+        A connected build without an analysis gets the rules of the general filter, under its own name. Whether the analysis is running,
+        outdated or failed is said by the status label: here it would only regenerate an identical filter at every step."""
         if self._needs is not None:
             return self._needs
-        if self._fingerprint is None:
+        if not getattr(self.controller.build_info, "is_ready", False):
             return BuildNeedsSnapshot.unavailable("General filter", "no build connected")
-        reason = {IntelState.STALE: "build changed since the last analysis", IntelState.FAILED: f"analysis failed: {self._intel_error}",
-                  IntelState.ANALYZING: "analysis in progress"}.get(self._intel_state, "build not analyzed")
-        equipped = {slot.value: item.base_type for slot, item in (self._fingerprint.equipped or {}).items() if item.base_type}
-        return BuildNeedsSnapshot.unavailable(self._build_label_name(), reason, skill_name=self._fingerprint.main_skill,
-                                              equipped=equipped)
+        return BuildNeedsSnapshot.unavailable(self._build_label_name(), "build not analyzed")
 
     def _generation_inputs(self):
-        self._ensure_build_model()
+        # Generation reconstructs the build from the cached measurement: no synchronous engine calls.
         return (self._profile.currentData(), self._theme.currentData(), self._current_needs(),
-                self._fingerprint, getattr(self.controller, "baseline_generation", None))
+                getattr(self.controller, "baseline_generation", None))
 
     def _generate(self) -> bool:
         inputs = self._generation_inputs()
         if self._filter_text and inputs == self._generated_inputs:
             return False
-        profile_value, theme_value, needs, fingerprint, _generation = inputs
-        result = generate_filter(needs, profile_value, theme_value, intel=True, fingerprint=fingerprint,
-                                 generated_at=datetime.now(timezone.utc))
+        profile_value, theme_value, needs, _generation = inputs
+        result = generate_filter(needs, profile_value, theme_value, intel=True, generated_at=datetime.now(timezone.utc))
         self._apply_generation(inputs, result)
         return True
 
     def _apply_generation(self, inputs, result) -> None:
-        profile_value, theme_value, needs, _fingerprint, _generation = inputs
+        profile_value, theme_value, needs, _generation = inputs
         if not result.valid:
             raise ValueError("Generated filter failed validation: " + "; ".join(result.errors[:5]))
         self._rules = result.rules
@@ -619,7 +611,8 @@ class FiltersPage(QWidget):
         self._intelligence_note.setText(
             "Market: HEURISTIC · no live price used for filter generation. Build relevance: candidate bases, not confirmed upgrades. "
             f"Personalization: {needs.coverage.value}"
-            + (f" ({'; '.join(needs.coverage_reasons)})" if needs.coverage != Coverage.MEASURED else "") + ".")
+            + (f" ({'; '.join(needs.coverage_reasons)})" if needs.coverage != Coverage.MEASURED else "") + "."
+            + (f" {unsettled_note(unsettled)}." if (unsettled := [b for rule, b, _ in result.excluded_bases if rule == EQUIPMENT_CATALOG]) else ""))
         self._update_intel_label()
 
     def _queue_generation(self) -> None:
@@ -746,7 +739,8 @@ class FiltersPage(QWidget):
         rng = random.Random(self._seed)
         preset = self._scene_preset.currentText()
         # curated scenes are fixed references (Reroll moves them); the random scene draws a new floor from the whole pool per Reroll
-        items = random_scene_items(self._seed) if preset == RANDOM_SCENE else preview_scene_items(preset)
+        items = (random_scene_items(self._seed) if preset == RANDOM_SCENE else
+                 campaign_scene_items(self._seed) if preset == CAMPAIGN_SCENE else preview_scene_items(preset))
         rng.shuffle(items)
         entries = [(item, preview_decision(self._rules, item)) for item in items]
         labels = []
@@ -775,7 +769,8 @@ class FiltersPage(QWidget):
         quiet = sum(1 for _, d in entries if not d.hidden and d.state == "QUIET")
         # "quiet" was unexplained: still shown, smaller, without sound, beam or minimap icon.
         self._preview_status.setText(
-            f"{len(labels)} visible · {quiet} quiet (smaller, no sound or beam) · {counts['Hidden']} hidden"
+            (f"Campaign, area level {campaign_scene_area(self._seed)} · " if preset == CAMPAIGN_SCENE else "Maps · ")
+            + f"{len(labels)} visible · {quiet} quiet (smaller, no sound or beam) · {counts['Hidden']} hidden"
         )
 
     def _reflow_preview(self, *_args) -> None:

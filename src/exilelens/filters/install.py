@@ -132,8 +132,17 @@ def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int,
 def _write_filter(filter_text: str, destination: Path) -> Tuple[bool, int, str, Optional[Path]]:
     """`write_filter_safely` plus the backup of a previous file that is not exactly what ExileLens had written."""
     destination = Path(destination)
-    if not re.fullmatch(r"ExileLens_[A-Za-z0-9_]+\.filter", destination.name) or destination.is_symlink():
+    if not re.fullmatch(r"ExileLens_[A-Za-z0-9_]+\.filter", destination.name):
         return False, 0, "Destination is not an ExileLens-owned filter filename", None
+    return replace_owned_file(filter_text, destination)
+
+
+def replace_owned_file(filter_text: str, destination: Path) -> Tuple[bool, int, str, Optional[Path]]:
+    """Write a generated filter under any file name (the command line lets the user choose one) with every other guarantee of an install:
+    validated, only over a file ExileLens owns, a changed file kept as `.bak`, atomic, verified, and the exact bytes (LF line ends)."""
+    destination = Path(destination)
+    if destination.is_symlink():
+        return False, 0, "Destination is a link, not an ExileLens-owned filter file", None
     valid, error = validate_filter_content(filter_text)
     if not valid:
         return False, 0, f"Validation failed: {error}", None

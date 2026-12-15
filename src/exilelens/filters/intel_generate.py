@@ -16,6 +16,7 @@ from exilelens.filters import degradation
 from exilelens.filters.build_needs import BuildNeedsSnapshot
 from exilelens.filters.data_drift import DataIncompatible, DataStatus, check as check_data
 from exilelens.filters.intel_resolver import BuildIntelSlotPriorityResolver, IntelContext
+from exilelens.filters.native_bases import unsettled_equipment
 from exilelens.filters.priorities import SlotPriorityResolver
 from exilelens.filters.profiles import (BuildFingerprint, DefenseLayer, EquippedItemSummary, FilterProfileName,
                                         FilterThemeName, ProductSlot, RepairVectorSummary, get_profile_with_theme)
@@ -83,7 +84,18 @@ def intelligence_header(needs: BuildNeedsSnapshot) -> dict[str, str]:
 def data_header(status: DataStatus) -> str:
     v = status.versions
     detail = f"PoB2 {v.get('pob_version')} {str(v.get('pob_commit'))[:12]} · generator {v.get('generator_schema')}"
-    return f"{status.state.value} · {detail}" + (f" · {'; '.join(status.reasons)}" if status.reasons else "")
+    notes = [*status.reasons, *([unsettled_note(names)] if (names := [name for name, _ in unsettled_equipment()]) else [])]
+    return f"{status.state.value} · {detail}" + (f" · {'; '.join(notes)}" if notes else "")
+
+
+# `GenerationResult.excluded_bases` rule label of an equipment base no rule may name because the registry cannot settle it
+EQUIPMENT_CATALOG = "(equipment base catalog)"
+
+
+def unsettled_note(names: list[str]) -> str:
+    """Said in the file header and on the Filters page: such a base has no rule of its own, and a missing base must never be a silent one."""
+    return (f"{len(names)} item base(s) the base list cannot confirm: {', '.join(names[:5])}{', …' if len(names) > 5 else ''}. "
+            "No rule names them; they follow the rules of their item class or are shown as unknown items")
 
 
 @dataclass(frozen=True)
@@ -96,7 +108,8 @@ class GenerationResult:
     priorities: dict[ProductSlot, Any]
     data_status: DataStatus | None = None
     degradations: tuple = ()          # FILTER-08E: visible, non-blocking fallback states (degradation.Degradation)
-    # (rule, base name, reason): declared names the native registry kept out of a grouped rule (never silent; empty in a clean catalog)
+    # (rule, base name, reason): names the native registry kept out of a grouped rule, and equipment bases it cannot settle
+    # (EQUIPMENT_CATALOG); never silent, empty in a clean catalog
     excluded_bases: tuple = ()
 
 
@@ -149,4 +162,4 @@ def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = 
         validity.add_error(finding.describe())
     degradations = degradation.collect(context.model.check_integrity()) if context is not None else ()
     return GenerationResult(rules, text, validity.passed, list(validity.errors), context, priorities, status, degradations,
-                            tuple(generator.excluded_bases))
+                            (*generator.excluded_bases, *((EQUIPMENT_CATALOG, name, reason) for name, reason in unsettled_equipment())))

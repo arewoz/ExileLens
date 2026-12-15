@@ -9,16 +9,22 @@ The curated scenes (Showcase, Real Game Cluster, Hero Cluster, ...) are fixed re
   * currency: every exact name the repository knows (the currency ladder + the curated scenes), weighted by its ladder tier, random stacks;
   * waystones 1-16, uncut skill / support / spirit gems, omens, fragments, keys, tablets and augments.
 
+The "Campaign Drops" scene does the same for the other half of the filter (AreaLevel <= 64): one area level per scene, only bases that can drop
+there, and no waystones, tablets or special endgame classes.
+
 The weights are PREVIEW weights chosen so a scene looks like a busy endgame floor; they are documented here and are not drop rates.
 """
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from functools import lru_cache
 
 from exilelens.filters.preview import HERO_CLUSTER_ITEMS, PREVIEW_ITEMS, REAL_GAME_ITEMS, SHOWCASE_ITEMS, PreviewItem
+from exilelens.filters.profile_policy import MAPS_MIN_AREA_LEVEL
 
 RANDOM_SCENE = "Random Drops"
+CAMPAIGN_SCENE = "Campaign Drops"
 DROPS_PER_SCENE = 30
 
 KIND_WEIGHTS = {"equipment": 56, "currency": 28, "waystone": 7, "gem": 4, "special": 2.5, "tablet": 1.5, "augment": 1.0}
@@ -27,6 +33,8 @@ RARITY_WEIGHTS = {"Normal": 28, "Magic": 44, "Rare": 25, "Unique": 3}
 CURRENCY_TIER_WEIGHTS = {"CURRENCY_UTILITY": 40, "CURRENCY_LOW": 22, "CURRENCY_VALUABLE": 20, "CURRENCY_CRAFT": 6, "CURRENCY_ENHANCED": 6,
                          "CURRENCY_PREMIUM": 4, "CURRENCY_HERO": 1.2}
 ITEM_LEVELS = (45, 55, 60, 65, 68, 70, 72, 74, 75, 76, 78, 79, 80, 81, 82, 82, 83, 84, 84, 85, 86)
+CAMPAIGN_AREA_LEVELS = (8, 16, 24, 32, 40, 48, 56, 64)          # the early floor (no ladder) up to the last campaign area level
+CAMPAIGN_KIND_WEIGHTS = {"equipment": 66, "currency": 28, "gem": 5, "augment": 1}
 SPECIALS = (("Omen of Chance", "Omen"), ("Idol of Estazunti", "Map Fragments"), ("Map Fragment", "Map Fragments"), ("Pinnacle Key", "Pinnacle Keys"))
 GEMS = (("Uncut Skill Gem", "Uncut Skill Gems"), ("Uncut Support Gem", "Uncut Support Gems"), ("Uncut Spirit Gem", "Uncut Spirit Gems"))
 
@@ -46,6 +54,15 @@ def equipment_pool() -> dict[str, tuple[str, ...]]:
         if cls:
             by_class.setdefault(cls, []).append(base)
     return {cls: tuple(bases) for cls, bases in by_class.items()}
+
+
+@lru_cache(maxsize=None)
+def campaign_equipment_pool(area_level: int) -> dict[str, tuple[str, ...]]:
+    """`equipment_pool` without the bases whose drop level lies above the area (or is unknown)."""
+    from exilelens.filters.native_bases import entry_of
+    pool = {cls: tuple(b for b in bases if (level := entry_of(b).drop_level) is not None and level <= area_level)
+            for cls, bases in equipment_pool().items()}
+    return {cls: bases for cls, bases in pool.items() if bases}
 
 
 @lru_cache(maxsize=1)
@@ -70,21 +87,22 @@ def pool_size() -> int:
     return equipment + sum(len(v) for v in currency_pool().values()) + 16 * 3 + len(GEMS) * 20 + len(SPECIALS) + 2
 
 
-def _equipment(rng: random.Random) -> PreviewItem | None:
+def _equipment(rng: random.Random, campaign_area: int | None = None) -> PreviewItem | None:
     from exilelens.filters.legal_corpus import Legality, classify_equipment
     from exilelens.filters.verified_bases import load_base_properties
-    pool = equipment_pool()
+    pool = equipment_pool() if campaign_area is None else campaign_equipment_pool(campaign_area)
     cls = rng.choice(sorted(pool))
     base = rng.choice(pool[cls])
     record = load_base_properties()[base]
     rarity = _weighted(rng, RARITY_WEIGHTS)
-    level = max(int(record["required_level"]), rng.choice(ITEM_LEVELS))
+    level = max(int(record["required_level"]), rng.choice(ITEM_LEVELS)) if campaign_area is None else campaign_area
+    area = max(level, MAPS_MIN_AREA_LEVEL) if campaign_area is None else campaign_area      # a scene shows one half of the filter
     quality = 20 if rarity == "Normal" and rng.random() < .15 else (rng.randint(1, 15) if rng.random() < .1 else 0)
     tier = rng.randint(1, 5) if rarity == "Rare" and rng.random() < .35 else 0
     if classify_equipment(base, rarity, level, quality, tier)[0] == Legality.INVALID:
         return None
     name = f"{base} (Tier {tier})" if tier else base
-    return PreviewItem(name, f"Random: {rarity.lower()} {cls.lower()}", cls, base, rarity, item_level=level, area_level=level, quality=quality,
+    return PreviewItem(name, f"Random: {rarity.lower()} {cls.lower()}", cls, base, rarity, item_level=level, area_level=area, quality=quality,
                        unidentified_item_tier=tier, base_energy_shield=record["energy_shield"], base_armour=record["armour"],
                        base_evasion=record["evasion"])
 
@@ -97,6 +115,33 @@ def _currency(rng: random.Random) -> PreviewItem:
         tier, rng.choice((1, 1, 1, 2, 3)) if tier != "CURRENCY_HERO" else 1)
     from exilelens.filters.native_bases import entry_of
     return PreviewItem(name, f"Random: {tier.lower()}", entry_of(name).native_class, name, stack_size=stack)
+
+
+def campaign_scene_area(seed: int) -> int:
+    return random.Random(seed).choice(CAMPAIGN_AREA_LEVELS)
+
+
+def campaign_scene_items(seed: int, count: int = DROPS_PER_SCENE) -> list[PreviewItem]:
+    """A floor of campaign drops in one area (`campaign_scene_area`); the same seed always gives the same floor."""
+    area = campaign_scene_area(seed)
+    rng = random.Random(seed)
+    items: list[PreviewItem] = []
+    while len(items) < count:
+        kind = _weighted(rng, CAMPAIGN_KIND_WEIGHTS)
+        if kind == "equipment":
+            item = _equipment(rng, area)
+            if item is None:
+                continue
+        elif kind == "currency":
+            item = _currency(rng)
+        elif kind == "gem":
+            name, cls = rng.choice(GEMS)
+            level = rng.randint(1, area // 5 + 1)                  # at most 13: level 14 belongs to the first maps (GEM_AREA_APPROPRIATE)
+            item = PreviewItem(f"{name} (Level {level})", "Random: gem", cls, name, gem_level=level)
+        else:
+            item = PreviewItem("Amanamu's Gaze", "Random: augment", "Augment")
+        items.append(replace(item, item_level=area, area_level=area))
+    return items
 
 
 def random_scene_items(seed: int, count: int = DROPS_PER_SCENE) -> list[PreviewItem]:
