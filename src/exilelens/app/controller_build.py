@@ -11,7 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
-from exilelens.app.baseline_capture import BaselineCapture, CaptureInputs, capture_baseline
+from exilelens.app.baseline_capture import BaselineCapture, CaptureInputs
 from exilelens.app.build_freshness import OLD_FILE, assess_build_freshness
 from exilelens.app.build_revision import BuildFileRevision, read_build_revision
 from exilelens.app.build_cache import (
@@ -198,20 +198,6 @@ class BuildMixin:
             # Show it again, as waiting; a window the player closed stays closed (OverlayVisibilityState).
             self._begin_eval_feedback(held.request_id)
 
-    def _wait_for_pob_idle(self, timeout_ms: int = 180_000) -> None:
-        from PySide6.QtWidgets import QApplication
-
-        app = QApplication.instance()
-        if app is None:
-            return
-        deadline = time.perf_counter() + (timeout_ms / 1000.0)
-        while self.lane.scheduler.active is not None and time.perf_counter() < deadline:
-            kind = str(getattr(self.lane.scheduler.active, "kind", ""))
-            if kind not in {"gameplay", "baseline"}:
-                self.lane.request_yield()
-            app.processEvents()
-            time.sleep(0.01)
-
     def _fail_baseline(self, message: str, *, recorded: bool = False) -> None:
         """Mark the build load as failed. ``recorded``: the caller already recorded this failure as a structured error."""
         if not recorded:
@@ -250,8 +236,6 @@ class BuildMixin:
             self._build_cache.load_active(), engine_state=BuildState.FAILED.value
         )
         self._publish_active_build_status()
-        if self._baseline_wait_loop is not None:
-            self._baseline_wait_loop.quit()
         if self._deferred_evaluation is not None:
             deferred = self._deferred_evaluation
             self._deferred_evaluation = None
@@ -424,19 +408,6 @@ class BuildMixin:
             previous_active_item_set_name=self._active_item_set_name,
         )
 
-    def _capture_ready_baseline(
-        self,
-        path: str,
-        context: str,
-        *,
-        started: float,
-        resume_deferred: bool = True,
-    ) -> None:
-        """Synchronous capture: the engine round trips inline, then the same apply step the async path uses."""
-        assert self.lane.engine is not None
-        capture = capture_baseline(self.lane.engine, self._capture_inputs(path, context))
-        self._apply_baseline_capture(capture, path, context, started=started, resume_deferred=resume_deferred)
-
     def _apply_baseline_capture(
         self,
         capture: BaselineCapture,
@@ -534,8 +505,6 @@ class BuildMixin:
         self._record_build_revision(path, source=capture.loaded_source)
         self._persist_ready_build_cache(path, loaded_revision=loaded_revision)
         self._persist_build_settings(path, context)
-        if self._baseline_wait_loop is not None:
-            self._baseline_wait_loop.quit()
         if resume_deferred:
             self._resume_deferred_evaluation()
         self._schedule_prewarm()
@@ -676,27 +645,6 @@ class BuildMixin:
         self._begin_reload_transaction(resolved, context, reloading=reloading)
         return _BuildLoadPlan(source=source, same_build=same_build, reloading=reloading, started=started), ""
 
-    def load_build(self, path: str, *, context: str | None = None) -> None:
-        """Load a build and wait for it (the whole load runs on the calling thread)."""
-        context = context or self.settings.context
-        resolved = str(Path(path).resolve())
-        plan, _reason = self._begin_build_load(resolved, context)
-        if plan is None:
-            return
-        self._wait_for_pob_idle()
-        try:
-            result = self.lane.engine.load_build(resolved, context=context, source=plan.source)
-            build = result.get("build") if isinstance(result.get("build"), dict) else {}
-            name = (build or {}).get("name") or Path(resolved).stem
-            self.build_info = BuildInfo(path=resolved, name=name, context=context, state=BuildState.LOADING if not plan.reloading else BuildState.RELOADING)
-            self._reload_warning = ""
-            self._capture_ready_baseline(resolved, context, started=plan.started)
-        except Exception as exc:
-            message = exc.message if isinstance(exc, EngineError) else str(exc)
-            if plan.same_build and self._restore_last_good_build(resolved, context, message, started=plan.started):
-                return
-            self._fail_baseline(message)
-
     def load_build_async(
         self,
         path: str,
@@ -707,7 +655,7 @@ class BuildMixin:
         skip_unchanged: bool = False,
         restore_reason: str = "",
     ) -> None:
-        """PERF-01: ``load_build`` without blocking the UI thread.
+        """PERF-01: load a build without blocking the UI thread.
 
         The UI thread begins the transaction (state, generation, cache invalidation -- visible at once) and hands
         the PoB round trips to the PoB lane as a ``baseline`` job. When the job finishes, its capture is applied
@@ -835,27 +783,6 @@ class BuildMixin:
         )
         self.state_message.emit(message)
         self._reject_deferred_evaluation(message)
-
-    def _restore_last_good_build(self, path: str, context: str, reason: str, *, started: float) -> bool:
-        """PoB rejected the new file after validation; reload the previous bytes."""
-        source = self._last_good_source
-        if source is None or self.lane.engine is None:
-            return False
-        try:
-            self.lane.engine.load_build(path, context=context, source=source)
-            self.build_info = BuildInfo(path=path, name=self.build_info.name, context=context, state=BuildState.RELOADING)
-            # Restoring makes the previous baseline usable for later checks, but the
-            # Item Check that observed newer disk bytes must not resume against it.
-            self._capture_ready_baseline(path, context, started=started, resume_deferred=False)
-        except Exception:  # noqa: BLE001 - fall through to a visible failure
-            logger.exception("build_restore_failed path=%s sha=%s", path, source.short_sha)
-            return False
-        self._keep_last_good_build(reason)
-        return True
-
-    def reload_build(self) -> None:
-        if self.build_info.path:
-            self.load_build(self.build_info.path, context=self.build_info.context)
 
     def set_context(self, context: str) -> None:
         self.settings.context = context
