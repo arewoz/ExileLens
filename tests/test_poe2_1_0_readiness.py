@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from exilelens import TESTED_POB_VERSION
+from exilelens.app.build_state import BuildInfo
 from exilelens.app.controller import EvaluationController, EvaluationRequest
 from exilelens.app.scheduler import BoundedEvaluationScheduler
 from exilelens.config import pob_version_mismatch_note
@@ -62,6 +63,8 @@ def _boot_failure_message(pob_path: Path, error: Exception) -> str:
         _engine_booting = True
         _engine_error = ""
         _recovery_reload = None
+        _boot_again = False
+        build_info = BuildInfo()
         settings = type("S", (), {"pob_path": str(pob_path)})()
         emitted: list[str] = []
 
@@ -128,6 +131,7 @@ def _finish_with_error(error: Exception) -> list[tuple[Any, ...]]:
         lane = SimpleNamespace(scheduler=scheduler, heartbeat_state=_Heartbeat(), pending_request_id=None)
         lane.mark_pending = lambda request_id: setattr(_Harness.lane, "pending_request_id", request_id)
         _latest_request_id = 7
+        _interrupted_request_id = None
         _presentation_generation = 1
         calls: list[tuple[Any, ...]] = []
 

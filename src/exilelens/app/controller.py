@@ -202,6 +202,9 @@ class EvaluationController(
         self._started_monotonic = time.monotonic()
         self._engine_booting = False
         self._engine_error = ""
+        #: The PoB folder of the boot in progress, and whether a restart asked for another folder meanwhile.
+        self._booting_pob_path = ""
+        self._boot_again = False
         self._last_build_error = ""
         #: Bytes of the last build that loaded successfully; restored if a reload breaks.
         self._last_good_source: BuildSource | None = None
@@ -268,6 +271,8 @@ class EvaluationController(
         self._pending_identity_switch: tuple[str, str] | None = None
         self._build_file_revision: BuildFileRevision | None = None
         self._deferred_evaluation: EvaluationRequest | None = None
+        #: The Item Check whose worker restart_engine stopped; its outcome is ignored (see _hold_interrupted_item_check).
+        self._interrupted_request_id: int | None = None
         self._auto_reload_status = "UNCHANGED"
         self._reload_status_message = ""
         self._last_copy_anchor_physical: tuple[int, int] | None = None
@@ -678,27 +683,51 @@ class EvaluationController(
         return self._engine_error
 
     def restart_engine(self) -> bool:
-        """Apply a changed PoB folder without restarting ExileLens.
+        """Apply a changed PoB folder, or replace a worker that hangs, without restarting ExileLens.
 
-        The build is reloaded by the ``engine_ready`` handler once the new worker is up.
+        Returns at once: the old worker is killed, whatever it was doing, and released in the background. The build is
+        reloaded by the ``engine_ready`` handler once the new worker is up; an Item Check that was running is held until
+        then. While a worker is already booting this starts no second one.
         """
         logger.info("engine_restart_requested pob_path=%s", self.settings.pob_path)
-        self._wait_for_pob_idle()
-        self.analysis.shutdown_tracked_loader()
-        try:
-            self.shutdown_engine()
-        except Exception:  # noqa: BLE001 - a dead worker must not block the restart
-            logger.exception("engine_restart_shutdown_failed")
-            self.lane.engine = None
-        if self.build_info.path:
-            self.build_info = BuildInfo(
-                path=self.build_info.path,
-                name=self.build_info.name,
-                context=self.build_info.context,
-                state=BuildState.LOADING,
-            )
-            self.build_changed.emit(self.build_info)
-        return self.start_engine_async()
+        if self._engine_booting:
+            self._boot_again = self._booting_pob_path != str(Path(self.settings.pob_path))
+            return True
+        engine, self.lane.engine = self.lane.engine, None
+        if engine is not None:
+            engine.kill()
+        self._release_in_background(engine, self.analysis.detach_tracked_loader())
+        self._hold_interrupted_item_check()
+        path, context = self.build_info.path, self.build_info.context
+        if path and self._baseline_jobs:
+            # This build was still loading, so the settings may name the one before it. The new worker loads this one.
+            try:
+                self._persist_build_settings(path, context)
+            except OSError as exc:
+                logger.warning("settings_save_failed stage=engine_restart reason=%s", error_log_text(exc))
+        # Loads of the old worker: their outcome no longer counts, and nobody may wait for it instead of loading again.
+        self._baseline_jobs.clear()
+        started = self.start_engine_async()
+        if path:
+            # Booting is already visible when this publishes the new state.
+            self._begin_reload_transaction(path, context, reloading=False)
+        return started
+
+    @staticmethod
+    def _release_in_background(*owners: Any) -> None:
+        """Shut down engines / loaders that nothing uses any more. That can take seconds, so never on the GUI thread."""
+        owners = tuple(owner for owner in owners if owner is not None)
+        if not owners:
+            return
+
+        def _release() -> None:
+            for owner in owners:
+                try:
+                    owner.shutdown()
+                except Exception:  # noqa: BLE001 - a dead worker must not keep the next one from being released
+                    logger.exception("engine_release_failed")
+
+        threading.Thread(target=_release, name="exilelens-engine-release", daemon=True).start()
 
     @property
     def engine_booting(self) -> bool:
@@ -735,6 +764,7 @@ class EvaluationController(
         self._engine_booting = True
         self._engine_error = ""
         config = PobConfig(pob_path=Path(self.settings.pob_path))
+        self._booting_pob_path = str(config.pob_path)
         logger.info("engine_boot_started pob_path=%s", config.pob_path)
 
         if preboot is not None and not preboot.matches(str(config.pob_path)):
@@ -768,6 +798,12 @@ class EvaluationController(
 
     def _on_engine_boot_result(self, engine: object, error: object) -> None:
         self._engine_booting = False
+        if self._boot_again and not self.lane.shutting_down:
+            # The folder was changed while this worker booted: its result, good or bad, is about a folder nobody wants.
+            self._boot_again = False
+            self._release_in_background(engine)
+            self.start_engine_async()
+            return
         if error is not None or engine is None:
             detail = getattr(error, "message", None) or str(error or "unknown error")
             self._engine_error = f"Path of Building could not start: {detail}"
@@ -787,6 +823,9 @@ class EvaluationController(
                 self._fail_baseline(self._engine_error)
                 # A Change build waiting on the replacement worker gets its answer too.
                 self.build_load_finished.emit(False, pending_path, self._engine_error)
+            elif self.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
+                # Restarted, and no worker will come to load the build: end the Item Check that waits for it.
+                self._fail_baseline(self._engine_error, recorded=True)
             self.engine_failed.emit(self._engine_error)
             return
         if self.lane.shutting_down:
@@ -851,6 +890,9 @@ class EvaluationController(
         self.copied_item_hotkey.stop()
         self.history.close_all_pinned_windows()
         self._heartbeat_timer.stop()
+        # Before the worker is stopped: that can wait for a call in flight, and the player may end the process meanwhile.
+        if not self.history.flush():
+            logger.warning("item_history_not_saved_on_exit")
         self.lane.thread.quit()
         thread_done = self.lane.thread.wait(5000)
         self.analysis.shutdown_tracked_loader()

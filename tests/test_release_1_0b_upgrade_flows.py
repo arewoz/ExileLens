@@ -124,6 +124,7 @@ def test_older_payloads_carrying_price_fields_load_and_the_fields_stay_unread(tm
     assert path.read_bytes() == before  # loading did not rewrite it
     # Nothing in the current history code reads those keys, and recording again drops them from the stored form.
     history.record({"raw_input": {"content_hash": "new"}, "pob_parse": {"display_name": "New"}}, identity="id")
+    assert history.flush()
     stored = json.loads(path.read_text(encoding="utf-8"))
     assert all("power_per_currency" not in row and "value_class" not in row and "price" not in row for row in stored["entries"])
     assert [row["item_name"] for row in stored["entries"]] == ["Old Ring", "New"]
