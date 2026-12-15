@@ -94,7 +94,8 @@ build was configured:
 Settings → **Privacy** (two switches, status line, **See what is collected**) and a one-time, non-modal card on
 the Overview page after onboarding with both boxes unchecked. Consent is stored with the contract's
 `consent_version`; if a release materially widens collection the version increases and old choices count as OFF
-until confirmed again. *Reset configuration* turns both off and purges.
+until confirmed again. Answering for one category never renews the other: its old choice is switched off
+instead. *Reset configuration* turns both off and purges.
 
 ## Free-tier operation
 

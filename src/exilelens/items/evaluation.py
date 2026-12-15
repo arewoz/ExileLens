@@ -185,7 +185,7 @@ def _log_pob_baseline(
     logger.info("\n".join(lines))
 
 
-def _fingerprint_mismatch(
+def fingerprint_mismatch(
     baseline_fp: dict[str, Any] | None, restored_fp: dict[str, Any] | None,
 ) -> dict[str, dict[str, Any]]:
     """Every top-level fingerprint field that differs between baseline and restored.
@@ -624,7 +624,7 @@ def _evaluate_item_steps(
         recovery_used = True
         engine.invalidate_build()
         restored_fp = (batch_restored or {}).get("fingerprint") or {}
-        mismatch = _fingerprint_mismatch(batch_baseline.get("fingerprint"), restored_fp)
+        mismatch = fingerprint_mismatch(batch_baseline.get("fingerprint"), restored_fp)
         raise EvaluationInvalidBuildState(
             "restore failed after evaluating this item",
             {

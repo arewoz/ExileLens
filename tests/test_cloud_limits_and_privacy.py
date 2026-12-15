@@ -237,12 +237,14 @@ def test_a_failed_check_keeps_the_verified_update_and_the_downloaded_package(ser
     assert states[-1] == ("available", "0.7.0") and downloads[-1] == "ready"  # and still offered
 
 
-def test_a_download_that_ends_after_a_failed_check_is_recorded_as_ready(service) -> None:  # noqa: F811
+def test_a_download_that_ends_after_a_failed_check_is_recorded_as_ready(service, monkeypatch) -> None:  # noqa: F811
     from exilelens.app.updates.download import DownloadResult
     from exilelens.app.updates.paths import ready_record_path
 
     service.client = _Client(_release("0.7.0"), _envelope("0.7.0"))
     service.check_now()
+    monkeypatch.setattr(service.downloader, "start_background", lambda **_kw: True)
+    assert service.start_download()
     service.client = _Failing()
     service.check_now()
     service._finish_download(DownloadResult(Path("x"), "0" * 64, 1))

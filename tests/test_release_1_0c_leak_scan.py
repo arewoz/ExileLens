@@ -118,6 +118,39 @@ def test_zip_members_and_nested_zips_are_scanned(tmp_path):
     assert "github-token" in _categories(findings)
 
 
+def test_a_package_or_tree_that_could_not_be_read_is_not_clean(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    for findings in (scan_package(empty), scan_package(tmp_path / "missing"), scan_source(empty)):
+        assert _categories(findings) == {"nothing-to-scan"}
+    assert leak_scan.main(["source", str(tmp_path / "missing")]) == 1
+
+
+def test_a_nested_zip_that_cannot_be_scanned_is_a_finding(tmp_path, monkeypatch):
+    _write(tmp_path / "broken", "data.zip", b"PK not really a zip")
+    assert "zip-unreadable" in _categories(scan_package(tmp_path / "broken"))
+
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("big.bin", b"\0" * 2048)
+    _write(tmp_path / "large", "data.zip", inner.getvalue())
+    monkeypatch.setattr(leak_scan, "_MAX_FILE_BYTES", 1024)
+    assert ("file-too-large-to-scan", "data.zip!big.bin") in {(f.category, f.path) for f in scan_package(tmp_path / "large")}
+
+
+def test_a_source_file_too_large_to_scan_is_a_finding(tmp_path, monkeypatch):
+    monkeypatch.setattr(leak_scan, "_MAX_SOURCE_BYTES", 1024)
+    _write(tmp_path, "dump.json", b"x" * 2048)
+    _write(tmp_path, "picture.png", b"x" * 2048)  # binary assets stay out of the source scan
+    assert {(f.category, f.path) for f in scan_source(tmp_path)} == {("file-too-large-to-scan", "dump.json")}
+
+
+def test_the_source_scan_reads_every_file_when_git_cannot_list_them(tmp_path):
+    _write(tmp_path, ".git", "gitdir: ./nowhere")
+    _write(tmp_path, "notes.md", "token " + GH_TOKEN)
+    assert "github-token" in _categories(scan_source(tmp_path))
+
+
 def test_allowlist_is_small_explicit_and_path_specific():
     assert len(leak_scan.ALLOWLIST) <= 8
     assert all(path and "*" not in path.split("/")[0] for _, path in leak_scan.ALLOWLIST)
