@@ -7,6 +7,8 @@ Two proofs, both independent of the item catalog and of anything assumed about t
     rules (two ring slots ask for the same bases) and the "every other rarity" rest of a rarity split (see `rules._rarity_parts`) are the
     usual cases.
 
+A rule with `Continue` hands the item on to the rules below it, so it never counts as the one that takes an item.
+
 Deliberately not proven here: a rule taken only by several earlier rules together (their base lists would have to be added up), and
 `ItemLevel >= 75` inside the campaign. A campaign monster does not drop such an item, but how far an item level may exceed the area level
 is not established in the repository, and an item the player carried in and dropped does match.
@@ -31,6 +33,11 @@ _OPERATORS = (">=", "<=", ">", "<", "=")
 def condition_lines(lines: Iterable[str]) -> tuple[str, ...]:
     """The conditions of a rule, whitespace normalised."""
     return tuple(" ".join(line.split()) for line in lines if line.strip() and not line.strip().startswith(ACTION_PREFIXES))
+
+
+def _hands_on(lines: Iterable[str]) -> bool:
+    """True for a rule with `Continue`: the item goes on to the next rules."""
+    return any(line.split()[:1] == ["Continue"] for line in lines)
 
 
 @dataclass(frozen=True)
@@ -102,5 +109,6 @@ def drop_unmatchable(rules: Sequence["GeneratedRule"]) -> List["GeneratedRule"]:
                     break
         if open_rarities:
             kept.append(rule)
-            earlier.append(conditions)
+            if not _hands_on(rule.lines):
+                earlier.append(conditions)
     return kept

@@ -161,6 +161,16 @@ def test_a_rule_with_an_item_of_its_own_stays(earlier, later):
     assert drop_unmatchable(both) == both
 
 
+def test_a_rule_with_continue_takes_nothing_from_the_rules_below():
+    styled = _rule("styled", "Show", "Rarity Rare", "SetFontSize 40", "Continue")
+    later = _rule("later", "Hide", "Rarity Rare", "AreaLevel >= 65")
+    assert drop_unmatchable([styled, later]) == [styled, later]
+
+
+def test_a_contradictory_rule_with_continue_is_left_out():
+    assert drop_unmatchable([_rule("never", "Show", "AreaLevel >= 65", "AreaLevel <= 64", "Continue")]) == []
+
+
 def test_high_item_levels_in_the_campaign_are_kept():
     """Not provable: a carried item dropped in a campaign area does match `ItemLevel >= 82` with `AreaLevel <= 64`."""
     rule = _rule("campaign", "Show", "ItemLevel >= 82", "AreaLevel <= 64")
