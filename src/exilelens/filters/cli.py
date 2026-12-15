@@ -14,6 +14,7 @@ from datetime import datetime
 from exilelens.engine import Engine
 from exilelens.config import load_config
 from exilelens.filters.fingerprint import BuildFingerprintExtractor
+from exilelens.filters.install import replace_owned_file
 from exilelens.filters.priorities import SlotPriorityResolver
 from exilelens.filters.rules import RuleGenerator
 from exilelens.filters.serialize import FilterSerializer, create_metadata_from_fingerprint
@@ -47,7 +48,7 @@ def main() -> int:
         "--output",
         "-o",
         required=True,
-        help="Output .filter file path",
+        help="Output .filter file path; an existing file is replaced only when ExileLens wrote it (a changed one is kept as .bak)",
     )
     parser.add_argument(
         "--context",
@@ -223,7 +224,12 @@ def main() -> int:
                 print(f"  WARNING: {warn}")
 
         # Write output
-        serializer.write_file(rules, str(output_path))
+        success, _written, error, backup = replace_owned_file(filter_text, output_path)
+        if not success:
+            print(f"Error: {error}: {output_path}", file=sys.stderr)
+            return 1
+        if backup:
+            print(f"The previous file had other content than ExileLens wrote; it is kept as {backup}")
 
         if args.verbose:
             print(f"Filter written to: {output_path}")

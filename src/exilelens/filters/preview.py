@@ -6,6 +6,7 @@ import shlex
 from dataclasses import dataclass
 from functools import lru_cache
 
+from exilelens.filters.rule_pruning import condition_lines
 from exilelens.filters.rules import GeneratedRule
 from exilelens.filters.verified_bases import load_base_properties
 
@@ -118,10 +119,10 @@ _split = lru_cache(maxsize=4096)(lambda line: tuple(shlex.split(line)))
 @lru_cache(maxsize=4096)
 def _parsed_rule(lines: tuple[str, ...]):
     """Cache syntax by immutable contents, so edited rules cannot reuse a stale decision."""
-    stripped = tuple(line.strip() for line in lines)
-    action = next((line for line in stripped if line in {"Show", "Hide"}), None)
-    conditions = tuple(line for line in stripped if line and not line.startswith(
-        ("Show", "Hide", "Set", "Play", "MinimapIcon", "Continue", "DisableDropSound")))
+    action = next((line.strip() for line in lines if line.strip() in {"Show", "Hide"}), None)
+    conditions = condition_lines(lines)
+    if action is not None and (unknown := unknown_conditions(conditions)):
+        raise UnknownCondition(unknown[0])
     return action, conditions
 
 
@@ -129,26 +130,49 @@ RARITY_ORDER = ("Normal", "Magic", "Rare", "Unique")
 _COMPARE = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt, "=": operator.eq}
 
 
+class UnknownCondition(ValueError):
+    """A condition the simulation has no meaning for. Reading it as "does not match" would report a wrong decision with confidence."""
+
+    def __init__(self, line: str):
+        super().__init__(f"The filter preview does not know the condition `{line}`")
+        self.line = line
+
+
+def unknown_conditions(conditions) -> tuple[str, ...]:
+    """The conditions `_matches_condition` cannot evaluate."""
+    out = []
+    for line in conditions:
+        try:
+            _matches_condition(line, _ANY_ITEM)
+        except ValueError:                       # UnknownCondition, or a BaseType operator base_match rejects
+            out.append(line)
+    return tuple(out)
+
+
 def _matches_condition(line: str, item: PreviewItem) -> bool:
+    """Whether ``item`` meets one native condition; raises UnknownCondition for a key or a value form it does not model."""
     parts = _split(line)
     if not parts:
         return True
     key, values = parts[0], parts[1:]
-    if key == "Class":
+    if key == "Class" and values and values[0] not in _COMPARE and values[0] != "==":
         return any(value.casefold() in item.item_class.casefold() for value in values)
     if key == "BaseType":
         # one meaning for planner, IR, preview and serializer: exact (`==`) vs the native partial form (see base_match)
         from exilelens.filters.base_match import BaseCondition
-        condition = BaseCondition.parse(line)
-        return condition is not None and condition.matches(item.base_type or item.name)   # currency / bases without a separate base
+        return BaseCondition.parse(line).matches(item.base_type or item.name)   # currency / bases without a separate base
     if key == "Rarity":
-        if len(values) == 2 and values[0] in _COMPARE:
-            ranks = [rarity.casefold() for rarity in RARITY_ORDER]
-            actual, target = item.rarity.casefold(), values[1].casefold()
-            return actual in ranks and target in ranks and _COMPARE[values[0]](ranks.index(actual), ranks.index(target))
-        return item.rarity.casefold() in (value.casefold() for value in values)
-    if key in {"Corrupted", "Mirrored"}:
-        return bool(values) and getattr(item, key.lower()) == (values[0].lower() == "true")
+        ranks = [rarity.casefold() for rarity in RARITY_ORDER]
+        operator_name, named = (values[0], values[1:]) if values and values[0] in _COMPARE else ("", values)
+        targets = [value.casefold() for value in named]
+        if not targets or any(target not in ranks for target in targets) or (operator_name and len(targets) != 1):
+            raise UnknownCondition(line)
+        actual = item.rarity.casefold()
+        if operator_name:
+            return actual in ranks and _COMPARE[operator_name](ranks.index(actual), ranks.index(targets[0]))
+        return actual in targets
+    if key in {"Corrupted", "Mirrored"} and len(values) == 1 and values[0].lower() in {"true", "false"}:
+        return getattr(item, key.lower()) == (values[0].lower() == "true")
     numeric = {
         "ItemLevel": item.item_level, "AreaLevel": item.area_level,
         "Quality": item.quality, "Sockets": item.sockets,
@@ -160,9 +184,12 @@ def _matches_condition(line: str, item: PreviewItem) -> bool:
         try:
             op, target = (values[0], int(values[1])) if values[0] in _COMPARE else ("=", int(values[0]))
         except (IndexError, ValueError):
-            return False
+            raise UnknownCondition(line) from None
         return _COMPARE[op](numeric[key], target)
-    return False
+    raise UnknownCondition(line)
+
+
+_ANY_ITEM = PreviewItem("", "", "")
 
 
 def preview_decision(rules: list[GeneratedRule], item: PreviewItem) -> PreviewDecision:

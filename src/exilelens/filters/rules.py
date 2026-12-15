@@ -29,6 +29,7 @@ from exilelens.filters.base_match import base_line
 from exilelens.filters.currency_tiers import TIERS as CURRENCY_TIERS
 from exilelens.filters.decision import DecisionEvidence, MarketContext, evidence_for_rule
 from exilelens.filters.priorities import BASE_TIERS, SKILL_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES, get_weapon_classes_for_skill
+from exilelens.filters.rule_pruning import drop_unmatchable
 from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfile, FilterTheme, ProductSlot, SlotPriority, get_theme
 from exilelens.filters.style_system import HIDDEN_DROP_SOUND, RARITIES, RARITY_TEXT_ROLES, native_style
 from exilelens.filters.verified_bases import widen_shield_class_line
@@ -432,6 +433,7 @@ class RuleGenerator:
         rules.extend(self._generate_known_generic_rules())
         rules.extend(self._generate_safety_rule())
         rules.sort(key=lambda r: (_band(r), _tie_priority(r)))
+        rules = drop_unmatchable(rules)
         # Hidden loot makes no drop sound, so the alert vocabulary stands out (an action line: visibility is unchanged)
         for rule in rules:
             if rule.lines and rule.lines[0].strip() == "Hide" and HIDDEN_DROP_SOUND not in (line.strip() for line in rule.lines):
@@ -762,11 +764,14 @@ class RuleGenerator:
         jewellery = tuple(sorted({*sets.low_jw, *sets.top_jw}))
         rules += self._emit(self._contexts("jewellery_rare"), ["\tRarity Rare", self._bt(_names(jewellery))], "trade", category="TRADE_BASES",
                             name="Trade_Jewellery_Rare", priority=607, row="jewellery_rare", base_types=jewellery)
-        # Unidentified rare tiers (any equipment base, known or not)
+        # Unidentified rare tiers (any equipment base, known or not). A Hide names the known bases: a rare item on a base the registry cannot
+        # settle, or on one a patch added, must reach SAFETY instead of disappearing.
         rules += self._emit(self._contexts("eq_rare_unid_t5"), ["\tRarity Rare", "\tUnidentifiedItemTier >= 5"], "high_unid",
                             category="HIGH_VALUE_UNID", name="Unidentified_T5", priority=UNID_PRIORITY, row="eq_rare_unid_t5")
-        rules += self._emit(self._contexts("eq_rare_unid_t3_4"), ["\tRarity Rare", "\tUnidentifiedItemTier >= 3", "\tUnidentifiedItemTier <= 4"],
-                            "high_unid", category="HIGH_VALUE_UNID", name="Unidentified_T3_T4", priority=UNID_PRIORITY + 1, row="eq_rare_unid_t3_4")
+        for context in self._contexts("eq_rare_unid_t3_4"):
+            known = [self._bt(_names(all_verified_bases()))] if context[0] == "HIDE" else []
+            rules += self._emit((context,), ["\tRarity Rare", *known, "\tUnidentifiedItemTier >= 3", "\tUnidentifiedItemTier <= 4"], "high_unid",
+                                category="HIGH_VALUE_UNID", name="Unidentified_T3_T4", priority=UNID_PRIORITY + 1, row="eq_rare_unid_t3_4")
         return rules
 
     def _generate_craft_rules(self) -> List[GeneratedRule]:

@@ -465,15 +465,6 @@ def test_dashboard_preview_controls_change_rendered_labels(monkeypatch, tmp_path
                                               error_message="", path="", name="")
 
     page = FiltersPage(Controller(), SimpleNamespace())
-    # FILTER-08C: the dashboard no longer injects legacy slot priorities; it builds from a needs snapshot. An unmeasured
-    # Spark build exercises the conservative-fallback path of the same intelligence pipeline.
-    from exilelens.filters.build_needs import BuildNeedsSnapshot
-    from exilelens.filters.intel_generate import fingerprint_from_needs
-    page._fingerprint = fingerprint_from_needs(
-        BuildNeedsSnapshot.unavailable("Preview fixture", "preview test", skill_name="Spark",
-                                       equipped={"WEAPON_1": "Ashen Staff"}),
-        class_name="Witch", ascendancy="Blood Mage")
-    page._config_changed()
 
     def label_count():
         return sum(isinstance(child, QLabel) for child in page._scene.children())
