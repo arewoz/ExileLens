@@ -26,6 +26,7 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any, Iterable
 
+from exilelens.items import passive_loss
 from exilelens.items.guardrails import (
     MINOR_UPGRADE_CEILING,
     TRANSIENT_NOT_VIABLE_CODES,
@@ -178,6 +179,8 @@ _OFFENSE_QUALITY_DETAIL = {
 }
 _OFFENSE_MECHANICS_PARTIAL_DETAIL = "some build mechanics are not fully measured"
 _PRIMARY_DELTA_KEYS = ("primary_offense", "ehp", "worst_max_hit", "movement_speed", "chaos_res")
+# UNSUPPORTED reasons whose candidate numbers do not measure the item at all: no score, no deltas, never a best slot.
+_UNSCORED_REASON_CODES = frozenset({passive_loss.CODE})
 _LARGE_LOSS_KEYS = ("primary_offense", "ehp", "worst_max_hit", "movement_speed")
 # Movement is a small score weight but a first-class loss for the player.
 LARGE_MOVEMENT_LOSS_PCT = 8.0
@@ -308,6 +311,9 @@ def decide_verdict(
     ]
     if quality == EvaluationQuality.UNSUPPORTED:
         detail = reasons[0]["detail"] if reasons else "the selected build mechanic is not supported"
+        if any(reason.get("code") in _UNSCORED_REASON_CODES for reason in reasons):
+            # A measurement of something other than the item: it carries no score at all.
+            return VerdictDecision(None, PublicVerdict.UNSUPPORTED, f"Not compared: {detail}.", [])
         return VerdictDecision(
             final,
             PublicVerdict.UNSUPPORTED,
@@ -567,6 +573,12 @@ def assess_quality(
         failed.append(_reason("RESTORE_FAILED", "the build could not be restored after the comparison"))
     if failed:
         return EvaluationQuality.FAILED, failed
+
+    lost_passives = comparison.get("unallocated_passives")
+    if isinstance(lost_passives, dict) and lost_passives:
+        # The candidate's numbers are the build without passives the current jewel keeps connected: a note, no verdict.
+        replacing, _ = _replacing(comparison)
+        return EvaluationQuality.UNSUPPORTED, [_reason(passive_loss.CODE, passive_loss.note(lost_passives, replacing))]
 
     transform = comparison.get("unmodeled_item_transform")
     if isinstance(transform, dict) and transform:
@@ -912,6 +924,8 @@ def build_evaluation_outcome(
     )
     decision = decide_verdict(raw_score, guardrails, quality, quality_reasons, item_impact=item_impact)
     replacing_item, replacing_empty = _replacing(comparison)
+    # An unscored row shows its note only: its deltas would read as the item's effect.
+    shown = metric_profile if not any(r.get("code") in _UNSCORED_REASON_CODES for r in quality_reasons) else {}
     eval_ms = comparison.get("eval_ms")
 
     return EvaluationOutcome(
@@ -925,18 +939,18 @@ def build_evaluation_outcome(
         guardrails_applied=decision.guardrails,
         item_impact=item_impact.to_dict(),
         primary_deltas=[
-            _delta_row(key, metric_profile[key])
+            _delta_row(key, shown[key])
             for key in _PRIMARY_DELTA_KEYS
-            if key in metric_profile and not _unavailable(metric_profile[key])
+            if key in shown and not _unavailable(shown[key])
         ],
         all_deltas=[
             _delta_row(key, metric)
-            for key, metric in metric_profile.items()
+            for key, metric in shown.items()
             if isinstance(metric, dict) and metric.get("availability") not in UNUSABLE_AVAILABILITY
         ],
-        critical_tradeoffs=_critical_tradeoffs(metric_profile, decision.guardrails),
+        critical_tradeoffs=_critical_tradeoffs(shown, decision.guardrails),
         unsupported_or_unmodeled=_unsupported_or_unmodeled(quality_reasons, metric_profile, comparison),
-        resistances=_resistance_rows(resist, decision.guardrails),
+        resistances=_resistance_rows(resist, decision.guardrails) if shown else [],
         source_slot=str(comparison.get("product_slot") or ""),
         replacement_slot=str(comparison.get("pob_slot") or ""),
         replacing_item=replacing_item,

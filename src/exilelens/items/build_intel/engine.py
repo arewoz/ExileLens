@@ -183,6 +183,10 @@ def compare_slot(
     raw_candidate = (comparison.get("candidate") or {}).get("metrics") or {}
     # A deferred restore (PERF-02) reports `pass: None` -- pending, not failed.
     restore_failed = (comparison.get("restore") or {}).get("pass") is False
+    if comparison.get("unallocated_passives"):
+        # The candidate's numbers are the build without passives the current jewel keeps connected
+        # (items/passive_loss.py): nothing here is the item's effect, so nothing is read from them.
+        metric_profile, resist, raw_candidate = {}, {}, raw_current
     value = comparison.get("value") or {}
     outcome = comparison.get("evaluation_outcome") or {}
     # BuildComparisonResult is the compatibility/diagnostic aggregate. The

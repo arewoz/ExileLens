@@ -14,8 +14,10 @@ runtime/lua/bridge.lua, mirroring PoB's own `spec.allocNodes`/`node.alloc`/
 `spec.hashOverrides`/`spec.masterySelections` mutations in reverse) for 2 of 3
 previously-failing fixture classes; the third (a jewel with PoB's
 `jewelData.alternateClassStart` flag) restores exactly
-since PB-03 (tests/integration/test_restore_verification_real_pob.py) and stays in
-the existing connectivity-risk exclusion.
+since PB-03 (tests/integration/test_restore_verification_real_pob.py). Its socket is
+offered again: a candidate that does not open the same class start leaves the 88
+passives behind it unallocated in its frame, so that row gets a note instead of a
+verdict (items/passive_loss.py).
 
 A separate, real bug was found and fixed in passing: `tx_finish`'s and
 `tx_assert_reverted_full`'s RESTORE_FAILED error details had `baseline_value`/
@@ -38,6 +40,7 @@ from pathlib import Path
 import pytest
 
 from exilelens.items.evaluation import evaluate_item
+from exilelens.items.passive_loss import CODE as PASSIVES_UNALLOCATED
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "fixtures" / "builds" / "public_corpus"
@@ -75,16 +78,55 @@ def test_previously_failing_fixtures_now_restore_correctly(real_pob_engine, fixt
         assert row["restore"]["pass"] is True, row["pob_slot"]
 
 
-def test_stage_context_split_personality_socket_is_excluded(real_pob_engine):
-    """A socket holding a jewel with PoB's `jewelData.alternateClassStart` flag
-    ("Split Personality"-style) stays in the connectivity-risk exclusion."""
-    build = CORPUS / "core04_stage_context.xml"
-    result = evaluate_item(CANDIDATE_RUBY, real_pob_engine, build_path=str(build))
+STAGE_CONTEXT = CORPUS / "core04_stage_context.xml"
+SPLIT_SOCKET = "Jewel 54127"
+
+
+def _split_personality(class_name: str) -> str:
+    return (
+        "Rarity: UNIQUE\nSplit Personality\nRuby\nItem Level: 84\nLevelReq: 0\nLimited to: 1\nImplicits: 0\n"
+        f"Can Allocate Passive Skills from the {class_name}'s starting point\nCorrupted"
+    )
+
+
+def _split_row(result):
+    return next(row for row in result["slot_comparisons"] if row["pob_slot"] == SPLIT_SOCKET)
+
+
+@pytest.mark.parametrize(
+    "candidate", [CANDIDATE_RUBY, _split_personality("Ranger")], ids=["ordinary-jewel", "other-class-start"],
+)
+def test_a_candidate_that_unallocates_the_split_personality_passives_gets_a_note(real_pob_engine, candidate):
+    """The Split Personality socket ("Shadow's starting point", `alternateClassStart`) is offered again. A candidate
+    that does not open the same start leaves 88 of the build's 155 passives unallocated in its frame: that row carries
+    a note, no score and no deltas, is never the recommendation, and the build comes back whole."""
+    result = evaluate_item(candidate, real_pob_engine, build_path=str(STAGE_CONTEXT))
     assert result["ok"] is True
-    slots = {row["pob_slot"] for row in result["slot_comparisons"]}
-    assert "Jewel 54127" not in slots
-    diagnostics = result.get("jewel_socket_diagnostics") or {}
-    assert diagnostics.get("excluded_connectivity_risky_socket_count", 0) >= 1
+    row = _split_row(result)
+    assert row["unallocated_passives"] == {"code": PASSIVES_UNALLOCATED, "count": 88}
+    outcome = row["evaluation_outcome"]
+    assert outcome["verdict"] == "UNSUPPORTED"
+    assert outcome["final_score"] is None
+    assert outcome["primary_deltas"] == [] and outcome["all_deltas"] == []
+    assert [reason["code"] for reason in outcome["evaluation_quality_reasons"]] == [PASSIVES_UNALLOCATED]
+    detail = outcome["evaluation_quality_reasons"][0]["detail"]
+    assert detail.startswith("Split Personality") and "holds 88 allocated passives" in detail
+    assert result["recommendation"]["pob_slot"] != SPLIT_SOCKET
+    assert result["slot_comparisons"][-1]["pob_slot"] == SPLIT_SOCKET
+    for each in result["slot_comparisons"]:
+        assert each["restore"]["pass"] is True, each["pob_slot"]
+    assert result["jewel_socket_diagnostics"]["excluded_connectivity_risky_socket_count"] == 0
+
+
+def test_a_split_personality_of_the_same_class_is_compared(real_pob_engine):
+    """The same start keeps every passive allocated: an ordinary comparison, no note."""
+    result = evaluate_item(_split_personality("Shadow"), real_pob_engine, build_path=str(STAGE_CONTEXT))
+    assert result["ok"] is True
+    row = _split_row(result)
+    assert "unallocated_passives" not in row
+    assert row["evaluation_outcome"]["verdict"] != "UNSUPPORTED"
+    assert row["evaluation_outcome"]["final_score"] is not None
+    assert row["restore"]["pass"] is True
 
 
 def test_repeated_evaluation_stable_on_previously_failing_fixture(real_pob_engine):

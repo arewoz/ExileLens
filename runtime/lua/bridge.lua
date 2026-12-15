@@ -722,15 +722,18 @@ local function jewel_socket_is_connectivity_risky(slot)
 	if item == nil or item.jewelData == nil then
 		return false
 	end
-	-- Two distinct PoB mechanics both make other passives' allocation depend
-	-- on this jewel's presence (see `PassiveSpec.lua:1442-1460`,
-	-- `BuildAllDependsAndPaths`): `intuitiveLeapLike` ("Passives in Radius can
-	-- be Allocated without being connected") and `alternateClassStart` ("Can
-	-- Allocate Passive Skills from the <Class>'s starting point", e.g. "Split
-	-- Personality"). Both kinds restore exactly since `repair_allocated_nodes`
-	-- also puts back the weapon set of the passives; leaving these sockets out
-	-- of Item Check is kept as it was. See docs/POB2_ENGINE_CONTRACT.md.
-	return item.jewelData.intuitiveLeapLike == true or item.jewelData.alternateClassStart ~= nil
+	-- Two PoB mechanics make other passives' allocation depend on this jewel's
+	-- presence (see `PassiveSpec.lua:1442-1460`, `BuildAllDependsAndPaths`):
+	-- `intuitiveLeapLike` ("Passives in Radius can be Allocated without being
+	-- connected") and `alternateClassStart` ("Can Allocate Passive Skills from
+	-- the <Class>'s starting point", e.g. "Split Personality"). Both restore
+	-- exactly since `repair_allocated_nodes` also puts back the weapon set of
+	-- the passives. Only `intuitiveLeapLike` sockets stay out of Item Check. An
+	-- `alternateClassStart` socket is measured: a candidate that does not open
+	-- the same start leaves the passives behind it unallocated in its frame,
+	-- which the app sees in the candidate's `tree_nodes` and reports instead of
+	-- a verdict. See docs/POB2_ENGINE_CONTRACT.md.
+	return item.jewelData.intuitiveLeapLike == true
 end
 
 -- Every allocated jewel-socket slot name, in deterministic (ascending node id)
