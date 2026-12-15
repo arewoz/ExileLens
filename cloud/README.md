@@ -90,7 +90,8 @@ reports, privacy scans and the telemetry/Patreon separation.
 ## Deploying staging / production (owner steps; nothing here uses real IDs)
 
 `wrangler.toml` top level is local-only. `[env.staging]` and `[env.production]` redeclare their
-D1 binding with a **placeholder** `database_id`; replace it after creating the database.
+D1 bindings (`TELEMETRY_DB`, `PATREON_DB`) with their own `database_id`; a placeholder must be replaced after creating
+the database. The manual deploy workflow stops if either one is not a real id (`scripts/check-database-ids.mjs`).
 
 ```
 npx wrangler login

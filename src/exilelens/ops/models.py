@@ -11,6 +11,8 @@ class GateVerdict(str, Enum):
     PASS = "PASS"
     WARN = "WARN"
     BLOCKED = "BLOCKED"
+    #: The check had nothing to look at, so it says nothing. Never counted as passed.
+    NOT_RUN = "NOT RUN"
 
 
 class CompatibilityStatus(str, Enum):

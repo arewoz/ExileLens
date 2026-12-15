@@ -124,6 +124,8 @@ class ReleaseGateReport:
     blockers: list[CheckResult] = field(default_factory=list)
     warnings: list[CheckResult] = field(default_factory=list)
     passed: list[CheckResult] = field(default_factory=list)
+    #: Checks of the built package in a run without one. They do not block, and they are not evidence either.
+    not_run: list[CheckResult] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -132,6 +134,7 @@ class ReleaseGateReport:
             "blockers": [item.to_dict() for item in self.blockers],
             "warnings": [item.to_dict() for item in self.warnings],
             "passed": [item.to_dict() for item in self.passed],
+            "not_run": [item.to_dict() for item in self.not_run],
         }
 
     def format_text(self) -> str:
@@ -146,17 +149,34 @@ class ReleaseGateReport:
             for item in self.warnings:
                 sev = item.severity.value if item.severity else "P2"
                 lines.append(f"  [{sev}] {item.name}: {item.detail}")
+        if self.not_run:
+            lines.append("NOT RUN:")
+            lines.extend(f"  {item.name}: {item.detail}" for item in self.not_run)
         return "\n".join(lines)
 
 
+class GitError(RuntimeError):
+    """git gave no answer. Its empty output must not read as "clean tree" or "no tag"."""
+
+
 def _git(root: Path, *args: str) -> str:
-    result = subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise GitError(f"git could not be started: {exc}") from exc
+    if result.returncode != 0:
+        reason = (result.stderr or "").strip().splitlines()
+        raise GitError(f"git {args[0]} failed ({result.returncode}): {reason[0] if reason else 'no message'}")
     return result.stdout.strip()
+
+
+def _not_run(name: str) -> CheckResult:
+    return CheckResult(name, GateVerdict.NOT_RUN, detail="needs a built package (--require-artifact)")
 
 
 def _version_files_coherent(root: Path) -> CheckResult:
@@ -255,18 +275,20 @@ def _whats_new_release_date(root: Path, *, required: bool = False, today: Any = 
 
 
 def _release_tag_coherent(root: Path) -> CheckResult:
-    tag = _git(root, "describe", "--tags", "--exact-match")
-    if not tag:
+    try:
+        tags = _git(root, "tag", "--points-at", "HEAD").split()
+    except GitError as exc:
+        return CheckResult("release_tag", GateVerdict.BLOCKED, Severity.P0, str(exc))
+    if not tags:
         return CheckResult("release_tag", GateVerdict.PASS, detail="HEAD has no exact release tag")
-    normalized = tag[1:] if tag.startswith("v") else tag
-    if normalized != __version__:
+    if __version__ not in {tag.removeprefix("v") for tag in tags}:
         return CheckResult(
             "release_tag",
             GateVerdict.BLOCKED,
             Severity.P0,
-            f"tag {tag!r} != canonical version {__version__!r}",
+            f"tag {', '.join(tags)} != canonical version {__version__!r}",
         )
-    return CheckResult("release_tag", GateVerdict.PASS, detail=f"tag {tag}")
+    return CheckResult("release_tag", GateVerdict.PASS, detail=f"tag v{__version__}")
 
 
 def _compatibility(root: Path) -> list[CheckResult]:
@@ -327,7 +349,10 @@ def _p0_registry(root: Path) -> CheckResult:
 
 
 def _dirty_tree(root: Path, *, allow_dirty: bool) -> CheckResult:
-    porcelain = _git(root, "status", "--porcelain")
+    try:
+        porcelain = _git(root, "status", "--porcelain")
+    except GitError as exc:
+        return CheckResult("git_tree", GateVerdict.BLOCKED, Severity.P1, str(exc))
     if not porcelain:
         return CheckResult("git_tree", GateVerdict.PASS, detail="clean")
     if allow_dirty:
@@ -432,7 +457,7 @@ def _distribution_files(root: Path, *, required: bool = False) -> CheckResult:
                 problems.append(f"dist/ExileLens/third_party_licenses/{inner} differs from {rel}")
     if problems:
         return CheckResult("distribution_files", GateVerdict.BLOCKED, Severity.P0, "; ".join(problems))
-    return CheckResult("distribution_files", GateVerdict.PASS, detail="license material is documented, consistent with the lock and packaged")
+    return CheckResult("distribution_files", GateVerdict.PASS, detail="license material is documented and consistent with the lock" + ("; packaged byte for byte" if required else ""))
 
 
 def _gpl_only_qt(root: Path, *, required: bool = False) -> CheckResult:
@@ -562,7 +587,7 @@ def _expected_artifact(root: Path, *, required: bool = False) -> CheckResult:
 
 def _artifact_provenance(root: Path, *, required: bool = False) -> CheckResult:
     if not required:
-        return CheckResult("artifact_provenance", GateVerdict.PASS, detail="not required pre-build")
+        return _not_run("artifact_provenance")
     stamp_path = root / "dist" / "ExileLens" / "build_stamp.json"
     if not stamp_path.is_file():
         return CheckResult(
@@ -579,7 +604,10 @@ def _artifact_provenance(root: Path, *, required: bool = False) -> CheckResult:
         return CheckResult("artifact_provenance", GateVerdict.BLOCKED, Severity.P0, f"invalid build_stamp.json: {exc}")
     if not isinstance(stamp, dict):
         return CheckResult("artifact_provenance", GateVerdict.BLOCKED, Severity.P0, "build_stamp.json must be an object")
-    head = _git(root, "rev-parse", "HEAD")
+    try:
+        head = _git(root, "rev-parse", "HEAD")
+    except GitError as exc:
+        return CheckResult("artifact_provenance", GateVerdict.BLOCKED, Severity.P0, str(exc))
     stamp_commit = str(stamp.get("git_commit") or "").strip().lower()
     if not head or stamp_commit != head:
         return CheckResult(
@@ -619,7 +647,7 @@ def _spec_audit(root: Path) -> CheckResult:
 def _artifact_executables(root: Path, *, required: bool = False) -> CheckResult:
     """POST-BUILD: both executables carry the one canonical version, and binary_manifest.json covers both byte-for-byte."""
     if not required:
-        return CheckResult("artifact_executables", GateVerdict.PASS, detail="not required pre-build (pre-build checks the configuration only)")
+        return _not_run("artifact_executables")
     import json
     import re
 
@@ -655,9 +683,11 @@ def _artifact_executables(root: Path, *, required: bool = False) -> CheckResult:
     else:
         if manifest.get("schema_version") != 2:
             problems.append("binary_manifest.json is not schema 2 (both executables recorded)")
-        head = _git(root, "rev-parse", "HEAD")
-        if manifest.get("git_commit") != head:
-            problems.append("binary_manifest.json git_commit != HEAD")
+        try:
+            if manifest.get("git_commit") != _git(root, "rev-parse", "HEAD"):
+                problems.append("binary_manifest.json git_commit != HEAD")
+        except GitError as exc:
+            problems.append(f"binary_manifest.json git_commit cannot be compared: {exc}")
         if manifest.get("application_version") != __version__:
             problems.append("binary_manifest.json application_version != canonical version")
         pin = root / ".python-version"
@@ -688,7 +718,7 @@ def _artifact_executables(root: Path, *, required: bool = False) -> CheckResult:
 def _artifact_leak_scan(root: Path, *, required: bool = False) -> CheckResult:
     """POST-BUILD: no developer path, key material, token-like string or development host in the package. Categories and counts only."""
     if not required:
-        return CheckResult("artifact_leak_scan", GateVerdict.PASS, detail="not required pre-build")
+        return _not_run("artifact_leak_scan")
     from exilelens.ops.leak_scan import scan_package
 
     dist = root / "dist" / "ExileLens"
@@ -707,7 +737,7 @@ def _artifact_qt_and_dependencies(root: Path, *, required: bool = False) -> Chec
     (separate files in _internal\\PySide6, none inside ExileLens.exe), and the other bundled runtime components are the ones the
     notices describe (OpenSSL versions, cffi/pycparser, Python runtime, MSVC runtime, font, Lua support files)."""
     if not required:
-        return CheckResult("artifact_qt_and_dependencies", GateVerdict.PASS, detail="not required pre-build")
+        return _not_run("artifact_qt_and_dependencies")
     import re
 
     from exilelens.ops.pe_version import read_version_strings
@@ -851,7 +881,7 @@ def _cloud_config(root: Path) -> CheckResult:
 def _packaged_update_trust(root: Path, *, required: bool = False) -> CheckResult:
     """Ask the packaged binary itself which update keys it trusts (proves no test-key fallback shipped)."""
     if not required:
-        return CheckResult("packaged_update_trust", GateVerdict.PASS, detail="not required pre-build")
+        return _not_run("packaged_update_trust")
     import json
     import tempfile
 
@@ -882,7 +912,7 @@ def _packaged_update_trust(root: Path, *, required: bool = False) -> CheckResult
 def _packaged_whats_new(root: Path, *, required: bool = False) -> CheckResult:
     """Ask the packaged binary itself to load its release notes (proves the data file was bundled and is readable)."""
     if not required:
-        return CheckResult("packaged_whats_new", GateVerdict.PASS, detail="not required pre-build")
+        return _not_run("packaged_whats_new")
     import json
     import tempfile
 
@@ -938,5 +968,6 @@ def evaluate_release_gate(
     blockers = [item for item in checks if item.status == GateVerdict.BLOCKED]
     warnings = [item for item in checks if item.status == GateVerdict.WARN]
     passed = [item for item in checks if item.status == GateVerdict.PASS]
+    not_run = [item for item in checks if item.status == GateVerdict.NOT_RUN]
     verdict = GateVerdict.BLOCKED if blockers else GateVerdict.PASS
-    return ReleaseGateReport(verdict=verdict, blockers=blockers, warnings=warnings, passed=passed)
+    return ReleaseGateReport(verdict=verdict, blockers=blockers, warnings=warnings, passed=passed, not_run=not_run)

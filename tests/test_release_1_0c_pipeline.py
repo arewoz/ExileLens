@@ -3,7 +3,9 @@ secrets, credential hardening, concurrency and truthful naming. Static (text/str
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -100,11 +102,38 @@ def test_provenance_script_requires_the_single_build_output():
     assert '"--updater-built", required=True' in script
 
 
+# --- the job that signs runs no test dependency ---------------------------------------------------------------------------
+
+
+def test_the_release_job_installs_nothing_but_the_hash_locked_build_dependencies():
+    jobs = _job_blocks(RELEASE)
+    assert set(jobs) == {"regressions", "release"}
+    release = jobs["release"]
+    assert "secrets.EXILELENS_UPDATE_SIGNING_KEY_B64" in release and "environment: production-release" in release
+    for token in ("pip install", "requirements-ci", "release-regressions", "pytest"):
+        assert token not in release, token
+    # The one install left is build_exe.ps1 -> release_python_preflight.ps1, with --require-hashes (checked above).
+
+
+def test_the_regressions_job_has_no_secret_no_write_access_and_gates_the_release():
+    jobs = _job_blocks(RELEASE)
+    regressions, release = jobs["regressions"], jobs["release"]
+    for token in ("secrets.", "environment:", "github.token", "GH_TOKEN", "upload-artifact", "actions/cache"):
+        assert token not in regressions, token
+    assert "    permissions:\n      contents: read\n" in regressions
+    assert "packaging/requirements-ci.txt" in regressions and "exilelens.ops.cli release-regressions" in regressions
+    assert "ref: ${{ github.sha }}" in regressions and "ref: ${{ github.sha }}" in release  # the same commit
+    assert _steps(regressions)[0].startswith("Reject dispatches outside main")
+    header = release.split("    steps:\n", 1)[0]
+    assert "    needs: regressions\n" in header and "if:" not in header  # a failed or skipped run stops the release
+
+
 # --- production-secret hardening ----------------------------------------------------------------------------------------
 
 
 def test_main_only_guards_exist_everywhere_production_secrets_are_reachable():
-    assert "refs/heads/main" in RELEASE and _steps(RELEASE)[0].startswith("Reject dispatches outside main")
+    assert "refs/heads/main" in RELEASE
+    assert all(_steps(job)[0].startswith("Reject dispatches outside main") for job in _job_blocks(RELEASE).values())
     jobs = _job_blocks(SIGNING)
     assert "environment:" not in jobs["validate-test-signing"]
     prod = jobs["validate-production-signing"]
@@ -140,10 +169,58 @@ def test_cloudflare_credentials_are_step_scoped_not_job_scoped():
     header = deploy.split("    steps:\n", 1)[0]
     assert "secrets." not in header  # not visible to npm ci / typecheck / tests
     holders = [s.split("\n", 1)[0] for s in _steps(CLOUD) if "secrets.CLOUDFLARE_API_TOKEN" in s]
-    assert holders == ["Require credentials and a real database id", "Apply D1 migrations (remote, additive only)", "Deploy Worker"]
+    assert holders == ["Require credentials and real database ids", "Apply D1 migrations (remote, additive only)", "Deploy Worker"]
     for step in _steps(CLOUD):
         if step.startswith(("Install locked dependencies", "Typecheck and test")):
             assert "secrets." not in step
+
+
+def _check_database_ids(tmp_path: Path, toml: str, env: str = "staging") -> subprocess.CompletedProcess[str]:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    (tmp_path / "wrangler.toml").write_text(toml, encoding="utf-8")
+    script = ROOT / "cloud" / "scripts" / "check-database-ids.mjs"
+    return subprocess.run(
+        [node, str(script)], cwd=tmp_path, env={**os.environ, "TARGET_ENV": env}, capture_output=True, text=True, check=False
+    )
+
+
+def test_the_deploy_checks_both_databases_before_it_installs_or_migrates_anything():
+    names = [s.split("\n", 1)[0] for s in _steps(CLOUD)]
+    step = next(s for s in _steps(CLOUD) if s.startswith("Require credentials and real database ids"))
+    assert "node scripts/check-database-ids.mjs" in step
+    assert names.index("Require credentials and real database ids") < names.index("Install locked dependencies")
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_the_committed_database_ids_are_real(tmp_path, env):
+    result = _check_database_ids(tmp_path, _read("cloud/wrangler.toml"), env)
+    assert result.returncode == 0, result.stderr
+
+
+REAL_ID = "397de737-5811-446d-acf2-b236241ed37a"
+
+
+@pytest.mark.parametrize("broken", ["TELEMETRY_DB", "PATREON_DB"])
+@pytest.mark.parametrize(
+    "value",
+    ["00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000001", "REPLACE_ME", None],
+)
+def test_a_placeholder_or_missing_id_of_either_database_stops_the_deploy(tmp_path, broken, value):
+    blocks = []
+    for name in ("TELEMETRY_DB", "PATREON_DB"):
+        chosen = value if name == broken else REAL_ID
+        blocks.append(f'[[env.staging.d1_databases]]\nbinding = "{name}"\n' + (f'database_id = "{chosen}" # note\n' if chosen else f'# database_id = "{REAL_ID}"\n'))
+    toml = "\n".join(blocks) + f'\n[env.production]\n[[env.production.d1_databases]]\nbinding = "{broken}"\ndatabase_id = "{REAL_ID}"\n'
+    result = _check_database_ids(tmp_path, toml)
+    assert result.returncode == 1 and broken in result.stderr
+
+
+def test_a_missing_database_block_or_environment_stops_the_deploy(tmp_path):
+    only_one = f'[[env.staging.d1_databases]]\nbinding = "TELEMETRY_DB"\ndatabase_id = "{REAL_ID}"\n'
+    assert "PATREON_DB" in _check_database_ids(tmp_path, only_one).stderr
+    assert _check_database_ids(tmp_path, only_one, env="production").returncode == 1
 
 
 def test_signing_key_acl_lets_the_runner_delete_it_in_the_always_cleanup_step():
