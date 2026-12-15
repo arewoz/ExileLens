@@ -2,7 +2,6 @@
 
 Only PoB is missing: ``FakeEngine.replaying_bridge()`` answers with what the real bridge said for this build and item
 (``tests/bridge_recording.py``). The last test runs the same check through the real ``Engine`` and its worker protocol.
-Restore verification is tested as it works today; what it does not verify yet (PB-03) is not pinned here.
 """
 
 from __future__ import annotations
@@ -197,6 +196,47 @@ def test_a_deferred_restore_that_fails_suppresses_the_finished_result(engine) ->
     _id, payload, error = _run(engine)
     assert payload is None and error is engine.restore_error
     assert engine.finalize_calls == 1 and engine.loaded_source is None
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [(name, ["changed"]) for name in ("active_item_set_id", "tree_nodes", "weapon_set_alloc", "jewels")],
+)
+def test_a_deferred_restore_that_left_another_build_gives_no_result_and_names_what_differs(engine, field, value) -> None:
+    def damage(raw: dict[str, Any]) -> None:
+        raw["restored"]["fingerprint"] = {**raw["restored"]["fingerprint"], field: value}
+
+    engine.bridge_edits["finalize_transaction"] = damage
+    request_id, payload, error = _run(engine)
+    assert request_id == 17 and payload is None and isinstance(error, RestoreFailed)
+    assert error.details["reason"] == "RESTORE_FINGERPRINT_MISMATCH"
+    assert error.details["mismatched_fields"] == [field]                        # the name, never the player's build
+    assert engine.loaded_source is None
+    # The next check loads the build again instead of measuring from the damaged one.
+    del engine.bridge_edits["finalize_transaction"]
+    _id, payload, error = _run(engine)
+    assert payload is not None and error is None
+    assert len(engine.load_calls) == 2
+
+
+def test_the_restored_build_is_compared_with_the_true_one_not_with_an_overridden_baseline(engine) -> None:
+    engine.bridge_answers["evaluate_item_slots_deferred"] = "evaluate_item_slots_override"
+    measured = replay("evaluate_item_slots_override")["baseline"]["fingerprint"]
+
+    def defer_restore(raw: dict[str, Any]) -> None:                             # the recorded one restored immediately
+        del raw["restored"]
+        raw["restore"] = {"status": "DEFERRED"}
+
+    engine.bridge_edits["evaluate_item_slots_deferred"] = defer_restore
+    assert measured != replay("finalize_transaction")["restored"]["fingerprint"]
+    _id, payload, error = _run(engine)
+    assert payload is not None and error is None
+
+    def keep_override(raw: dict[str, Any]) -> None:
+        raw["restored"]["fingerprint"] = measured
+
+    engine.bridge_edits["finalize_transaction"] = keep_override
+    _id, payload, error = _run(engine)
+    assert payload is None and isinstance(error, RestoreFailed)
 
 
 # --- the same check over the real client -------------------------------------------------------------------------------

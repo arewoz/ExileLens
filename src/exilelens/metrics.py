@@ -179,7 +179,8 @@ def _delta_pair(current: float, candidate: float) -> dict[str, float | None]:
     absolute = candidate - current
     percent = None
     if current not in (0, 0.0):
-        percent = (candidate / current - 1.0) * 100.0
+        # Relative to the size of the baseline: -20 improving to -10 is +50%, not -50%.
+        percent = absolute / abs(current) * 100.0
     return {
         "current": current,
         "candidate": candidate,

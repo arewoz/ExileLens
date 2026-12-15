@@ -5060,7 +5060,9 @@
      "$block": "6b3be97106"
     },
     "context": "MAP",
-    "restore_status": {
+    "restore": {
+     "equipment_match": true,
+     "metrics_match": true,
      "status": "OK"
     },
     "restored": {
@@ -5078,8 +5080,7 @@
       "item_raw": "Item Class: Rings\nRarity: Rare\nExample Loop\nSapphire Ring\n--------\nRequirements:\nLevel: 60\n--------\nItem Level: 80\n--------\n+24% to Cold Resistance (implicit)\n--------\n+95 to maximum Life\n+30% to Fire Resistance\nAdds 10 to 20 Cold Damage to Attacks\n",
       "slot": "Ring 1"
      }
-    ],
-    "tolerance": 0.5
+    ]
    },
    "result": {
     "baseline": {
@@ -5108,11 +5109,7 @@
     },
     "restore": {
      "equipment_match": true,
-     "fingerprint_match": true,
      "metrics_match": true,
-     "pass": true
-    },
-    "restore_status": {
      "status": "OK"
     },
     "restored": {
@@ -5141,6 +5138,8 @@
     },
     "context": "MAP",
     "restore": {
+     "equipment_match": true,
+     "metrics_match": true,
      "status": "OK"
     },
     "restored": {
@@ -5880,6 +5879,8 @@
     },
     "context": "MAP",
     "restore": {
+     "equipment_match": true,
+     "metrics_match": true,
      "status": "OK"
     },
     "restored": {
@@ -6613,6 +6614,8 @@
     },
     "context": "MAP",
     "restore": {
+     "equipment_match": true,
+     "metrics_match": true,
      "status": "OK"
     },
     "restored": {
@@ -8867,11 +8870,7 @@
     "context": "MAP",
     "restore": {
      "equipment_match": true,
-     "fingerprint_match": true,
      "metrics_match": true,
-     "pass": true
-    },
-    "restore_status": {
      "status": "OK"
     },
     "restored": {
@@ -8885,12 +8884,17 @@
    "params": {},
    "result": {
     "restore": {
+     "equipment_match": true,
+     "metrics_match": true,
      "status": "OK"
     },
     "restored": {
      "$block": "046a4307e9"
     },
-    "status": "OK"
+    "status": "OK",
+    "true_baseline": {
+     "$block": "f2db6ed4ed"
+    }
    }
   },
   "finalize_transaction_idle": {
@@ -10544,7 +10548,7 @@
    "params": {
     "context": "MAP",
     "path": "recorded-build.xml",
-    "revision": "1797329009852255700:48494:6314e3e792352b86"
+    "revision": "1797344357002145500:48494:6314e3e792352b86"
    },
    "result": {
     "build": {
@@ -11418,7 +11422,7 @@
      "$block": "5a0663d849"
     },
     "reloaded": true,
-    "revision": "1797329009852255700:48494:6314e3e792352b86"
+    "revision": "1797344357002145500:48494:6314e3e792352b86"
    }
   },
   "parse_item": {

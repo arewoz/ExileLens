@@ -1,8 +1,7 @@
 """``worker.decorate_*`` on answers recorded from the real bridge (``tests/bridge_recording.py``).
 
 ``restore.pass`` is what Item Check trusts before it shows a number. Its rule is tested on the recorded transaction and on the
-same transaction with one thing not restored. Where the bridge does not verify anything yet (``pass`` as a constant in the
-slot-cleared and gear-plan answers, metrics compared with a wide tolerance), the tests say so instead of pinning it.
+same transaction with one thing not restored.
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ from exilelens.metrics import normalize_metrics
 from tests.bridge_recording import replay
 
 SLOTS = ["Ring 1", "Ring 2"]
+VERIFIED = {"status": "OK", "equipment_match": True, "fingerprint_match": True, "metrics_match": True, "pass": True}
 
 
 def _assert_block(block: dict[str, Any]) -> None:
@@ -39,9 +39,7 @@ def _assert_life_delta(delta: dict[str, Any], before: dict[str, Any], after: dic
 
 def test_a_verified_batch_passes_and_every_slot_has_its_own_delta() -> None:
     result = worker.decorate_item_slot_evaluation(replay("evaluate_item_slots"))
-    assert result["restore"] == {
-        "status": "OK", "equipment_match": True, "fingerprint_match": True, "metrics_match": True, "pass": True,
-    }
+    assert result["restore"] == VERIFIED
     _assert_block(result["baseline"])
     _assert_block(result["restored"])
     assert [entry["slot"] for entry in result["slots"]] == SLOTS
@@ -60,10 +58,33 @@ def _other_item_set(raw: dict[str, Any]) -> None:
     raw["restored"]["fingerprint"] = {**raw["restored"]["fingerprint"], "active_item_set_id": "other"}
 
 
+def _unverified_metrics(raw: dict[str, Any]) -> None:
+    raw["restore"] = {**raw["restore"], "metrics_match": False}
+
+
+def _nothing_verified(raw: dict[str, Any]) -> None:
+    raw["restore"] = {"status": "OK", "pass": True}                 # a claim without what was compared
+
+
+@pytest.mark.parametrize("damage", [_drop_equipment, _other_item_set, _unverified_metrics, _nothing_verified])
+@pytest.mark.parametrize(("call", "decorate"), [
+    ("evaluate_item_slots", worker.decorate_item_slot_evaluation),
+    ("evaluate_candidate", worker.decorate_evaluation),
+    ("evaluate_slot_cleared", worker.decorate_slot_cleared),
+    ("evaluate_gear_plan", worker.decorate_gear_plan_evaluation),
+    ("finalize_transaction", worker.decorate_restored_block),
+])
+def test_every_measurement_passes_only_when_everything_came_back(call, decorate, damage) -> None:
+    assert decorate(replay(call))["restore"] == VERIFIED
+    raw = replay(call)
+    damage(raw)
+    assert decorate(raw)["restore"]["pass"] is False
+
+
 @pytest.mark.parametrize(
     ("damage", "failed"), [(_drop_equipment, "equipment_match"), (_other_item_set, "fingerprint_match")],
 )
-def test_a_batch_that_did_not_come_back_does_not_pass(damage, failed) -> None:
+def test_a_batch_that_did_not_come_back_names_what_is_missing(damage, failed) -> None:
     raw = replay("evaluate_item_slots")
     damage(raw)
     restore = worker.decorate_item_slot_evaluation(raw)["restore"]
@@ -126,17 +147,11 @@ def test_variants_share_one_verified_transaction_without_sharing_objects() -> No
         _assert_life_delta(worse["delta"], second["baseline"], worse["candidate"])
 
 
-def test_a_single_candidate_follows_the_same_restore_rule() -> None:
+def test_a_single_candidate_is_compared_with_the_worn_item() -> None:
     result = worker.decorate_evaluation(replay("evaluate_candidate"))
     for name in ("baseline", "candidate", "restored"):
         _assert_block(result[name])
     _assert_life_delta(result["delta"], result["baseline"], result["candidate"])
-    assert result["restore"]["pass"] is True
-
-    for damage in (_drop_equipment, _other_item_set):
-        raw = replay("evaluate_candidate")
-        damage(raw)
-        assert worker.decorate_evaluation(raw)["restore"]["pass"] is False
 
 
 def test_a_weapon_set_pob_will_not_activate_has_no_measurement() -> None:
@@ -151,6 +166,7 @@ def test_a_finalized_transaction_carries_the_restored_state() -> None:
     _assert_block(result["restored"])
     baseline = worker.decorate_item_slot_evaluation(replay("evaluate_item_slots_deferred"))["baseline"]
     assert result["restored"]["fingerprint_hash"] == baseline["fingerprint_hash"]
+    assert result["true_baseline"]["fingerprint_hash"] == baseline["fingerprint_hash"]
     assert worker.decorate_restored_block(replay("finalize_transaction_idle")) == {"status": "IDLE"}
 
 
@@ -162,19 +178,13 @@ def test_a_cleared_slot_is_compared_with_the_worn_item() -> None:
     for name in ("baseline", "cleared", "restored"):
         _assert_block(result[name])
     _assert_life_delta(result["delta"], result["baseline"], result["cleared"])
-    # Not asserted: ``restore.pass`` is a constant in this answer (PB-03), so it proves nothing yet.
 
 
-def test_a_gear_plan_is_decorated_and_a_failure_of_the_bridge_is_kept() -> None:
+def test_a_gear_plan_is_compared_with_the_worn_items() -> None:
     result = worker.decorate_gear_plan_evaluation(replay("evaluate_gear_plan"))
     for name in ("baseline", "final", "restored"):
         _assert_block(result[name])
     _assert_life_delta(result["delta"], result["baseline"], result["final"])
-    assert result["restore"]["fingerprint_match"] is True and result["restore"]["metrics_match"] is True
-
-    raw = replay("evaluate_gear_plan")
-    raw["restore"] = {**raw["restore"], "pass": False}
-    assert worker.decorate_gear_plan_evaluation(raw)["restore"]["pass"] is False
 
 
 # --- build, metrics, effects -------------------------------------------------------------------------------------------
