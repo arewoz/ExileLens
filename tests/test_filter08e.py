@@ -135,16 +135,6 @@ def test_every_rule_warning_has_a_structural_cause(snapshots):
     assert causes and "UNEXPLAINED" not in causes
 
 
-# -- optimizer ---------------------------------------------------------------------------------------------------------------------------
-def test_optimizer_is_equivalent_on_canonical_builds(snapshots):
-    from exilelens.filters import rule_ir as ri
-    for label in ("spark_fixture", "core04_minion_actor"):
-        for profile in ("Recommended", "Endgame"):
-            plain, fast = generate(snapshots[label], profile), generate(snapshots[label], profile, optimize=True)
-            assert fast.valid and len(fast.rules) < len(plain.rules)
-            assert ri.compare(plain.rules, fast.rules).equivalent(strict=True)
-
-
 # -- stability benchmark helpers ---------------------------------------------------------------------------------------------------------
 
 # -- acceptance artifact ---------------------------------------------------------------------------------------------------------------

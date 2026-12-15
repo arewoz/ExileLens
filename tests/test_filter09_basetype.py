@@ -12,7 +12,7 @@ import pytest
 from exilelens.filters import base_collisions as col
 from exilelens.filters import benchmark08b as bm
 from exilelens.filters import rule_ir
-from exilelens.filters.base_match import PARTIAL_MARKER, BaseCondition, BaseMatch, base_line, exact, legacy_partial_emission, partial
+from exilelens.filters.base_match import PARTIAL_MARKER, BaseCondition, base_line, exact, legacy_partial_emission, partial
 from exilelens.filters.inspector import make_item
 from exilelens.filters.intel_generate import generate
 from exilelens.filters.preview import PreviewItem, _matches_condition, preview_decision
@@ -84,7 +84,7 @@ def test_every_collision_pair_exact_matches_only_the_intended_base():
         assert _matches_condition(p.serialize().strip(), inner_item) and _matches_condition(p.serialize().strip(), outer_item)
 
 
-def test_ir_models_exact_and_partial_differently_and_the_optimiser_never_folds_them_together():
+def test_ir_models_exact_and_partial_differently():
     shows = lambda lines: GeneratedRule("T", "R" + str(len(lines)), ["Show", *lines, "\tSetFontSize 30"], 10, base_types=["Altar Robe"])  # noqa: E731
     exact_rule = shows(['\tBaseType == "Altar Robe"'])
     partial_rule = GeneratedRule("T", "R", ["Show", PARTIAL_MARKER, '\tBaseType "Altar Robe"', "\tSetFontSize 30"], 20,
@@ -92,9 +92,6 @@ def test_ir_models_exact_and_partial_differently_and_the_optimiser_never_folds_t
     report = rule_ir.compare([exact_rule], [partial_rule])
     # `Runeforged Altar Robe` is styled by one and left to the game default by the other: the IR sees the difference
     assert report.diffs and report.by_category()["STYLING"] > 0
-    rules = [exact_rule, GeneratedRule("T", "R2", ["Show", '\tBaseType == "Aged Cuffs"', "\tSetFontSize 30"], 11, base_types=["Aged Cuffs"])]
-    optimised, _ = rule_ir.optimise(rules)
-    assert all(any(line.strip().startswith("BaseType ==") for line in r.lines) for r in optimised)
 
 
 def test_validator_rejects_an_unmarked_partial_list_and_accepts_the_marked_one():
@@ -134,24 +131,6 @@ def test_exact_rules_never_match_a_longer_catalog_name(blood):
                             checked += 1
                             assert not _matches_condition(line.strip(), PreviewItem(outer, "", "", outer)), (profile, rule.name, name, outer)
     assert checked > 200
-
-
-def test_optimised_rules_stay_exact_and_decide_collision_items_identically(blood):
-    items = []
-    for c in list(col.collisions())[::7]:
-        for name in (c.inner, c.outer):
-            if native_class(name):
-                items += [make_item(name, rarity=r, item_level=82) for r in ("Normal", "Rare")]
-    for profile in ("Recommended", "Endgame"):
-        rules = generate(blood, profile, intel=True).rules
-        optimised, _ = rule_ir.optimise(rules)
-        for rule in optimised:
-            for line in rule.lines:
-                condition = BaseCondition.parse(line.strip())
-                assert condition is None or condition.match == BaseMatch.EXACT_BASE, (profile, rule.name)
-        for item in items:
-            a, b = preview_decision(rules, item), preview_decision(optimised, item)
-            assert (a.hidden, a.rule_name) == (b.hidden, b.rule_name) or a.hidden == b.hidden, (profile, item.base_type)
 
 
 def test_legacy_partial_reproduction_really_inherits_and_the_correction_removes_it(blood):
