@@ -33,6 +33,7 @@ class FakeUser32:
         self.posted: list[int] = []
         self.foreground = 0
         self.cursor = (10, 10)
+        self.input_tick = 1000  # GetLastInputInfo: the time of the last input the system saw, from any device
         self.install_gate: threading.Event | None = None
         self.refuse_install = False
 
@@ -98,6 +99,10 @@ class FakeUser32:
         point._obj.x, point._obj.y = self.cursor
         return 1
 
+    def GetLastInputInfo(self, info: Any) -> int:  # noqa: N802
+        info._obj.dwTime = self.input_tick
+        return 1
+
     def GetForegroundWindow(self) -> int:  # noqa: N802
         return self.foreground
 
@@ -130,6 +135,7 @@ class FakeUser32:
         from exilelens.platform.windows.low_level_keyboard import KBDLLHOOKSTRUCT
 
         event = KBDLLHOOKSTRUCT(vkCode=vk, dwExtraInfo=extra_info)
+        self.input_tick += 1
         return self.hook_proc(WH_KEYBOARD_LL)(0, WM_KEYDOWN if down else WM_KEYUP, ctypes.addressof(event))
 
     def foreground_event(self, hwnd: int) -> None:
