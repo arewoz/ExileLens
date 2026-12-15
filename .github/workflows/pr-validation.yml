@@ -280,3 +280,50 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python scripts/ci_skip_budget.py --suite unit --junit (Join-Path $env:RUNNER_TEMP 'unit-junit.xml')
           if ($LASTEXITCODE -ne 0) { throw 'A test was skipped that tests/ci_skip_allowlist.json does not allow.' }
+
+  lint:
+    # Ruff with the rules in pyproject.toml: pyflakes (F) in full; bugbear (B) and blind except (BLE) in full for new
+    # files, with a per-file baseline for the files that had findings when the rules came in.
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install the ruff pinned in requirements-ci.txt
+        run: python -m pip install --disable-pip-version-check "$(grep -E '^ruff==' packaging/requirements-ci.txt)"
+
+      - name: Run ruff
+        run: python -m ruff check . --output-format github
+
+  type-check-items:
+    # mypy on exilelens.items (the verdict policy), configured in pyproject.toml. Advisory until it is clean: the job
+    # shows its errors but does not fail the run. Make it blocking (drop continue-on-error) once it passes.
+    name: Type check items (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install the mypy pinned in requirements-ci.txt
+        run: python -m pip install --disable-pip-version-check "$(grep -E '^mypy==' packaging/requirements-ci.txt)"
+
+      - name: Run mypy on exilelens.items
+        run: python -m mypy
