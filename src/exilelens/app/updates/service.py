@@ -103,6 +103,8 @@ class UpdateService(QObject):
         self._availability: UpdateAvailability | None = None
         self._verified_manifest: VerifiedUpdateManifest | None = None
         self._verified_envelope: dict | None = None
+        # What the running download is for. A check can verify a newer release before it ends.
+        self._downloading: tuple[VerifiedUpdateManifest, dict | None] | None = None
         self._ready: ReadyUpdate | None = None
         self._session_started = False
         self.last_install_result: UpdateResult | None = None
@@ -308,7 +310,8 @@ class UpdateService(QObject):
             return False
         destination = download_cache_dir() / manifest.artifact.filename
         self.download_state_changed.emit("downloading")
-        return self.downloader.start_background(
+        previous, self._downloading = self._downloading, (manifest, self._verified_envelope)
+        started = self.downloader.start_background(
             url=manifest.artifact.url,
             destination=destination,
             expected_size=manifest.artifact.size,
@@ -316,6 +319,9 @@ class UpdateService(QObject):
             on_progress=lambda done, total: self.download_progress.emit(done, total),
             on_finished=self._download_finished.emit,
         )
+        if not started:
+            self._downloading = previous  # an earlier download is still running
+        return started
 
     def begin_restart_and_update(self, *, parent_pid: int, restart_after_update: bool = True) -> bool:
         """Stage the verified package and hand off to the external updater (job contract v2).
@@ -663,6 +669,8 @@ class UpdateService(QObject):
         self._maybe_prestage()
 
     def _finish_download(self, result: object) -> None:
+        downloaded, envelope = self._downloading or (None, None)
+        self._downloading = None
         if isinstance(result, DownloadError):
             self.settings.update_last_error = str(result)
             save_settings(self.settings)
@@ -677,16 +685,31 @@ class UpdateService(QObject):
             return
         self.settings.update_last_error = ""
         save_settings(self.settings)
-        manifest, envelope = self._verified_manifest, self._verified_envelope
-        if manifest is not None and envelope is not None:
+        current = self._verified_manifest
+        # Without a verified release (it was withdrawn, or the newest one failed verification) the file is not offered.
+        if current is not None and downloaded is not None and envelope is not None:
             try:
-                write_ready_record(envelope, manifest)
+                write_ready_record(envelope, downloaded)
             except OSError:
                 logger.exception("update_ready_record_write_failed")
+        if current is None or downloaded != current:
+            self._offer_after_superseded_download()
+            return
         self.download_state_changed.emit("ready")
-        if self.last_download_mode == "auto" and manifest is not None:
-            self.auto_update_ready.emit(manifest.version)
+        if self.last_download_mode == "auto":
+            self.auto_update_ready.emit(current.version)
         self._maybe_prestage()
+
+    def _offer_after_superseded_download(self) -> None:
+        """The finished package is not the release on offer: go back to offering that one."""
+        logger.info("update_download_superseded")
+        self.download_state_changed.emit("")
+        availability = self._availability
+        if self._verified_manifest is None or availability is None:
+            return
+        if availability.remote.version > availability.installed:
+            self.state_changed.emit("available", str(availability.remote.version))
+            self._maybe_auto_download()
 
     def _emit_known_state(self) -> None:
         remote = ExileLensVersion.parse(getattr(self.settings, "update_latest_version", ""))

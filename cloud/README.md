@@ -114,9 +114,9 @@ version and leave the new columns and tables in place.
 The optional `RL_INGEST` Rate Limiting binding is a commented block per environment; whether it is
 available on the Free plan must be verified by the owner before enabling it.
 
-Cron (usage statistics): `17 * * * *` hourly. At 03:xx UTC it aggregates yesterday into `metrics_daily`, then applies
-retention; other hours run only a small bounded retention pass. Deletes are chunked (2000 rows,
-at most 25 rounds per table) and capped at 45 D1 queries per run to respect the Free limit of 50
+Cron (usage statistics): `17 * * * *` hourly. At 03:xx UTC it aggregates the last 9 complete days into `metrics_daily`
+(13 queries, however many days), then applies retention; other hours run only a small bounded retention pass.
+Deletes are chunked (2000 rows, at most 25 rounds per table) and capped at 45 D1 queries per run to respect the Free limit of 50
 queries per invocation.
 
 Retention: usage events 30 d, install activity 120 d, aggregates 13 months, error groups 12 months
@@ -375,9 +375,10 @@ whatever Cloudflare login the owner already has. `--min-cohort` defaults to 20 f
 | `update_failure_rate` | update download and install outcome shares |
 
 Notes on interpretation: usage `active_installs` is counted by the day the server received a batch;
-event-based metrics by the event's own hour. Events that arrive after the nightly aggregation
-(late client flushes) are visible in raw tables for 30 days but are not added to that day's
-aggregate. Diagnostic and usage ids are unrelated, so error and usage numbers can never be joined.
+event-based metrics by the event's own hour. Events may arrive up to 8 days late (the client queue waits for
+the next start); every nightly run adds them to the day they happened on, so a day is final after 9 nights. A stored
+number only grows: a later `forget` removes the raw rows, not what was already counted.
+Diagnostic and usage ids are unrelated, so error and usage numbers can never be joined.
 
 ## Error alerts on Discord (optional)
 

@@ -1,5 +1,5 @@
 /**
- * Scheduled maintenance: (1) aggregate yesterday into metrics_daily, then
+ * Scheduled maintenance: (1) aggregate the last complete days into metrics_daily, then
  * (2) delete data past retention. Aggregation ALWAYS runs before deletion.
  *
  * Free-plan budget: a Worker invocation may issue at most 50 D1 queries, so the
@@ -18,34 +18,64 @@ export const DELETE_CHUNK = 2000;
 export const MAX_ROUNDS = 25;
 export const DEFAULT_MAX_QUERIES = 45;
 
-const INS = "INSERT OR REPLACE INTO metrics_daily (day, metric, dim, value)";
-const BUCKETS = "FROM telemetry_events e, json_each(e.props, '$.buckets') b";
+/**
+ * How many complete days every nightly run counts. The app sends events late (its queue waits for the next start) and
+ * the service accepts them up to `max_event_age_hours` after they happened; one more day covers what arrived since
+ * the previous run. A night that did not run is made up for by the next one in the same way.
+ */
+export const AGGREGATE_DAYS = Math.ceil((schema.limits.max_event_age_hours as number) / 24) + 1;
 
-/** All aggregates for one UTC day (?1). Idempotent: INSERT OR REPLACE on the primary key. */
+/**
+ * One aggregate for all counted days at once, so the number of queries does not depend on the number of days.
+ * ?1 is a JSON array of UTC days. A stored value only ever grows: late events add to it, and an installation that
+ * asked to be forgotten does not change numbers that were already counted (they are anonymous).
+ */
+const aggregate = (select: string): string =>
+  `INSERT INTO metrics_daily (day, metric, dim, value) ${select}
+   ON CONFLICT (day, metric, dim) DO UPDATE SET value = MAX(value, excluded.value)`;
+
+/** One number per day, 0 for a quiet day. `count` is a scalar subquery that uses `d.value` as the day. */
+const perDay = (metric: string, count: string): string =>
+  aggregate(`SELECT d.value, '${metric}', '', (${count}) FROM json_each(?1) d WHERE true`);
+
+/** One number per day and dimension; nothing for a quiet day. */
+const perDim = (metric: string, dim: string, value: string, from: string): string =>
+  aggregate(`SELECT e.day, '${metric}', ${dim}, ${value} FROM ${from}
+   AND e.day IN (SELECT value FROM json_each(?1)) GROUP BY e.day, ${dim}`);
+
+const events = (event: string): string => `telemetry_events e WHERE e.event = '${event}'`;
+const BUCKETS = "telemetry_events e, json_each(e.props, '$.buckets') b";
+const OUTCOME = "json_extract(e.props, '$.outcome')";
+const starts = (previous: string): string =>
+  `SELECT COUNT(*) FROM ${events("app_started")} AND e.day = d.value
+     AND json_extract(e.props, '$.previous_session') = '${previous}'`;
+const installsWith = (event: string): string =>
+  `SELECT COUNT(DISTINCT e.install_hash) FROM ${events(event)} AND e.day = d.value`;
+
+/** All aggregates for the days in ?1. Running them again with the same rows changes nothing. */
 export const AGGREGATE_SQL: readonly string[] = [
-  `${INS} SELECT ?1, 'active_installs', '', COUNT(*) FROM telemetry_install_days WHERE day = ?1`,
-  `${INS} SELECT ?1, 'new_installs', '', COUNT(*) FROM telemetry_installs WHERE first_day = ?1`,
-  `${INS} SELECT ?1, 'app_version_active', app_version, COUNT(*) FROM telemetry_install_days
-     WHERE day = ?1 GROUP BY app_version`,
-  `${INS} SELECT ?1, 'events_by_name', event, COUNT(*) FROM telemetry_events WHERE day = ?1 GROUP BY event`,
-  `${INS} SELECT ?1, 'item_checks_by_verdict', json_extract(b.value, '$.verdict'), SUM(json_extract(b.value, '$.n'))
-     ${BUCKETS} WHERE e.day = ?1 AND e.event = 'item_checks_summary' GROUP BY json_extract(b.value, '$.verdict')`,
-  `${INS} SELECT ?1, 'item_checks_total', '', COALESCE(SUM(json_extract(b.value, '$.n')), 0)
-     ${BUCKETS} WHERE e.day = ?1 AND e.event = 'item_checks_summary'`,
-  `${INS} SELECT ?1, 'item_check_active_installs', '', COUNT(DISTINCT install_hash)
-     FROM telemetry_events WHERE day = ?1 AND event = 'item_checks_summary'`,
-  `${INS} SELECT ?1, 'analyze_build_active_installs', '', COUNT(DISTINCT install_hash)
-     FROM telemetry_events WHERE day = ?1 AND event = 'analyze_build_completed'`,
-  `${INS} SELECT ?1, 'unexpected_session_end', '', COUNT(*) FROM telemetry_events
-     WHERE day = ?1 AND event = 'app_started' AND json_extract(props, '$.previous_session') = 'unexpected'`,
-  `${INS} SELECT ?1, 'clean_session_end', '', COUNT(*) FROM telemetry_events
-     WHERE day = ?1 AND event = 'app_started' AND json_extract(props, '$.previous_session') = 'clean'`,
-  `${INS} SELECT ?1, 'analyze_build_by_outcome', json_extract(props, '$.outcome'), COUNT(*) FROM telemetry_events
-     WHERE day = ?1 AND event = 'analyze_build_completed' GROUP BY json_extract(props, '$.outcome')`,
-  `${INS} SELECT ?1, 'update_install_by_outcome', json_extract(props, '$.outcome'), COUNT(*) FROM telemetry_events
-     WHERE day = ?1 AND event = 'update_install_completed' GROUP BY json_extract(props, '$.outcome')`,
-  `${INS} SELECT ?1, 'update_download_by_outcome', json_extract(props, '$.outcome'), COUNT(*) FROM telemetry_events
-     WHERE day = ?1 AND event = 'update_download_completed' GROUP BY json_extract(props, '$.outcome')`,
+  perDay("active_installs", "SELECT COUNT(*) FROM telemetry_install_days WHERE day = d.value"),
+  perDay("new_installs", "SELECT COUNT(*) FROM telemetry_installs WHERE first_day = d.value"),
+  perDim("app_version_active", "e.app_version", "COUNT(*)", "telemetry_install_days e WHERE true"),
+  perDim("events_by_name", "e.event", "COUNT(*)", "telemetry_events e WHERE true"),
+  perDim(
+    "item_checks_by_verdict",
+    "json_extract(b.value, '$.verdict')",
+    "SUM(json_extract(b.value, '$.n'))",
+    `${BUCKETS} WHERE e.event = 'item_checks_summary'`,
+  ),
+  perDay(
+    "item_checks_total",
+    `SELECT COALESCE(SUM(json_extract(b.value, '$.n')), 0) FROM ${BUCKETS}
+     WHERE e.day = d.value AND e.event = 'item_checks_summary'`,
+  ),
+  perDay("item_check_active_installs", installsWith("item_checks_summary")),
+  perDay("analyze_build_active_installs", installsWith("analyze_build_completed")),
+  perDay("unexpected_session_end", starts("unexpected")),
+  perDay("clean_session_end", starts("clean")),
+  perDim("analyze_build_by_outcome", OUTCOME, "COUNT(*)", events("analyze_build_completed")),
+  perDim("update_install_by_outcome", OUTCOME, "COUNT(*)", events("update_install_completed")),
+  perDim("update_download_by_outcome", OUTCOME, "COUNT(*)", events("update_download_completed")),
 ];
 
 /** UTC day string `days` days before `nowMs`. */
@@ -87,7 +117,7 @@ export function retentionRules(): RetentionRule[] {
 }
 
 export interface MaintenanceOptions {
-  /** Aggregate yesterday (default true). */
+  /** Aggregate the last AGGREGATE_DAYS complete days (default true). */
   aggregate?: boolean;
   /** Apply retention (default true). */
   retention?: boolean;
@@ -96,6 +126,7 @@ export interface MaintenanceOptions {
 }
 
 export interface MaintenanceResult {
+  /** The newest aggregated day. */
   aggregatedDay: string | null;
   deleted: Record<string, number>;
   queries: number;
@@ -111,10 +142,10 @@ export async function runMaintenance(
   const result: MaintenanceResult = { aggregatedDay: null, deleted: {}, queries: 0 };
 
   if (options.aggregate !== false) {
-    const day = utcDay(nowMs - DAY_MS);
-    await db.batch(AGGREGATE_SQL.map((sql) => db.prepare(sql).bind(day)));
+    const days = Array.from({ length: AGGREGATE_DAYS }, (_, i) => daysAgo(nowMs, i + 1));
+    await db.batch(AGGREGATE_SQL.map((sql) => db.prepare(sql).bind(JSON.stringify(days))));
     result.queries += AGGREGATE_SQL.length;
-    result.aggregatedDay = day;
+    result.aggregatedDay = daysAgo(nowMs, 1);
   }
 
   if (options.retention !== false) {
@@ -145,7 +176,7 @@ export async function runMaintenance(
 /**
  * Scheduled entry point. The heavy job (aggregate + retention) runs at 03:xx UTC;
  * other hours only run a small retention pass so backlogs drain without a big
- * burst. Never throws: a failed run is simply retried by the next trigger.
+ * burst. Never throws: the next trigger continues retention, the next night also counts the days a failed one missed.
  */
 export async function runScheduled(env: TelemetryEnv, scheduledTimeMs: number): Promise<void> {
   const heavy = new Date(scheduledTimeMs).getUTCHours() === 3;
