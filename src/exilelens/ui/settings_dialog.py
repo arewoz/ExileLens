@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QMoveEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -100,6 +103,70 @@ class _GeometryLockedDialog(QDialog):
         super().closeEvent(event)
 
 
+@dataclass(frozen=True)
+class _ProbeResult:
+    ok: bool
+    text: str
+    #: The resolved folder a worker was started from; empty when none was.
+    verified_pob_path: str = ""
+
+
+class _EngineProbe:
+    """One connection test: boots a worker of its own in ``pob_path``, loads ``build_path`` when given, and stops it.
+
+    Runs on its own thread and is deliberately not a Qt object: it knows nothing about the dialog, which polls ``result``.
+    So the dialog can be closed or deleted at any moment; ``cancel`` then stops the worker at once.
+    """
+
+    def __init__(self, pob_path: str, build_path: str = "") -> None:
+        self.result: _ProbeResult | None = None
+        self._pob_path = pob_path
+        self._build_path = build_path
+        self._engine: Engine | None = None
+        self._cancelled = False
+        threading.Thread(target=self._run, name="exilelens-setup-test", daemon=True).start()
+
+    def cancel(self) -> None:
+        self._cancelled = True
+        if self._engine is not None:
+            self._engine.kill()
+
+    def _run(self) -> None:
+        try:
+            self.result = self._test_build() if self._build_path else self._test_pob()
+        except Exception as exc:  # noqa: BLE001 - shown in the dialog
+            self.result = _ProbeResult(False, f"{'Build' if self._build_path else 'PoB'} error: {exc}")
+
+    def _start_engine(self, config: PobConfig) -> Engine:
+        self._engine = engine = Engine(config, use_subprocess=True)
+        if self._cancelled:
+            engine.kill()  # cancelled before there was an engine to kill: it then refuses to start
+        return engine
+
+    def _test_pob(self) -> _ProbeResult:
+        from exilelens.config import detect_pob_identity
+
+        config = PobConfig(pob_path=Path(self._pob_path))
+        info = validate_pob_path(config)
+        with self._start_engine(config) as engine:
+            engine.ping()
+        pob_identity = detect_pob_identity(config.pob_path)
+        revision = info.get("head")
+        revision_text = f"revision {revision[:8]}" if revision else f"{info['layout']} layout"
+        version_text = f"v{pob_identity.version}" if pob_identity.status == "verified" else "version unverified"
+        return _ProbeResult(
+            True, f"PoB engine ready — {version_text} — {revision_text}", str(config.pob_path.resolve())
+        )
+
+    def _test_build(self) -> _ProbeResult:
+        config = PobConfig(pob_path=Path(self._pob_path))
+        validate_pob_path(config)
+        with self._start_engine(config) as engine:
+            result = engine.load_build(self._build_path)
+        name = (result.get("build") or {}).get("name") or Path(self._build_path).stem
+        return _ProbeResult(True, f"Build loaded: {name}", str(config.pob_path.resolve()))
+
+
 class SetupDialog(_GeometryLockedDialog):
     """First-run setup: PoB path + build file."""
 
@@ -107,6 +174,11 @@ class SetupDialog(_GeometryLockedDialog):
         super().__init__(settings, prefix="settings_dialog", parent=parent)
         self.settings = settings
         self._verified_pob_path = ""
+        self._probe: _EngineProbe | None = None
+        self._probe_done: Callable[[_ProbeResult], None] = lambda _result: None
+        self._probe_timer = QTimer(self)
+        self._probe_timer.setInterval(50)
+        self._probe_timer.timeout.connect(self._poll_probe)
         self.setWindowTitle(window_title("Setup"))
         self.setMinimumSize(480, 360)
         self.restore_geometry()
@@ -123,7 +195,7 @@ class SetupDialog(_GeometryLockedDialog):
         pob_browse = QPushButton("Browse…")
         pob_browse.clicked.connect(self._browse_pob)
         pob_test = QPushButton("Test")
-        pob_test.clicked.connect(self._test_pob)
+        pob_test.clicked.connect(lambda: self._test_pob())
         pob_row.addWidget(pob_browse)
         pob_row.addWidget(pob_test)
         form.addRow("Path of Building installation:", pob_row)
@@ -164,6 +236,11 @@ class SetupDialog(_GeometryLockedDialog):
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
+        #: Off while a connection test runs: it is about what these show now. Cancel stays available.
+        self._locked_during_test = (
+            self._pob_edit, pob_browse, pob_test, self._build_edit, build_browse, build_test,
+            buttons.button(QDialogButtonBox.StandardButton.Ok),
+        )
 
     def _browse_pob(self) -> None:
         from exilelens.ui.setup_dialog import pick_pob_directory
@@ -182,44 +259,63 @@ class SetupDialog(_GeometryLockedDialog):
         if path:
             self._build_edit.setText(path)
 
-    def _test_pob(self) -> bool:
-        try:
-            config = PobConfig(pob_path=Path(self._pob_edit.text().strip()))
-            info = validate_pob_path(config)
-            with Engine(config, use_subprocess=True) as engine:
-                engine.ping()
-            self._verified_pob_path = str(config.pob_path.resolve())
-            from exilelens.config import detect_pob_identity
+    # --- connection test (off the GUI thread) -------------------------------------------------------------------------
 
-            pob_identity = detect_pob_identity(config.pob_path)
-            revision = info.get("head")
-            revision_text = f"revision {revision[:8]}" if revision else f"{info['layout']} layout"
-            if pob_identity.status == "verified":
-                version_text = f"v{pob_identity.version}"
-            else:
-                version_text = "version unverified"
-            self._status.setText(f"PoB engine ready — {version_text} — {revision_text}")
-            return True
-        except Exception as exc:
-            self._verified_pob_path = ""
-            self._status.setText(f"PoB error: {exc}")
-            return False
+    def _start_probe(self, probe: _EngineProbe, done: Callable[[_ProbeResult], None]) -> None:
+        self._probe = probe
+        self._probe_done = done
+        self._status.setText("Testing… this can take a few seconds.")
+        self._set_testing(True)
+        self._probe_timer.start()
+
+    def _set_testing(self, testing: bool) -> None:
+        for widget in self._locked_during_test:
+            widget.setEnabled(not testing)
+
+    def _poll_probe(self) -> None:
+        probe = self._probe
+        if probe is None or probe.result is None:
+            return
+        result, done = probe.result, self._probe_done
+        self._stop_probe()
+        self._status.setText(result.text)
+        done(result)
+
+    def _stop_probe(self) -> None:
+        self._probe_timer.stop()
+        probe, self._probe = self._probe, None
+        if probe is not None:
+            probe.cancel()  # does nothing to a test that has finished
+            self._set_testing(False)
+
+    def done(self, result: int) -> None:
+        """OK, Cancel and the close button all end here: a running test is stopped and its result dropped."""
+        self._stop_probe()
+        super().done(result)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        self._stop_probe()
+        super().closeEvent(event)
+
+    def _test_pob(self, then: Callable[[bool], None] | None = None) -> None:
+        def tested(result: _ProbeResult) -> None:
+            self._verified_pob_path = result.verified_pob_path
+            if then is not None:
+                then(result.ok)
+
+        self._start_probe(_EngineProbe(self._pob_edit.text().strip()), tested)
 
     def _test_build(self) -> None:
         build_path = self._build_edit.text().strip()
         if not build_path:
             self._status.setText("Select a build file first.")
             return
-        try:
-            config = PobConfig(pob_path=Path(self._pob_edit.text()))
-            validate_pob_path(config)
-            with Engine(config, use_subprocess=True) as engine:
-                result = engine.load_build(build_path)
-                name = (result.get("build") or {}).get("name") or Path(build_path).stem
-            self._verified_pob_path = str(config.pob_path.resolve())
-            self._status.setText(f"Build loaded: {name}")
-        except Exception as exc:
-            self._status.setText(f"Build error: {exc}")
+
+        def tested(result: _ProbeResult) -> None:
+            if result.ok:
+                self._verified_pob_path = result.verified_pob_path
+
+        self._start_probe(_EngineProbe(self._pob_edit.text().strip(), build_path), tested)
 
     def _accept(self) -> None:
         pob = self._pob_edit.text().strip()
@@ -227,13 +323,23 @@ class SetupDialog(_GeometryLockedDialog):
         if not pob or not build:
             QMessageBox.warning(self, "Setup", "Both PoB path and build file are required.")
             return
-        if self._verified_pob_path != str(Path(pob).resolve()) and not self._test_pob():
+        if self._verified_pob_path == str(Path(pob).resolve()):
+            self._finish_accept(pob, build)
+            return
+
+        def tested(ok: bool) -> None:
+            if ok:
+                self._finish_accept(pob, build)
+                return
             QMessageBox.warning(
                 self,
                 "Setup",
                 "Path of Building could not start. Choose the installation folder containing Launch.lua and lua51.dll.",
             )
-            return
+
+        self._test_pob(tested)
+
+    def _finish_accept(self, pob: str, build: str) -> None:
         from exilelens.app.setup_status import check_build_file
 
         build_check = check_build_file(build)

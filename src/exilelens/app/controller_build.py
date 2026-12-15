@@ -192,6 +192,11 @@ class BuildMixin:
             engine_state=state.value,
         )
         self._publish_active_build_status()
+        held = self._deferred_evaluation
+        if held is not None and held.request_id == self._latest_request_id:
+            # Invalidating the presentation above also hid the window of the Item Check that waits for this very load.
+            # Show it again, as waiting; a window the player closed stays closed (OverlayVisibilityState).
+            self._begin_eval_feedback(held.request_id)
 
     def _wait_for_pob_idle(self, timeout_ms: int = 180_000) -> None:
         from PySide6.QtWidgets import QApplication

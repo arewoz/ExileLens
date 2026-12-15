@@ -87,6 +87,9 @@ class SubprocessWorkerClient:
     not the answer to the current request is skipped instead of shifting every later answer.
     """
 
+    #: Set by ``kill``: the process is stopped on purpose and stays stopped.
+    _killed = False
+
     def __init__(
         self,
         config: PobConfig | None = None,
@@ -143,6 +146,8 @@ class SubprocessWorkerClient:
             creationflags=CREATE_NO_WINDOW,
         )
         self._proc = proc
+        if self._killed:
+            proc.kill()  # ``kill`` came while the process was being created and found none
         self._responses = queue.Queue()
         threading.Thread(target=self._pump_stdout, args=(proc, self._responses), name="pob-worker-stdout", daemon=True).start()
         threading.Thread(target=self._pump_stderr, args=(proc,), name="pob-worker-stderr", daemon=True).start()
@@ -234,12 +239,29 @@ class SubprocessWorkerClient:
 
     def _unhealthy(self, message: str, *, method: str, not_running: bool = False) -> WorkerUnhealthy:
         tail = self.stderr_tail[-20:]
-        # Joined text, not the list: its repr doubles every backslash of a path.
-        logger.error("pob_worker_unhealthy method=%s message=%s stderr_tail=%s", method, message, " | ".join(tail))
+        if self._killed:
+            logger.info("pob_worker_call_ended_by_kill method=%s", method)
+        else:
+            # Joined text, not the list: its repr doubles every backslash of a path.
+            logger.error("pob_worker_unhealthy method=%s message=%s stderr_tail=%s", method, message, " | ".join(tail))
         details: dict[str, Any] = {"method": method, "stderr_tail": tail}
         if not_running:
             details[WORKER_STATE] = WORKER_NOT_RUNNING
         return WorkerUnhealthy(message, details)
+
+    def kill(self) -> None:
+        """Stop the process now, from any thread and without waiting. The call in flight raises ``WorkerUnhealthy``.
+
+        ``shutdown`` still has to release the process afterwards.
+        """
+        self._killed = True
+        proc = self._proc
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            proc.kill()
+        except OSError:
+            logger.exception("pob_worker_kill_failed pid=%s", proc.pid)
 
     def _kill(self) -> None:
         proc = self._proc
@@ -256,7 +278,9 @@ class SubprocessWorkerClient:
         if not proc:
             return
         try:
-            if proc.poll() is None:
+            if self._killed:
+                proc.wait(timeout=SHUTDOWN_TIMEOUT_S)  # already told to stop: nothing is asked of it any more
+            elif proc.poll() is None:
                 self.request("shutdown", timeout_s=SHUTDOWN_TIMEOUT_S)
         except Exception:  # noqa: BLE001 - shutdown continues to the hard stop below
             logger.warning("pob_worker_graceful_shutdown_failed pid=%s", proc.pid, exc_info=True)
@@ -278,6 +302,11 @@ class SubprocessWorkerClient:
 
 
 class Engine:
+    #: Set by ``kill``: a later call must not start a worker nobody would ever stop.
+    _killed = False
+    #: The client whose worker is booting; ``_session`` is only set once it is up.
+    _booting: SubprocessWorkerClient | None = None
+
     def __init__(self, config: PobConfig | None = None, *, use_subprocess: bool = False):
         self.config = config or load_config()
         self.use_subprocess = use_subprocess
@@ -328,16 +357,36 @@ class Engine:
             return
         if self.use_subprocess:
             client = SubprocessWorkerClient(self.config)
+            self._booting = client
             try:
+                # After ``_booting`` is set, so that a ``kill`` from another thread is seen here or reaches the client.
+                self._raise_if_killed()
                 client.start()
+                self._session = client  # before ``_booting`` is cleared: ``kill`` must always find one of the two
             except Exception:
                 client.shutdown()
                 raise
-            self._session = client
+            finally:
+                self._booting = None
         else:
             session = WorkerSession(self.config)
             session.host.boot()
             self._session = session
+
+    def kill(self) -> None:
+        """Stop the worker process now, from any thread and without waiting for the call in flight.
+
+        That call raises ``WorkerUnhealthy``, and so does every later one: this engine never starts a worker again.
+        ``shutdown`` still has to be called to release the process. An in-process session cannot be interrupted.
+        """
+        self._killed = True
+        for client in (self._booting, self._session):
+            if isinstance(client, SubprocessWorkerClient):
+                client.kill()
+
+    def _raise_if_killed(self) -> None:
+        if self._killed:
+            raise WorkerUnhealthy("The Path of Building worker was stopped.", {WORKER_STATE: WORKER_NOT_RUNNING})
 
     def shutdown(self) -> None:
         if not self._session:
@@ -352,10 +401,13 @@ class Engine:
         self._loaded_revision = None
 
     def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
-        if not self._session:
+        session = self._session
+        if session is None:
+            self._raise_if_killed()
             self.start()
-        assert self._session is not None
-        return self._session.request(method, params)
+            session = self._session
+        assert session is not None
+        return session.request(method, params)
 
     def ping(self) -> dict[str, Any]:
         return self._call("ping")

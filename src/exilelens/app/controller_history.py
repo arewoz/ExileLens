@@ -76,6 +76,10 @@ class HistoryFeature(QObject):
     def record_history(self, result: dict[str, Any], *, identity: str) -> None:
         self._history.record(result, identity=identity, current=True)
 
+    def flush(self) -> bool:
+        """Wait until the history is on disk (application exit). False when it could not be written."""
+        return self._history.flush()
+
     def record_loot_review(self, result: dict[str, Any], *, baseline_identity: str) -> None:
         self._loot_review.record(result, baseline_identity=baseline_identity)
 

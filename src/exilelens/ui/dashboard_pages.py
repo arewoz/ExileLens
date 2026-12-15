@@ -750,6 +750,8 @@ class SettingsPage(ColumnPage):
         self._install_row.set_problem(pob_problem)
         reconnect = pob_problem and not not_found
         self._reconnect_btn.setVisible(reconnect)
+        # A worker is already starting: pressing again would change nothing.
+        self._reconnect_btn.setEnabled(not getattr(self.controller, "engine_booting", False))
         set_button_tier(self._reconnect_btn, "primary")
         # Change folder stays a bordered button beside a primary Reconnect (as a flat link it read as text exactly
         # when it was needed). Detect steps aside then: the folder is known, Reconnect restarts the worker, and three

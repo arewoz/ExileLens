@@ -36,7 +36,7 @@ HOLD_TIMEOUT_S = 10.0
 class FakeEngine:
     #: Public names the engine does not have: how a test steers the fake and what it can ask afterwards.
     TEST_CONTROLS = frozenset({
-        "TEST_CONTROLS", "replaying_bridge", "boot_gate", "start_error", "start_threads", "shut_down",
+        "TEST_CONTROLS", "replaying_bridge", "boot_gate", "start_error", "start_threads", "shut_down", "killed",
         "hold", "entered", "reject", "load_error", "load_calls", "load_threads", "active_loadout", "calls",
         "evaluate_error", "finalize_calls", "restore_error", "invalidate_calls", "bridge_answers", "bridge_edits",
     })
@@ -59,6 +59,7 @@ class FakeEngine:
         self.start_error: Exception | None = None
         self.start_threads: list[str] = []
         self.shut_down = False
+        self.killed = False
         # Loads: ``hold`` blocks one until released, on whichever thread calls it; ``reject`` holds sha256 values.
         self.hold: threading.Event | None = None
         self.entered = threading.Event()
@@ -115,6 +116,9 @@ class FakeEngine:
             assert gate.wait(HOLD_TIMEOUT_S), "test never released the held engine boot"
         if self.start_error is not None:
             raise self.start_error
+
+    def kill(self) -> None:
+        self.killed = True
 
     def shutdown(self) -> None:
         self.shut_down = True

@@ -14,7 +14,15 @@ from PySide6.QtCore import QPoint, QTimer
 
 from exilelens.app.item_check_lifecycle import ITEM_CHECK_USER_TIMEOUT_MS, ITEM_CHECK_WATCHDOG_MS, ItemCheckPhase
 from exilelens.app.settings import save_settings
-from exilelens.errors import EngineError, ItemUnsupported, NotPoe2Item, UnsupportedGameLanguage, WorkerUnhealthy
+from exilelens.app.scheduler import request_kind
+from exilelens.errors import (
+    EngineError,
+    ItemUnsupported,
+    NotPoe2Item,
+    UnsupportedGameLanguage,
+    WorkerUnhealthy,
+    error_log_text,
+)
 from exilelens.items.evaluation import classify_localization_failure
 from exilelens.items.language_detect import UNSUPPORTED_LANGUAGE_TITLE
 from exilelens.items.unknown_base import UNKNOWN_BASE_TITLE, is_unknown_base_error, unknown_base_message
@@ -258,6 +266,23 @@ class ItemCheckMixin:
             self._stop_item_check_watchdog(previous.request_id)
             self._item_check_lifecycle.advance(previous.request_id, ItemCheckPhase.SUPERSEDED)
         self._deferred_evaluation = request
+
+    def _hold_interrupted_item_check(self) -> None:
+        """The worker was stopped on purpose: hold the newest Item Check it had, to run it again on the next worker."""
+        scheduler = self.lane.scheduler
+        active = scheduler.active
+        checks = [item for item in scheduler.queued if request_kind(item) == "gameplay"]
+        for queued in checks:
+            scheduler.complete_by_id(queued.request_id)
+        if active is not None and request_kind(active) == "gameplay":
+            self._interrupted_request_id = active.request_id
+            checks.append(active)
+        for request in checks:
+            self._stop_item_check_watchdog(request.request_id)
+            if request.request_id != self._latest_request_id:
+                self._item_check_lifecycle.advance(request.request_id, ItemCheckPhase.SUPERSEDED)
+            elif not self._item_check_lifecycle.is_terminal(request.request_id):
+                self._defer_evaluation(request)
 
     @property
     def last_clipboard_sequence(self) -> int | None:
@@ -527,7 +552,11 @@ class ItemCheckMixin:
         self.settings.hotkey_hints_success_count = count
         if count >= 5:
             self.settings.show_hotkey_hints = False
-        save_settings(self.settings)
+        try:
+            save_settings(self.settings)
+        except OSError as exc:
+            # Only the hint counter: a locked settings file must not turn a finished check into an error.
+            logger.warning("settings_save_failed stage=hotkey_hints reason=%s", error_log_text(exc))
 
     def _paint_analyzing(self, request_id: int) -> None:
         if request_id != self._latest_request_id:
@@ -677,9 +706,15 @@ class ItemCheckMixin:
         request_gen = finishing.presentation_generation if finishing is not None else None
         is_latest = request_id == self._latest_request_id
 
-        recovery_error: WorkerUnhealthy | None = error if isinstance(error, WorkerUnhealthy) else None
+        # Stopped by restart_engine: whatever it reports, the held copy of this check runs on the next worker.
+        interrupted = request_id == self._interrupted_request_id
+        if interrupted:
+            self._interrupted_request_id = None
+        recovery_error: WorkerUnhealthy | None = error if isinstance(error, WorkerUnhealthy) and not interrupted else None
         try:
-            if is_latest:
+            if interrupted:
+                logger.info("item_check_interrupted_by_restart request_id=%s", request_id)
+            elif is_latest:
                 if error is not None:
                     message = error.message if isinstance(error, EngineError) else str(error)
                     error_title = ""

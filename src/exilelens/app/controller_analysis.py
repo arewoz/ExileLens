@@ -174,10 +174,15 @@ class AnalysisFeature(QObject):
         self._analysis_cancelled = True
         self.lane.request_yield()
 
+    def detach_tracked_loader(self) -> TrackedTreeLoader | None:
+        """Give the loader up without stopping it: the caller shuts it down. The next use creates a new one."""
+        loader, self._tracked_loader = self._tracked_loader, None
+        return loader
+
     def shutdown_tracked_loader(self) -> None:
-        if self._tracked_loader is not None:
-            self._tracked_loader.shutdown()
-            self._tracked_loader = None
+        loader = self.detach_tracked_loader()
+        if loader is not None:
+            loader.shutdown()
 
     # --- public API (forwarded by EvaluationController) -----------------------------------------------------
 

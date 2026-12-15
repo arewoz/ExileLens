@@ -101,6 +101,7 @@ def test_the_worker_stderr_tail_is_logged_as_text_and_redacted(caplog: pytest.Lo
 
 
 def _fail_boot(error: object) -> list[str]:
+    from exilelens.app.build_state import BuildInfo
     from exilelens.app.controller import EvaluationController
 
     shown: list[str] = []
@@ -108,6 +109,8 @@ def _fail_boot(error: object) -> list[str]:
         _engine_booting=True,
         _engine_error="",
         _recovery_reload=None,
+        _boot_again=False,
+        build_info=BuildInfo(),
         settings=SimpleNamespace(pob_path=""),
         engine_failed=SimpleNamespace(emit=shown.append),
     )
