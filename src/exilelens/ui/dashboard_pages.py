@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from exilelens.app.controller import EvaluationController
 from exilelens.app.enemy_context import CONTEXT_CHOICES, describe_enemy_configuration
-from exilelens.app.settings import AppSettings, save_settings
+from exilelens.app.settings import AppSettings, known_market_league, save_settings
 from exilelens.ui import theme
 from exilelens.ui.components import Disclosure, SegmentedControl, StatusValue, make_button
 from exilelens.ui.dashboard_widgets import (
@@ -936,7 +936,7 @@ class SettingsPage(ColumnPage):
             MarketAccessState.AVAILABLE: "Market prices on",
             MarketAccessState.PROVIDER_NOT_AUTHORIZED: "Market prices unavailable",
         }.get(state, "Market prices off")
-        saved = str(self.settings.market_league or "").strip()
+        saved = known_market_league(self.settings)
         if not saved:
             return f"{live} · league not resolved yet"
         mode = str(self.settings.market_league_mode or "AUTO").upper()

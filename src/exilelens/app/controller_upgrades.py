@@ -134,7 +134,9 @@ class UpgradesFeature(QObject):
         try:
             resolution = self._price.resolve_price_check_league(allow_network=False)
             context = getattr(resolution, "context", None)
-            if getattr(resolution, "resolved", False) and context is not None:
+            # A league that needs the player's confirmation is a guess: no link is built for it, the page asks instead.
+            confirmed = not getattr(resolution, "needs_confirmation", False)
+            if getattr(resolution, "resolved", False) and confirmed and context is not None:
                 league = str(getattr(context, "league", "") or "")
                 league_source = str(getattr(resolution, "source", "") or "")
         except Exception:  # noqa: BLE001 - the league only names the search; never block it

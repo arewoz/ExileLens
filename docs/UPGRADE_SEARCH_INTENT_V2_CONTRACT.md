@@ -44,14 +44,14 @@ Result fields, as normalised by `exilelens.upgrade.trade_weights.parse_trade_wei
 | Field | Kind | Meaning |
 |---|---|---|
 | `slot`, `pob_slot`, `physical_slot` | | `physical_slot` is `Weapon 1 Swap` when weapon set II is active. |
-| `current_item` | | `{name, base, rarity}` of the equipped item, or none. Item text is not returned. |
+| `current_item` | | `{name, base, rarity, explicit_mods}` of the equipped item, or none. `explicit_mods` are its explicit lines with rolls applied (`{line, tag}`; `tag` is `fractured`, `desecrated`, `crafted` or empty), for the minimum. The rest of the item text is not returned. |
 | `item_category`, `item_category_query` | | PoB's category and the trade category (`accessory.ring`). |
 | `weights` | MEASURED | Every trade mod PoB tested, ranked by PoB, with `weight` and `mean_stat_diff`. |
 | `query` | MEASURED | PoB's own trade search body: a weighted group, its minimum, category, rarity, mirrored. Data only. |
 | `equipped_score` | MEASURED | The equipped item's PoB score, computed the way PoB computes it before halving it into the default minimum. |
 | `pob_minimum` | MEASURED | The minimum PoB put in its query (half of `equipped_score`). |
 | `axes.base`, `axes.blank_item` | MEASURED | Build outputs as loaded, and with the slot holding a mod-less item of the current base. |
-| `axes.per_mod` | MEASURED | Outputs with each mod alone at a mid roll, plus the tested roll `value`. |
+| `axes.per_mod` | MEASURED | Outputs with each mod alone at a mid roll, plus the tested roll `value` and the trade stat's `text`. |
 | `diagnostics` | | Calc count, timings, affix quality, the before/after comparison (`restore.ok`). |
 
 Errors:
@@ -78,7 +78,7 @@ Modes (owner decision 5):
 
 | Mode | Label | Weights | Minimum on the weighted sum |
 |---|---|---|---|
-| `BETTER_FOR_BUILD` | Stronger build | PoB's own, for the build's primary damage stat and TotalEHP (1.0 / 0.5) | `beat_current` on (default): the equipped item's PoB score plus "Better by at least" (`margin_pct`, default 5). Off: PoB's default, half that score. |
+| `BETTER_FOR_BUILD` | Stronger build | PoB's own, for the build's primary damage stat and TotalEHP (1.0 / 0.5) | `beat_current` on (default): the equipped item's own Sum, `margin_pct` percent higher ("Better by at least", default 5). Off: none. |
 | `FIX_MY_BUILD` | Fix gaps | Deficit points a mod closes per roll unit, from Build Priorities `fix_first` | 30 % of the open deficit, at most 40 points (HEURISTIC). The switch does not apply. |
 
 "Best value" is not offered: it needs price evidence ExileLens does not have.
@@ -99,18 +99,26 @@ Key fields:
 | `hard_constraints` | Floors measured with the slot emptied: the resistance this slot provides, the attribute shortfall, Spirit. Resistances and attributes become an `and` group of pseudo filters in both modes (`in_trade_filter`); Spirit is checked by Item Check only. |
 | `fix_targets` | Deficits to close, measured with the slot emptied. A deficit that emptying the slot already closes, or that no mod here moves (a pinned resistance), is dropped with a note. |
 | `retrieval.weights` | The weights the search uses, cut to the filter budget. |
-| `retrieval.minimum` | `{value, source, beat_current, margin_pct, equipped_score, pob_default}`. `source` is `EQUIPPED_ITEM_SCORE`, `EQUIPPED_ITEM_SCORE_PLUS_MARGIN`, `POB_DEFAULT` or `HEURISTIC_DEFICIT_FRACTION`. |
+| `retrieval.minimum` | `{value, source, beat_current, margin_pct, equipped_sum, equipped_points, equipped_score, pob_default}`. `source` is `EQUIPPED_ITEM_SUM`, `NO_COUNTED_MODS`, `EQUIPPED_MODS_UNKNOWN`, `NO_MINIMUM`, `REDUCED_SEARCH` or `HEURISTIC_DEFICIT_FRACTION`; only the first and the last come with a value. PoB's `equipped_score` and `pob_default` are kept for reference and never used. |
 | `notes` | Every dropped target, fallback and truncation, in words. |
 | `network` | Always `false`. |
 
-When the equipped item has no positive PoB score (empty slot) and the margin is 0, the stricter minimum falls back to
-PoB's default and says so in `notes`. With a margin, an empty slot's minimum is the margin alone.
+**The minimum uses the same measure as the weights (MK-01, owner decision 2026-12-15).** The trade site's Sum is
+`weight x roll` added over the searched stats. `judge_weights.sum_minimum` computes that Sum for the equipped item, over
+the weights the search really sends (after the filter budget, with learned weights when they are on), so an item a little
+better than the equipped one always passes. The saturation is in the weights already. Until 1.1.6 the minimum was PoB's
+measurement of the whole item without saturation, base, implicit and runes included; for weapons that was often more than
+twice what any item's Sum could reach, and the search came back empty.
+
+- Not counted: base, implicit and rune stats; mods the search does not name; fractured, desecrated and crafted mods
+  (the trade site keeps them under their own stat ids). Leaving a mod out can only lower the minimum.
+- "10% reduced X" counts as -10 under "#% increased X", and a "(Local)" stat matches the item line without that word
+  (`upgrade/mod_values.py`, shared with the learned weights).
+- An equipped item none of whose mods count (an empty slot, some uniques) sets no minimum (`NO_COUNTED_MODS`).
 
 **Better by at least (owner report 2026-12-06, HEURISTIC).** With the minimum equal to the equipped item's score, the
-search returned near-equal items first, because the trade site may sort a `gzip` link by price (M1). The margin raises the
-minimum by `MARGIN_POINTS_PER_PCT` (10) points per percent: PoB scores are in 0.1 % units of the weighted output against
-the blank item, so +5 % is about 5 % more damage, 10 % more EHP, or a mix. Choices are Any (0), +5 % (default), +10 % and
-+20 %. Changing it recomposes the link locally, without a new PoB run. It applies to Stronger build with the switch on; Fix
+search returned near-equal items first, because the trade site may sort a `gzip` link by price (M1). The margin asks for a
+Sum that many percent above the equipped item's own. Choices are Any (0), +5 % (default), +10 % and +20 %. Changing it recomposes the link locally, without a new PoB run. It applies to Stronger build with the switch on; Fix
 gaps and the smaller search ignore it.
 
 **Resistances stay hard filters (tried and reverted 2026-12-06).** Another PoB-based upgrade tool drops the resistance
@@ -159,8 +167,7 @@ change. The sort hint follows the form actually used. Check sheet with real link
 ### Smaller search ("too complex")
 
 The trade site's answer never reaches ExileLens, so the player steps down by hand. `build_intent(max_weights=N)` keeps
-the N strongest weights by |weight| and drops the minimum (`minimum.source = "REDUCED_SEARCH"`, value `None`): the
-equipped item's score counts every weight of the full search, so a minimum on fewer weights would hide real upgrades.
+the N strongest weights by |weight| and drops the minimum (`minimum.source = "REDUCED_SEARCH"`, value `None`).
 Item Check still judges each copied item. Steps: `SMALLER_SEARCH_STEPS = (30, 15, 10, 7, 5, 3)`;
 `next_smaller_search(current)` is the first step that drops at least a tenth of the current size
 (`SMALLER_SEARCH_MIN_CUT = 0.9`, so 31 or 32 stats go straight to 15), or `None`. A step at or above the full size
@@ -184,7 +191,8 @@ changing mode or a new search resets it. Shown only when a smaller step exists. 
   "Only items that beat my current ..." switch never re-runs PoB. Results of an older baseline generation are marked
   stale; queued requests are dropped on a build reload and the page shows the stale state.
 - Controller: `submit_upgrade_search(slot, mode, weapon_set=)` (gated by `BUILD_ANALYSIS`), `upgrade_context()`
-  (build identity, Analyze Build priorities only when current, league from the offline league resolver),
+  (build identity, Analyze Build priorities only when current, league from the offline league resolver; a league that
+  still `needs_confirmation` is left empty, so the page asks for it),
   `upgrade_equipment()`; signals `upgrade_search_started`, `upgrade_search_finished`, `upgrade_search_failed`.
   Failures are recorded as EL-POB-005 / EL-POB-006 (see `docs/ERROR_CODES.md`).
 - `upgrade/view.py`: board F states and wording (no build, loading, PoB not connected, QueryMods missing, PoB version
@@ -266,7 +274,9 @@ changing mode or a new search resets it. Shown only when a smaller step exists. 
 - `tests/integration/test_uf00_trade_weights_real_pob.py` (`-m integration`): ring, minion helmet, jewel socket,
   weapon set II, unknown slot, the same weights twice with the build unchanged, PoB's minimum equal to half the equipped
   score, and a hidden `QueryMods.lua` refusing before the generator is constructed.
-  The service end to end on a real build: primary metric, weights, cache hit, link with the equipped-score minimum.
+  The service end to end on a real build: primary metric, weights, cache hit, link with the equipped item's own Sum as
+  the minimum, and every slot of three builds passing its own minimum.
+- `tests/test_upgrade_minimum_equipped_sum.py`: the minimum never above the equipped item's own Sum plus the margin.
 - `tests/test_uf02_uf05_upgrade_session.py`: session grouping and ordering, overlay line wording, uncertain never an
   upgrade, item texts out of every dict, misfit and best-elsewhere, build change and "Check again", slot map kinds and
   gap headroom, the summary line, stop and resume, jewels only on request, the page's map and results, the overlay line.
