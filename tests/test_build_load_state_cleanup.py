@@ -187,3 +187,21 @@ def test_only_recent_finished_check_tracks_are_kept() -> None:
     finished = [rid for rid in range(2, 202) if registry.track(rid) is not None]
     assert finished == list(range(202 - KEPT_FINISHED_TRACKS, 202))
     assert len(registry._tracks) == KEPT_FINISHED_TRACKS + 2
+
+
+def test_a_superseded_startup_load_does_not_open_the_recovery_screen() -> None:
+    """A worker restart drops the startup load before its state is LOADING: the reload that follows reports."""
+    from exilelens.app.main import ExileLensApp
+
+    opened: list[str] = []
+    app = SimpleNamespace(
+        _startup_build_path="C:/builds/a.xml",
+        controller=SimpleNamespace(build_info=SimpleNamespace(state=BuildState.NO_BUILD)),
+    )
+    app._after_startup_build_load = lambda: opened.append("recovery")
+    ExileLensApp._on_build_load_finished(app, False, "C:/builds/a.xml", BUILD_LOAD_SUPERSEDED)
+    assert opened == []
+    assert app._startup_build_path == "C:/builds/a.xml"     # still waiting for that build's real outcome
+
+    ExileLensApp._on_build_load_finished(app, False, "C:/builds/a.xml", "PoB refused it")
+    assert opened == ["recovery"] and app._startup_build_path is None

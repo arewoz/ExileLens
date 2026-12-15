@@ -122,7 +122,7 @@ _maybe_defer_to_updater()
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
-from exilelens.app.build_state import BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BuildState
 from exilelens.app.controller import EvaluationController
 from exilelens._version import __version__
 from exilelens.branding import APP_NAME, app_icon, apply_windows_app_id
@@ -571,10 +571,12 @@ class ExileLensApp:
             return
         self._after_startup_build_load()
 
-    def _on_build_load_finished(self, ok: bool, path: str, _reason: str) -> None:
+    def _on_build_load_finished(self, ok: bool, path: str, reason: str) -> None:
         pending = self._startup_build_path
         if pending is None or path != pending:
             return
+        if reason == BUILD_LOAD_SUPERSEDED:
+            return   # not an outcome (e.g. a worker restart dropped it): the load that replaced it reports
         if self.controller is not None and self.controller.build_info.state in {BuildState.LOADING, BuildState.RELOADING}:
             return   # a refused/failed request for this build while its real load is still in flight
         self._startup_build_path = None
