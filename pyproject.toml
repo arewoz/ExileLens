@@ -30,7 +30,6 @@ ignore = ["B905"]
 # Baseline when F/B/BLE came in (review 1.1.6, N5): each file keeps only the codes it already had. Fix a file, then
 # shorten or drop its line. Special cases:
 # - app/controller.py F401: worker request types are imported through the controller by tests (re-exports).
-# - ui/overview_page.py F401: one unused import, left until the controller/overview change in flight (#183) lands.
 # - tests F811: the test imports pytest fixtures from another test module, which pyflakes reads as a redefinition.
 "scripts/filter08b_snapshots.py" = ["BLE001"]
 "scripts/filter_style_coverage.py" = ["B007"]
@@ -81,7 +80,6 @@ ignore = ["B905"]
 "src/exilelens/ui/overlay_geometry.py" = ["BLE001"]
 "src/exilelens/ui/overlay_layout.py" = ["BLE001"]
 "src/exilelens/ui/overlay_positioning.py" = ["BLE001"]
-"src/exilelens/ui/overview_page.py" = ["F401"]
 "src/exilelens/ui/tree_overlay.py" = ["BLE001"]
 "src/exilelens/ui/tree_overlay_calibration.py" = ["BLE001"]
 "src/exilelens/worker.py" = ["BLE001"]
