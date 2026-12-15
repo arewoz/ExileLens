@@ -136,7 +136,7 @@ def test_a_failed_boot_still_logs_an_engine_error_message(caplog: pytest.LogCapt
 # --- the package itself ----------------------------------------------------------------------------------------------
 
 
-def test_the_package_hides_paths_in_the_log_and_the_loadout_name(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_package_hides_paths_and_leaves_out_the_loadout_name(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     from exilelens.diagnostics import bundle
 
     log = tmp_path / "poe2value.log"
@@ -147,15 +147,15 @@ def test_the_package_hides_paths_in_the_log_and_the_loadout_name(tmp_path, monke
         encoding="utf-8",
     )
     monkeypatch.setattr(bundle, "log_path", lambda: log)
-    controller = SimpleNamespace(active_loadout=f"boss {DOUBLED}", active_item_set_id="1", settings=SimpleNamespace())
+    controller = SimpleNamespace(active_loadout="ExampleLoadout", active_item_set_id="1", settings=SimpleNamespace())
 
     payload = bundle.build_support_bundle_bytes(controller, controller.settings, reproduction_notes=f"it broke: {DOUBLED}")
 
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         texts = {name: archive.read(name).decode("utf-8") for name in archive.namelist()}
     for name, text in texts.items():
-        assert USER not in text and BUILD not in text, name
-    assert json.loads(texts["summary.json"])["path_of_building"]["active_loadout"] == "boss <path>"
+        assert USER not in text and BUILD not in text and "ExampleLoadout" not in text, name
+    assert json.loads(texts["summary.json"])["path_of_building"]["active_item_set_id"] == "1"
     assert "pob_worker_started pid=12" in texts["application.log.tail.txt"]
 
 
