@@ -14,7 +14,6 @@ import sys
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -28,8 +27,8 @@ from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
 from exilelens.app.controller import EvaluationController, EvaluationRequest
 from exilelens.app.settings import AppSettings
 from exilelens.build_source import BuildSource, read_build_source
-from exilelens.build_sources import LocalPobBuildSource
 from exilelens.errors import BuildParseFailed, WorkerUnhealthy
+from tests.fake_engine import FakeEngine
 
 pytestmark = pytest.mark.itemcheck
 
@@ -40,73 +39,6 @@ def _write_build(path: Path, name: str) -> BuildSource:
         encoding="utf-8",
     )
     return read_build_source(path)
-
-
-class _HeldEngine:
-    """Stub PoB engine. ``hold`` (when set) blocks load_build until released, on whichever thread calls it."""
-
-    boot_gate: threading.Event | None = None   # class-level: holds a replacement worker's boot (crash recovery)
-
-    def __init__(self, config=None, *, use_subprocess: bool = False) -> None:
-        self.loaded_source: BuildSource | None = None
-        self.shut_down = False
-        self.unhealthy = False
-        self.loaded_source_ref = None
-        self.loaded_revision = None
-        self.load_threads: list[str] = []
-        self.load_calls: list[str] = []
-        self.hold: threading.Event | None = None
-        self.entered = threading.Event()
-        self.reject: set[str] = set()
-        self.active_loadout = "Default"
-        self.calls: list[str] = []
-
-    def load_build(self, path: str, *, context: str, source: BuildSource) -> dict:
-        self.load_threads.append(threading.current_thread().name)
-        self.load_calls.append(source.sha256)
-        self.entered.set()
-        if self.hold is not None:
-            assert self.hold.wait(10), "test never released the held load"
-        if self.unhealthy:
-            raise WorkerUnhealthy("worker exited", {"method": "load_build"})
-        if source.sha256 in self.reject:
-            raise BuildParseFailed("worker rejected build")
-        self.loaded_source = source
-        self.loaded_source_ref = LocalPobBuildSource(path).ref
-        self.loaded_revision = SimpleNamespace(token=source.revision)
-        return {"build": {"name": Path(path).stem}}
-
-    def list_loadouts(self) -> dict:
-        return {"loadouts": [{"name": "Default"}, {"name": "Boss"}], "active": self.active_loadout}
-
-    def list_item_sets(self) -> dict:
-        return {"item_sets": [{"id": "1", "title": "Default"}], "active_id": "1"}
-
-    def set_active_loadout(self, name: str) -> dict:
-        self.calls.append(f"set_active_loadout:{name}:{threading.current_thread().name}")
-        self.active_loadout = name
-        return {}
-
-    def set_active_item_set(self, item_set_id: str) -> dict:
-        self.calls.append(f"set_active_item_set:{item_set_id}")
-        return {}
-
-    def get_metrics(self, *, context: str = "") -> dict:
-        sha = self.loaded_source.short_sha if self.loaded_source else ""
-        return {"fingerprint": {"build": sha}, "fingerprint_hash": f"fp-{sha}", "raw": {"Life": 1}}
-
-    def get_equipment(self) -> dict:
-        return {"equipment": []}
-
-    def get_build_info(self) -> dict:
-        return {"name": Path(self.loaded_source.path).stem} if self.loaded_source else {}
-
-    def start(self) -> None:
-        if _HeldEngine.boot_gate is not None:
-            assert _HeldEngine.boot_gate.wait(10), "test never released the held engine boot"
-
-    def shutdown(self) -> None:
-        self.shut_down = True
 
 
 def _minimal_snapshot(*_args, **_kwargs):
@@ -135,11 +67,11 @@ def controller_and_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     QApplication.instance() or QApplication([])
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "app-data"))
     monkeypatch.setattr(tree_mutations, "load_tree_snapshot", _minimal_snapshot)
-    _HeldEngine.boot_gate = None
+    FakeEngine.boot_gate = None
     controller = EvaluationController(
         AppSettings(context="MAP", pob_path=str(tmp_path / "pob")), build_cache=BuildCache(tmp_path / "cache")
     )
-    engine = _HeldEngine()
+    engine = FakeEngine()
     controller.lane.engine = engine  # type: ignore[assignment]
     finished: list[tuple[bool, str, str]] = []
     controller.build_load_finished.connect(lambda ok, path, reason: finished.append((ok, path, reason)))
@@ -424,7 +356,7 @@ def test_a_worker_failure_during_the_reload_fails_the_load_and_the_held_check(co
     controller, engine, tmp_path = controller_and_engine
     build, submitted, errors = _ready_with_capture(controller, engine, tmp_path)
     _write_build(build, "saved-in-pob-with-more-bytes")
-    engine.unhealthy = True                                        # the restore of the last good bytes fails too
+    engine.load_error = WorkerUnhealthy("worker exited", {"method": "load_build"})                                        # the restore of the last good bytes fails too
 
     request_id = controller.submit_clipboard_text(_item(), copy_anchor_screen_px=(1, 1))
     assert _pump(lambda: _settled(controller) and errors)
@@ -469,13 +401,13 @@ def test_an_unreadable_direct_load_while_a_reload_is_in_flight_keeps_that_baseli
 # --- worker recovery ---------------------------------------------------------------------------------------------------
 
 
-def _fake_boot(monkeypatch) -> list[_HeldEngine]:
+def _fake_boot(monkeypatch) -> list[FakeEngine]:
     import exilelens.app.controller as controller_module
 
-    engines: list[_HeldEngine] = []
+    engines: list[FakeEngine] = []
 
-    def make(config, *, use_subprocess: bool = False) -> _HeldEngine:
-        engine = _HeldEngine(config, use_subprocess=use_subprocess)
+    def make(config, *, use_subprocess: bool = False) -> FakeEngine:
+        engine = FakeEngine(config, use_subprocess=use_subprocess)
         engines.append(engine)
         return engine
 
@@ -488,7 +420,7 @@ def test_worker_recovery_boots_off_the_ui_thread_holds_checks_and_reloads(contro
     controller, engine, tmp_path = controller_and_engine
     build, submitted, errors = _ready_with_capture(controller, engine, tmp_path)
     boots = _fake_boot(monkeypatch)
-    _HeldEngine.boot_gate = threading.Event()
+    FakeEngine.boot_gate = threading.Event()
     generation = controller.baseline_generation
     crash = WorkerUnhealthy("worker exited", {"method": "evaluate_item_slots"})
 
@@ -504,7 +436,7 @@ def test_worker_recovery_boots_off_the_ui_thread_holds_checks_and_reloads(contro
     assert controller._deferred_evaluation is not None and controller._deferred_evaluation.request_id == held
     assert submitted == []                                         # never reaches the dead worker
 
-    _HeldEngine.boot_gate.set()
+    FakeEngine.boot_gate.set()
     assert _pump(lambda: _settled(controller) and submitted)
     assert len(boots) == 1 and controller.engine is boots[0]
     assert controller.build_info.state is BuildState.READY
@@ -522,7 +454,7 @@ def test_worker_recovery_that_cannot_boot_reports_an_error_state(controller_and_
     _fake_boot(monkeypatch)
     failures: list[str] = []
     controller.engine_failed.connect(failures.append)
-    monkeypatch.setattr(_HeldEngine, "start", lambda self: (_ for _ in ()).throw(PobBootFailed("lua would not boot")))
+    monkeypatch.setattr(FakeEngine, "start", lambda self: (_ for _ in ()).throw(PobBootFailed("lua would not boot")))
 
     controller._attempt_recovery(WorkerUnhealthy("worker exited", {}))
     assert _pump(lambda: bool(failures))
@@ -589,7 +521,7 @@ def test_a_boot_failure_during_recovery_is_terminal_for_the_baseline_and_the_hel
         assert gate.wait(10)
         raise PobBootFailed("lua would not boot")
 
-    monkeypatch.setattr(_HeldEngine, "start", failing_start)
+    monkeypatch.setattr(FakeEngine, "start", failing_start)
     controller._attempt_recovery(WorkerUnhealthy("worker exited", {}))
     held = controller.submit_clipboard_text(_item("Held"), copy_anchor_screen_px=(1, 1))
     gate.set()
@@ -624,7 +556,7 @@ def test_a_build_change_during_the_recovery_boot_retargets_the_pending_reload(co
     controller, engine, tmp_path = controller_and_engine
     _build, _submitted, _errors = _ready_with_capture(controller, engine, tmp_path)
     boots = _fake_boot(monkeypatch)
-    _HeldEngine.boot_gate = threading.Event()
+    FakeEngine.boot_gate = threading.Event()
     other = tmp_path / "other.xml"
     _write_build(other, "other-build")
     controller.finished_log.clear()  # type: ignore[attr-defined]
@@ -632,7 +564,7 @@ def test_a_build_change_during_the_recovery_boot_retargets_the_pending_reload(co
 
     controller.change_build(str(other))                              # while the replacement worker boots
     assert controller.build_info.state is BuildState.RELOADING        # not FAILED("engine is not started")
-    _HeldEngine.boot_gate.set()
+    FakeEngine.boot_gate.set()
     assert _pump(lambda: _settled(controller) and controller.build_info.state is BuildState.READY)
     assert controller.build_info.path == str(other.resolve())
     assert controller.finished_log == [(True, str(other.resolve()), "")]  # type: ignore[attr-defined]

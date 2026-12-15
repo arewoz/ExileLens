@@ -86,7 +86,8 @@ def test_a_loaded_build_queues_the_prewarm_behind_user_visible_work(tmp_path: Pa
     from exilelens.app.controller import EvaluationController, PrewarmRequest
     from exilelens.app.scheduler import KIND_PRIORITY
     from exilelens.app.settings import AppSettings
-    from tests.test_perf01_async_build_load import _HeldEngine, _minimal_snapshot, _pump, _write_build
+    from tests.fake_engine import FakeEngine
+    from tests.test_perf01_async_build_load import _minimal_snapshot, _pump, _write_build
 
     assert KIND_PRIORITY["gameplay"] > KIND_PRIORITY["baseline"] > KIND_PRIORITY["analysis"] > KIND_PRIORITY["prewarm"]
     assert KIND_PRIORITY["prewarm"] > KIND_PRIORITY["upgrade_path"]
@@ -95,7 +96,7 @@ def test_a_loaded_build_queues_the_prewarm_behind_user_visible_work(tmp_path: Pa
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "app-data"))
     monkeypatch.setattr(tree_mutations, "load_tree_snapshot", _minimal_snapshot)
     controller = EvaluationController(AppSettings(context="MAP"), build_cache=BuildCache(tmp_path / "cache"))
-    engine = _HeldEngine()
+    engine = FakeEngine()
     engine._call = lambda method, params=None: engine.calls.append(f"call:{method}") or {}  # type: ignore[attr-defined]
     controller.lane.engine = engine  # type: ignore[assignment]
     submitted: list[object] = []
