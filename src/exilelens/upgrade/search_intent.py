@@ -49,10 +49,7 @@ MODE_STAT_RATIOS = {
 }
 FIX_MIN_FRACTION = 0.3  # HEURISTIC: a Fix gaps search wants items closing >= 30% of the open deficit ...
 FIX_MIN_CAP = 40.0      # ... but never asks one item for more than 40 deficit points.
-#: PoB's weights and the equipped score are 1000 x the weighted output ratio against a mod-less item of the same base
-#: (TradeQueryGenerator.WeightedRatioOutputs * 1000), so 10 points are about 1% of the weighted build output.
-MARGIN_POINTS_PER_PCT = 10.0
-#: "Better by at least" choices for Stronger build (percent of the weighted build output) and the page default.
+#: "Better by at least" choices for Stronger build (percent of the equipped item's own Sum) and the page default.
 MARGIN_CHOICES = (0, 5, 10, 20)
 DEFAULT_MARGIN_PCT = 5
 #: Filters the compiler adds outside the stat groups: category + rarity, mirrored, the weight group itself.
@@ -258,29 +255,18 @@ def deficit_weights(generator: Mapping[str, Any], targets: Iterable[Mapping[str,
 
 
 def better_minimum(
-    generator: Mapping[str, Any], *, beat_current: bool, margin_pct: float = 0.0
-) -> tuple[float | None, dict[str, Any], list[str]]:
-    """Weighted-sum minimum for Stronger build (owner decision 6).
+    generator: Mapping[str, Any], weights: Iterable[Mapping[str, Any]], *, beat_current: bool, margin_pct: float = 0.0
+) -> tuple[float | None, dict[str, Any]]:
+    """Weighted-sum minimum for Stronger build (owner decisions 6 and 2026-12-15).
 
-    ``beat_current`` on: the equipped item's own PoB score plus ``margin_pct`` (10 points per percent, see
-    MARGIN_POINTS_PER_PCT), so only listings that PoB's linear estimate puts that far above the current item show up.
-    The trade site may list results by price, so without a margin the first listings are the cheapest items that only
-    just match the current one. Off: PoB's default, half the current item's score.
+    ``beat_current`` on: the equipped item's own Sum over ``weights`` (the ones this search sends), ``margin_pct``
+    percent higher. The trade site may list results by price, so without a margin the first listings are the cheapest
+    items that only just match the current one. Off: no minimum.
     """
-    pob_min = generator.get("pob_minimum")
-    score = generator.get("equipped_score")
-    margin = max(0.0, float(margin_pct or 0.0)) if beat_current else 0.0
-    notes: list[str] = []
-    if beat_current and score is not None and (score > _EPS or margin > 0):
-        value = round(max(float(score), 0.0) + MARGIN_POINTS_PER_PCT * margin, 2)
-        source = "EQUIPPED_ITEM_SCORE_PLUS_MARGIN" if margin > 0 else "EQUIPPED_ITEM_SCORE"
-    else:
-        if beat_current:
-            notes.append("the equipped item has no positive PoB score, so PoB's default minimum is used")
-        value, source, margin = pob_min, "POB_DEFAULT", 0.0
-    detail = {"value": value, "source": source, "beat_current": bool(beat_current), "margin_pct": margin,
-              "equipped_score": score, "pob_default": pob_min}
-    return value, detail, notes
+    from exilelens.upgrade.judge_weights import sum_minimum
+
+    value, detail = sum_minimum(generator, weights, margin_pct=margin_pct, beat_current=beat_current)
+    return value, {**detail, "equipped_score": generator.get("equipped_score"), "pob_default": generator.get("pob_minimum")}
 
 
 # --------------------------------------------------------------------------- intent
@@ -308,7 +294,7 @@ def build_intent(
     (:mod:`exilelens.upgrade.judge_weights`); without it, or without per-mod measurements, PoB's weights are used.
 
     ``max_weights`` asks for a smaller search (the trade site said "too complex"): only the strongest weights are
-    kept and the minimum is dropped, because the current item's score counts every weight of the full search.
+    kept and the minimum is dropped.
     """
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}")
@@ -336,21 +322,15 @@ def build_intent(
             {"trade_id": f["id"], "text": texts.get(f["id"]), "weight": f["value"]["weight"], "provenance": "POB_TRADE_QUERY_GENERATOR"}
             for f in group.get("filters") or []
         ]
-        min_sum, minimum, min_notes = better_minimum(generator, beat_current=beat_current, margin_pct=margin_pct)
-        notes += min_notes
         retrieval_source = "POB_TRADE_QUERY_GENERATOR"
         if judge_profile is not None:
-            from exilelens.upgrade.judge_weights import judge_minimum, judge_weights
+            from exilelens.upgrade.judge_weights import judge_weights
             from exilelens.upgrade.slot_map import damage_axis
 
             axis = damage_axis(generator)
             aligned = judge_weights(generator, damage_axis=axis, profile=judge_profile)
             if aligned:
                 weights = aligned
-                min_sum, minimum = judge_minimum(generator, damage_axis=axis, profile=judge_profile,
-                                                 margin_pct=margin_pct, beat_current=beat_current)
-                minimum = {**minimum, "equipped_score": generator.get("equipped_score"),
-                           "pob_default": generator.get("pob_minimum")}
                 retrieval_source = "ITEM_CHECK_ALIGNED"
                 if learned_weights:
                     # Layer D: the same stats, re-weighed by the listings Item Check has judged in this search.
@@ -371,6 +351,11 @@ def build_intent(
     if reduced:
         weights = sorted(weights, key=lambda w: -abs(float(w.get("weight") or 0.0)))
         weight_budget = int(max_weights)
+    if mode != "FIX_MY_BUILD":
+        # Over the weights this search sends: the site cannot add a stat the search does not name.
+        min_sum, minimum = better_minimum(generator, weights[:weight_budget], beat_current=beat_current,
+                                          margin_pct=margin_pct)
+    if reduced:
         min_sum = None
         minimum = {**dict(minimum or {}), "value": None, "source": "REDUCED_SEARCH", "beat_current": False}
         notes.append(f"smaller search: {weight_budget} of {full_count} weights, no minimum")

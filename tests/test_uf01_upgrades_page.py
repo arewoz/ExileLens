@@ -250,7 +250,7 @@ def test_compose_search_builds_a_sorted_link_and_flips_the_minimum_without_pob()
                          beat_current=False)
     assert on["url"].startswith("https://www.pathofexile.com/trade2/search/poe2/Dawn%20of%20the%20Hunt?q=")
     assert decode_search_query(on["url"])["stats"][0]["value"]["min"] == 50.0
-    assert decode_search_query(off["url"])["stats"][0]["value"]["min"] == 25.0
+    assert "min" not in decode_search_query(off["url"])["stats"][0]["value"]
     assert on["sort_hint"] is True and on["body"]["sort"] == {"statgroup.0": "desc"}
     view = on["view"]
     assert view["status"] == "READY" and view["current_item"] == "Test Ring" and view["beat_current"] is True
@@ -259,7 +259,7 @@ def test_compose_search_builds_a_sorted_link_and_flips_the_minimum_without_pob()
     floors = {floor["text"]: floor for floor in view["floors"]}
     assert floors["Fire resistance at least 15%"]["in_search"] is True
     assert floors["Strength at least 20"]["in_search"] is True and floors["Strength at least 20"]["helper"] == ""
-    assert "current item's score" in minimum_text(view)
+    assert "current item's own modifiers" in minimum_text(view)
 
 
 def test_fix_gaps_view_lists_the_measured_gaps() -> None:
@@ -365,7 +365,7 @@ def test_switch_recomposes_locally_without_another_pob_run(qapp) -> None:
     page._beat_switch.setChecked(False)
     assert len(controller.submitted) == 1
     assert page.trade_url() != first
-    assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 25.0
+    assert "min" not in decode_search_query(page.trade_url())["stats"][0]["value"]
 
 
 def test_better_by_at_least_defaults_to_five_percent_and_recomposes_locally(qapp) -> None:
@@ -373,11 +373,11 @@ def test_better_by_at_least_defaults_to_five_percent_and_recomposes_locally(qapp
     _open_ring(page)
     controller.finish()
     assert page.margin() == 5
-    assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 100.0  # 50 + 5% x 10 points
+    assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 52.5  # the ring's own Sum, 50, + 5%
     page.set_margin(0)
     assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 50.0
     page.set_margin(20)
-    assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 250.0
+    assert decode_search_query(page.trade_url())["stats"][0]["value"]["min"] == 60.0
     assert len(controller.submitted) == 1  # no new PoB run
     page._beat_switch.setChecked(False)
     assert not page._margin_switch.isEnabled()

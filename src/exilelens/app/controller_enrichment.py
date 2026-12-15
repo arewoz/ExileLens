@@ -15,7 +15,7 @@ from PySide6.QtCore import QObject, Signal
 from exilelens.app.build_state import BuildInfo
 from exilelens.app.controller_lane import PobLane
 from exilelens.app.progress import OperationProgressHub
-from exilelens.app.settings import AppSettings, save_settings
+from exilelens.app.settings import AppSettings, known_market_league, save_settings
 from exilelens.items.history import baseline_identity
 from exilelens.items.item_check_settings import ItemCheckProSettings
 from exilelens.items.potential import UpgradePotentialAnalyzer
@@ -346,7 +346,7 @@ class EnrichmentFeature(QObject):
         return (
             bool(getattr(self.settings, "market_prices_enabled", False)),
             int(getattr(self.settings, "market_consent_version", 0) or 0),
-            str(getattr(self.settings, "market_league", "") or ""),
+            known_market_league(self.settings),
         )
 
     def market_capability(self) -> Any:

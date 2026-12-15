@@ -301,7 +301,9 @@ class MarketPage(QWidget):
         hint = ""
         if self._result:
             hint = str((self._result.get("query_plan") or {}).get("trade_site_hint") or "")
-        league = str(getattr(self.controller.settings, "market_league", "") or "").strip()
+        from exilelens.app.settings import known_market_league
+
+        league = known_market_league(self.controller.settings)
         QDesktopServices.openUrl(QUrl(official_trade_site_url(league=league, query_hint=hint)))
 
     def _copy_plan(self) -> None:

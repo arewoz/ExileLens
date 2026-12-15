@@ -15,22 +15,23 @@ where 67.5 = 50 * 1.35 maps the judge's unit signal to score points, and ``gain_
 against a mod-less item of the same base, in percent of the build with the current item (resistance points for
 chaos). A mod's gain on one axis is capped at that axis's saturation scale: the judge gives nothing beyond it.
 
-The weighted-sum minimum asks for the equipped item's own points plus the score distance to MINOR UPGRADE, so the
-trade site's Sum is a linear estimate of "Item Check would call this an upgrade". It is an estimate: mods interact and
-the judge saturates, so every listing is still judged by Item Check itself. Resistance caps and attribute
+The weighted-sum minimum is the equipped item's own Sum in the same search (:func:`sum_minimum`, owner decision
+2026-12-15): the weights times the rolls of its explicit mods, exactly what the trade site adds up for a listing. The
+Sum stays an estimate: mods interact, and an item's base, implicit and runes are outside it, so every listing is still
+judged by Item Check itself. Resistance caps and attribute
 requirements stay hard floors (see ``search_intent.preserve_floors``): never softened into weights.
 """
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+import math
+from typing import Any, Iterable, Mapping
 
 from exilelens.items.value_profiles import CONTRIBUTION_SCALES, PROFILE_WEIGHTS, ValueProfile
+from exilelens.upgrade.mod_values import equipped_values
 
 #: Judge score points per unit of weighted signal (``50 * clamp(1.35 * signal)`` in value_profiles.score_profile).
 POINTS_PER_UNIT = 50.0 * 1.35
-#: Score distance from "no change" (50) to MINOR UPGRADE (53) in evaluation_outcome's verdict bands.
-MINOR_UPGRADE_POINTS = 3.0
 #: Mods worth less than this many judge points at their tested roll are left out of the search.
 MIN_MOD_POINTS = 0.05
 #: Trade weights and the minimum are judge points x SUM_SCALE: the trade site keeps 4 decimals of a weight, and a
@@ -125,7 +126,7 @@ def judge_weights(generator: Mapping[str, Any], *, damage_axis: str, profile: An
             continue
         row = {
             "trade_id": trade_id,
-            "text": texts.get(trade_id) or mod.get("line"),
+            "text": texts.get(trade_id) or mod.get("text") or mod.get("line"),
             "weight": round(SUM_SCALE * points / roll, 4),
             "points": round(points, 2),
             "line": mod.get("line"),
@@ -138,35 +139,39 @@ def judge_weights(generator: Mapping[str, Any], *, damage_axis: str, profile: An
     return sorted(best.values(), key=lambda row: -row["points"])
 
 
-def equipped_points(generator: Mapping[str, Any], *, damage_axis: str, profile: Any) -> float | None:
-    """What the equipped item adds now, in judge points (the whole item against a mod-less item of its base)."""
-    axes = generator.get("axes") or {}
-    base, blank = axes.get("base") or {}, axes.get("blank_item") or {}
-    if not base or not blank:
-        return None
-    gains = axis_gains(blank, base, base, damage_axis=damage_axis)
-    return judge_points(gains, profile_of(profile), saturate=False)
+def equipped_sum(generator: Mapping[str, Any], weights: Iterable[Mapping[str, Any]]) -> float | None:
+    """The trade site's Sum of the equipped item in a search with ``weights``: weight x roll over its explicit mods.
 
-
-def judge_minimum(generator: Mapping[str, Any], *, damage_axis: str, profile: Any, margin_pct: float = 0.0,
-                  beat_current: bool = True) -> tuple[float | None, dict[str, Any]]:
-    """Weighted-sum minimum: the equipped item's points plus the distance to MINOR UPGRADE (or to the margin).
-
-    ``margin_pct`` keeps the page's "Better by at least" meaning: percent of damage-equivalent, converted with the
-    judge's own damage slope. It never asks for less than the MINOR UPGRADE distance.
+    The same numbers the site adds up for a listing, so base, implicit and rune stats are left out, and so is every mod
+    the search does not name. 0.0 for an empty slot; None when PoB did not report the item's mods.
     """
-    current = equipped_points(generator, damage_axis=damage_axis, profile=profile)
-    detail: dict[str, Any] = {"source": "ITEM_CHECK_MINOR_UPGRADE", "beat_current": bool(beat_current),
-                              "margin_pct": float(margin_pct or 0.0), "equipped_points": current}
-    if not beat_current or current is None:
-        detail.update({"value": None, "source": "NO_MINIMUM"})
+    weights = list(weights)
+    values = equipped_values(generator, weights)
+    if values is None:
+        return None
+    return sum(float(w["weight"]) * values.get(str(w["trade_id"]), 0.0) for w in weights)
+
+
+def sum_minimum(generator: Mapping[str, Any], weights: Iterable[Mapping[str, Any]], *, margin_pct: float = 0.0,
+                beat_current: bool = True) -> tuple[float | None, dict[str, Any]]:
+    """Weighted-sum minimum: the equipped item's own Sum, ``margin_pct`` percent higher ("Better by at least").
+
+    ``weights`` are the ones the search sends (after the filter budget). An item a little better than the equipped one
+    always passes. An equipped item none of whose mods count (empty slot, some uniques) sets no minimum.
+    """
+    current = equipped_sum(generator, weights)
+    margin = max(0.0, float(margin_pct or 0.0)) if beat_current else 0.0
+    detail: dict[str, Any] = {"value": None, "source": "NO_MINIMUM", "beat_current": bool(beat_current),
+                              "margin_pct": margin, "equipped_sum": None if current is None else round(current, 2),
+                              "equipped_points": None if current is None else current / SUM_SCALE}
+    if not beat_current:
         return None, detail
-    weights = PROFILE_WEIGHTS[profile_of(profile)]
-    per_damage_pct = POINTS_PER_UNIT * weights.primary_offense / CONTRIBUTION_SCALES["primary_offense"]
-    step = max(MINOR_UPGRADE_POINTS, float(margin_pct or 0.0) * per_damage_pct) if margin_pct else MINOR_UPGRADE_POINTS
-    # A weak equipped item can score below zero; the trade Sum of positive weights never does.
-    value = round(SUM_SCALE * max(current + step, MINOR_UPGRADE_POINTS / 2), 1)
-    detail.update({"value": value, "step_points": round(step, 2), "sum_scale": SUM_SCALE})
+    if current is None or current <= 0:
+        detail["source"] = "EQUIPPED_MODS_UNKNOWN" if current is None else "NO_COUNTED_MODS"
+        return None, detail
+    # Rounded down: the equipped item's own Sum must never fall short of the minimum by a rounding step.
+    value = math.floor(current * (1.0 + margin / 100.0) * 10.0 + 1e-6) / 10.0
+    detail.update({"value": value, "source": "EQUIPPED_ITEM_SUM"})
     return value, detail
 
 

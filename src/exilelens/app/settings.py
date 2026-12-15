@@ -153,8 +153,10 @@ class AppSettings:
     market_assist_overlay_width: int = 360
     market_assist_overlay_height: int = 420
     pinned_overlays: dict[str, Any] = field(default_factory=dict)
+    # The league the player chose, only ever written by a choice of theirs. Auto-detect keeps its last answer apart.
     market_league: str = ""
     market_league_mode: str = "AUTO"
+    market_league_detected: str = ""
     market_league_cache: list[str] = field(default_factory=list)
     market_league_cache_at: float = 0.0
     # Leagues learned from the player's own PoB builds (<Import lastLeague>), newest first. Local only.
@@ -244,6 +246,7 @@ class AppSettings:
         # Do not interrupt them solely because this field was introduced.
         if version < 21 and not completed and (data.get("first_run_complete") is True or (data.get("pob_path") and data.get("build_path"))):
             completed = ONBOARDING_VERSION
+        chosen_league, detected_league = _split_league(data)
         return cls(
             schema_version=version,
             pob_path=_resolve_pob_path(_as_str(data.get("pob_path"), "")),
@@ -298,7 +301,8 @@ class AppSettings:
             market_assist_overlay_width=_as_int(data.get("market_assist_overlay_width"), 360, minimum=1),
             market_assist_overlay_height=_as_int(data.get("market_assist_overlay_height"), 420, minimum=1),
             pinned_overlays=_as_dict(data.get("pinned_overlays")),
-            market_league=_as_str(data.get("market_league"), ""),
+            market_league=chosen_league,
+            market_league_detected=detected_league,
             market_league_mode=_normalize_league_mode(data.get("market_league_mode")),
             market_league_cache=_as_str_list(data.get("market_league_cache")),
             market_league_cache_at=_as_float(data.get("market_league_cache_at"), 0.0, minimum=0.0),
@@ -477,6 +481,29 @@ def _normalize_update_channel(raw: Any) -> str:
     the product ever offered one), so it is migrated rather than honoured; an unknown or empty value is stable too. In memory only:
     loading never writes the file, starts a check, or enables anything."""
     return "stable"
+
+
+def _split_league(data: dict[str, Any]) -> tuple[str, str]:
+    """(the player's league, the league Auto-detect found last).
+
+    Up to 1.1.6 Auto-detect wrote every league it found into ``market_league``. A file without the second field is from
+    such a version: in AUTO its league cannot be told apart from a detection, so it is read as one. It still names the
+    links until a newer detection or a choice, but never counts as the player's choice.
+    """
+    league = _as_str(data.get("market_league"), "")
+    if "market_league_detected" in data:
+        return league, _as_str(data.get("market_league_detected"), "")
+    if _normalize_league_mode(data.get("market_league_mode")) == MarketLeagueMode.PINNED.value:
+        return league, ""
+    return "", league
+
+
+def known_market_league(settings: Any) -> str:
+    """The league in use, for labels and plain links: the pinned one, else the last detected, else the saved one."""
+    chosen = str(getattr(settings, "market_league", "") or "").strip()
+    if str(getattr(settings, "market_league_mode", "") or "").upper() == MarketLeagueMode.PINNED.value:
+        return chosen
+    return str(getattr(settings, "market_league_detected", "") or "").strip() or chosen
 
 
 def _normalize_league_mode(raw: Any) -> str:

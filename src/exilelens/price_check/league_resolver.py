@@ -20,6 +20,7 @@ SOURCE_PINNED = "pinned"
 SOURCE_CHARACTER = "character"
 SOURCE_BUILD = "build"
 SOURCE_SAVED = "saved"
+SOURCE_DETECTED = "detected"
 SOURCE_LIVE_LIST = "trade2_active_league"
 SOURCE_UNKNOWN = "unknown"
 
@@ -86,6 +87,7 @@ def resolve_market_league(
     catalog: LeagueCatalog | None = None,
     leagues_fn: Callable[[], list[str]] | None = None,
     allow_network: bool = True,
+    detected_league: str | None = None,
 ) -> LeagueResolution:
     """Resolve the league for a live market search.
 
@@ -93,9 +95,10 @@ def resolve_market_league(
 
     1. an explicit PINNED user choice, which wins outright until the user changes it
     2. the current character league, then the build league, when known
-    3. the user's last confirmed league
-    4. the live active-league list
-    5. otherwise unresolved, so the caller can ask the user once
+    3. the league the user chose last (``settings_league``)
+    4. the league automatic resolution found last, from another build or character (``detected_league``)
+    5. the live active-league list: a guess, marked ``needs_confirmation``
+    6. otherwise unresolved, so the caller can ask the user once
 
     A permanent league is never selected on the user's behalf; `Standard` only ever
     becomes the league because the user picked it.
@@ -123,16 +126,19 @@ def resolve_market_league(
             logger.info("price_check_league resolved source=%s league=%s", source, cleaned)
             return _known(catalog.canonicalize(cleaned) or cleaned, source)
 
-    if saved:
-        stale = _stale_reason(saved, catalog)
-        if stale is not None:
-            logger.info(
-                "price_check_league saved league is no longer available league=%s", saved
-            )
-            return _unresolved(SAVED_LEAGUE_STALE, stale_league=saved)
-        canonical = catalog.canonicalize(saved) or saved
-        logger.info("price_check_league resolved source=%s league=%s", SOURCE_SAVED, canonical)
-        return _known(canonical, SOURCE_SAVED)
+    ended = ""
+    for candidate, source in ((saved, SOURCE_SAVED), (str(detected_league or "").strip(), SOURCE_DETECTED)):
+        if not candidate:
+            continue
+        if _stale_reason(candidate, catalog) is not None:
+            logger.info("price_check_league %s league is no longer available league=%s", source, candidate)
+            ended = ended or candidate
+            continue
+        canonical = catalog.canonicalize(candidate) or candidate
+        logger.info("price_check_league resolved source=%s league=%s", source, canonical)
+        return _known(canonical, source)
+    if ended:
+        return _unresolved(SAVED_LEAGUE_STALE, stale_league=ended)
 
     # Nothing saved. Consult the league list — cached first, network only if allowed.
     refresh = catalog.refresh(leagues_fn=leagues_fn) if allow_network else catalog.cached()
@@ -167,13 +173,13 @@ def resolve_market_league(
 
 
 def _stale_reason(league: str, catalog: LeagueCatalog) -> str | None:
-    """A saved league is stale only when we have a list and it is not in it.
+    """A saved league is stale only when we have a fresh list and it is not in it.
 
-    With no cached list — first run, or the lookup has never succeeded — the saved
-    league is trusted rather than second-guessed, so a rate-limited lookup can never
-    invalidate a league the user already confirmed.
+    With no cached list — first run, or the lookup has never succeeded — or with one past
+    its age limit, the saved league is trusted rather than second-guessed, so a lookup that
+    fails or is not allowed can never invalidate a league the user already confirmed.
     """
-    if not catalog.leagues:
+    if not catalog.leagues or catalog.is_stale:
         return None
     if catalog.knows(league):
         return None

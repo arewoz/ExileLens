@@ -17,7 +17,7 @@ from exilelens.app.controller_lane import PobLane
 from exilelens.app.external_clipboard_capture import ExternalClipboardRouter
 from exilelens.app.price_check_capture import PriceCheckCaptureCoordinator
 from exilelens.app.price_check_hotkey import PriceCheckHotkeyController
-from exilelens.app.settings import AppSettings, save_settings
+from exilelens.app.settings import AppSettings, known_market_league, save_settings
 from exilelens.items.raw_input import RawItemInput
 from exilelens.app.external_clipboard_capture import ExternalClipboardCandidate, ExternalClipboardDecision
 from exilelens.app.price_check_session import PriceCheckSession
@@ -133,7 +133,7 @@ class PriceCheckFeature(QObject):
         self._price_check_service = PriceCheckService(
             providers=build_default_price_check_providers(
                 observations_fn=self._price_check_observations,
-                league=settings.market_league,
+                league=known_market_league(settings),
                 cache=self._price_check_cache,
                 live_market_mode=_market_mode,
                 diagnostic_mode=settings.price_check_diagnostic_mode,
@@ -168,7 +168,7 @@ class PriceCheckFeature(QObject):
                     "content_hash": obs.content_hash,
                     "price_amount": price.amount if price else None,
                     "price_currency": price.currency if price else None,
-                    "league": self.settings.market_league or None,
+                    "league": known_market_league(self.settings) or None,
                 }
             )
         return rows
@@ -236,7 +236,7 @@ class PriceCheckFeature(QObject):
         if self._market_only_service is None:
             self._market_only_service = PriceCheckService(
                 providers=build_market_only_price_check_providers(
-                    league=self.settings.market_league,
+                    league=known_market_league(self.settings),
                     cache=PriceCheckCache(live_ttl_seconds=0.0),
                 ),
                 cache=PriceCheckCache(live_ttl_seconds=0.0),
@@ -248,6 +248,7 @@ class PriceCheckFeature(QObject):
     def resolve_price_check_league(self, *, allow_network: bool = True) -> LeagueResolution:
         resolution = resolve_market_league(
             settings_league=self.settings.market_league,
+            detected_league=getattr(self.settings, "market_league_detected", ""),
             settings_mode=self.settings.market_league_mode,
             character_league=self._character_league_for_price_check(),
             build_league=self._build_league_for_price_check(),
@@ -262,17 +263,17 @@ class PriceCheckFeature(QObject):
                 saved=self.settings.market_league,
             ),
         )
-        if resolution.resolved and resolution.source != MODE_PINNED.lower():
-            # Remember what automatic resolution produced so a later rate limit cannot
-            # strand the user (MARKET-01B10 section 5).
+        if resolution.resolved and resolution.source != MODE_PINNED.lower() and not resolution.needs_confirmation:
+            # Remember what automatic resolution produced so a later rate limit cannot strand the user (MARKET-01B10
+            # section 5). Never in the player's own setting, and never a guess the player has not confirmed.
             self._remember_resolved_league(resolution.context.league or "")
         return resolution
 
     def _remember_resolved_league(self, league: str) -> None:
         cleaned = str(league or "").strip()
-        if not cleaned or cleaned == self.settings.market_league:
+        if not cleaned or cleaned == getattr(self.settings, "market_league_detected", ""):
             return
-        self.settings.market_league = cleaned
+        self.settings.market_league_detected = cleaned
         self.league_catalog.write_to_settings(self.settings)
         save_settings(self.settings)
 
