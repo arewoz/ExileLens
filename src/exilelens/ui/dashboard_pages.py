@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED
 from exilelens.app.controller import EvaluationController
 from exilelens.app.enemy_context import CONTEXT_CHOICES, describe_enemy_configuration
 from exilelens.app.settings import AppSettings, known_market_league, save_settings
@@ -877,7 +878,9 @@ class SettingsPage(ColumnPage):
         awaiting = getattr(self, "_awaiting_build_path", None)
         if awaiting is None:
             return
-        self._awaiting_build_path = None      # this outcome is for the awaited build, or it was superseded
+        if reason == BUILD_LOAD_SUPERSEDED:
+            return   # a newer load reports; if it is for another build, it ends the wait below without a message
+        self._awaiting_build_path = None      # this outcome is for the awaited build, or a load of another build replaced it
         if awaiting != path:
             return
         if not ok:

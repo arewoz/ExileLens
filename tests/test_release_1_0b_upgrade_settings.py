@@ -519,8 +519,7 @@ def test_interrupted_temp_write_does_not_destroy_the_previous_valid_file(monkeyp
         raise OSError("disk full")
 
     monkeypatch.setattr(S.os, "fsync", die)
-    with pytest.raises(OSError):
-        S.save_settings(s)
+    assert S.save_settings(s) is False      # reported, not raised: a full disk must not break the action that saved
     assert path.read_bytes() == before
     assert not list(_data_dir().glob("*.tmp"))
 
@@ -534,9 +533,31 @@ def test_failed_replace_keeps_the_previous_file(monkeypatch):
         raise PermissionError("antivirus holds settings.json")
 
     monkeypatch.setattr(Path, "replace", refuse)
-    with pytest.raises(PermissionError):
-        S.save_settings(s)
+    monkeypatch.setattr(S, "SAVE_RETRY_DELAYS_S", (0.0, 0.0))
+    assert S.save_settings(s) is False
     assert path.read_bytes() == before
+    assert not list(_data_dir().glob("*.tmp"))
+
+
+def test_a_file_locked_for_a_moment_is_still_saved(monkeypatch):
+    """Antivirus or an editor holds settings.json for a moment: the save waits and writes it, it does not fail."""
+    path = _install_fixture()
+    s = S.load_settings_result().settings
+    s.build_path = "C:/Saved/After/Retry.xml"
+    real_replace = Path.replace
+    refused: list[str] = []
+
+    def refuse_once(self, target):
+        if not refused:
+            refused.append(str(target))
+            raise PermissionError("held for a moment")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", refuse_once)
+    monkeypatch.setattr(S, "SAVE_RETRY_DELAYS_S", (0.0, 0.0))
+    assert S.save_settings(s) is True
+    assert refused
+    assert json.loads(path.read_text(encoding="utf-8"))["build_path"] == "C:/Saved/After/Retry.xml"
     assert not list(_data_dir().glob("*.tmp"))
 
 

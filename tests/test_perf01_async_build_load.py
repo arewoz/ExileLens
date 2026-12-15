@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication
 
 import exilelens.tree.mutations as tree_mutations
 from exilelens.app.build_cache import BuildCache
-from exilelens.app.build_state import BaselineState, BuildInfo, BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BaselineState, BuildInfo, BuildState
 from exilelens.app.controller import EvaluationController, EvaluationRequest
 from exilelens.app.settings import AppSettings
 from exilelens.build_source import BuildSource, read_build_source
@@ -128,8 +128,11 @@ def test_a_superseded_load_is_never_applied_and_never_fails_the_newer_one(contro
     assert controller.build_info.path == str(second.resolve())
     assert controller.baseline_state.build_path == str(second.resolve())
     assert controller.baseline_state.generation == controller.baseline_generation
-    # The first (stale) result produced no completion and no state: only the second load is reported.
-    assert controller.finished_log == [(True, str(second.resolve()), "")]  # type: ignore[attr-defined]
+    # The first (stale) result produced no state and is answered as superseded, never as a failure of the build.
+    assert controller.finished_log == [  # type: ignore[attr-defined]
+        (False, str(first.resolve()), BUILD_LOAD_SUPERSEDED),
+        (True, str(second.resolve()), ""),
+    ]
 
 
 def test_a_failed_load_reports_the_reason_and_leaves_the_failed_state(controller_and_engine) -> None:
@@ -485,7 +488,12 @@ def test_a_superseded_queued_load_leaves_no_bookkeeping_and_no_result(controller
     engine.hold.set()
     assert _pump(lambda: _settled(controller))
     assert controller.build_info.path == str(paths[2].resolve())
-    assert controller.finished_log == [(True, str(paths[2].resolve()), "")]  # type: ignore[attr-defined]
+    # Every load that was asked for is answered once: B never ran, A ran for nothing, C is the one applied.
+    assert controller.finished_log == [  # type: ignore[attr-defined]
+        (False, str(paths[1].resolve()), BUILD_LOAD_SUPERSEDED),
+        (False, str(paths[0].resolve()), BUILD_LOAD_SUPERSEDED),
+        (True, str(paths[2].resolve()), ""),
+    ]
     assert controller._baseline_jobs == {}
 
 

@@ -14,7 +14,7 @@ from typing import Callable
 
 from PySide6.QtCore import QFileSystemWatcher, QObject, QTimer, Signal
 
-from exilelens.app.build_state import BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BuildState
 from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import BuildSourceKind
 
@@ -260,8 +260,14 @@ class BuildSyncService(QObject):
         self._ready = source
         self._drain()  # a check may have started during the read: wait again if so
 
-    def _load_finished(self, ok: bool, path: str, _reason: str) -> None:
+    def _load_finished(self, ok: bool, path: str, reason: str) -> None:
         if self._closed:
+            return
+        if reason == BUILD_LOAD_SUPERSEDED:
+            # Not an outcome: the load that replaced it reports. Only a replacement for another build ends this sync.
+            if self._inflight and path == self._sync_path and self.controller.build_info.path != self._sync_path:
+                self._inflight = False
+            self.refresh()
             return
         if self._inflight and path == self._sync_path:
             self._inflight = False
@@ -274,7 +280,7 @@ class BuildSyncService(QObject):
                     self._last_synced = time.time()
         elif path == self._path and ok:
             self._last_synced = time.time()
-        # A selection supersedes an in-flight synchronization; stale jobs do not emit completion.
+        # A selection supersedes an in-flight synchronization (its job reports BUILD_LOAD_SUPERSEDED, handled above).
         if self._sync_path != self._path:
             self._inflight = False
         self.refresh()
