@@ -18,9 +18,9 @@ from exilelens.app.build_revision import read_build_revision
 from exilelens.app.settings import BaselineMode
 from exilelens.build_source import BuildSource
 from exilelens.engine import Engine
-from exilelens.errors import NotPoe2Item
+from exilelens.errors import NotPoe2Item, RestoreFailed
 from exilelens.items.cache import ItemPipelineCache
-from exilelens.items.evaluation import evaluate_item
+from exilelens.items.evaluation import evaluate_item, fingerprint_mismatch
 from exilelens.items.potential import UpgradePotentialAnalyzer
 from exilelens.items.build_intel.decomposition import DecompositionYielded, run_bounded_decomposition
 from exilelens.items.build_intel.item_semantics import parse_item_semantics
@@ -534,11 +534,28 @@ class _EvaluationWorker(QObject):
         returns. Engine.finalize_transaction invalidates the loaded build on failure; the
         exception is allowed to propagate so a successful result is never emitted for an
         incompletely restored transaction.
+
+        PoB reports no error when only the tree, a jewel or the configuration did not come
+        back; the fingerprint of the restored build does, and is the same failure here.
         """
         engine = self._engine
         if engine is None or not hasattr(engine, "finalize_transaction"):
             return
-        engine.finalize_transaction()
+        outcome = engine.finalize_transaction()
+        if outcome["status"] == "IDLE" or outcome["restore"]["pass"] is True:
+            return
+        engine.invalidate_build()
+        raise RestoreFailed(
+            "restored build does not match the build before the comparison",
+            {
+                "reason": "RESTORE_FINGERPRINT_MISMATCH",
+                "restore": outcome["restore"],
+                # Names only: the values hold the player's build.
+                "mismatched_fields": list(fingerprint_mismatch(
+                    outcome["true_baseline"]["fingerprint"], outcome["restored"]["fingerprint"]
+                )),
+            },
+        )
 
     def run_analysis(self, request: AnalysisRequest) -> None:
         self._yield_analysis = False

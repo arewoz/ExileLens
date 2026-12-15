@@ -32,7 +32,22 @@ Returns:
 - `candidate` — metrics after temporary equip, `item_present` proof flag
 - `restored` — post-restore metrics/equipment
 - `delta` — normalized metric deltas
-- `restore.pass` — boolean gate
+- `restore.pass` — boolean gate, see below
+
+### What "restored" means
+
+One rule for every measurement (`evaluate_candidate`, `evaluate_item_slots`, `evaluate_item_variants`,
+`evaluate_slot_cleared`, `evaluate_gear_plan`, `finalize_transaction`):
+
+1. The bridge (`tx_finish`) compares equipment, skill state and every tracked metric with the build before the request. A
+   difference is `RESTORE_FAILED` and marks the worker unhealthy; there is no result. Metrics may differ by
+   `max(1e-9, 1e-9 × size)`: PoB calculates the same state to the same numbers.
+2. Python compares the hash of the whole fingerprint (also tree, jewels, configuration). `restore.pass` is true only when
+   both agree. A caller must not use the numbers, or the build, when it is not.
+
+With a deferred restore, step 2 runs on the answer of `finalize_transaction()`: it carries `true_baseline`, the build before
+the transaction even when the measured baseline was an override. The Item Check worker treats a mismatch as
+`RESTORE_FAILED` (reason `RESTORE_FINGERPRINT_MISMATCH`): no result, and the build is loaded again.
 
 ## Contexts
 
@@ -242,6 +257,15 @@ build to within float tolerance.
 **Result:** `core04_mixed_hit_ailment.xml` ("From Nothing") and `core04_minion_actor.xml`
 ("From Nothing") now restore correctly — full multi-socket batch evaluation, zero
 RESTORE_FAILED, primary metric matches clean reload exactly.
+
+**The residual case, solved later (PB-03).** The repair put deallocated passives back but not the weapon set they
+belong to: PoB's `DeallocSingleNode` also sets `node.allocMode = 0`. A passive of one weapon set then counted in both,
+which is where the extra Life and damage below came from (22 metrics on this fixture), and why experiment 1 changed
+nothing: with `allocMode` lost, the paths through those passives are different ones. `repair_allocated_nodes` now restores
+`allocMode` too and the paths are rebuilt afterwards, so `evaluate_slot_cleared` on this socket restores exactly
+(`tests/integration/test_restore_verification_real_pob.py`). The same loss was present, without a metric showing it, on
+`corpus02c_stonefist_martial_artist.xml`. The exclusion from jewel-socket discovery is unchanged. The rest of this
+section is the original investigation.
 
 **One residual, not-locally-fixed case:** `core04_stage_context.xml`'s "Split
 Personality"-style socket (`jewelData.alternateClassStart`) restores its PRIMARY offense

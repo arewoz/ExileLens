@@ -727,12 +727,9 @@ local function jewel_socket_is_connectivity_risky(slot)
 	-- `BuildAllDependsAndPaths`): `intuitiveLeapLike` ("Passives in Radius can
 	-- be Allocated without being connected") and `alternateClassStart` ("Can
 	-- Allocate Passive Skills from the <Class>'s starting point", e.g. "Split
-	-- Personality"). A real corpus fixture (core04_stage_context.xml, socket
-	-- "Jewel 54127") proved the latter is not safely restorable by this
-	-- transaction even after the M1.3 restore-safety fix below (allocation/
-	-- override/mastery repair correctly fixes the PRIMARY offense metric, but
-	-- a small ~2.5% secondary Life discrepancy remains unexplained) -- see
-	-- docs/POB2_ENGINE_CONTRACT.md's Jewel section for what was ruled out.
+	-- Personality"). Both kinds restore exactly since `repair_allocated_nodes`
+	-- also puts back the weapon set of the passives; leaving these sockets out
+	-- of Item Check is kept as it was. See docs/POB2_ENGINE_CONTRACT.md.
 	return item.jewelData.intuitiveLeapLike == true or item.jewelData.alternateClassStart ~= nil
 end
 
@@ -2805,36 +2802,47 @@ local function normalize_raw(s)
 	return (s:gsub("\r\n", "\n"):gsub("\r", "\n"))
 end
 
-local function floats_close(a, b, tol)
+-- Two reads of one state. PoB calculates the same state to the same numbers: in 1592
+-- before/after comparisons on the 23 corpus builds (PoB 0.26.0) the only one that was not bit-identical was a real
+-- restore failure, so there is no noise to allow for.
+-- The relative part allows for a sum taken in another order; the floor covers values that cancel out to about zero.
+local RESTORE_RELATIVE_TOLERANCE = 1e-9
+local RESTORE_ABSOLUTE_TOLERANCE = 1e-9
+
+local function floats_close(a, b)
 	if (a == nil) ~= (b == nil) then return false end
 	a = num(a)
 	b = num(b)
 	if a == b then return true end
 	-- NaN is unequal to itself; a metric PoB reports as NaN before and after is unchanged.
 	if a ~= a and b ~= b then return true end
-	return math.abs(a - b) <= tol
+	local difference = math.abs(a - b)
+	-- An infinite difference is never noise, although it is not greater than an infinite allowance.
+	return difference < math.huge
+		and difference <= math.max(RESTORE_ABSOLUTE_TOLERANCE, RESTORE_RELATIVE_TOLERANCE * math.max(math.abs(a), math.abs(b)))
 end
 M.floats_close = floats_close
 
-local function metrics_equal(a, b, tol)
+-- Returns true, or false with the first metric that differs and its value in `a` and in `b`.
+local function metrics_equal(a, b)
 	for _, k in ipairs(METRIC_FIELDS) do
-		if not floats_close(a[k], b[k], tol) then
+		if not floats_close(a[k], b[k]) then
 			return false, k, a[k], b[k]
 		end
 	end
 	for _, field in ipairs(ACTOR_OUTPUT_FIELDS) do
 		local k = "Minion." .. field
-		if not floats_close(a[k], b[k], tol) then
+		if not floats_close(a[k], b[k]) then
 			return false, k, a[k], b[k]
 		end
 	end
 	for _, k in ipairs(PLAYER_AILMENT_FIELDS) do
-		if not floats_close(a[k], b[k], tol) then
+		if not floats_close(a[k], b[k]) then
 			return false, k, a[k], b[k]
 		end
 	end
 	for _, k in ipairs(MODE_OUTPUT_FIELDS) do
-		if not floats_close(a[k], b[k], tol) then
+		if not floats_close(a[k], b[k]) then
 			return false, k, a[k], b[k]
 		end
 	end
@@ -3171,11 +3179,13 @@ local function read_effect_metrics(reference, opts)
 		recalc()
 	end)
 	if not restored then
+		STATE.healthy = false
 		error({ code = "RESTORE_FAILED", message = error_text(restore_error), details = { reason = "EFFECT_RESTORE_EXCEPTION" } })
 	end
 	local semantic_error = compare_semantic(baseline_semantic, semantic_state())
-	local metrics_ok, bad_metric, restored_value, baseline_value = metrics_equal(collect_metrics(), baseline_metrics, 0.5)
+	local metrics_ok, bad_metric, restored_value, baseline_value = metrics_equal(collect_metrics(), baseline_metrics)
 	if semantic_error or not metrics_ok then
+		STATE.healthy = false
 		error({
 			code = "RESTORE_FAILED", message = "effect inspection did not restore the selected calculation",
 			details = {
@@ -3200,8 +3210,8 @@ end
 
 -- ===== Slice 3: weapon-set-qualified component contexts =====================
 -- Python must never perform a procedural toggle/recalc/read/toggle-back
--- sequence: the bridge owns the whole transaction. Both functions below
--- snapshot, switch (via PoB's own flag + UI re-pin rule), recalculate,
+-- sequence: the bridge owns the whole transaction. `in_weapon_set` is that
+-- transaction for every request with a `weapon_set`: snapshot, switch (via PoB's own flag + UI re-pin rule), recalculate,
 -- verify the requested context is active, resolve the exact
 -- ComponentReference, read PoB-native metrics, restore, recalculate and
 -- verify exact restoration. Any restore mismatch raises RESTORE_FAILED and
@@ -3228,62 +3238,44 @@ local function check_weapon_set_param(value)
 	return target
 end
 
-local function read_effect_in_weapon_context(reference, target_set, opts)
-	opts = opts or {}
-	local original_set = weapon_set_number()
-	local original_snap = snapshot_skill_state()
-	local original_semantic = semantic_state()
-	local original_metrics = collect_metrics()
-	local original_equipment = equipment_snapshot()
-	local frames = { context_settle = 0, restore_settle = 0 }
-	if target_set ~= original_set then
-		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
-		frames.context_settle = frames.context_settle + settles
-		if not activated then
-			-- No skill group can be main in the requested set (PoB disabled
-			-- that set on every candidate): the component has no context there.
-			local actual = weapon_set_number()
-			local restore_ok, restore_err = pcall(function()
-				apply_weapon_set(original_set)
-				restore_skill_state(original_snap)
-				recalc()
-			end)
-			frames.restore_settle = frames.restore_settle + 1
-			if not restore_ok then
-				STATE.healthy = false
-				error({ code = "RESTORE_FAILED", message = error_text(restore_err),
-					details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
+-- Runs `body` with weapon set `target_set` active and puts the build back, whatever happened inside. `frames` counts the
+-- recalculations of the switch. `restore_items` undoes what the body equipped, before the set is switched back; without
+-- it and without a switch nothing is touched. Returns
+--   { activated = true, result, context, restore }  after the body ran (its error is raised once the build is verified), or
+--   { activated = false, actual_weapon_set, context, restore }  when PoB will not calculate in that set.
+local function in_weapon_set(target_set, frames, body, restore_items, test_fault)
+	local original = {
+		weapon_set = weapon_set_number(),
+		skills = snapshot_skill_state(),
+		semantic = semantic_state(),
+		metrics = collect_metrics(),
+		equipment = equipment_snapshot(),
+	}
+	local switched = target_set ~= original.weapon_set
+
+	local function restore()
+		local restored, restore_err = pcall(function()
+			if restore_items then restore_items() end
+			apply_weapon_set(original.weapon_set)
+			restore_skill_state(original.skills)
+			if test_fault == "corrupt_restore" then
+				build.mainSocketGroup = (original.skills.main_index % #original.skills.list) + 1
 			end
-			return {
-				status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", reference = reference,
-				context = weapon_set_context(), requested_weapon_set = target_set,
-				actual_weapon_set = actual, frames = frames,
-				restore = { status = "OK", pass = true },
-			}
-		end
-	end
-	local active = weapon_set_context()
-	local ok, result = pcall(read_effect_metrics, reference, opts)
-	if target_set ~= original_set then
-		local restore_ok, restore_err = pcall(function()
-			apply_weapon_set(original_set)
-			restore_skill_state(original_snap)
 			recalc()
 		end)
 		frames.restore_settle = frames.restore_settle + 1
-		if not restore_ok then
+		if not restored then
 			STATE.healthy = false
 			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
 				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
 		end
-		local semantic_error = compare_semantic(original_semantic, semantic_state())
-		local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original_equipment)
-		local metrics_ok, bad_metric, restored_value, baseline_value =
-			metrics_equal(collect_metrics(), original_metrics, 0.5)
+		local semantic_error = compare_semantic(original.semantic, semantic_state())
+		local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original.equipment)
+		local metrics_ok, bad_metric, restored_value, baseline_value = metrics_equal(collect_metrics(), original.metrics)
 		if semantic_error or not eq_ok or not metrics_ok then
 			STATE.healthy = false
 			error({ code = "RESTORE_FAILED",
-				message = "weapon context switch did not restore the original calculation",
+				message = "weapon set request did not restore the original calculation",
 				details = {
 					reason = semantic_error
 						or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH")
@@ -3293,21 +3285,60 @@ local function read_effect_in_weapon_context(reference, target_set, opts)
 				},
 			})
 		end
+		return {
+			status = "OK", pass = true,
+			main_effect_semantic_id = original.semantic.main_effect_semantic_id,
+			stat_set_key = original.semantic.stat_set_key,
+			part_key = original.semantic.part_key,
+			stage_count = original.semantic.stage_count,
+			calculation_mode = original.semantic.calculation_mode,
+			weapon_set = original.weapon_set,
+		}
 	end
+
+	if switched then
+		local activated, settles = enter_weapon_set(target_set, original.weapon_set, original.skills)
+		frames.context_settle = frames.context_settle + settles
+		if not activated then
+			-- No skill group can be main in the requested set (PoB disabled that set on every candidate).
+			local actual = weapon_set_number()
+			local verified = restore()
+			return { activated = false, actual_weapon_set = actual, context = weapon_set_context(), restore = verified }
+		end
+	end
+	local context = weapon_set_context()
+	local ok, result = pcall(body)
+	local verified = { status = "NOT_REQUIRED", pass = true }
+	if switched or restore_items then verified = restore() end
 	if not ok then
 		if type(result) == "table" and result.code then error(result) end
-		error({ code = "CALC_FAILED", message = "contextual effect read failed: " .. tostring(result) })
+		error({ code = "CALC_FAILED", message = "weapon set evaluation failed: " .. tostring(result) })
 	end
+	return { activated = true, result = result, context = context, restore = verified }
+end
+
+local function read_effect_in_weapon_context(reference, target_set, opts)
+	local frames = { context_settle = 0, restore_settle = 0 }
+	local run = in_weapon_set(target_set, frames, function() return read_effect_metrics(reference, opts) end)
+	if not run.activated then
+		-- The component has no context in that set.
+		return {
+			status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", reference = reference,
+			context = run.context, requested_weapon_set = target_set,
+			actual_weapon_set = run.actual_weapon_set, frames = frames, restore = run.restore,
+		}
+	end
+	local result = run.result
 	-- Context-qualified status: a component valid in one set and absent in
 	-- the other is UNAVAILABLE there, never a synthetic zero.
-	result.context = active
+	result.context = run.context
 	result.requested_weapon_set = target_set
 	result.frames = frames
 	if result.status == "UNAVAILABLE" and result.reason == "EFFECT_NOT_FOUND" then
 		result.reason = "NOT_VALID_IN_CONTEXT"
 	end
 	if result.restore == nil then
-		result.restore = { status = (target_set == original_set) and "NOT_REQUIRED" or "OK", pass = true }
+		result.restore = run.restore
 	end
 	return result
 end
@@ -3317,72 +3348,20 @@ end
 -- zero baseline yields no percentage (no manufactured rate). This is
 -- component evidence only, never a whole-build claim.
 
--- Slice 4D follow-up: weapon-set-qualified effect catalog enumeration.
--- Same bridge-owned switch/restore envelope as
--- `read_effect_in_weapon_context`, but enumerating (read-only,
--- GlobalCache-backed, no skill selection) instead of measuring. Lets an
--- explicit diagnostic caller list effects for an inactive set without
--- persistently switching the build. Absent `weapon_set`, the plain
--- `effect_catalog` path below runs with zero extra frames.
+-- Slice 4D follow-up: weapon-set-qualified effect catalog enumeration
+-- (read-only, GlobalCache-backed, no skill selection). Lets an explicit
+-- diagnostic caller list effects for an inactive set without persistently
+-- switching the build. Absent `weapon_set`, the plain `effect_catalog` path
+-- below runs with zero extra frames.
 local function list_effects_in_weapon_context(indices, requested_max, target_set, opts)
-	opts = opts or {}
-	local original_set = weapon_set_number()
-	local original_snap = snapshot_skill_state()
-	local original_semantic = semantic_state()
-	local original_metrics = collect_metrics()
-	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
-	if target_set ~= original_set then
-		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
-		frames.context_settle = frames.context_settle + settles
-		if not activated then
-			local actual = weapon_set_number()
-			pcall(function()
-				apply_weapon_set(original_set)
-				restore_skill_state(original_snap)
-				recalc()
-			end)
-			error({ code = "CALC_FAILED", message = "requested weapon context did not activate",
-				details = { requested_weapon_set = target_set, actual_weapon_set = actual } })
-		end
+	local run = in_weapon_set(target_set, frames, function() return effect_catalog(indices, requested_max, opts) end)
+	if not run.activated then
+		error({ code = "CALC_FAILED", message = "requested weapon context did not activate",
+			details = { requested_weapon_set = target_set, actual_weapon_set = run.actual_weapon_set } })
 	end
-	local active = weapon_set_context()
-	local ok, catalog = pcall(effect_catalog, indices, requested_max, opts)
-	if target_set ~= original_set then
-		local restore_ok, restore_err = pcall(function()
-			apply_weapon_set(original_set)
-			restore_skill_state(original_snap)
-			recalc()
-		end)
-		frames.restore_settle = frames.restore_settle + 1
-		if not restore_ok then
-			STATE.healthy = false
-			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
-				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
-		end
-		local semantic_error = compare_semantic(original_semantic, semantic_state())
-		local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original_equipment)
-		local metrics_ok, bad_metric, restored_value, baseline_value =
-			metrics_equal(collect_metrics(), original_metrics, 0.5)
-		if semantic_error or not eq_ok or not metrics_ok then
-			STATE.healthy = false
-			error({ code = "RESTORE_FAILED",
-				message = "weapon context switch did not restore the original calculation",
-				details = {
-					reason = semantic_error
-						or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH")
-						or "CONTEXT_RESTORE_METRICS_MISMATCH",
-					bad_slot = bad_slot, bad_metric = bad_metric,
-					baseline_value = baseline_value, restored_value = restored_value,
-				},
-			})
-		end
-	end
-	if not ok then
-		if type(catalog) == "table" and catalog.code then error(catalog) end
-		error({ code = "CALC_FAILED", message = "contextual catalog enumeration failed: " .. tostring(catalog) })
-	end
-	catalog.context = active
+	local catalog = run.result
+	catalog.context = run.context
 	catalog.requested_weapon_set = target_set
 	catalog.frames = frames
 	return catalog
@@ -3516,15 +3495,9 @@ local function evaluate_effect_candidate_in_context(params)
 	if params.item_raw == nil then
 		error({ code = "ITEM_PARSE_FAILED", message = "item_raw is required" })
 	end
-	local tolerance = params.tolerance or 0.5
 	local frames = { context_settle = 0, candidate_settle = 0, restore_settle = 0 }
 
 	local it = build.itemsTab
-	local original_set = weapon_set_number()
-	local original_snap = snapshot_skill_state()
-	local original_semantic = semantic_state()
-	local original_metrics = collect_metrics()
-	local original_equipment = equipment_snapshot()
 	local original_physical_equipment = physical_equipment_snapshot()
 	-- The same hand in another set: set 2/3 pair with set 1, set 1 with set 2.
 	local opposite_slot = PHYSICAL_WEAPON_SLOTS[physical_slot] == 1 and (physical_slot .. " Swap")
@@ -3539,13 +3512,7 @@ local function evaluate_effect_candidate_in_context(params)
 		original_selection[slot_name] = slot.selItemId or 0
 	end
 
-	local function fail_restore(details)
-		STATE.healthy = false
-		error({ code = "RESTORE_FAILED", message = "contextual candidate evaluation did not restore the original build",
-			details = details })
-	end
-
-	local function restore_all()
+	local function restore_items()
 		for slot_name, item_id in pairs(original_selection) do
 			local slot = it.slots[slot_name]
 			if slot and slot.selItemId ~= item_id then
@@ -3557,43 +3524,7 @@ local function evaluate_effect_candidate_in_context(params)
 		end
 		created = {}
 		it:PopulateSlots()
-		apply_weapon_set(original_set)
-		restore_skill_state(original_snap)
-		if params.test_fault == "corrupt_restore" then
-			build.mainSocketGroup = (original_snap.main_index % #original_snap.list) + 1
-		end
-		recalc()
-		frames.restore_settle = frames.restore_settle + 1
 	end
-
-	local function verify_restored(stage)
-		local semantic_error = compare_semantic(original_semantic, semantic_state())
-		local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original_equipment)
-		local metrics_ok, bad_metric, restored_value, baseline_value =
-			metrics_equal(collect_metrics(), original_metrics, tolerance)
-		if semantic_error or not eq_ok or not metrics_ok then
-			fail_restore({
-				reason = semantic_error
-					or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH")
-					or "CONTEXT_RESTORE_METRICS_MISMATCH",
-				stage = stage, bad_slot = bad_slot, bad_metric = bad_metric,
-				baseline_value = baseline_value, restored_value = restored_value,
-			})
-		end
-	end
-
-	-- Settle into the requested context first (PoB computes; ExileLens compares).
-	if target_set ~= original_set then
-		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
-		frames.context_settle = frames.context_settle + settles
-		if not activated then
-			local actual = weapon_set_number()
-			pcall(restore_all)
-			error({ code = "CALC_FAILED", message = "requested weapon context did not activate",
-				details = { requested_weapon_set = target_set, actual_weapon_set = actual } })
-		end
-	end
-	local active = weapon_set_context()
 
 	-- Every non-target slot must keep its exact equipped item. The target
 	-- slot itself is excluded: holding the candidate there is the point.
@@ -3613,7 +3544,7 @@ local function evaluate_effect_candidate_in_context(params)
 	end
 
 	local outcome
-	local ok, err = pcall(function()
+	local run = in_weapon_set(target_set, frames, function()
 		local baseline = read_effect_metrics(reference, {})
 		if baseline.status ~= "MEASURED" then
 			outcome = {
@@ -3667,22 +3598,13 @@ local function evaluate_effect_candidate_in_context(params)
 			candidate = candidate,
 			delta = component_delta(baseline.output, candidate.output),
 		}
-	end)
-
-	-- The restore runs even when the measurement failed: the build must never
-	-- be left holding a candidate item or a switched weapon set.
-	local restore_ok, restore_err = pcall(restore_all)
-	if not restore_ok then
-		fail_restore({ reason = "CONTEXT_RESTORE_EXCEPTION", stage = "restore", error = error_text(restore_err) })
-	end
-	verify_restored("final")
-
-	if not ok then
-		if type(err) == "table" and err.code then error(err) end
-		error({ code = "ITEM_INCOMPATIBLE", message = tostring(err) })
+	end, restore_items, params.test_fault)
+	if not run.activated then
+		error({ code = "CALC_FAILED", message = "requested weapon context did not activate",
+			details = { requested_weapon_set = target_set, actual_weapon_set = run.actual_weapon_set } })
 	end
 
-	outcome.context = active
+	outcome.context = run.context
 	outcome.requested_weapon_set = target_set
 	outcome.physical_target = {
 		physical_pob_slot = physical_slot,
@@ -3695,15 +3617,7 @@ local function evaluate_effect_candidate_in_context(params)
 	-- candidate placement, final restore). Each nested effect read settles
 	-- independently on a cache miss only; its `source` field
 	-- (GLOBAL_CACHE vs TRANSACTIONAL_RECALC) says whether it did.
-	outcome.restore = {
-		status = "OK", pass = true,
-		main_effect_semantic_id = original_semantic.main_effect_semantic_id,
-		stat_set_key = original_semantic.stat_set_key,
-		part_key = original_semantic.part_key,
-		stage_count = original_semantic.stage_count,
-		calculation_mode = original_semantic.calculation_mode,
-		weapon_set = original_set,
-	}
+	outcome.restore = run.restore
 	return outcome
 end
 
@@ -3771,7 +3685,6 @@ local function tx_begin(params)
 	-- returns immediately once already-converged (`SETTLE_MAX_FRAMES`).
 	recalc()
 	local ctx = {
-		tolerance = params.tolerance or 0.5,
 		test_fault = params.test_fault,
 		created = {},
 		baseline_created = {},
@@ -3779,16 +3692,16 @@ local function tx_begin(params)
 		true_baseline_metrics = collect_metrics(),
 		true_baseline_semantic = semantic_state(),
 	}
-	-- Raw snapshots (id -> the actual node reference, not just the fingerprint's
+	-- Raw snapshots (id -> the actual prior value, not just the fingerprint's
 	-- id list) for `repair_tree_allocation` below. A jewel that replaces node
 	-- data (PoB's `PassiveSpecClass:ReplaceNode`/`hashOverrides`, e.g. Timeless
 	-- Jewel Conquered/Desecrated transformations) or grants mastery selections
 	-- needs the ACTUAL prior value restored, not just "was this id present" --
 	-- the fingerprint's `hash_overrides`/`mastery` fields are id-only (privacy/
 	-- size), so they cannot drive a repair by themselves.
-	ctx.true_alloc_snapshot = {}
+	ctx.true_alloc_modes = {}
 	for id, node in pairs(build.spec.allocNodes or {}) do
-		ctx.true_alloc_snapshot[id] = node
+		ctx.true_alloc_modes[id] = node.allocMode or 0
 	end
 	ctx.true_hash_overrides_snapshot = {}
 	for id, node in pairs(build.spec.hashOverrides or {}) do
@@ -3926,10 +3839,9 @@ end
 -- the only overhead) for every ordinary slot -- equipment or a jewel with no
 -- connectivity effect -- where the sets already match trivially.
 -- Generic "make this id-keyed table match the true baseline snapshot exactly"
--- helper, shared by allocation, node-data overrides, and mastery selections
--- below -- each is a plain `[nodeId] = <reference>` table PoB itself mutates
--- the same way (add/remove entries), so one comparison shape covers all
--- three.
+-- helper, shared by node-data overrides and mastery selections below -- each is
+-- a plain `[nodeId] = <reference>` table PoB itself mutates the same way
+-- (add/remove entries), so one comparison shape covers both.
 local function repair_id_table(current, wanted_snapshot, on_add, on_remove)
 	local changed = false
 	for id, value in pairs(wanted_snapshot) do
@@ -3947,15 +3859,29 @@ local function repair_id_table(current, wanted_snapshot, on_add, on_remove)
 	return changed
 end
 
+-- Allocates exactly the passives in `wanted_modes` (id -> weapon set the passive belongs to, 0 = both). PoB's
+-- `DeallocSingleNode` clears `allocMode` along with `alloc`: a passive that came back without it counted in both sets.
+local function repair_allocated_nodes(spec, wanted_modes)
+	local changed = false
+	for id, mode in pairs(wanted_modes) do
+		local node = spec.nodes[id]
+		if node and (spec.allocNodes[id] == nil or (node.allocMode or 0) ~= mode) then
+			node.alloc, node.allocMode, spec.allocNodes[id] = true, mode, node
+			changed = true
+		end
+	end
+	for id, node in pairs(spec.allocNodes) do
+		if wanted_modes[id] == nil then
+			node.alloc, node.allocMode, spec.allocNodes[id] = false, 0, nil
+			changed = true
+		end
+	end
+	return changed
+end
+
 local function repair_tree_allocation(ctx)
 	local spec = build.spec
-	local changed = false
-	if repair_id_table(
-		spec.allocNodes or {},
-		ctx.true_alloc_snapshot or {},
-		function(id, node) if spec.nodes[id] then spec.nodes[id].alloc = true; spec.allocNodes[id] = spec.nodes[id] end end,
-		function(id) if spec.nodes[id] then spec.nodes[id].alloc = false end; spec.allocNodes[id] = nil end
-	) then changed = true end
+	local changed = repair_allocated_nodes(spec, ctx.true_alloc_modes)
 	-- `hashOverrides` records a node whose data PoB replaced in place
 	-- (`PassiveSpecClass:ReplaceNode` -- Timeless Jewel Conquered/Desecrated
 	-- transformations, and other jewel-driven node-data rewrites). Removing
@@ -3978,19 +3904,9 @@ local function repair_tree_allocation(ctx)
 		function(id, effect) spec.masterySelections[id] = effect end,
 		function(id) spec.masterySelections[id] = nil end
 	) then changed = true end
-	-- Investigated but NOT the fix for the one remaining bounded case
-	-- (core04_stage_context.xml / "Split Personality",
-	-- `jewelData.alternateClassStart`): `ItemSlotClass:SetSelItemId` never
-	-- calls `PassiveSpecClass:BuildAllDependsAndPaths()` (only
-	-- `BuildClusterJewelGraphs()`, cluster-jewel-specific), and that function
-	-- is what recomputes `alternateClassStartNodes`/`intuitiveLeapLikeNodes`
-	-- from every equipped jewel's `jewelData` (`PassiveSpec.lua:1442-1460`).
-	-- Calling it here -- unconditionally, as a real experiment, not gated on
-	-- `changed` -- was tested and made no measurable difference to the
-	-- residual `Life` mismatch on that fixture, so it is not the (or not the
-	-- only) missing piece; not kept, to avoid its real tree-wide cost for no
-	-- proven benefit. See `docs/POB2_ENGINE_CONTRACT.md`'s Jewel section for
-	-- what this ruled out and what remains unknown.
+	-- PoB last built its paths while those passives were missing. The distance from a jewel socket to the class start,
+	-- which some jewels scale with, comes from there.
+	if changed then spec:BuildAllDependsAndPaths() end
 	return changed
 end
 
@@ -4123,7 +4039,7 @@ local function tx_assert_reverted_full(ctx, next_slot)
 		-- a=restored (collect_metrics()), b=baseline (ctx.baseline_metrics) -- see
 		-- tx_finish's matching fix above for why this order matters for the error
 		-- details below.
-		metric_ok, bad_metric, bad_a, bad_b = metrics_equal(collect_metrics(), ctx.baseline_metrics, ctx.tolerance)
+		metric_ok, bad_metric, bad_a, bad_b = metrics_equal(collect_metrics(), ctx.baseline_metrics)
 		if not metric_ok then
 			reason = "RESTORE_METRICS_MISMATCH"
 		end
@@ -4253,7 +4169,7 @@ local function tx_measure(ctx, changes, params, in_batch)
 				-- multi-slot transaction's per-slot native-discovery cost is visible.
 				PERF.native_calls[#PERF.native_calls].slot = changes[1] and changes[1].slot or nil
 			end
-			local unchanged = metrics_equal(collect_metrics(), candidate.metrics, ctx.tolerance)
+			local unchanged = metrics_equal(collect_metrics(), candidate.metrics)
 			if not unchanged then
 				error({ code = "CALC_FAILED", message = "component report changed selected candidate output" })
 			end
@@ -4266,7 +4182,9 @@ end
 -- with the candidate) and prove it: equipment, semantic calc state, then metrics
 -- -- always against `ctx.true_baseline_*`, never the (possibly overridden)
 -- `ctx.baseline_*` used for candidate deltas. Raises RESTORE_FAILED (worker marked
--- unhealthy) when the restored state does not match.
+-- unhealthy) when the restored state does not match. Returns the restored state and
+-- what was compared. The fingerprint (tree, jewels, config, ...) is not compared here:
+-- the caller gets both and compares their hashes, so nothing here claims it matched.
 local function tx_finish(ctx)
 	local t_restore = perf_now()
 	local restore_ok, restore_err = pcall(function()
@@ -4298,7 +4216,7 @@ local function tx_finish(ctx)
 	end
 	if not reason then
 		local metric_ok
-		metric_ok, bad_metric, bad_a, bad_b = metrics_equal(restored_metrics, ctx.true_baseline_metrics, ctx.tolerance)
+		metric_ok, bad_metric, bad_a, bad_b = metrics_equal(restored_metrics, ctx.true_baseline_metrics)
 		if not metric_ok then
 			reason = "RESTORE_METRICS_MISMATCH"
 		end
@@ -4335,8 +4253,8 @@ local function tx_finish(ctx)
 		equipment = restored_fp.equipment,
 		primary_skill = main_skill_identity(),
 		semantic = semantic_summary(restored_semantic),
-		restore_ok = true,
-	}
+		restore_ok = reason == nil,
+	}, { status = "OK", equipment_match = eq_ok, metrics_match = bad_metric == nil }
 end
 
 local function perf_payload_now(t_perf)
@@ -4374,7 +4292,7 @@ local function run_equipment_transaction(changes, params)
 
 	-- The restore runs even when the measurement failed: the build must never be left
 	-- holding a candidate item.
-	local restored = tx_finish(ctx)
+	local restored, restore = tx_finish(ctx)
 
 	if not ok then
 		if type(err) == "table" and err.code then error(err) end
@@ -4386,7 +4304,7 @@ local function run_equipment_transaction(changes, params)
 		baseline = tx_baseline_block(ctx),
 		candidate = candidate,
 		restored = restored,
-		restore = { status = "OK" },
+		restore = restore,
 	}
 end
 
@@ -4506,7 +4424,7 @@ local function run_item_slot_evaluation(slots, item_raw, params)
 		}
 	end
 
-	local restored = tx_finish(ctx)
+	local restored, restore = tx_finish(ctx)
 	return {
 		perf = perf_payload_now(t_perf),
 		context = STATE.context,
@@ -4514,7 +4432,7 @@ local function run_item_slot_evaluation(slots, item_raw, params)
 		true_baseline = { fingerprint = ctx.true_baseline_fp, metrics = ctx.true_baseline_metrics },
 		slots = measured,
 		restored = restored,
-		restore = { status = "OK" },
+		restore = restore,
 	}
 end
 
@@ -4592,7 +4510,7 @@ local function run_item_variant_evaluation(slots, item_raws, params)
 		variants[#variants + 1] = { item_raw = item_raw, slots = measured }
 	end
 
-	local restored = tx_finish(ctx)
+	local restored, restore = tx_finish(ctx)
 	return {
 		perf = perf_payload_now(t_perf),
 		context = STATE.context,
@@ -4600,7 +4518,7 @@ local function run_item_variant_evaluation(slots, item_raws, params)
 		true_baseline = { fingerprint = ctx.true_baseline_fp, metrics = ctx.true_baseline_metrics },
 		variants = variants,
 		restored = restored,
-		restore = { status = "OK" },
+		restore = restore,
 	}
 end
 
@@ -4638,71 +4556,27 @@ local function evaluate_candidate_request(params)
 		baseline = tx.baseline,
 		candidate = candidate,
 		restored = tx.restored,
-		restore_status = tx.restore,
+		restore = tx.restore,
 	}
 end
 
 -- Analyze Build weapon analysis: evaluate_candidate with an explicit `weapon_set` that is not the active one. Same
--- bridge-owned switch/restore envelope as `read_effect_in_weapon_context`: settle into the requested set (the
+-- bridge-owned transaction as the effect reads (`in_weapon_set`): settle into the requested set (the
 -- logical Weapon 1/2 slots then resolve to it and PoB re-pins the main skill to a group of that set), run the plain
 -- transaction there (its own baseline, candidate and restore inside the set), switch back and verify that skills,
 -- equipment and metrics equal the state before the request. A set PoB will not activate is UNAVAILABLE, never zero.
 local function evaluate_candidate_in_weapon_set(params, target_set)
-	local original_set = weapon_set_number()
-	local original_snap = snapshot_skill_state()
-	local original_semantic = semantic_state()
-	local original_metrics = collect_metrics()
-	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
-	local function restore_original()
-		local restore_ok, restore_err = pcall(function()
-			apply_weapon_set(original_set)
-			restore_skill_state(original_snap)
-			recalc()
-		end)
-		frames.restore_settle = frames.restore_settle + 1
-		if not restore_ok then
-			STATE.healthy = false
-			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
-				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
-		end
-	end
-	local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
-	frames.context_settle = frames.context_settle + settles
-	if not activated then
-		local actual = weapon_set_number()
-		restore_original()
+	local run = in_weapon_set(target_set, frames, function() return evaluate_candidate_request(params) end)
+	if not run.activated then
 		return {
 			status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", slot = params.slot,
-			requested_weapon_set = target_set, actual_weapon_set = actual, frames = frames,
-			restore = { status = "OK", pass = true },
+			requested_weapon_set = target_set, actual_weapon_set = run.actual_weapon_set, frames = frames,
+			restore = run.restore,
 		}
 	end
-	local active = weapon_set_context()
-	local ok, result = pcall(evaluate_candidate_request, params)
-	restore_original()
-	local semantic_error = compare_semantic(original_semantic, semantic_state())
-	local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original_equipment)
-	local metrics_ok, bad_metric, restored_value, baseline_value =
-		metrics_equal(collect_metrics(), original_metrics, params.tolerance or 0.5)
-	if semantic_error or not eq_ok or not metrics_ok then
-		STATE.healthy = false
-		error({ code = "RESTORE_FAILED",
-			message = "weapon set switch did not restore the original calculation",
-			details = {
-				reason = semantic_error
-					or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH")
-					or "CONTEXT_RESTORE_METRICS_MISMATCH",
-				bad_slot = bad_slot, bad_metric = bad_metric,
-				baseline_value = baseline_value, restored_value = restored_value,
-			},
-		})
-	end
-	if not ok then
-		if type(result) == "table" and result.code then error(result) end
-		error({ code = "CALC_FAILED", message = "weapon set evaluation failed: " .. tostring(result) })
-	end
-	result.weapon_context = active
+	local result = run.result
+	result.weapon_context = run.context
 	result.requested_weapon_set = target_set
 	result.frames = frames
 	return result
@@ -4799,7 +4673,7 @@ local function evaluate_tree_path(params)
 			fail_restore(restore_err)
 		end
 		local restored_metrics = collect_metrics()
-		local metric_ok = metrics_equal(restored_metrics, baseline_metrics, params.tolerance or 0.5)
+		local metric_ok = metrics_equal(restored_metrics, baseline_metrics)
 		if not metric_ok then
 			STATE.healthy = false
 			error({
@@ -4821,7 +4695,7 @@ local function evaluate_tree_path(params)
 	local restored_metrics = collect_metrics()
 	local restored_fp = M.fingerprint_components()
 	local eq_ok = equipment_equal(restored_fp.equipment, baseline_fp.equipment)
-	local metric_ok, bad_key, bad_a, bad_b = metrics_equal(restored_metrics, baseline_metrics, params.tolerance or 0.5)
+	local metric_ok, bad_key, restored_value, baseline_value = metrics_equal(restored_metrics, baseline_metrics)
 	local tree_ok = true
 	local bnodes = baseline_fp.tree_nodes or {}
 	local rnodes = restored_fp.tree_nodes or {}
@@ -4846,8 +4720,8 @@ local function evaluate_tree_path(params)
 				metric_match = metric_ok,
 				tree_match = tree_ok,
 				bad_metric = bad_key,
-				baseline_value = bad_a,
-				restored_value = bad_b,
+				baseline_value = baseline_value,
+				restored_value = restored_value,
 				target_id = target_id,
 				mutated = mutated,
 			},
@@ -4992,8 +4866,13 @@ function M.dispatch(req)
 			return { status = "IDLE" }
 		end
 		STATE.pending = nil
-		local restored = tx_finish(ctx)
-		return { status = "OK", restored = restored, restore = { status = "OK" } }
+		local restored, restore = tx_finish(ctx)
+		return {
+			status = "OK",
+			true_baseline = { fingerprint = ctx.true_baseline_fp, metrics = ctx.true_baseline_metrics },
+			restored = restored,
+			restore = restore,
+		}
 	end
 
 	if method == "unload_build" then
@@ -5318,13 +5197,7 @@ function M.dispatch(req)
 			baseline = tx.baseline,
 			final = final,
 			restored = tx.restored,
-			restore = {
-				equipment_match = true,
-				fingerprint_match = true,
-				metrics_match = true,
-				pass = true,
-			},
-			restore_status = tx.restore,
+			restore = tx.restore,
 		}
 	end
 
@@ -5377,13 +5250,7 @@ function M.dispatch(req)
 			baseline = tx.baseline,
 			cleared = cleared,
 			restored = tx.restored,
-			restore = {
-				equipment_match = true,
-				fingerprint_match = true,
-				metrics_match = true,
-				pass = true,
-			},
-			restore_status = tx.restore,
+			restore = tx.restore,
 		}
 	end
 

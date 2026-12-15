@@ -730,6 +730,9 @@ class Engine:
     def finalize_transaction(self) -> dict[str, Any]:
         """Complete a deferred restore. Idempotent: returns status IDLE when there is none.
 
+        ``restore["pass"]`` says whether the build's fingerprint is the one it had before the transaction; the caller
+        must not use the result, or the build, when it is not True.
+
         A failure here means the build state is no longer trustworthy going forward. It
         raises RestoreFailed, which invalidates the loaded build so the next evaluation
         starts from a real reload. Callers using deferred Item Check evaluation must
@@ -804,16 +807,15 @@ class Engine:
         replacements: list[dict[str, Any]],
         *,
         context: str | None = None,
-        tolerance: float = 0.5,
     ) -> dict[str, Any]:
         from exilelens.worker import decorate_gear_plan_evaluation
 
         session = self._session
         if isinstance(session, WorkerSession):
             return self._guard_restore(
-                lambda: session.evaluate_gear_plan(replacements, context=context, tolerance=tolerance)
+                lambda: session.evaluate_gear_plan(replacements, context=context)
             )
-        params: dict[str, Any] = {"replacements": replacements, "tolerance": tolerance}
+        params: dict[str, Any] = {"replacements": replacements}
         if context:
             params["context"] = context
         result = self._guard_restore(lambda: self._call("evaluate_gear_plan", params))
