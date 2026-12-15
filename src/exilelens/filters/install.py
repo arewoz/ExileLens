@@ -10,7 +10,7 @@ import hashlib
 import re
 import tempfile
 from pathlib import Path
-from typing import List, Tuple, Optional
+from typing import Tuple, Optional
 from dataclasses import dataclass
 
 from exilelens.filters.serialize import content_sha256, recorded_sha256
@@ -31,26 +31,10 @@ class InstallationResult:
     backup: Optional[Path] = None      # where the previous file went, when it was not exactly what ExileLens had written
 
 
-@dataclass
-class BatchInstallationResult:
-    """Result of a batch installation operation."""
-    results: List[InstallationResult]
-    successful: int
-    failed: int
-
-    @property
-    def all_successful(self) -> bool:
-        return self.failed == 0
-
-
 # The normal application keeps one selectable file per strictness level.
 DEFAULT_FILTER_FILENAME = "ExileLens_Recommended.filter"
 LEGACY_FILTER_FILENAME = "ExileLens_Test.filter"
 TEST_FILTER_FILENAME = DEFAULT_FILTER_FILENAME  # compatibility for existing developer callers
-
-# Batch filter filename pattern
-BATCH_FILTER_PATTERN = "ExileLens_{profile}_{theme}.filter"
-
 
 def get_filter_path(filter_dir: Path, profile: str = "Recommended") -> Path:
     """Return a safe, recognizable name using the approved strictness level."""
@@ -60,17 +44,6 @@ def get_filter_path(filter_dir: Path, profile: str = "Recommended") -> Path:
 
 
 get_test_filter_path = get_filter_path  # compatibility for existing developer callers
-
-
-def get_batch_filter_path(filter_dir: Path, profile: str, theme: str) -> Path:
-    """Get the path for a batch filter file."""
-    from exilelens.filters.profiles import FilterThemeName
-    from exilelens.filters.profile_policy import normalize_level
-    level, _ = normalize_level(profile)
-    native_theme = FilterThemeName(theme).value
-    filename = BATCH_FILTER_PATTERN.format(profile=level.replace(" ", "_"),
-                                          theme=native_theme.replace(" ", "_"))
-    return Path(filter_dir) / filename
 
 
 def validate_filter_content(filter_text: str) -> Tuple[bool, str]:
@@ -123,14 +96,9 @@ def _keep_backup(destination: Path, content: bytes) -> Path:
             number += 1
 
 
-def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int, str]:
-    """Replace only ExileLens-owned files, atomically, with rollback on verification failure."""
-    success, written, error, _backup = _write_filter(filter_text, destination)
-    return success, written, error
-
-
 def _write_filter(filter_text: str, destination: Path) -> Tuple[bool, int, str, Optional[Path]]:
-    """`write_filter_safely` plus the backup of a previous file that is not exactly what ExileLens had written."""
+    """Replace only ExileLens-owned files, atomically, with rollback on verification failure; also return the backup of a previous
+    file that is not exactly what ExileLens had written."""
     destination = Path(destination)
     if not re.fullmatch(r"ExileLens_[A-Za-z0-9_]+\.filter", destination.name):
         return False, 0, "Destination is not an ExileLens-owned filter filename", None
@@ -238,66 +206,6 @@ def install_test_filter(
         InstallationResult with success status and details
     """
     return _install(filter_text, get_filter_path(filter_dir, profile), profile, theme)
-
-
-def install_batch_filters(
-    filters: List[Tuple[str, str, str]],  # (filter_text, profile, theme)
-    filter_dir: Path
-) -> BatchInstallationResult:
-    """Install a validated profile/theme matrix as separate files.
-
-    Args:
-        filters: List of (filter_text, profile, theme) tuples
-        filter_dir: PoE2 filter directory
-
-    Returns:
-        BatchInstallationResult with individual results
-    """
-    # A bad member must not leave a partly replaced matrix.
-    failures = [(profile, theme, error) for content, profile, theme in filters
-                for valid, error in [validate_filter_content(content)] if not valid]
-    if failures:
-        summary = "; ".join(f"{profile}/{theme}: {error}" for profile, theme, error in failures)
-        results = [InstallationResult(False, get_batch_filter_path(Path(filter_dir), profile, theme).name,
-                                      get_batch_filter_path(Path(filter_dir), profile, theme), profile, theme,
-                                      error_message=f"Batch validation failed: {summary}")
-                   for _, profile, theme in filters]
-        return BatchInstallationResult(results=results, successful=0, failed=len(results))
-
-    results = []
-
-    for filter_text, profile, theme in filters:
-        result = install_batch_filter(filter_text, filter_dir, profile, theme)
-        results.append(result)
-
-    successful = sum(1 for r in results if r.success)
-    failed = len(results) - successful
-
-    return BatchInstallationResult(
-        results=results,
-        successful=successful,
-        failed=failed
-    )
-
-
-def install_batch_filter(
-    filter_text: str,
-    filter_dir: Path,
-    profile: str,
-    theme: str
-) -> InstallationResult:
-    """Install a single batch filter file.
-
-    Args:
-        filter_text: Generated filter content
-        filter_dir: PoE2 filter directory
-        profile: Profile name
-        theme: Theme name
-
-    Returns:
-        InstallationResult
-    """
-    return _install(filter_text, get_batch_filter_path(Path(filter_dir), profile, theme), profile, theme)
 
 
 def get_installed_filter_info(filter_dir: Path, profile: str = "Recommended") -> Optional[dict]:

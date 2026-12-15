@@ -18,7 +18,7 @@ from exilelens.filters.install import replace_owned_file
 from exilelens.filters.priorities import SlotPriorityResolver
 from exilelens.filters.rules import RuleGenerator
 from exilelens.filters.serialize import FilterSerializer, create_metadata_from_fingerprint
-from exilelens.filters.profiles import FilterProfile, FilterProfileName, FilterThemeName, get_profile, get_profile_with_theme, get_all_themes
+from exilelens.filters.profiles import FilterProfile, FilterProfileName, FilterThemeName, get_profile, get_profile_with_theme
 from exilelens.filters.rule_ir import gate
 from exilelens.filters.validation import validate_all
 

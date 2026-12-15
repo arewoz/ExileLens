@@ -10,7 +10,7 @@ The partial form is a trap for a generator that lists verified base identities: 
 therefore say EXACT_BASE. PARTIAL_BASE_PATTERN exists for an intentional, explicit substring grouping and is never produced
 implicitly: it is serialized with a marker comment so the validator can tell it apart from an accidental partial list.
 
-`BaseCondition` is the single parser / matcher / serializer. Preview, the rule IR, the optimiser and the validator consume it; the
+`BaseCondition` is the single parser / matcher / serializer. Preview, the rule IR and the validator consume it; the
 generator builds rules through `exact()` / `partial()`.
 """
 from __future__ import annotations
