@@ -6,7 +6,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from types import MethodType, SimpleNamespace
+from types import MethodType
 
 if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -23,6 +23,7 @@ from exilelens.app.settings import AppSettings
 from exilelens.build_source import BuildSource, read_build_source
 from exilelens.build_sources import LocalPobBuildSource
 from exilelens.errors import BuildParseFailed
+from tests.fake_engine import FakeEngine
 
 
 pytestmark = pytest.mark.itemcheck
@@ -60,48 +61,12 @@ def _settle(controller: EvaluationController, timeout: float = 15.0) -> None:
     raise AssertionError("the build load never settled")
 
 
-class _EngineStub:
-    def __init__(self, source: BuildSource) -> None:
-        self.loaded_source = source
-        self.loaded_source_ref = LocalPobBuildSource(source.path).ref
-        self.loaded_revision = SimpleNamespace(token=source.revision)
-        self.reject_sha = ""
-        self.load_calls: list[BuildSource] = []
-
-    def load_build(self, path: str, *, context: str, source: BuildSource) -> dict:
-        self.load_calls.append(source)
-        if source.sha256 == self.reject_sha:
-            raise RuntimeError("worker rejected changed build")
-        self.loaded_source = source
-        self.loaded_source_ref = LocalPobBuildSource(path).ref
-        self.loaded_revision = SimpleNamespace(token=source.revision)
-        return {"build": {"name": Path(path).stem}}
-
-    def list_loadouts(self) -> dict:
-        return {"loadouts": [{"name": "Default"}], "active": "Default"}
-
-    def list_item_sets(self) -> dict:
-        return {"item_sets": [{"id": "1", "name": "Default"}], "active_id": "1"}
-
-    def get_metrics(self, *, context: str = "") -> dict:
-        return {"fingerprint": {}, "fingerprint_hash": "stub-fp", "raw": {}}
-
-    def get_equipment(self) -> dict:
-        return {"equipment": []}
-
-    def get_build_info(self) -> dict:
-        return {"name": Path(self.loaded_source.path).stem}
-
-    def shutdown(self) -> None:
-        return None
-
-
 def _ready_controller(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     *,
     stub_capture_ready: bool = True,
-) -> tuple[EvaluationController, _EngineStub, Path, list[EvaluationRequest]]:
+) -> tuple[EvaluationController, FakeEngine, Path, list[EvaluationRequest]]:
     app = QApplication.instance() or QApplication([])
     assert app is not None
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "app-data"))
@@ -109,7 +74,9 @@ def _ready_controller(
     source = _write_build(build, "old")
     settings = AppSettings(build_path=str(build), context="MAP")
     controller = EvaluationController(settings, build_cache=BuildCache(tmp_path / "cache"))
-    engine = _EngineStub(source)
+    engine = FakeEngine()
+    engine.load_build(str(build), context="MAP", source=source)
+    engine.load_calls.clear()
     controller.lane.engine = engine  # type: ignore[assignment]
     controller._baseline_generation = 7
     for _ in range(3):
@@ -214,7 +181,7 @@ def test_changed_build_defers_reload_and_resumes_with_current_generation_and_ide
         _settle(controller)
 
         assert request_id == 1
-        assert [source.sha256 for source in engine.load_calls] == [changed.sha256]
+        assert engine.load_calls == [changed.sha256]
         assert controller.baseline_generation == previous_generation + 1
         assert controller.build_info.state is BuildState.READY
         assert controller._deferred_evaluation is None
@@ -242,14 +209,14 @@ def test_failed_reload_restores_last_good_but_rejects_triggering_item_check(
     assert previous is not None
     try:
         changed = _write_build(build, "worker-rejected-new-build")
-        engine.reject_sha = changed.sha256
+        engine.reject.add(changed.sha256)
 
         request_id = controller.submit_clipboard_text(_item(), copy_anchor_screen_px=(100, 200))
 
         _settle(controller)
 
         assert request_id == 1
-        assert [source.sha256 for source in engine.load_calls] == [changed.sha256, previous.sha256]
+        assert engine.load_calls == [changed.sha256, previous.sha256]
         assert submitted == []
         assert controller._deferred_evaluation is None
         assert controller.build_info.state is BuildState.READY
@@ -319,7 +286,7 @@ def test_partial_xml_is_rejected_then_next_valid_save_recovers_consistently(
         _settle(controller)
 
         assert recovered_id == 2
-        assert [source.sha256 for source in engine.load_calls] == [recovered.sha256]
+        assert engine.load_calls == [recovered.sha256]
         assert len(submitted) == 1
         assert submitted[0].request_id == recovered_id
         assert submitted[0].baseline_generation == controller.baseline_generation
@@ -408,7 +375,7 @@ def test_missing_build_file_restored_source_recovers_item_check(
         _settle(controller)
 
         assert recovered_id == 2
-        assert [source.sha256 for source in engine.load_calls] == [restored.sha256]
+        assert engine.load_calls == [restored.sha256]
         assert len(submitted) == 1
         assert submitted[0].request_id == recovered_id
         assert controller.baseline_state.source_revision == restored.revision
@@ -427,14 +394,14 @@ def test_failed_reload_real_capture_ready_baseline_rejects_triggering_request(
     previous_generation = controller.baseline_generation
     try:
         changed = _write_build(build, "worker-rejected-real-capture")
-        engine.reject_sha = changed.sha256
+        engine.reject.add(changed.sha256)
 
         request_id = controller.submit_clipboard_text(_item("Real Capture Ring"), copy_anchor_screen_px=(100, 200))
 
         _settle(controller)
 
         assert request_id == 1
-        assert [source.sha256 for source in engine.load_calls] == [changed.sha256, previous.sha256]
+        assert engine.load_calls == [changed.sha256, previous.sha256]
         assert submitted == []
         assert controller._deferred_evaluation is None
         assert controller.build_info.state is BuildState.READY

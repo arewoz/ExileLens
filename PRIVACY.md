@@ -10,8 +10,9 @@ not contact Grinding Gear Games' trade site or any other Grinding Gear Games
 service**: Upgrades searches open in your own browser, and
 live market prices are not enabled in this build (see "The trade site" and
 "Market prices" below).
-It reads the clipboard only when you press one of its two shortcuts,
-unless you turn on automatic checks. Two *optional* settings — usage
+It reads the clipboard when you press one of its two shortcuts and, while
+automatic checks are on (the default), each time the clipboard changes. The
+text it reads is not sent anywhere. Two *optional* settings — usage
 statistics and crash/error reports — are **off by default** and send nothing
 until you turn them on.
 
@@ -20,9 +21,9 @@ way.
 
 ## What ExileLens reads
 
-- **Windows clipboard.** Only for a shortcut you press, unless you turn on
-  automatic checks — see "When clipboard access occurs" below for exactly
-  what that means.
+- **Windows clipboard.** For a shortcut you press and, while automatic checks
+  are on (the default), each time the clipboard changes — see "When clipboard
+  access occurs" below for exactly what that means.
 - **Keyboard.** A Windows keyboard hook, to notice the Item Check shortcut —
   see "Keyboard and input sent to the game" below.
 - **Path of Building (PoB) build data.** The PoB build file (XML) you
@@ -139,7 +140,8 @@ ExileLens does not contact the Path of Exile trade site. On the Upgrades
 page, **Open on trade site** opens a search link in your own browser: your
 browser makes that request, signed in as you are there, and ExileLens sends
 nothing and receives nothing back. To have a listing checked, click Copy
-Item on it and press the Check copied item shortcut.
+Item on it; with automatic checks off, then press the Check copied item
+shortcut.
 
 Versions 1.1.0 and 1.1.1 could send the search themselves ("Find and check
 20 listings", and a sorted "Open on trade site"). That used the trade site's

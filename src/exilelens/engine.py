@@ -58,6 +58,20 @@ def _write_snapshot(source: PobEngineInput) -> str:
     return name
 
 
+def _is_unidentified_failure(response: dict[str, Any]) -> bool:
+    """The worker could not read the id of the line it was given, so it answered ``"id": null`` with the error.
+
+    ``worker.run_worker_stdio`` does this for an undecodable request, at startup and in its protocol safety net. Requests
+    are sent one at a time, so it belongs to the current one; skipping it would hide the reason behind a timeout.
+    """
+    return (
+        "id" in response
+        and response["id"] is None
+        and response.get("ok") is False
+        and isinstance(response.get("error"), dict)
+    )
+
+
 class SubprocessWorkerClient:
     """JSON-lines client for the PoB worker process.
 
@@ -67,6 +81,10 @@ class SubprocessWorkerClient:
     caller forever -- during startup that meant a process with no tray icon.
     A hang or crash now kills the worker and raises ``WorkerUnhealthy`` so the
     controller's recovery path runs.
+
+    Every answer is matched to its request by ``id``: the worker and the bridge echo it on
+    success and on error. Lua code PoB loads can print to the same stdout, so a line that is
+    not the answer to the current request is skipped instead of shifting every later answer.
     """
 
     def __init__(
@@ -158,10 +176,12 @@ class SubprocessWorkerClient:
         proc = self._proc
         if not proc or proc.poll() is not None:
             raise self._unhealthy(f"PoB worker is not running (method {method})", method=method, not_running=True)
-        self._request_id += 1
-        payload = {"id": self._request_id, "method": method, "params": params or {}}
-        line = json.dumps(payload, separators=(",", ":"))
         with self._lock:
+            # Under the lock: two threads must never send the same id.
+            self._request_id += 1
+            request_id = self._request_id
+            payload = {"id": request_id, "method": method, "params": params or {}}
+            line = json.dumps(payload, separators=(",", ":"))
             assert proc.stdin is not None
             try:
                 proc.stdin.write(line + "\n")
@@ -169,14 +189,14 @@ class SubprocessWorkerClient:
             except (OSError, ValueError) as exc:
                 self._kill()
                 raise self._unhealthy(f"PoB worker stopped accepting requests: {exc}", method=method) from exc
-            response = self._read_response(method, timeout_s or self._request_timeout_s)
+            response = self._read_response(method, request_id, timeout_s or self._request_timeout_s)
         if not response.get("ok"):
             from exilelens.errors import raise_from_payload
 
             raise_from_payload(response.get("error") or {})
         return response.get("result")
 
-    def _read_response(self, method: str, timeout_s: float) -> dict[str, Any]:
+    def _read_response(self, method: str, request_id: int, timeout_s: float) -> dict[str, Any]:
         deadline = time.monotonic() + timeout_s
         while True:
             remaining = deadline - time.monotonic()
@@ -196,7 +216,21 @@ class SubprocessWorkerClient:
             response_line = response_line.strip()
             if not response_line or not response_line.startswith("{"):
                 continue
-            return json.loads(response_line)
+            try:
+                response = json.loads(response_line)
+            except ValueError as exc:
+                self._kill()
+                raise self._unhealthy(
+                    f"PoB worker sent an unreadable answer to '{method}' and was stopped", method=method
+                ) from exc
+            if response.get("id") == request_id or _is_unidentified_failure(response):
+                return response
+            # Never the content of the line: it can hold build data.
+            foreign_id = response.get("id")
+            logger.warning(
+                "pob_worker_foreign_response_skipped method=%s expected_id=%s got_id=%s",
+                method, request_id, foreign_id if isinstance(foreign_id, int) else type(foreign_id).__name__,
+            )
 
     def _unhealthy(self, message: str, *, method: str, not_running: bool = False) -> WorkerUnhealthy:
         tail = self.stderr_tail[-20:]
