@@ -3,8 +3,12 @@
  * last alert to a Discord channel through an incoming webhook.
  *
  * Only aggregates leave the Worker: error code, component, exception type, the first normalised frames (module:function), app
- * versions, occurrence counts and the number of distinct diagnostic installs. No hashed id, batch id or client value other
- * than those catalogued fields is ever sent.
+ * versions, occurrence counts, the number of distinct diagnostic installs and of distinct senders. No hashed id, batch id or
+ * client value other than those catalogued fields is ever sent.
+ *
+ * Order: new groups and growing groups take turns, so a flood of one kind cannot push the other out of the message. Within
+ * each kind, the groups with the most senders (connecting networks, see errors.ts) since the last alert come first: that is
+ * the only count here a sender cannot make up. Among new groups with equally many, the one waiting longest comes first.
  *
  * Off unless the optional secret ERROR_ALERT_WEBHOOK_URL holds a Discord webhook URL. A failed post marks nothing, so the next
  * run retries the same groups. Budget: at most 2 D1 queries and 1 subrequest per run.
@@ -18,16 +22,22 @@ const WEBHOOK_PREFIXES = ["https://discord.com/api/webhooks/", "https://discorda
 
 const SQL_PENDING = `SELECT g.fingerprint, g.error_code, g.component, g.exception_type, g.frames, g.first_seen_day,
        g.last_seen_day, g.first_version, g.last_version, g.occurrences, g.alerted_occurrences,
+       g.senders, g.senders - g.alerted_senders AS new_senders,
        (SELECT COUNT(DISTINCT i.diag_hash) FROM error_group_installs i WHERE i.fingerprint = g.fingerprint) AS installs,
        COUNT(*) OVER () AS pending
 FROM error_groups g
 WHERE g.occurrences > g.alerted_occurrences
-ORDER BY (g.alerted_occurrences = 0) DESC, (g.occurrences - g.alerted_occurrences) DESC, g.fingerprint
+ORDER BY ROW_NUMBER() OVER (
+           PARTITION BY g.alerted_occurrences = 0
+           ORDER BY g.senders - g.alerted_senders DESC, CASE WHEN g.alerted_occurrences = 0 THEN g.first_seen_day END,
+                    g.occurrences - g.alerted_occurrences DESC, g.fingerprint),
+         g.alerted_occurrences
 LIMIT ${ALERT_MAX_GROUPS}`;
 
 // Marks exactly the counts that were posted, so occurrences that arrive between the SELECT and this UPDATE alert next run.
 const SQL_MARK = `UPDATE error_groups
-SET alerted_occurrences = (SELECT json_extract(value, '$.occ') FROM json_each(?1) WHERE json_extract(value, '$.fp') = fingerprint)
+SET alerted_occurrences = (SELECT json_extract(value, '$.occ') FROM json_each(?1) WHERE json_extract(value, '$.fp') = fingerprint),
+    alerted_senders = (SELECT json_extract(value, '$.snd') FROM json_each(?1) WHERE json_extract(value, '$.fp') = fingerprint)
 WHERE fingerprint IN (SELECT json_extract(value, '$.fp') FROM json_each(?1))`;
 
 export interface PendingGroup {
@@ -42,6 +52,8 @@ export interface PendingGroup {
   last_version: string;
   occurrences: number;
   alerted_occurrences: number;
+  senders: number;
+  new_senders: number;
   installs: number;
   pending: number;
 }
@@ -96,6 +108,7 @@ export function buildAlertMessage(groups: PendingGroup[]): Record<string, unknow
         { name: "Component", value: clean(g.component, 40), inline: true },
         { name: "Version", value: clean(versions, 60), inline: true },
         { name: "Installs (60 days)", value: String(g.installs), inline: true },
+        { name: "Senders since the last alert", value: String(g.new_senders), inline: true },
         { name: "Seen", value: clean(`${g.first_seen_day} → ${g.last_seen_day}`, 60), inline: true },
         { name: "Where (innermost first)", value: whereFrames(g.frames), inline: false },
       ],
@@ -128,7 +141,7 @@ export async function runErrorAlerts(env: TelemetryEnv, fetcher: typeof fetch = 
   }
   if (!ok) return { status: "post_failed", groups: rows.length, queries: 1 };
 
-  const posted = JSON.stringify(rows.map((g) => ({ fp: g.fingerprint, occ: g.occurrences })));
+  const posted = JSON.stringify(rows.map((g) => ({ fp: g.fingerprint, occ: g.occurrences, snd: g.senders })));
   await db.prepare(SQL_MARK).bind(posted).run();
   return { status: "sent", groups: rows.length, queries: 2 };
 }

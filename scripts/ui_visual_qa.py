@@ -131,6 +131,7 @@ class FakePatreon:
         self.state = PatreonState.NOT_CONNECTED
         self.expires_at = None
         self.detail = ""
+        self.link_code = ""
         self.is_available = True   # False reproduces a build with Patreon linking switched off
         self._listeners: list = []
 
@@ -144,10 +145,12 @@ class FakePatreon:
         from exilelens.cloud.patreon import PatreonView
 
         caps = frozenset({"seamless_updates"}) if self.state in (self.PatreonState.ACTIVE, self.PatreonState.OFFLINE_GRACE) else frozenset()
-        return PatreonView(self.state, capabilities=caps, expires_at=self.expires_at, detail=self.detail)
+        return PatreonView(
+            self.state, capabilities=caps, expires_at=self.expires_at, detail=self.detail, link_code=self.link_code
+        )
 
-    def set(self, state, *, expires_at=None, detail="") -> None:
-        self.state, self.expires_at, self.detail = state, expires_at, detail
+    def set(self, state, *, expires_at=None, detail="", link_code="") -> None:
+        self.state, self.expires_at, self.detail, self.link_code = state, expires_at, detail, link_code
         for listener in list(self._listeners):
             listener(self.view())
 

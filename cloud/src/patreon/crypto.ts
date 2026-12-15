@@ -52,14 +52,32 @@ export function randomToken(): string {
   return toBase64Url(randomBytes(32));
 }
 
+/** Letters and digits that cannot be mistaken for one another (no I, O, 0, 1): 32 of them, so a random byte maps evenly. */
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** The code a person compares between the app and the browser, e.g. `K7M-2QX`. */
+export function randomUserCode(): string {
+  const chars = Array.from(randomBytes(6), (b) => CODE_ALPHABET[b & 31]).join("");
+  return `${chars.slice(0, 3)}-${chars.slice(3)}`;
+}
+
 export async function sha256Hex(text: string): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
 }
 
+async function hmacHex(pepper: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
+}
+
 /** HMAC-SHA256(pepper, "patreon:" + patreonUserId) as lowercase hex. */
 export async function userHmac(pepper: string, patreonUserId: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(`patreon:${patreonUserId}`)));
+  return hmacHex(pepper, `patreon:${patreonUserId}`);
+}
+
+/** Keyed hash of the connecting network for the per-sender session limit; salted with the UTC day. */
+export async function linkSourceHash(pepper: string, network: string, day: string): Promise<string> {
+  return (await hmacHex(pepper, `link-source:${day}:${network}`)).slice(0, 32);
 }
 
 /** Constant-time equality for two strings of any length (length difference is not secret here: hex digests). */

@@ -19,6 +19,9 @@ no KV, Queues, Durable Objects, R2 or other paid features.
 * No IP address, User-Agent or raw client UUID is stored or logged. Only
   `HMAC-SHA256(pepper, "<domain>:" + uuid)` hex is stored: `ANALYTICS_PEPPER` + domain
   `analytics` for usage, `DIAGNOSTIC_PEPPER` + domain `diagnostic` for errors.
+* Limits per sender need something the sender cannot choose, so they use the connecting network: the IPv4 address or
+  the IPv6 /64 prefix (`clientNetwork` in `src/http.ts`). Only `HMAC-SHA256(pepper, "<domain>:<UTC day>:<network>")` is
+  stored, and only for that day (error groups, support reports) or until the link session has expired (Patreon).
 * Operational logs (`console.log` JSON: route, status, duration, reason code) are separate from
   product telemetry and never feed metrics.
 * `POST /v1/*/forget` deletes everything linked to a hashed id; anonymous aggregates stay.
@@ -46,6 +49,12 @@ Abuse design: the primary limiter is **per install hash** (500 usage events / 60
 UTC day, batch and event-count caps). IP is only an optional coarse outer guard through the
 `RL_INGEST` Rate Limiting binding (see `wrangler.toml`); without the binding it is skipped.
 `INGEST_ENABLED=false` is a global kill switch (forget keeps working).
+
+An install id is chosen by the sender, so new **error groups** have their own limit per network: 10 per UTC day, and
+once 200 new groups exist that day, 1 per network. That total is soft on purpose: a flood must not hide a real
+error seen by somebody else. Reports above the limit are refused one by one (`202`, `rejected:[{index, code:"group_limit"}]`);
+occurrences of known groups always count. Requests without a client address share one budget. State: the table
+`error_group_sources` (migration `0005_abuse_limits.sql`), emptied by the hourly run after the day ends.
 
 ## Local development
 
@@ -87,6 +96,7 @@ D1 binding with a **placeholder** `database_id`; replace it after creating the d
 npx wrangler login
 npx wrangler d1 create exilelens-telemetry-staging          # copy database_id into [env.staging]
 npx wrangler d1 migrations apply TELEMETRY_DB --env staging --remote
+npx wrangler d1 migrations apply PATREON_DB --env staging --remote    # once PATREON_DB exists, see the Patreon runbook
 npx wrangler secret put ANALYTICS_PEPPER  --env staging     # paste a long random value
 npx wrangler secret put DIAGNOSTIC_PEPPER --env staging     # a DIFFERENT long random value
 npx wrangler deploy --env staging
@@ -96,6 +106,10 @@ curl https://<staging-worker-url>/v1/health
 Production is the same with `--env production`, `exilelens-telemetry-production`, and a custom
 domain `routes` entry once the domain is decided (`workers_dev` is off). Keep the peppers stable:
 rotating one orphans that kind of install history. Never reuse one pepper for both.
+
+**Migrations first, then the Worker, on every release.** Migrations are additive, so the Worker that is still running
+keeps working on the new schema; a new Worker on the old schema answers `503`. To roll back, deploy the previous Worker
+version and leave the new columns and tables in place.
 
 The optional `RL_INGEST` Rate Limiting binding is a commented block per environment; whether it is
 available on the Free plan must be verified by the owner before enabling it.
@@ -124,12 +138,16 @@ are `application/json`, at most 1024 bytes, unknown fields are `400 unknown_fiel
 
 | Method and path | Auth | Result |
 | --- | --- | --- |
-| `POST link/start` `{schema:1}` | none | `201 {ok, session_id, poll_token, authorize_url, expires_at, poll_interval_s:2}`; `429 busy` (200 pending sessions) / `429 rate_limited` (optional `RL_LINK`) |
-| `GET oauth/callback?code&state` | none (browser) | static HTML only (CSP `default-src 'none'`), never JSON, never echoes a query value |
+| `POST link/start` `{schema:1}` | none | `201 {ok, session_id, poll_token, authorize_url, expires_at, poll_interval_s:2}`; with the request header `x-exilelens-link-code: 1` also `user_code`; `429 busy` (200 pending sessions, or 5 from one network) / `429 rate_limited` (optional `RL_LINK`) |
+| `GET oauth/callback?code&state` | none (browser) | HTML only (CSP `default-src 'none'`), never JSON, never echoes a query value; after a successful sign-in the confirmation page |
+| `POST oauth/confirm` (form: `token`, `decision`) | one-time token from that page | HTML only; `connect` finishes the link, anything else refuses it and deletes what the sign-in stored |
 | `GET link/status?session_id=` | `Bearer <poll_token>` | `{ok, status}`; the first poll after `linked`/`not_entitled` also returns `device_token`, `device_id`, `lease` exactly once; unknown session and wrong token are the identical `404 {ok:false, code:"not_found"}` |
 | `DELETE link/session?session_id=` | `Bearer <poll_token>` | `204`, uniform for unknown/wrong token; cancels a pending session |
 | `POST entitlement/refresh` `{schema:1, client_version?}` | `Bearer <device_token>` | `200 {ok, lease:{lease,signature}, next_refresh_after_s, server_time}` |
 | `POST unlink` | `Bearer <device_token>` | `204` always (idempotent) |
+
+Between the callback and the Connect button the stored status is `confirm`; `link/status` reports it as `pending`,
+because released apps do not know it.
 
 Session statuses: `pending | linked | not_entitled | denied | expired | failed (+code) | cancelled | consumed`.
 Refresh errors: `401 device_unknown`, `401 reauthorize_required`, `429 rate_limited` (min 60 s per device),
@@ -144,7 +162,11 @@ revokes anything and never produces a lease**: the client keeps its current leas
    `UPDATE ... WHERE status='pending'` (a replayed callback changes nothing), the code is exchanged
    server-side (one attempt), the identity is fetched (one call), the policy is evaluated and the link is
    stored (tokens AES-256-GCM encrypted, user id stored only as `HMAC-SHA256(PATREON_ID_PEPPER, "patreon:"+id)`).
-3. The app polls `link/status` every 2 s (max 400 polls per session, 10 minute TTL). The first poll after
+3. The callback page asks the user to press **Connect** and shows the code the app shows (`K7M-2QX` style). This stops
+   an attacker from sending someone the `authorize_url` of the attacker's own session. An app that does not send
+   `x-exilelens-link-code: 1` gets no code, and its user sees the same page without one: one more click, nothing breaks.
+   The page token is random, single use and stored only as a hash.
+4. The app polls `link/status` every 2 s (max 400 polls per session, 10 minute TTL). The first poll after
    success atomically consumes the session, creates the device (16-byte id, 32-byte random token of which
    only the SHA-256 is stored; max 5 devices per link, the oldest is evicted) and returns the lease.
    A `not_entitled` link still gets a device and a lease with `capabilities: []`, so the app can show
@@ -222,9 +244,10 @@ Any missing or invalid value gives `503 {code:"not_configured"}` with `Retry-Aft
 
 ### Data stored in `PATREON_DB`
 
-`link_sessions` (hashes of state and poll token only; deleted 24 h after expiry), `patreon_links` (user HMAC,
-encrypted tokens, cached capabilities; removed with the last device, or when it has no device and no pending
-session), `devices` (token hash, timestamps, client version; deleted after 60 idle days),
+`link_sessions` (hashes of state, poll token and page token, the short code, and a keyed day-salted network hash that is
+cleared once the session has expired; deleted 24 h after expiry), `patreon_links` (user HMAC,
+encrypted tokens, cached capabilities; removed with the last device, or when it has no device and no session
+that is pending or awaits confirmation), `devices` (token hash, timestamps, client version; deleted after 60 idle days),
 `link_metrics_daily` / `entitlement_refresh_daily` (day, outcome, count; 13 months). There is no users/accounts
 table and no e-mail, name, address, IP or User-Agent anywhere. Tokens are AES-256-GCM encrypted with a random
 12-byte IV per value and AAD = `link_id`.
@@ -359,7 +382,9 @@ aggregate. Diagnostic and usage ids are unrelated, so error and usage numbers ca
 ## Error alerts on Discord (optional)
 
 Once per scheduled run (hourly) the Worker posts the error groups that are **new or have grown** since the last alert to a
-Discord channel, as one message with at most 10 groups (the rest follow next hour). It is off until the owner sets the secret:
+Discord channel, as one message with at most 10 groups (the rest follow next hour). New and growing groups take turns.
+Within each kind the groups seen by the most different senders (networks per day, not install ids) since the last alert
+come first, so one noisy sender cannot push a widespread error out of the message. It is off until the owner sets the secret:
 
 ```
 # Discord: channel settings -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL
@@ -369,26 +394,35 @@ npx wrangler secret put ERROR_ALERT_WEBHOOK_URL --env production    # paste the 
 Only `https://discord.com/api/webhooks/...` (or `discordapp.com`) URLs are accepted; anything else leaves alerts off. Remove the
 secret (`wrangler secret delete ERROR_ALERT_WEBHOOK_URL --env production`) to turn them off. A message carries only aggregates:
 error code, component, exception type, the first three normalised frames, first/last app version, first/last day, occurrence counts
-and the number of distinct diagnostic installs seen in the last 60 days. Never a hashed id or batch id. Mentions are disabled.
+the number of distinct diagnostic installs seen in the last 60 days and the number of senders since the last alert. Never a hashed id or batch id. Mentions are disabled.
 
 Migration `0002_error_alerts.sql` adds `error_groups.alerted_occurrences` and marks every existing group as already alerted,
 so turning alerts on does not post the backlog. If Discord refuses a post, nothing is marked and the next run retries.
-Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45 heavy / 20 light).
+Budget: at most 2 D1 queries and 1 subrequest per run, on top of maintenance (45 heavy / 20 light). Light runs also clean up
+and forward waiting support reports: at most 8 more queries and 2 subrequests.
 
 ## Support reports (user-sent)
 
 `POST /v1/support/report` takes a multipart upload from the desktop's Diagnostics → *Send to developer…*: a `meta`
 JSON part (`schema`, a fresh random `report_id`, `app_version`, optional `note` up to 500 characters) and a `bundle`
-ZIP (at most 5 MiB). The Worker does not decompress or store the ZIP. It reads the central directory
+ZIP (at most 5 MiB). The Worker does not decompress the ZIP, and stores it only in the queue below. It reads the central directory
 (`src/telemetry/zipcheck.ts`) and accepts only the files the app packs (`manifest.json`, `summary.json`, `events.json`,
 `reproduction.txt`, `application.log.tail.txt`; `manifest.json` required), stored or deflated, unencrypted, no ZIP64,
 no data around the archive, at most 16 MiB declared unpacked. It forwards it as an attachment to Discord
 (`SUPPORT_WEBHOOK_URL`, else `ERROR_ALERT_WEBHOOK_URL`) and keeps only `report_id` + day in `support_reports` for
-7 days (migrations `0003_support_reports.sql`, `0004_support_report_source.sql`): at most 40 reports per UTC day across
-all users and 3 per sender (`429 source_daily_cap`), a retried upload is answered once, a refused Discord post frees
-the slot. The sender is `HMAC-SHA256(DIAGNOSTIC_PEPPER, "support-source:<day>:<CF-Connecting-IP>")`, kept only for the
-current UTC day and then cleared; the address itself is never stored. `SUPPORT_REPORTS_ENABLED = "false"` turns it
-off (503). Optional separate channel:
+7 days (migrations `0003_support_reports.sql`, `0004_support_report_source.sql`, `0005_abuse_limits.sql`): at most 3 per
+sender and UTC day (`429 source_daily_cap`) and 40 forwarded at once across all users. The limits and the insert are one
+SQL statement, so parallel uploads cannot pass them. A retried upload is answered once, a refused Discord post frees
+the slot. The sender is `HMAC-SHA256(DIAGNOSTIC_PEPPER, "support-source:<day>:<network>")` (IPv4 address or IPv6 /64),
+kept only for the current UTC day and then cleared; the address itself is never stored.
+
+**Queue.** Above the 40, a report waits in `support_queue` (`202 {ok, reference, queued:true}`) instead of being refused,
+and the hourly run forwards 2 at a time. At most 50 wait, each at most 1 MiB; everything else gets `429 daily_cap`. A
+waiting package is deleted when it has been forwarded, and after 7 days in any case. Waiting means the package is
+**stored**, so it happens only for requests with the header `x-exilelens-support-queue: 1`: app versions that send it tell
+the user so in the review dialog. Older versions promised that nothing is stored and keep getting `429 daily_cap`.
+
+`SUPPORT_REPORTS_ENABLED = "false"` turns uploads off (503). Optional separate channel:
 
 ```
 npx wrangler secret put SUPPORT_WEBHOOK_URL --env production

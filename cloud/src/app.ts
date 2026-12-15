@@ -15,7 +15,7 @@ import { runScheduled } from "./telemetry/maintenance";
 import { handleSupportReport } from "./telemetry/support";
 import type { PatreonDeps } from "./patreon/common";
 import { handleRefresh, handleUnlink } from "./patreon/entitlement";
-import { handleCallback, handleLinkCancel, handleLinkStart, handleLinkStatus } from "./patreon/link";
+import { handleCallback, handleConfirm, handleLinkCancel, handleLinkStart, handleLinkStatus } from "./patreon/link";
 import { PATREON_CRON, runPatreonScheduled } from "./patreon/maintenance";
 
 type Handler = (env: Env, request: Request, nowMs: number, deps: PatreonDeps) => Promise<Response> | Response;
@@ -52,6 +52,10 @@ const ROUTES: Record<string, { method: "GET" | "POST" | "DELETE"; handler: Handl
   "/v1/patreon/oauth/callback": {
     method: "GET",
     handler: (env, req, nowMs, deps) => handleCallback(patreonEnv(env), req, nowMs, deps),
+  },
+  "/v1/patreon/oauth/confirm": {
+    method: "POST",
+    handler: (env, req, nowMs) => handleConfirm(patreonEnv(env), req, nowMs),
   },
   "/v1/patreon/link/status": {
     method: "GET",

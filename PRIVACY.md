@@ -225,21 +225,31 @@ was already in flight at that moment may still arrive. Turning it on again
 creates a new random ID with no link to the old one. "Reset configuration"
 also turns both off.
 
+If ExileLens starts and finds such an ID although the category is off (left
+by an older version, or because the list of collected data changed and you
+have not confirmed it again), it does the same: it deletes the queue and the
+ID on your PC and sends that one request, once. The request contains only
+the ID to forget. In a build without the cloud service, or with networking
+switched off, only the local files are deleted and nothing is sent.
+
 **Retention.** Raw usage events are deleted after 30 days; install activity
 after 120 days; daily summaries are kept 13 months. Error occurrences are
 grouped, error groups are kept 12 months, and the list of which anonymous
-IDs saw a group is deleted after 60 days. The service does not store IP
-addresses, user agents or request bodies in its database; the hosting
-provider (Cloudflare) necessarily sees network addresses for any web
-request and keeps its own short-lived operational logs, which are not used
-for statistics.
+IDs saw a group is deleted after 60 days. To limit how many new error
+groups one sender can create, the service keeps a keyed one-way hash of the
+sender's network address (for IPv6, of its network part) mixed with the
+date. It is deleted within about an hour after the day (UTC) ends and cannot
+be linked across days. The service does not store IP addresses, user agents
+or request bodies in its database; the hosting provider (Cloudflare)
+necessarily sees network addresses for any web request and keeps its own
+short-lived operational logs, which are not used for statistics.
 
 **Error alerts to the maintainer.** The service may post a short summary of
 new or growing error groups to the maintainer's private Discord channel:
 error code, component, exception type, the first three normalised stack frames,
-app versions, days, occurrence counts and how many installations saw the
-group. It never includes an ID, hashed or not, or anything from the "never
-collected" list above.
+app versions, days, occurrence counts and how many installations and how
+many different senders (a number only) saw the group. It never includes an
+ID, hashed or not, or anything from the "never collected" list above.
 
 **If the service is unreachable or over its free quota**, ExileLens keeps a
 small bounded queue (500 items, 7 days), backs off, and eventually discards
@@ -254,11 +264,15 @@ health, update status), the sanitized event history, the note you typed
 and the sanitized end of the application log, with paths and user names
 removed. It travels through the ExileLens cloud service to the
 maintainer's private Discord channel, as a file with the start of your
-note. The service does not store the file; it keeps only a random report
-ID and the day, for 7 days, to limit how many reports arrive per day. To
-limit how many reports one sender can send per day, it also keeps, until
-the end of that day only, a keyed one-way hash of your IP address mixed
-with the date. Your IP address itself is not stored, and the hash cannot
+note. Normally the service passes the file on at once and does not store
+it; it keeps only a random report ID and the day, for 7 days, to limit how
+many reports arrive per day. When more reports arrive on one day than it may
+pass on, it keeps your file, your note and the app version in its database
+until it can pass them on, then deletes them. After 7 days it deletes them
+in any case. The review dialog tells you about this, and the app tells you
+when your report is waiting. To limit how many reports one sender can send
+per day, it also keeps, until the end of that day only, a keyed one-way hash
+of your IP address (for IPv6, of its network part) mixed with the date. Your IP address itself is not stored, and the hash cannot
 be linked across days.
 The report ID is new for every report and is not linked to the usage or
 error-report IDs. Nothing is sent without that click, and the button is
@@ -270,7 +284,9 @@ Linking Patreon is optional, independent of the two switches above, and never re
 feature. There is no ExileLens account. Settings → Updates → *Seamless updates* → **Link Patreon** opens Patreon in your
 browser; you approve ExileLens's read-only `identity` access there. The ExileLens service (not the app) completes
 the sign-in and checks only **whether your membership currently includes a paid tier** (gifted memberships and free
-trials count; free memberships do not).
+trials count; free memberships do not). Before it links anything, it asks you in the browser to press **Connect**. The
+app and that page show the same short random code, so you can see that you are linking your own ExileLens.
+**Cancel** on that page deletes what the sign-in stored; if you just close the page, it is deleted within a day.
 
 * **What ExileLens receives:** a random *device credential* and a short-lived signed *lease* that says whether this
   device may automate updates. It never receives your Patreon name, email, avatar, pledge amount, tokens or any other
@@ -278,8 +294,10 @@ trials count; free memberships do not).
 * **What the service stores:** a keyed hash of your Patreon user ID (so one person is not counted twice), your Patreon
   access/refresh tokens **encrypted at rest** (needed to re-check the membership; deleted when you disconnect, and when
   Patreon revokes them), which paid status applies, and a record per linked device (a hash of its credential, creation
-  and last-refresh times; at most 5, idle devices are deleted after 60 days). Link attempts are kept for minutes to
-  hours. Anonymous counts of link outcomes are kept 13 months.
+  and last-refresh times; at most 5, idle devices are deleted after 60 days). Link attempts are kept for up to
+  about a day. To limit open link attempts per sender, an attempt also holds a keyed one-way hash of your network
+  address (for IPv6, of its network part) mixed with the date; it is cleared within hours after the attempt
+  expires. Anonymous counts of link outcomes are kept 13 months.
 * **Separation:** Patreon data lives in a different database, with different secrets, from usage statistics and error
   reports. The two use unrelated random identifiers and nothing links a Patreon identity to telemetry.
 * **On your PC:** the credential is stored with Windows DPAPI (readable only by your Windows account); the lease and a

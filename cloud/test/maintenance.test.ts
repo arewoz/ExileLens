@@ -182,7 +182,7 @@ describe("retention", () => {
     // budget of 1 query: exactly one chunk is removed
     const r1 = await runMaintenance(env(), NOW, { aggregate: false, maxQueries: 1 });
     expect(r1.queries).toBe(1);
-    expect(r1.deleted.ingest_batches).toBe(0);
+    expect(r1.deleted.error_group_sources).toBe(0); // sender hashes go first
     expect(await count("telemetry_events")).toBe(total);
 
     const r2 = await runMaintenance(env(), NOW, { aggregate: false, maxQueries: 12 });

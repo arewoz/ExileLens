@@ -112,6 +112,7 @@ STATE_REGISTRY = {
     "settings-updates-failed": _settings("Updates", update=("failed", "")),
     "settings-patreon-not-linked": _settings("Updates"),
     "settings-patreon-linking": _settings("Updates", patreon=("linking",)),
+    "settings-patreon-linking-code": _settings("Updates", patreon=("linking", {"link_code": "K7M-2QX"})),
     "settings-patreon-active": _settings("Updates", update=("ahead", _OLDER), patreon=("active",)),
     "settings-patreon-not-eligible": _settings("Updates", patreon=("not_eligible",)),
     "settings-patreon-grace": _settings("Updates", patreon=("offline_grace", {"expires_at": _GRACE_UNTIL})),

@@ -20,7 +20,8 @@ EXPORT_TEXT = (
 
 SEND_TEXT = (
     "This sends the support package once, now, to the ExileLens developer through the ExileLens service. "
-    "It arrives as a file in the developer's private Discord channel, with the start of your note.\n\n"
+    "It arrives as a file in the developer's private Discord channel, with the start of your note. "
+    "On a busy day the service keeps the package until it can pass it on, for 7 days at most.\n\n"
     + _INCLUDED
     + "Not included: clipboard text, build XML, raw paths or tokens. Paths and user names in the log are removed "
     "before sending. Keep anything private out of your note."

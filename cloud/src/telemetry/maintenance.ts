@@ -11,6 +11,7 @@ import { schema } from "../contract";
 import type { TelemetryEnv } from "../env";
 import { utcDay } from "../http";
 import { runErrorAlerts } from "./alerts";
+import { cleanUpSupport, deliverQueuedReports } from "./support";
 
 const DAY_MS = 86_400_000;
 export const DELETE_CHUNK = 2000;
@@ -71,6 +72,8 @@ interface RetentionRule {
 export function retentionRules(): RetentionRule[] {
   const r = schema.retention;
   return [
+    // Sender hashes live for one UTC day. First in the list, so even a run that exhausts its budget deletes them.
+    { table: "error_group_sources", column: "day", cutoff: (n) => utcDay(n) },
     { table: "ingest_batches", column: "day", cutoff: (n) => daysAgo(n, 7) },
     { table: "telemetry_events", column: "day", cutoff: (n) => daysAgo(n, r.raw_events_days) },
     { table: "telemetry_install_days", column: "day", cutoff: (n) => daysAgo(n, r.install_activity_days) },
@@ -156,7 +159,8 @@ export async function runScheduled(env: TelemetryEnv, scheduledTimeMs: number): 
     console.log(JSON.stringify({ route: "scheduled", status: 500, ms: Date.now() - started, code: "maintenance_failed" }));
   }
   // Separate try: a failed maintenance pass must not stop alerts, and a failed alert never touches maintenance.
-  // Budget: maintenance uses at most 45 (heavy) or 20 (light) queries, alerts at most 2, under the Free plan's 50.
+  // Budget: maintenance uses at most 45 (heavy) or 20 (light) queries, alerts at most 2, support 3 + 5 in light
+  // hours only, under the Free plan's 50.
   try {
     const alert = await runErrorAlerts(env);
     if (alert.status !== "disabled") {
@@ -164,5 +168,13 @@ export async function runScheduled(env: TelemetryEnv, scheduledTimeMs: number): 
     }
   } catch {
     console.log(JSON.stringify({ route: "scheduled_alerts", status: 500, code: "alerts_failed" }));
+  }
+  if (heavy) return;
+  try {
+    await cleanUpSupport(env, scheduledTimeMs);
+    const delivered = await deliverQueuedReports(env);
+    if (delivered > 0) console.log(JSON.stringify({ route: "scheduled_support", status: 200, code: "delivered", reports: delivered }));
+  } catch {
+    console.log(JSON.stringify({ route: "scheduled_support", status: 500, code: "support_failed" }));
   }
 }

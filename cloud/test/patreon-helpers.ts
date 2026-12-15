@@ -232,6 +232,8 @@ export async function psend(path: string, opts: PSendOptions): Promise<Response>
 }
 
 export interface Started {
+  /** Only for an app that shows a code (see `SHOWS_CODE`). */
+  user_code?: string;
   session_id: string;
   poll_token: string;
   authorize_url: string;
@@ -239,8 +241,11 @@ export interface Started {
   state: string;
 }
 
-export async function startLink(fetcher: Fetcher, env?: Env): Promise<Started> {
-  const res = await psend("/v1/patreon/link/start", { fetcher, body: { schema: 1 }, env });
+/** What an app that shows the confirmation code sends. Released apps do not send the header. */
+export const SHOWS_CODE = { "x-exilelens-link-code": "1" };
+
+export async function startLink(fetcher: Fetcher, env?: Env, headers: Record<string, string> = {}): Promise<Started> {
+  const res = await psend("/v1/patreon/link/start", { fetcher, body: { schema: 1 }, env, headers });
   if (res.status !== 201) throw new Error(`start failed: ${res.status} ${await res.text()}`);
   const body = (await res.json()) as Omit<Started, "state">;
   const state = new URL(body.authorize_url).searchParams.get("state");
@@ -254,8 +259,34 @@ export function callbackRequest(params: Record<string, string>): Request {
   return new Request(u, { method: "GET" });
 }
 
-export async function callback(fetcher: Fetcher, params: Record<string, string>, env?: Env): Promise<Response> {
+/** The page the browser gets when it returns from Patreon (the confirmation page after a successful sign-in). */
+export async function returnFromPatreon(fetcher: Fetcher, params: Record<string, string>, env?: Env): Promise<Response> {
   return fetcher(callbackRequest(params), env ?? makePatreonEnv());
+}
+
+/** The one-time token in the confirmation page, or null when `html` is another page. */
+export function confirmToken(html: string): string | null {
+  return /name="token" value="([^"]+)"/.exec(html)?.[1] ?? null;
+}
+
+/** Press a button on the confirmation page. */
+export async function confirm(fetcher: Fetcher, token: string, decision: "connect" | "cancel" = "connect", env?: Env): Promise<Response> {
+  const body = new URLSearchParams({ token, decision }).toString();
+  return fetcher(
+    new Request("https://api.test/v1/patreon/oauth/confirm", {
+      method: "POST",
+      body,
+      headers: { "content-type": "application/x-www-form-urlencoded", "content-length": String(body.length) },
+    }),
+    env ?? makePatreonEnv(),
+  );
+}
+
+/** The whole browser leg: return from Patreon and, when asked, press Connect. Gives the last page shown. */
+export async function callback(fetcher: Fetcher, params: Record<string, string>, env?: Env): Promise<Response> {
+  const page = await returnFromPatreon(fetcher, params, env);
+  const token = confirmToken(await page.clone().text());
+  return token === null ? page : confirm(fetcher, token, "connect", env);
 }
 
 export async function poll(fetcher: Fetcher, sessionId: string, pollToken: string | undefined, env?: Env): Promise<Response> {
