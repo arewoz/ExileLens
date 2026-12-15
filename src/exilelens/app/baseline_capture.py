@@ -139,6 +139,7 @@ def capture_baseline(engine: Any, inputs: CaptureInputs) -> BaselineCapture:
         generation=inputs.generation,
         loadout=capture.active_loadout,
         item_set=capture.active_item_set_id,
+        keep_loaded_build=True,   # the bytes this job loaded, never a newer file behind the baseline's back
     )
     capture.snapshot = snapshot
     # Built here so the UI thread only applies it (pure functions of the snapshot: the graph export, the

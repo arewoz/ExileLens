@@ -244,10 +244,20 @@ def load_tree_snapshot(
     generation: int = 0,
     loadout: str = "",
     item_set: str = "",
+    keep_loaded_build: bool = False,
 ) -> PassiveTreeSnapshot:
+    """``keep_loaded_build``: describe the build the engine holds, even when the file on disk is newer.
+
+    A baseline capture runs right after its job loaded exact bytes. ``ensure_build_ready`` would load the newer file
+    behind the controller's back: after a restore of the last good bytes that is the very file that failed, or killed
+    the worker (owner decision N4: it must not be loaded again on its own). Build sync loads a newer file.
+    """
     from exilelens.tree.models import snapshot_from_payload
 
-    if hasattr(engine, "ensure_build_ready"):
+    holds_build = getattr(engine, "loaded_source", None) is not None or getattr(engine, "loaded_source_ref", None) is not None
+    if keep_loaded_build and holds_build and hasattr(engine, "get_build_info"):
+        loaded = engine.get_build_info()
+    elif hasattr(engine, "ensure_build_ready"):
         loaded = engine.ensure_build_ready(build_path, context=context)
     else:
         loaded = engine.load_build(build_path, context=context)

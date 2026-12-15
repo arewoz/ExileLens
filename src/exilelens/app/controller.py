@@ -266,6 +266,9 @@ class EvaluationController(
         self._baseline_jobs: dict[int, _BaselineLoadJob] = {}
         #: (path, context) to reload once the replacement worker of a crash recovery is up.
         self._recovery_reload: tuple[str, str] | None = None
+        #: With ``_recovery_reload``: a build killed the worker, so the replacement loads these last good bytes (and the
+        #: reason) instead of the file on disk.
+        self._recovery_restore: tuple[BuildSource, str] | None = None
         #: A loadout / item-set switch asked for while a load was still in flight; applied when that load settles.
         self._pending_identity_switch: tuple[str, str] | None = None
         self._build_file_revision: BuildFileRevision | None = None
@@ -821,6 +824,7 @@ class EvaluationController(
             if self._recovery_reload is not None:
                 pending_path = self._recovery_reload[0]
                 self._recovery_reload = None
+                self._recovery_restore = None
                 # Terminal for the baseline, the held Item Check and every status surface, like a failed load.
                 self._fail_baseline(self._engine_error)
                 # A Change build waiting on the replacement worker gets its answer too.
@@ -837,7 +841,10 @@ class EvaluationController(
         self.lane.bump_worker_generation()
         logger.info("engine_ready")
         pending, self._recovery_reload = self._recovery_reload, None
-        if pending is not None:
+        restore, self._recovery_restore = self._recovery_restore, None
+        if pending is not None and restore is not None:
+            self.load_build_async(pending[0], context=pending[1], source=restore[0], restore_reason=restore[1])
+        elif pending is not None:
             self.load_build_async(pending[0], context=pending[1])
         self.engine_ready.emit()
 
