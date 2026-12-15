@@ -300,8 +300,53 @@ def test_shutdown_kills_a_worker_that_survives_terminate(started, monkeypatch) -
     monkeypatch.setattr(proc, "wait", wait)
     monkeypatch.setattr(proc, "kill", kill)
     client.shutdown()
-    assert steps == ["terminate", "wait", "kill", "wait"]
+    assert steps == ["wait", "terminate", "wait", "kill", "wait"]   # a moment to exit by itself, then the hard stops
     assert _ended(client) and client.pid is None
+
+
+def test_shutdown_lets_a_worker_that_answered_end_by_itself(started, monkeypatch) -> None:
+    """PB-05: the worker closes PoB after answering. ``terminate()`` right after the answer cut that short every time."""
+    client = started({"shutdown": [["answer", {"shutting_down": True}], ["sleep", 0.3], ["exit", 0]]})
+    proc = client.processes[0]
+    terminated: list[bool] = []
+    real_terminate = proc.terminate
+    monkeypatch.setattr(proc, "terminate", lambda: terminated.append(True) or real_terminate())
+    client.shutdown()
+    assert terminated == []
+    assert proc.returncode == 0 and client.pid is None
+
+
+def test_shutdown_does_not_wait_for_a_call_in_flight(started, monkeypatch) -> None:
+    """PB-05: quitting during a long Lua call used to wait for that call's whole timeout before even asking to stop."""
+    monkeypatch.setattr(engine_module, "SHUTDOWN_TIMEOUT_S", SHORT_S)
+    client = started({"slow": [["hang", None]]})
+    errors: list[Exception] = []
+
+    def call() -> None:
+        try:
+            client.request("slow")
+        except WorkerUnhealthy as exc:
+            errors.append(exc)
+
+    caller = threading.Thread(target=call, name="slow-call")
+    caller.start()
+    _wait(lambda: client._lock.locked(), "the slow call to hold the worker")
+    began = time.monotonic()
+    client.shutdown()
+    elapsed = time.monotonic() - began
+    caller.join(SAFE_S)
+    assert elapsed < SAFE_S / 3, f"shutdown waited {elapsed:.1f} s for the call in flight"
+    assert not caller.is_alive() and len(errors) == 1, "the call in flight ends with WorkerUnhealthy"
+    assert _ended(client) and client.pid is None
+
+
+def test_a_started_worker_is_bound_to_the_life_of_this_process(started, monkeypatch) -> None:
+    """PB-10: the worker goes into this process's kill-on-close job as soon as it exists."""
+    bound: list[subprocess.Popen[str]] = []
+    monkeypatch.setattr(engine_module, "end_with_this_process", lambda proc: bound.append(proc) or True)
+    client = started()
+    assert bound == client.processes
+    client.shutdown()
 
 
 # --- the worker's side: which id an answer carries ---------------------------------------------------------------------

@@ -7,7 +7,7 @@ name to the actions done when a request for it arrives, each ``[name, argument]`
 * ``error`` -- the same with ``"ok": false, "error": argument``
 * ``line`` -- the argument as it is, ``%ID%`` and ``%PREVIOUS_ID%`` replaced
 * ``stderr`` -- the argument on stderr; ``close_stdin`` -- stop accepting requests; ``exit`` -- end with this code
-* ``hang`` -- do nothing until killed; ``chatter`` -- send ``line`` again and again until killed
+* ``sleep`` -- wait this many seconds; ``hang`` -- do nothing until killed; ``chatter`` -- send ``line`` again and again until killed
 
 ``ping`` and ``shutdown`` answer like the real worker unless the plan says otherwise. Nothing here outlives a broken test:
 ``hang`` and ``chatter`` give up after ``MAX_LIFE_S``, and the loop ends when stdin closes.
@@ -47,6 +47,8 @@ def _run(action, argument, request):
         os.close(0)
     elif action == "exit":
         os._exit(argument)
+    elif action == "sleep":
+        time.sleep(float(argument))
     elif action in ("hang", "chatter"):
         end = time.monotonic() + MAX_LIFE_S
         while time.monotonic() < end:
