@@ -1,4 +1,8 @@
-"""Foreground-aware WH_KEYBOARD_LL hook used by Item Check."""
+"""Foreground-aware WH_KEYBOARD_LL hook used by Item Check.
+
+Windows runs the callback for every key press in every app and waits for it. Inside the callback there is no window or
+process lookup and no logging; whether the game is in front comes from ``PoeForegroundCache``.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
 
-from exilelens.platform.windows.foreground_info import is_poe_foreground
+from exilelens.platform.windows.foreground_info import PoeForegroundCache
 from exilelens.platform.windows.hotkey_binding import HotkeyBinding, MODIFIER_VKS
 from exilelens.platform.windows.hotkey_chord_tracker import HotkeyChordTracker
 from exilelens.platform.windows.user_clipboard_copy import note_foreign_ctrl_c_copy
@@ -36,6 +40,9 @@ WM_KEYUP = 0x0101
 WM_SYSKEYDOWN = 0x0104
 WM_SYSKEYUP = 0x0105
 WM_QUIT = 0x0012
+WM_REFRESH_FOREGROUND = 0x8000 + 1  # WM_APP + 1, posted by the hook thread to itself
+EVENT_SYSTEM_FOREGROUND = 0x0003
+WINEVENT_OUTOFCONTEXT = 0x0000
 LLKHF_INJECTED = 0x10
 EXILELENS_INJECT_TAG = 0x4558494C454C454E & ((1 << (ctypes.sizeof(ctypes.c_void_p) * 8)) - 1)
 _DOWN_MASK = 0x8000
@@ -45,6 +52,13 @@ kernel32 = ctypes.windll.kernel32 if sys.platform == "win32" else None
 ULONG_PTR = ctypes.c_ulonglong if ctypes.sizeof(ctypes.c_void_p) == 8 else wintypes.ULONG
 LRESULT = wintypes.LPARAM
 HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM) if sys.platform == "win32" else None
+WINEVENTPROC = (
+    ctypes.WINFUNCTYPE(
+        None, wintypes.HANDLE, wintypes.DWORD, wintypes.HWND, wintypes.LONG, wintypes.LONG, wintypes.DWORD, wintypes.DWORD
+    )
+    if sys.platform == "win32"
+    else None
+)
 
 if user32 is not None and HOOKPROC is not None:
     user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wintypes.HINSTANCE, wintypes.DWORD]
@@ -55,6 +69,12 @@ if user32 is not None and HOOKPROC is not None:
     user32.UnhookWindowsHookEx.restype = wintypes.BOOL
     user32.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.PostThreadMessageW.restype = wintypes.BOOL
+    user32.SetWinEventHook.argtypes = [
+        wintypes.DWORD, wintypes.DWORD, wintypes.HMODULE, WINEVENTPROC, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD
+    ]
+    user32.SetWinEventHook.restype = wintypes.HANDLE
+    user32.UnhookWinEvent.argtypes = [wintypes.HANDLE]
+    user32.UnhookWinEvent.restype = wintypes.BOOL
     kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
     kernel32.GetModuleHandleW.restype = wintypes.HMODULE
 
@@ -132,6 +152,8 @@ class LowLevelKeyboardHook(QObject):
         self.binding = binding
         self.matcher = KeyboardMatcher(binding)
         self.chord_tracker = HotkeyChordTracker(binding)
+        self._foreground = PoeForegroundCache()
+        self._refresh_posted = False
         self._thread: threading.Thread | None = None
         self._thread_id = 0
         self._hook = None
@@ -146,6 +168,12 @@ class LowLevelKeyboardHook(QObject):
 
     def set_test_mode(self, enabled: bool) -> None:
         self._test_mode = bool(enabled)
+
+    def reset_chord_state(self) -> None:
+        """Drop the held keys and the latch in one step, so the next key press can fire again."""
+        with self.chord_tracker.lock:
+            self.chord_tracker.reset()
+            self.matcher.reset()
 
     def start(self) -> bool:
         if self.installed:
@@ -180,27 +208,46 @@ class LowLevelKeyboardHook(QObject):
         poe_foreground: bool | None = None,
     ) -> HookDecision:
         """Process one hook event; used by the native callback and deterministic tests."""
-        active = is_poe_foreground() if poe_foreground is None else bool(poe_foreground)
-        if is_down and int(vk) == 0x43 and "ctrl" in _modifiers_from_tracker(self.chord_tracker):
-            if int(extra_info) != EXILELENS_INJECT_TAG:
-                note_foreign_ctrl_c_copy("injected" if injected else "physical")
-        released = self.chord_tracker.observe(vk=int(vk), is_down=bool(is_down))
-        decision = self.matcher.handle(
-            vk=int(vk), is_down=bool(is_down), extra_info=int(extra_info),
-            modifiers=_modifiers_from_tracker(self.chord_tracker), poe_foreground=active,
-            test_mode=self._test_mode,
-        )
+        active = self._poe_in_front() if poe_foreground is None else bool(poe_foreground)
+        test_mode = self._test_mode
+        with self.chord_tracker.lock:
+            if is_down and int(vk) == 0x43 and "ctrl" in _modifiers_from_tracker(self.chord_tracker):
+                if int(extra_info) != EXILELENS_INJECT_TAG:
+                    note_foreign_ctrl_c_copy("injected" if injected else "physical")
+            released = self.chord_tracker.observe(vk=int(vk), is_down=bool(is_down))
+            decision = self.matcher.handle(
+                vk=int(vk), is_down=bool(is_down), extra_info=int(extra_info),
+                modifiers=_modifiers_from_tracker(self.chord_tracker), poe_foreground=active,
+                test_mode=test_mode,
+            )
+            if decision.fire:
+                self.chord_tracker.arm()
         if decision.fire:
-            self.chord_tracker.arm()
-            (self.tested if self._test_mode else self.triggered).emit()
+            (self.tested if test_mode else self.triggered).emit()
         if released:
             self.binding_released.emit()
         elif decision.matched and is_down and not active:
             self.seen_not_poe.emit()
         return decision
 
+    def _poe_in_front(self) -> bool:
+        """The cached answer. An unknown window counts as "not the game" and is looked up after this callback.
+
+        The binding always has a modifier, so after a missed foreground event that modifier's own key press already
+        brings the cache up to date before the key that fires.
+        """
+        in_front = self._foreground.in_front()
+        if in_front is None and self._thread_id and not self._refresh_posted:
+            self._refresh_posted = bool(user32.PostThreadMessageW(self._thread_id, WM_REFRESH_FOREGROUND, 0, 0))
+        return bool(in_front)
+
+    def _refresh_foreground(self) -> None:
+        self._refresh_posted = False
+        self._foreground.refresh()
+
     def _message_loop(self) -> None:
         self._thread_id = int(kernel32.GetCurrentThreadId())
+        self._refresh_foreground()
         def callback(code: int, wparam: int, lparam: int) -> int:
             if code < 0:
                 return int(user32.CallNextHookEx(self._hook, code, wparam, lparam))
@@ -222,14 +269,26 @@ class LowLevelKeyboardHook(QObject):
             self._started.set()
             self.install_changed.emit(False, self.install_error)
             return
+        # Out of context: the system posts the event to this thread, which handles it between two key events.
+        self._foreground_callback = WINEVENTPROC(lambda *_event: self._refresh_foreground())
+        foreground_events = user32.SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, self._foreground_callback, 0, 0, WINEVENT_OUTOFCONTEXT
+        )
         self._running.set()
         self._started.set()
+        if not foreground_events:
+            logger.warning("foreground_event_hook_failed; a window change is noticed at the next key press")
         logger.info("hotkey_hook_installed binding=%s", self.binding.canonical)
         self.install_changed.emit(True, "")
         msg = wintypes.MSG()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == WM_REFRESH_FOREGROUND:
+                self._refresh_foreground()
+                continue
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
+        if foreground_events:
+            user32.UnhookWinEvent(foreground_events)
         user32.UnhookWindowsHookEx(self._hook)
         self._hook = None
         self._thread_id = 0

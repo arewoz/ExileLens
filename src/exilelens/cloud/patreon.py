@@ -11,6 +11,9 @@ credential* and a signed *lease*.
   foreign-device or unknown-key leases yield no capabilities — the install behaves exactly like a free one.
 * An outage of Cloudflare, D1 or Patreon never removes a still-valid lease ("offline grace"); an expired
   or missing lease just means manual updates, which always keep working.
+* Linking ends with a question in the browser: the page shows the same short code as the app, and the user
+  presses Connect only when they match. That stops somebody else's link from being finished with this user's
+  Patreon account. A service that sends no code still links; the app then shows none.
 * Disconnecting deletes the credential and lease locally first, then makes one best-effort server request.
 """
 
@@ -43,6 +46,10 @@ AUTHORIZE_HOST = "www.patreon.com"
 AUTHORIZE_PATH = "/oauth2/authorize"
 _HEX32 = re.compile(r"[0-9a-f]{32}")
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{20,128}")
+#: The code the user compares with the one in the browser. It is display text only, never a credential.
+_LINK_CODE = re.compile(r"[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}")
+#: "This app shows the code": a header, because the service refuses body fields it does not know.
+_SHOWS_LINK_CODE = {"X-ExileLens-Link-Code": "1"}
 
 
 class PatreonState(str, Enum):
@@ -62,6 +69,7 @@ class PatreonView:
     capabilities: frozenset[str] = frozenset()
     expires_at: int | None = None
     detail: str = ""  # machine-readable reason (never user text, never provider data)
+    link_code: str = ""  # while linking: the code the browser page must show as well ("" = the service sent none)
 
     @property
     def seamless_updates(self) -> bool:
@@ -198,6 +206,7 @@ class PatreonLink:
         self._cancel = threading.Event()
         self._link_thread: threading.Thread | None = None
         self._link_message = ""
+        self._link_code = ""
         self._service_unavailable = False
         self._refreshing = False
         self._listeners: list[Callable[[PatreonView], None]] = []
@@ -248,7 +257,7 @@ class PatreonLink:
         now = self._clock() if now is None else now
         with self._lock:
             if self._linking:
-                return PatreonView(PatreonState.LINKING, detail=self._link_message)
+                return PatreonView(PatreonState.LINKING, detail=self._link_message, link_code=self._link_code)
         status = self.store.read_status()
         credential = self._credential()
         if credential is None:
@@ -283,6 +292,7 @@ class PatreonLink:
             self._linking = True
             self._cancel.clear()
             self._link_message = ""
+            self._link_code = ""
             self._service_unavailable = False
         self._link_thread = threading.Thread(target=self._link_worker, args=(base,), name="exilelens-patreon-link", daemon=True)
         self._link_thread.start()
@@ -296,13 +306,14 @@ class PatreonLink:
         with self._lock:
             self._linking = False
             self._link_message = message
+            self._link_code = ""
             self._service_unavailable = unavailable
         self._notify()
 
     def _link_worker(self, base: str) -> None:
         http = self._http_factory(base)
         try:
-            started = http.post_json("/v1/patreon/link/start", {"schema": 1})
+            started = http.post_json("/v1/patreon/link/start", {"schema": 1}, headers=_SHOWS_LINK_CODE)
             body = started.body
             if started.status != 201 or not body.get("ok"):
                 self._finish_link("start_failed" if started.status else "network", unavailable=True)
@@ -319,6 +330,11 @@ class PatreonLink:
             deadline = self._clock() + LINK_TTL_SECONDS
             if isinstance(ttl, int) and 0 < ttl - int(self._clock()) <= LINK_TTL_SECONDS:
                 deadline = float(ttl)
+            code = body.get("user_code")
+            if isinstance(code, str) and _LINK_CODE.fullmatch(code):
+                with self._lock:
+                    self._link_code = code
+                self._notify()  # the app shows the code before the browser asks about it
             try:
                 opened = bool(self._open_url(url))
             except Exception:  # noqa: BLE001

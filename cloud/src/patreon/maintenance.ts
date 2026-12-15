@@ -3,7 +3,7 @@
  * usage-statistics job never share one invocation (Workers Free: 50 D1 queries per invocation).
  * The whole run is capped at `maxQueries` (default 20) with bounded, chunked deletes.
  *
- * Retention: link sessions 24 h after expiry; devices idle > 60 days; links without any device
+ * Retention: sender hashes of link sessions once the session expired; link sessions 24 h after expiry; devices idle > 60 days; links without any device
  * (and not awaiting their first poll); both metric tables 13 months.
  */
 import type { PatreonEnv } from "../env";
@@ -17,8 +17,8 @@ const DAY_S = 86_400;
 const SESSION_RETENTION_AFTER_EXPIRY_S = DAY_S;
 const DEVICE_IDLE_S = 60 * DAY_S;
 const METRICS_MONTHS = 13;
-/** Rounds per table; 5 + 5 + 5 + 2 + 2 = 19 queries in the worst case. */
-const ROUNDS = { sessions: 5, devices: 5, links: 5, linkMetrics: 2, refreshMetrics: 2 } as const;
+/** Rounds per table; 1 + 5 + 5 + 5 + 2 + 2 = 20 queries in the worst case. */
+const ROUNDS = { sources: 1, sessions: 5, devices: 5, links: 5, linkMetrics: 2, refreshMetrics: 2 } as const;
 
 /** UTC day string `months` calendar months before `nowMs` (day-of-month clamped). */
 export function monthsAgoDay(nowMs: number, months: number): string {
@@ -48,6 +48,12 @@ export async function runPatreonMaintenance(
 
   const steps: { name: string; rounds: number; sql: string; param: string | number }[] = [
     {
+      name: "link_session_sources",
+      rounds: ROUNDS.sources,
+      sql: "UPDATE link_sessions SET source = NULL WHERE source IS NOT NULL AND expires_at < ?1",
+      param: nowS,
+    },
+    {
       name: "link_sessions",
       rounds: ROUNDS.sessions,
       sql: `DELETE FROM link_sessions WHERE rowid IN (SELECT rowid FROM link_sessions WHERE expires_at < ?1 LIMIT ${PATREON_DELETE_CHUNK})`,
@@ -61,7 +67,7 @@ export async function runPatreonMaintenance(
       param: nowS - DEVICE_IDLE_S,
     },
     {
-      // Orphans: no device, and not a finished session that is still waiting for its first poll.
+      // Orphans: no device, and no session that still waits for its first poll or for the confirmation page.
       name: "patreon_links",
       rounds: ROUNDS.links,
       sql: `DELETE FROM patreon_links WHERE rowid IN
@@ -69,6 +75,8 @@ export async function runPatreonMaintenance(
                WHERE NOT EXISTS (SELECT 1 FROM devices d WHERE d.link_id = l.link_id)
                  AND NOT EXISTS (SELECT 1 FROM link_sessions s
                                  WHERE s.link_id = l.link_id AND s.consumed = 0 AND s.status IN ('linked', 'not_entitled') AND s.expires_at >= ?1 - ${DAY_S})
+                 AND NOT EXISTS (SELECT 1 FROM link_sessions s
+                                 WHERE s.link_id = l.link_id AND s.status = 'confirm' AND s.expires_at >= ?1)
                  AND l.created_at < ?1
                LIMIT ${PATREON_DELETE_CHUNK})`,
       param: nowS - 3600,

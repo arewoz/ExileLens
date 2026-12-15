@@ -17,6 +17,7 @@ export const DATA_TABLES = [
   "error_groups",
   "error_group_days",
   "error_group_installs",
+  "error_group_sources",
   "error_installs",
 ] as const;
 

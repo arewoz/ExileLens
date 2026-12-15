@@ -1,7 +1,8 @@
 /**
  * Device-link flow:
  *   POST   /v1/patreon/link/start       desktop app begins a link, gets authorize_url + poll_token
- *   GET    /v1/patreon/oauth/callback   browser returns here from Patreon (static HTML only)
+ *   GET    /v1/patreon/oauth/callback   browser returns here from Patreon (HTML only); asks the person to confirm
+ *   POST   /v1/patreon/oauth/confirm    the Connect / Cancel button of that page; only Connect finishes the link
  *   GET    /v1/patreon/link/status      desktop app polls; the FIRST terminal poll delivers credentials
  *   DELETE /v1/patreon/link/session     desktop app cancels
  *
@@ -9,26 +10,28 @@
  * No profile data is returned or kept; the only durable result is a capability lease.
  */
 import type { PatreonEnv } from "../env";
-import { failure, guardDb, json, noContent, unavailable } from "../http";
+import { clientNetwork, failure, guardDb, json, noContent, unavailable, utcDay } from "../http";
 import { exchangeCode, fetchIdentity } from "./api";
 import { linkEnabled, loadConfig, type PatreonConfig } from "./config";
 import {
   MAX_DEVICES_PER_LINK,
+  MAX_PENDING_PER_SOURCE,
   MAX_PENDING_SESSIONS,
   MAX_POLLS_PER_SESSION,
   POLL_INTERVAL_S,
   SESSION_ID_RE,
   SESSION_TTL_S,
   STATE_RE,
+  TOKEN_RE,
   bearerToken,
   readEnvelope,
   recordMetric,
   type PatreonDeps,
 } from "./common";
-import { encryptToken, randomId, randomToken, sha256Hex, timingSafeEqualStrings, userHmac } from "./crypto";
+import { encryptToken, linkSourceHash, randomId, randomToken, randomUserCode, sha256Hex, timingSafeEqualStrings, userHmac } from "./crypto";
 import { issueLease, parseCapabilities } from "./issue";
 import { LEASE_LIFETIME_S } from "./lease";
-import { htmlPage, type PageKind } from "./pages";
+import { confirmPage, htmlPage } from "./pages";
 import { evaluatePolicy, extractFacts } from "./policy";
 
 /** How long after expiry a finished (linked / not_entitled) session can still hand out credentials. */
@@ -36,6 +39,8 @@ const CONSUME_GRACE_S = 600;
 /** An `exchanging` session older than expiry + this is considered dead (the Worker died mid-exchange). */
 const EXCHANGE_GRACE_S = 120;
 const MAX_CODE_LENGTH = 512;
+/** The confirmation form: a 43-character token and one word. */
+const MAX_CONFIRM_BYTES = 256;
 const DUMMY_SESSION_ID = "0".repeat(32);
 const DUMMY_HASH = "0".repeat(64);
 
@@ -50,9 +55,10 @@ export async function handleLinkStart(env: PatreonEnv, request: Request, nowMs: 
   const cfg = await loadConfig(env);
   if (cfg === null) return unavailable("not_configured");
 
+  const network = clientNetwork(request);
   if (env.RL_LINK) {
     // Coarse outer guard only. The key is never stored; an outage of the limiter fails open.
-    const key = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const key = network ?? "unknown";
     let allowed = true;
     try {
       allowed = (await env.RL_LINK.limit({ key })).success;
@@ -70,17 +76,25 @@ export async function handleLinkStart(env: PatreonEnv, request: Request, nowMs: 
   const state = randomToken();
   const nowS = nowSeconds(nowMs);
   const expiresAt = nowS + SESSION_TTL_S;
-  const [stateHash, pollHash] = await Promise.all([sha256Hex(state), sha256Hex(pollToken)]);
+  const [stateHash, pollHash, source] = await Promise.all([
+    sha256Hex(state),
+    sha256Hex(pollToken),
+    network === null ? null : linkSourceHash(cfg.pepper, network, utcDay(nowMs)),
+  ]);
+  // A header, not a body field: the Worker before this one refuses unknown fields, and the app must work with both.
+  const userCode = request.headers.get("x-exilelens-link-code") === "1" ? randomUserCode() : null;
 
-  // The cap check and the insert are ONE statement, so concurrent starts cannot overshoot the cap.
+  // The cap checks and the insert are ONE statement, so concurrent starts cannot overshoot a cap.
+  const unfinished = "status IN ('pending', 'exchanging', 'confirm') AND expires_at > ?4";
   const res = await guardDb(() =>
     cfg.db
       .prepare(
-        `INSERT INTO link_sessions (session_id, state_hash, poll_token_hash, status, created_at, expires_at)
-         SELECT ?1, ?2, ?3, 'pending', ?4, ?5
-         WHERE (SELECT COUNT(*) FROM link_sessions WHERE status IN ('pending', 'exchanging') AND expires_at > ?4) < ?6`,
+        `INSERT INTO link_sessions (session_id, state_hash, poll_token_hash, status, created_at, expires_at, source, user_code)
+         SELECT ?1, ?2, ?3, 'pending', ?4, ?5, ?7, ?9
+         WHERE (SELECT COUNT(*) FROM link_sessions WHERE ${unfinished}) < ?6
+           AND (SELECT COUNT(*) FROM link_sessions WHERE source = ?7 AND ${unfinished}) < ?8`,
       )
-      .bind(sessionId, stateHash, pollHash, nowS, expiresAt, MAX_PENDING_SESSIONS)
+      .bind(sessionId, stateHash, pollHash, nowS, expiresAt, MAX_PENDING_SESSIONS, source, MAX_PENDING_PER_SOURCE, userCode)
       .run(),
   );
   if ((res.meta.changes ?? 0) !== 1) return failure(429, "busy", { "retry-after": "60" });
@@ -100,6 +114,7 @@ export async function handleLinkStart(env: PatreonEnv, request: Request, nowMs: 
     authorize_url: `${cfg.apiBase}/oauth2/authorize?${authorize.toString()}`,
     expires_at: expiresAt,
     poll_interval_s: POLL_INTERVAL_S,
+    ...(userCode === null ? {} : { user_code: userCode }),
   });
 }
 
@@ -179,18 +194,77 @@ async function processCallback(cfg: PatreonConfig, request: Request, nowMs: numb
     const hmac = await userHmac(cfg.pepper, facts.userId);
     const result = evaluatePolicy(cfg.policy, facts.memberships, hmac);
 
-    // (f) upsert the link and finish the session.
+    // (f) upsert the link and ask the person in the browser; nothing is delivered to the app before they agree.
     const linkId = await upsertLink(cfg, hmac, tokens, result.capabilities, nowS);
-    const outcome = result.eligible ? "linked" : "not_entitled";
-    const done = await cfg.db
-      .prepare("UPDATE link_sessions SET status = ?2, link_id = ?3 WHERE state_hash = ?1 AND status = 'exchanging'")
-      .bind(stateHash, outcome, linkId)
-      .run();
-    if ((done.meta.changes ?? 0) === 1) await recordMetric(cfg.db, "link_metrics_daily", nowMs, outcome);
-    return htmlPage(outcome satisfies PageKind);
+    const token = randomToken();
+    const waiting = await cfg.db
+      .prepare(
+        `UPDATE link_sessions SET status = 'confirm', result_code = ?2, link_id = ?3, confirm_hash = ?4
+         WHERE state_hash = ?1 AND status = 'exchanging' RETURNING user_code`,
+      )
+      .bind(stateHash, result.eligible ? "linked" : "not_entitled", linkId, await sha256Hex(token))
+      .first<{ user_code: string | null }>();
+    return waiting === null ? htmlPage("expired") : confirmPage(token, waiting.user_code);
   } catch {
     return await fail("internal");
   }
+}
+
+// ---------------------------------------------------------------------------
+// POST /v1/patreon/oauth/confirm
+// ---------------------------------------------------------------------------
+
+export async function handleConfirm(env: PatreonEnv, request: Request, nowMs: number): Promise<Response> {
+  if (!linkEnabled(env)) return htmlPage("unavailable");
+  const cfg = await loadConfig(env);
+  if (cfg === null) return htmlPage("unavailable");
+
+  const type = (request.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
+  const length = Number(request.headers.get("content-length") ?? "NaN");
+  if (type !== "application/x-www-form-urlencoded" || !(length > 0 && length <= MAX_CONFIRM_BYTES)) return htmlPage("expired");
+  const form = new URLSearchParams(await request.text());
+  const token = form.get("token");
+  if (token === null || !TOKEN_RE.test(token)) return htmlPage("expired");
+
+  try {
+    const confirmHash = await sha256Hex(token);
+    if (form.get("decision") !== "connect") return await declineLink(cfg, confirmHash, nowMs);
+    // One conditional UPDATE: the button works once, and only while the session is alive.
+    const done = await cfg.db
+      .prepare(
+        `UPDATE link_sessions SET status = result_code, result_code = NULL, confirm_hash = NULL
+         WHERE confirm_hash = ?1 AND status = 'confirm' AND expires_at > ?2 RETURNING status`,
+      )
+      .bind(confirmHash, nowSeconds(nowMs))
+      .first<{ status: "linked" | "not_entitled" }>();
+    if (done === null) return htmlPage("expired");
+    await recordMetric(cfg.db, "link_metrics_daily", nowMs, done.status);
+    return htmlPage(done.status);
+  } catch {
+    return htmlPage("unavailable");
+  }
+}
+
+/** Cancel on the confirmation page: end the session and drop the stored Patreon tokens unless another PC uses them. */
+async function declineLink(cfg: PatreonConfig, confirmHash: string, nowMs: number): Promise<Response> {
+  const declined = await cfg.db
+    .prepare(
+      `UPDATE link_sessions SET status = 'denied', result_code = 'not_confirmed', confirm_hash = NULL
+       WHERE confirm_hash = ?1 AND status = 'confirm' RETURNING link_id`,
+    )
+    .bind(confirmHash)
+    .first<{ link_id: string }>();
+  if (declined === null) return htmlPage("expired");
+  await cfg.db
+    .prepare(
+      `DELETE FROM patreon_links WHERE link_id = ?1
+         AND NOT EXISTS (SELECT 1 FROM devices WHERE link_id = ?1)
+         AND NOT EXISTS (SELECT 1 FROM link_sessions WHERE link_id = ?1 AND status IN ('confirm', 'linked', 'not_entitled'))`,
+    )
+    .bind(declined.link_id)
+    .run();
+  await recordMetric(cfg.db, "link_metrics_daily", nowMs, "denied");
+  return htmlPage("denied");
 }
 
 async function upsertLink(
@@ -312,9 +386,11 @@ export async function handleLinkStatus(env: PatreonEnv, request: Request, nowMs:
 
   let status = session.status;
   // Time-based expiry (persisted opportunistically so the funnel counts it once).
-  if (status === "pending" && nowS >= session.expires_at) {
-    await expireSession(cfg, session.session_id, "pending", nowMs);
+  if ((status === "pending" || status === "confirm") && nowS >= session.expires_at) {
+    await expireSession(cfg, session.session_id, status, nowMs);
     status = "expired";
+  } else if (status === "confirm") {
+    status = "pending"; // the browser shows the confirmation page
   } else if (status === "exchanging") {
     if (nowS >= session.expires_at + EXCHANGE_GRACE_S) {
       await expireSession(cfg, session.session_id, "exchanging", nowMs);
@@ -333,7 +409,7 @@ export async function handleLinkStatus(env: PatreonEnv, request: Request, nowMs:
   return json(200, { ok: true, status });
 }
 
-async function expireSession(cfg: PatreonConfig, sessionId: string, from: "pending" | "exchanging", nowMs: number): Promise<void> {
+async function expireSession(cfg: PatreonConfig, sessionId: string, from: "pending" | "confirm" | "exchanging", nowMs: number): Promise<void> {
   try {
     const res = await cfg.db
       .prepare("UPDATE link_sessions SET status = 'expired' WHERE session_id = ?1 AND status = ?2")
@@ -418,7 +494,7 @@ export async function handleLinkCancel(env: PatreonEnv, request: Request): Promi
   if (session !== null) {
     await guardDb(() =>
       db
-        .prepare("UPDATE link_sessions SET status = 'cancelled' WHERE session_id = ?1 AND status = 'pending'")
+        .prepare("UPDATE link_sessions SET status = 'cancelled' WHERE session_id = ?1 AND status IN ('pending', 'confirm')")
         .bind(session.session_id)
         .run(),
     );

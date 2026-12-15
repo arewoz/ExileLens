@@ -92,8 +92,9 @@ UNCERTAIN means ExileLens does not have enough evidence for a reliable
 verdict. It is not a judgment on the item. Open More info for the detailed
 breakdown whenever a result needs explanation.
 
-To check an item you copied yourself (for example Copy Item on a listing of
-the official trade site), press:
+An item you copy with Copy Item (in the game or on a listing of the official
+trade site) is checked without a key press while automatic checks are on,
+which is the default. With automatic checks off, or to check it again, press:
 
        ALT + SHIFT + C
 
@@ -144,7 +145,8 @@ elevation note when a mismatch is detected.
 HOW IT WORKS WITH THE GAME
 -------------------------
 
-ExileLens shows this the first time it starts, before any of it is active.
+ExileLens shows this the first time it starts, before any of it is active,
+and again when it changes.
 
 - Item Check (SHIFT + C) works only while Path of Exile 2 is the active
   window. One press sends one Ctrl+C to the game, so the game copies the
@@ -155,8 +157,9 @@ ExileLens shows this the first time it starts, before any of it is active.
   Nothing is sent to the game.
 - Automatic checks of copied items are ON by default: Copy Item on the
   in-game market or the trade site opens the check without a key press.
-  ExileLens then reads the clipboard each time it changes; you can turn
-  this off in Settings.
+  ExileLens then reads the clipboard each time it changes, from any
+  program; what it reads stays on your PC. You can turn this off in
+  Settings -> Hotkey -> Check copied items automatically.
 - ExileLens does not read the game's memory, screen or log files. It does
   not click, move items or type for you.
 - ExileLens does not contact the Path of Exile trade service or use your

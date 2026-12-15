@@ -8,8 +8,8 @@ COPY_ITEM_STEP = "Click Copy Item on any listing"
 
 
 def copy_item_step(hotkey: str = "", *, automatic: bool = False) -> str:
-    """How a listing reaches ExileLens. By default the player presses the "check copied item" shortcut after Copy Item
-    (one key press, one clipboard read). With automatic checks turned on in Settings, Copy Item alone is enough."""
+    """How a listing reaches ExileLens. With automatic checks on (the default), Copy Item alone is enough. With them off
+    the player presses the "check copied item" shortcut after it (one key press, one clipboard read)."""
     if automatic or not hotkey:
         return COPY_ITEM_STEP
     return f"Click Copy Item on a listing, then press {hotkey}"

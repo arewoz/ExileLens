@@ -321,7 +321,7 @@ class ExileLensApp:
             self.capture_overlay.clicked_client.connect(self._on_capture_click)
             self.capture_overlay.cancelled.connect(self._on_capture_cancelled)
         assert self.controller is not None
-        # Off unless the player turned automatic checks on: no listener, no timer, no clipboard read (see ClipboardWatcher).
+        # Created off: no listener, no timer, no clipboard read until _apply_clipboard_watch turns it on (see ClipboardWatcher).
         self.clipboard = ClipboardWatcher(sequence_owned=self.controller.price_check_capture.is_hotkey_owned_sequence)
 
         self._show_tray()
@@ -883,7 +883,7 @@ class ExileLensApp:
         )
 
     def _apply_clipboard_watch(self) -> None:
-        """The clipboard listener runs only while Item Check is active AND the player opted in to automatic checks."""
+        """The clipboard listener runs only while Item Check is active AND automatic checks are on (the default)."""
         if self.clipboard is None:
             return
         wanted = self._item_check_active and bool(getattr(self.settings, "passive_clipboard_capture", False))
