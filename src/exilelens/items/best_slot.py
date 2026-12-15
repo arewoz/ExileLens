@@ -7,17 +7,10 @@ from typing import Any
 from exilelens.items.evaluation_outcome import VERDICT_ORDER as OUTCOME_VERDICT_ORDER
 from exilelens.items.ranking import Verdict, _VERDICT_ORDER
 
-_GUARDRAIL_CODES = frozenset(
-    {
-        "RES_CAP_LOST",
-        "RESOURCE_FAILURE",
-        "MAIN_SKILL_INVALID",
-        "BUILD_INVALID",
-    }
-)
-
 
 def _guardrail_penalty(comparison: dict[str, Any]) -> int:
+    """Hard gates only. A soft warning (`RES_DEFICIT_WORSENED`) is already priced into the score and its
+    ceiling, so it must not outrank the verdict here as well."""
     warnings = comparison.get("warnings") or []
     codes = {str(item.get("code")) for item in warnings}
     penalty = 0
@@ -27,8 +20,6 @@ def _guardrail_penalty(comparison: dict[str, Any]) -> int:
         penalty += 500
     if codes & {"MAIN_SKILL_INVALID", "BUILD_INVALID"}:
         penalty += 2000
-    if "RES_DEFICIT_WORSENED" in codes:
-        penalty += 200
     restore = comparison.get("restore") or {}
     # A deferred restore (PERF-02) reports `pass: None` -- pending, not failed.
     if restore.get("pass") is False:
@@ -53,7 +44,7 @@ def _verdict_rank(comparison: dict[str, Any]) -> int:
 
 
 def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:
-    """Lower is better. Guardrails, then the public verdict, then the final score."""
+    """Lower is better. Hard gates, then the public verdict, then the final score."""
     guardrail = _guardrail_penalty(comparison)
     rating = _rating(comparison)
     profile = comparison.get("metric_profile") or {}
