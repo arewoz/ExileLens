@@ -11,6 +11,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from exilelens.errors import error_log_text
+
 
 CURRENT_SCHEMA_VERSION = 26
 ONBOARDING_VERSION = 1
@@ -647,8 +649,18 @@ def load_settings() -> AppSettings:
     return load_settings_result().settings
 
 
-def save_settings(settings: AppSettings) -> None:
-    """Atomic: the new content is fully written and flushed to a sibling temp file, then swapped in with one ``replace``."""
+#: Pauses between attempts when Windows refuses the file (an antivirus scan or a sync tool holds it for a moment).
+SAVE_RETRY_DELAYS_S = (0.05, 0.1, 0.2)
+
+
+def save_settings(settings: AppSettings) -> bool:
+    """Atomic: the new content is fully written and flushed to a sibling temp file, then swapped in with one ``replace``.
+
+    Never raises for the file (follow-up 2 of package I): a locked file is tried again briefly, and a file that still
+    cannot be written leaves the previous one as it was and returns False with a warning in the log. The settings stay
+    in memory, so the next save that succeeds (at the latest the one at exit) writes them. Callers that must know test
+    the result.
+    """
     global _unbacked_unreadable_file
     path = settings_path()
     if _unbacked_unreadable_file:
@@ -657,22 +669,28 @@ def save_settings(settings: AppSettings) -> None:
             _unbacked_unreadable_file = False
         else:
             _log.error("settings_save_skipped unreadable_file_not_backed_up")
-            return
+            return False
     settings.schema_version = CURRENT_SCHEMA_VERSION
     payload = json.dumps(settings.to_dict(), indent=2)
     tmp_path = path.with_suffix(".json.tmp")
-    try:
-        with open(tmp_path, "w", encoding="utf-8") as handle:
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        tmp_path.replace(path)
-    except Exception:
+    for attempt, delay in enumerate((*SAVE_RETRY_DELAYS_S, None), start=1):
         try:
-            tmp_path.unlink()
-        except OSError:
-            pass
-        raise
+            with open(tmp_path, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            tmp_path.replace(path)
+            return True
+        except OSError as exc:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            if delay is None or not isinstance(exc, PermissionError):
+                _log.warning("settings_save_failed attempts=%s reason=%s", attempt, error_log_text(exc))
+                return False
+            time.sleep(delay)
+    return False
 
 
 def onboarding_required(settings: AppSettings) -> bool:

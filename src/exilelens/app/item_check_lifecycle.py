@@ -93,6 +93,10 @@ def log_item_check(
     logger.info("item_check_lifecycle %s", payload)
 
 
+#: Finished checks whose track is kept (diagnostics read the recent ones); older finished tracks are let go (APP-10).
+KEPT_FINISHED_TRACKS = 32
+
+
 class ItemCheckLifecycleRegistry:
     def __init__(self) -> None:
         self._tracks: dict[int, ItemCheckTrack] = {}
@@ -100,6 +104,9 @@ class ItemCheckLifecycleRegistry:
     def begin(self, request_id: int, *, content_hash: str = "", item_class: str = "") -> ItemCheckTrack:
         track = ItemCheckTrack(request_id=request_id, content_hash=content_hash, item_class=item_class)
         self._tracks[request_id] = track
+        finished = [rid for rid, kept in self._tracks.items() if kept.terminal]
+        for rid in sorted(finished)[:-KEPT_FINISHED_TRACKS]:
+            del self._tracks[rid]
         log_item_check(ItemCheckPhase.RECEIVED, request_id=request_id, item_class=item_class, content_hash=content_hash)
         return track
 
