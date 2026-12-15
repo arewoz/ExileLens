@@ -33,6 +33,68 @@ edge (40). This preserves the adjacent sequence MEANINGFUL_DOWNGRADE -> MINOR_DO
 an ordinary downgrade. Deterministic sweeps of synthetic inputs and real replay measurements check
 monotonicity and adjacency as opposing effects worsen.
 
+A repaired resistance deficit does not create a material conflict by itself (2026-12-15). Its points already
+grow with the repair (next section), so the hold would turn an upgrade into a SIDEGRADE at the point that makes
+the repair material (5 points, or the cap). Such a trade-off is still named in the reason; a material damage,
+defense, movement or recovery gain next to a material loss creates the conflict as before.
+
+## Resistance and mana (2026-12-15)
+
+**Chaos** is scored by `chaos_res` only. The `res_cap` axis reads fire, cold and lightning. Before, one point of
+chaos below cap cost 7.2 points on `res_cap` while 30 points gained about 3 on `chaos_res`.
+
+**Chaos acts on the verdict only through that weight.** These rules read fire, cold and lightning only:
+
+- `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` (score ceilings). Their reasons name elements only. An elemental loss
+  together with a chaos loss keeps its ceiling.
+- The trade-off rule (SCORING-01A). A chaos change of any size is neither a material gain nor a material loss. What PoB
+  measures with it, such as EHP or max hit, still counts.
+
+A lost chaos cap or a deeper chaos deficit keeps its warning, and the lost cap its tooltip note. In the build comparison
+a lost chaos cap is a listed problem with severity `SOFT`, not `UNSAFE`, so the slot is not marked blocked. `pattern` and
+the axis direction stay descriptive and still show chaos.
+
+The 02H helmet rows in the table below are the 01b measurements; since this change that item has no guardrail.
+
+**Repair below cap.** `value_profiles.elemental_cap_signal` = repair - loss, from -1 to +0.85, times the profile's
+`res_cap` weight.
+
+| Part | Value | Why |
+| --- | --- | --- |
+| `RES_DEFICIT_SCALE_POINTS` | 15 | Points that make a full-size change. The loss side already used 15, so an equal swap between two elements is about neutral. Repaired points of all three elements are added up. |
+| `RES_REPAIR_SIGNAL` | 0.70 | Earned in proportion to the points removed, up to the scale above. |
+| `RES_CAP_REACHED_BONUS` | 0.15 | Once, when any element reaches its cap. Together with a full repair 0.85, the old value for reaching a cap. |
+| Loss | 0.35 to 0.80, cap lost 1.0 | Unchanged. |
+
+Repair and loss are both counted, so one more loss never raises the signal and one more repaired point never
+lowers it. Before, only the first matching case counted, and a 1-point loss hid any repair. Only gained resistance is
+a repair: an item that lowers the maximum shrinks the gap without adding protection.
+
+| Balanced, no other change | Before | Now |
+| --- | --- | --- |
+| Fire 60 -> 61 | 50.0 SIDEGRADE | 50.6 SIDEGRADE |
+| Fire 60 -> 67 | 50.0 SIDEGRADE | 54.4 MINOR_UPGRADE |
+| Fire 60 -> 74 | 50.0 SIDEGRADE | 58.8 MINOR_UPGRADE |
+| Fire 60 -> 75 | 61.5 MEANINGFUL_UPGRADE | 61.5 MEANINGFUL_UPGRADE |
+| Fire 74 -> 75 | 61.5 MEANINGFUL_UPGRADE | 52.7 SIDEGRADE |
+| Fire 30 -> 60 | 50.0 SIDEGRADE | 59.4 MINOR_UPGRADE |
+| Fire 40 -> 55, cold 60 -> 59 | 44.3 MINOR_DOWNGRADE | 53.7 MINOR_UPGRADE |
+| Chaos 20 -> 19 | 42.7 MINOR_DOWNGRADE | 49.9 SIDEGRADE |
+| Chaos 20 -> 50 | 53.4 MINOR_UPGRADE | 53.4 MINOR_UPGRADE |
+
+A repair of more than 15 points scores the same as 15; larger ones still show in EHP and max hit.
+
+**Mana.** `mana_sustain.compare_mana_sustain` is the one rule, read by both the warnings and the threshold events.
+The main skill fails (NOT VIABLE) when regeneration covers less than 95% of its mana cost per second; exactly 95% is
+usable, and a skill that costs nothing never fails. PoB's cost assumes uninterrupted use and its regeneration leaves
+out leech and flasks, so a few percent is not a broken build. The current build is judged by the same rule: an item is
+blamed only for a failure it introduces. A smaller shortfall that the item introduces is the warning `MANA_SHORTFALL`
+("Mana regeneration covers only 99.0% of the main skill's cost"), which has no ceiling and no effect on the score.
+
+Measured on 770 stored real-PoB checks (22 builds, PoB 0.26.0): 32 headline verdicts and 5 recommended slots change,
+22 checks through chaos, 13 through the repair rule, 1 through both. No check crosses the mana rule, so that part
+rests on synthetic tests only.
+
 ## Recovery calibration and zero baseline
 
 `recovery_pool_pct` remains **0.5% of baseline max Life per second, provisional**. It was not tuned
@@ -170,7 +232,7 @@ The 02B player-defense ring's Ring 2 remains NOT_VIABLE for attribute requiremen
 
 `best_slot.best_slot_sort_key` orders the slots by hard gates (failed restore, main skill or build invalid, resource
 failure), then public verdict, final score, pre-ceiling score, and last the plain damage/EHP sum. A resistance loss is
-not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling. Before, both were
+not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling, where they have one. Before, both were
 compared ahead of the verdict, so a NOT_VIABLE slot could be recommended over a SIDEGRADE that loses a cap.
 
 ## Validation and coverage

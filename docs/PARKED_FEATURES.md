@@ -1,6 +1,6 @@
 # Parked Features
 
-This repo is focused on **Item Check** (Ctrl+C evaluation, item overlay, Item Lab, upgrade path) and, since R1, **Build Analysis** (the Analyze Build page; see `docs/R1-BUILD-INTELLIGENCE-PRODUCTIZATION.md`). Other product areas remain in the codebase but are **parked**: disconnected from the default runtime and excluded from the default pytest suite.
+This repo is focused on **Item Check** (Ctrl+C evaluation, item overlay, Item Lab, upgrade path) and, since R1, **Build Analysis** (the Analyze Build page; see `docs/R1-BUILD-INTELLIGENCE-PRODUCTIZATION.md`). Other product areas remain in the codebase but are **parked**: disconnected from the default runtime. Their tests still run.
 
 ## Parked modules
 
@@ -26,26 +26,12 @@ Core infrastructure (PoB bridge, baseline lifecycle, tray, settings shell, sched
 
 ## Tests
 
-Default suite (from `pyproject.toml`):
+There is no separate suite for parked features: their tests carry no marker of their own and run with everything else.
 
 ```bash
-pytest
-# equivalent to:
-pytest -m itemcheck
-```
-
-Parked feature tests are auto-marked `parked` in `tests/conftest.py` by filename patterns (`*phase5a*`, `*phase5b*`, `*phase5c*`, `*market_assist*`, `*gear*`, `*tree*`, `*live_api*`).
-
-Run parked tests explicitly:
-
-```bash
-pytest -m parked
-```
-
-Run everything:
-
-```bash
-pytest -m ""
+pytest                                                      # default (`pyproject.toml`): every test that needs no PoB
+pytest -m "itemcheck and not integration"                   # item-check units only
+pytest -m "integration or real_pob or build_corpus" tests   # needs a PoB2 runtime (POB2_PATH or an installed PoB2)
 ```
 
 ## Why parked

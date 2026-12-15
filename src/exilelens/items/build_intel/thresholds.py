@@ -7,11 +7,11 @@ from typing import Any
 
 from exilelens.items.build_intel.models import ThresholdCode, ThresholdEvent
 from exilelens.items.main_skill_identity import main_skill_measured_across_skills
+from exilelens.items.mana_sustain import ManaChange, compare_mana_sustain
 from exilelens.items.resist_caps import CapState
 
 AT_CAP_EPSILON = 0.05
 SKILL_COLLAPSE = 1.0
-RESOURCE_EPS = 0.01
 from exilelens.items.requirement_gates import attribute_requirement_warnings
 
 
@@ -165,43 +165,35 @@ def assess_thresholds(
                 )
             )
 
-    cur_cost = _num(raw_current, "ManaPerSecondCost")
-    cand_cost = _num(raw_candidate, "ManaPerSecondCost")
-    cur_regen = _num(raw_current, "ManaRegenRecovery")
-    cand_regen = _num(raw_candidate, "ManaRegenRecovery")
-    if same_main_skill and cur_cost is not None and cand_cost is not None and cur_regen is not None and cand_regen is not None:
-        current_ok = cur_cost <= cur_regen + RESOURCE_EPS
-        candidate_ok = cand_cost <= cand_regen + RESOURCE_EPS
-        before = cur_regen - cur_cost
-        after = cand_regen - cand_cost
-        if current_ok and not candidate_ok:
-            events.append(
-                ThresholdEvent(
-                    code=ThresholdCode.RESOURCE_SUSTAIN_LOST.value,
-                    metric="mana_sustain",
-                    before=before,
-                    after=after,
-                    threshold=0.0,
-                    direction="down",
-                    severity="critical",
-                    detail="resource sustain became negative",
-                    is_hard_break=True,
-                )
+    mana = compare_mana_sustain(raw_current, raw_candidate) if same_main_skill else None
+    if mana is not None and mana.change is ManaChange.LOST:
+        events.append(
+            ThresholdEvent(
+                code=ThresholdCode.RESOURCE_SUSTAIN_LOST.value,
+                metric="mana_sustain",
+                before=mana.before,
+                after=mana.after,
+                threshold=None,
+                direction="down",
+                severity="critical",
+                detail="mana regeneration no longer sustains the main skill",
+                is_hard_break=True,
             )
-        elif (not current_ok) and candidate_ok:
-            events.append(
-                ThresholdEvent(
-                    code=ThresholdCode.RESOURCE_SUSTAIN_REACHED.value,
-                    metric="mana_sustain",
-                    before=before,
-                    after=after,
-                    threshold=0.0,
-                    direction="up",
-                    severity="positive",
-                    detail="resource sustain became positive",
-                    is_build_fix=True,
-                )
+        )
+    elif mana is not None and mana.change is ManaChange.RESTORED:
+        events.append(
+            ThresholdEvent(
+                code=ThresholdCode.RESOURCE_SUSTAIN_REACHED.value,
+                metric="mana_sustain",
+                before=mana.before,
+                after=mana.after,
+                threshold=None,
+                direction="up",
+                severity="positive",
+                detail="mana regeneration sustains the main skill again",
+                is_build_fix=True,
             )
+        )
 
     seen_attr: set[str] = set()
     for warning in attribute_requirement_warnings(raw_current, raw_candidate):

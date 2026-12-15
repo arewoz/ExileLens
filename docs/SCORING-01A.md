@@ -36,6 +36,7 @@ no weight in the score, so a tiny absolute change could discard the whole score:
    - `MATERIAL`, otherwise: the canonical SIDEGRADE at 50.0 ("Meaningful trade-off: ...").
 
    Since 2026-12-15 an applied guardrail no longer skips conflict resolution; see `SCORING-01B.md`.
+   A repaired resistance deficit alone no longer creates a `MATERIAL` conflict, and resistance and mana scoring changed (same file).
    A lost resistance cap keeps its ceiling but no longer outranks the verdict when the best slot is chosen (same file).
 
 No dominance ratio, weight change or new score is introduced: importance still comes from the existing profile-weighted score.
@@ -68,7 +69,7 @@ reasons / trade-off lists (negligible rows moved to `explanation.negligible_oppo
 | CORE-04 ring (+21.7% offense, -4.3% EHP) | SIDEGRADE 50.0 | MINOR_UPGRADE 59.0 | 62.5 | MATERIAL | yes: lopsided conflict, capped |
 | CORPUS-02D1 gloves (+11.0% / -10.9%) | SIDEGRADE | SIDEGRADE | 47.9 | MATERIAL | unchanged |
 | CORPUS-02B minion ring (-10.6% / +5.3%) | SIDEGRADE | SIDEGRADE | 43.5 | MATERIAL | unchanged |
-| CORPUS-02H chaos cap lost | MINOR_DOWNGRADE 47.0 | same | 73.7 | MATERIAL + RES_CAP_LOST | unchanged |
+| CORPUS-02H chaos cap lost | MINOR_DOWNGRADE 47.0 | same | 73.7 | MATERIAL + RES_CAP_LOST | unchanged then; MEANINGFUL_UPGRADE 87.2 since 2026-12-15 (SCORING-01B) |
 | CORPUS-02G requirement lost | NOT_VIABLE | same | 2.8 | NONE | unchanged |
 | CORPUS-02F ignite only | UNCERTAIN | same | 50.0 | NONE (PARTIAL) | unchanged |
 | CORPUS-02D1 controls | MEANINGFUL_DOWNGRADE / MEANINGFUL_UPGRADE | same | 27.4 / 68.2 | NONE | unchanged |

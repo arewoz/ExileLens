@@ -3,7 +3,11 @@ name: Real PoB integration
 # Runs the real-PoB test suites (pytest markers `integration`, `real_pob`, `build_corpus`; tests/integration/) against
 # the PoB2 release ExileLens is tested with: TESTED_POB_VERSION in src/exilelens/__init__.py, fetched as its release tag
 # (v<version>). That is the PoB users run, and bumping it (exilelens-patch-day) moves CI with it. PR validation runs no
-# real PoB; this workflow is the one that does. It is informational, not a required check.
+# real PoB; this workflow is the one that does.
+#
+# On a pull request three jobs run: "Real PoB: changed paths" decides whether the suites are needed, "Real PoB integration"
+# runs them if so, and "Real PoB gate" always reports. The gate is the check to require in branch protection, never
+# "Real PoB integration": GitHub counts a skipped job as passed.
 #
 # Once a week (and on demand) the same suites also run against the newest PoB2 release, so an upstream change that moves
 # ExileLens' numbers shows up here before users report it. That run never blocks anything; its summary says whether the
@@ -25,36 +29,8 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-    # Only changes that can move what PoB measures, or the tests and fixtures that measure it.
-    paths:
-      - "runtime/lua/**"
-      - "src/exilelens/__init__.py"
-      - "src/exilelens/_paths.py"
-      - "src/exilelens/config.py"
-      - "src/exilelens/engine.py"
-      - "src/exilelens/worker.py"
-      - "src/exilelens/errors.py"
-      - "src/exilelens/metrics.py"
-      - "src/exilelens/baseline.py"
-      - "src/exilelens/pob/**"
-      - "src/exilelens/items/**"
-      - "src/exilelens/analysis/**"
-      - "src/exilelens/upgrade/**"
-      - "src/exilelens/gear/**"
-      - "src/exilelens/app/controller*.py"
-      - "src/exilelens/app/build_*.py"
-      - "src/exilelens/app/baseline_capture.py"
-      - "src/exilelens/app/engine_preboot.py"
-      - "src/exilelens/app/scheduler.py"
-      - "src/exilelens/app/settings.py"
-      - "tests/integration/**"
-      - "tests/conftest.py"
-      - "tests/gem_effect_audit.py"
-      - "tests/test_perf01_async_build_load.py"
-      - "fixtures/**"
-      - "pyproject.toml"
-      - ".python-version"
-      - ".github/workflows/real-pob.yml"
+    # No `paths:` filter: a workflow skipped by one never reports, and a required check that never reports blocks the pull
+    # request. The `changes` job decides from the changed paths (the list is in scripts/ci_real_pob_gate.py).
 
 permissions:
   contents: read
@@ -64,8 +40,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: "Real PoB: changed paths"
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.decide.outputs.required }}
+    steps:
+      - name: Check out the merge commit and its parents
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # HEAD is the merge of the pull request into its base; its first parent is the base.
+      - name: Decide whether the real-PoB suites are needed
+        id: decide
+        run: python3 scripts/ci_real_pob_gate.py decide --base HEAD^1 --head HEAD
+
   real-pob:
     name: Real PoB integration
+    needs: changes
+    # Nightly, weekly and manual runs have no `changes` result and always run the suites.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.required == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 75
     env:
@@ -166,6 +164,8 @@ jobs:
           $junit = Join-Path $env:RUNNER_TEMP 'real-pob-junit.xml'
           python -m pytest tests -o addopts= -m "integration or real_pob or build_corpus" -p no:cacheprovider -rfEs --durations=25 --junitxml=$junit
           if ($LASTEXITCODE -ne 0) { throw 'Real-PoB suites failed.' }
+          python scripts/ci_skip_budget.py --suite real-pob --junit $junit
+          if ($LASTEXITCODE -ne 0) { throw 'A real-PoB test was skipped that tests/ci_skip_allowlist.json does not allow.' }
 
       - name: Upload the JUnit report
         if: always()
@@ -206,3 +206,23 @@ jobs:
           - PoB2 release: ``$env:POB_TAG`` ($env:POB_MODE) at ``$env:POB_COMMIT`` (cache hit: ``$env:CACHE_HIT``) $note
           - Real-PoB suites: ``$env:TESTS_RESULT`` ($summary)
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+  gate:
+    # The required check. It reports on every pull request.
+    name: Real PoB gate
+    needs: [changes, real-pob]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out ExileLens
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Report
+        env:
+          DECIDE_RESULT: ${{ needs.changes.result }}
+          REQUIRED: ${{ needs.changes.outputs.required }}
+          SUITE_RESULT: ${{ needs.real-pob.result }}
+        run: python3 scripts/ci_real_pob_gate.py verdict --decide-result "$DECIDE_RESULT" --required "$REQUIRED" --suite-result "$SUITE_RESULT"

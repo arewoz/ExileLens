@@ -12,6 +12,10 @@ Three questions are kept apart (SCORING-01a):
                 two-sided conflict (``ConflictAssessment.kind == "MATERIAL"``); opposing but
                 non-material changes are recorded as ``negligible_opposition`` and stay
                 explanatory. ``pattern`` remains the descriptive, backward-compatible label.
+
+A resistance change is material, and can be part of a conflict, only for fire, cold and lightning
+(owner decision 2026-12-15). A chaos change stays in the descriptive direction, pattern and reasons;
+the verdict reads it only through the score's `chaos_res` weight.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Any, Callable, Iterable, Mapping
 
 from exilelens.items.requirement_gates import ATTR_FIELDS
-from exilelens.items.guardrails import RES_MATERIAL_DEFICIT_POINTS
+from exilelens.items.guardrails import ELEMENTAL, RES_MATERIAL_DEFICIT_POINTS
 from exilelens.items.value_profiles import CONTRIBUTION_SCALES
 from exilelens.metrics import UNUSABLE_AVAILABILITY
 
@@ -120,7 +124,8 @@ class ConflictAssessment:
     kind: str = CONFLICT_NONE
     positive_axes: tuple[str, ...] = ()
     negative_axes: tuple[str, ...] = ()
-    # The material drivers only, for the "Meaningful trade-off" wording.
+    # The material drivers only, for the trade-off wording. Also filled when the only gain is a resistance repair
+    # (kind NONE): that trade-off is named, but the ordinary score decides.
     reasons: tuple[str, ...] = ()
     negligible_opposition: tuple[NegligibleOpposition, ...] = ()
 
@@ -266,6 +271,11 @@ def _resistance_reasons(resist: dict[str, Any]) -> tuple[str, ...]:
     return tuple(reasons)
 
 
+def _elemental_only(resist: dict[str, Any]) -> dict[str, Any]:
+    elements = resist.get("elements") or {}
+    return {**resist, "elements": {element: info for element, info in elements.items() if element in ELEMENTAL}}
+
+
 def _resistance_metric(resist: dict[str, Any]) -> ImpactMetric:
     # The resistance state, rather than uncapped affix points, decides utility.
     states = [str((info or {}).get("state") or "UNKNOWN") for info in (resist.get("elements") or {}).values()]
@@ -388,10 +398,14 @@ def _recovery_gate(thresholds: ImpactThresholds) -> Callable[[ImpactMetric], boo
 _EXPLANATORY_ONLY = frozenset({"life", "energy_shield"})
 
 
-def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds) -> ConflictAssessment:
+def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds, *,
+                     repair_only: frozenset[str] = frozenset()) -> ConflictAssessment:
+    """``repair_only`` names the axes whose only material gain is a repaired resistance deficit. The score already
+    pays for a repair in proportion, so it never creates the conflict by itself: otherwise the point of resistance
+    that makes the repair material would turn an upgrade into a sidegrade."""
     positive = tuple(axis.axis for axis in core if axis.material_positive)
     negative = tuple(axis.axis for axis in core if axis.material_negative)
-    kind = CONFLICT_MATERIAL if positive and negative else CONFLICT_NONE
+    kind = CONFLICT_MATERIAL if set(positive) - repair_only and negative else CONFLICT_NONE
 
     # A measured change that opposes a material effect but is not material itself is kept, not dropped.
     negligible: list[NegligibleOpposition] = []
@@ -417,7 +431,7 @@ def _assess_conflict(core: tuple[ImpactAxis, ...], thresholds: ImpactThresholds)
                 text=_metric_text(metric),
             ))
     reasons: list[str] = []
-    if kind == CONFLICT_MATERIAL:
+    if positive and negative:
         for axis in core:
             reasons.extend(_axis_reasons(axis, thresholds, material_only=True))
     return ConflictAssessment(kind, positive, negative, tuple(reasons), tuple(negligible))
@@ -445,6 +459,25 @@ def negligible_opposition_note(conflict: Mapping[str, Any] | ConflictAssessment)
     subject = subject[:1].upper() + subject[1:]
     verb = "is" if len(texts) == 1 else "are"
     return f"{subject} {verb} too small to offset the larger {side}{'gains' if against_gains else 'losses'}."
+
+
+def _utility_axis(movement: ImpactMetric, resist: dict[str, Any],
+                  thresholds: ImpactThresholds) -> tuple[ImpactAxis, frozenset[str]]:
+    """Movement plus the given resistances, and the axis name when a repaired deficit is its only material gain."""
+    resistance = _resistance_metric(resist)
+    utility = _axis("UTILITY", (movement, resistance), thresholds.movement_pct, _resistance_reasons(resist),
+                    noise=thresholds.noise_pct)
+    # Resistance target movement is categorical. A capped buffer is not a target gain.
+    target_direction, target_significant, target_up, target_down = _resistance_direction(
+        resist, thresholds.resistance_deficit_points)
+    repair_only = frozenset({"UTILITY"}) if target_up and not utility.material_positive else frozenset()
+    if resistance.support == "MEASURED" and target_direction != "NEUTRAL":
+        direction = "MIXED" if utility.direction not in {"NEUTRAL", target_direction} else target_direction
+        utility = ImpactAxis("UTILITY", "MEASURED", direction,
+                             utility.magnitude_pct, utility.significant or target_significant,
+                             utility.metrics, utility.reasons,
+                             utility.material_positive or target_up, utility.material_negative or target_down)
+    return utility, repair_only
 
 
 def interpret_item_impact(
@@ -475,18 +508,10 @@ def interpret_item_impact(
             movement = ImpactMetric(movement.key, movement.current, movement.candidate,
                                     round((movement.candidate - movement.current) * 100.0, 4), movement.support,
                                     movement.absolute_delta)
-    resistance = _resistance_metric(resist)
-    utility = _axis("UTILITY", (movement, resistance), thresholds.movement_pct, _resistance_reasons(resist),
-                    noise=thresholds.noise_pct)
-    # Resistance target movement is categorical. A capped buffer is not a target gain.
-    target_direction, target_significant, target_up, target_down = _resistance_direction(
-        resist, thresholds.resistance_deficit_points)
-    if resistance.support == "MEASURED" and target_direction != "NEUTRAL":
-        direction = "MIXED" if utility.direction not in {"NEUTRAL", target_direction} else target_direction
-        utility = ImpactAxis("UTILITY", "MEASURED", direction,
-                             utility.magnitude_pct, utility.significant or target_significant,
-                             utility.metrics, utility.reasons,
-                             utility.material_positive or target_up, utility.material_negative or target_down)
+    described, _ = _utility_axis(movement, resist, thresholds)
+    weighed, repair_only = _utility_axis(movement, _elemental_only(resist), thresholds)
+    utility = replace(described, material_positive=weighed.material_positive,
+                      material_negative=weighed.material_negative)
 
     constraints = list(_requirement_constraints(raw_current, raw_candidate))
     for row in guardrails:
@@ -527,4 +552,6 @@ def interpret_item_impact(
     reasons_list: list[str] = []
     for axis in core:
         reasons_list.extend(_axis_reasons(axis, thresholds))
-    return ItemImpact(axes, tuple(constraints), pattern, tuple(reasons_list), _assess_conflict(core, thresholds))
+    return ItemImpact(axes, tuple(constraints), pattern, tuple(reasons_list),
+                      _assess_conflict(tuple(weighed if axis is utility else axis for axis in core), thresholds,
+                                       repair_only=repair_only))

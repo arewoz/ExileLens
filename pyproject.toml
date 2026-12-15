@@ -39,23 +39,17 @@ where = ["src"]
 version = { attr = "exilelens._version.__version__" }
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-# Default = fast inner loop: item-check units only (~10s, no PoB2 checkout needed).
-# Integration runs against the real PoB2 engine and is opt-in:
-#   pytest -m integration          # engine/parity/loadout suite (~4 min)
-#   pytest -m itemcheck            # everything item-check, units + integration
-#   pytest -m parked               # parked Tree/Market/Gear features
-#
-# The canonical TEST-HEALTH selection is this addopts expression itself.
-# `parked`/`live_market` still use the older mechanism
-# (never granted `itemcheck` — see tests/conftest.py); `windows_gui` and
-# `pob_required` (TEST_HEALTH_01_TRIAGE.md §4, rows F/G) are not implemented.
-addopts = "-m 'itemcheck and not integration'"
+testpaths = ["tests", "public_tests"]
+# Default = every test that needs no Path of Building, the same set CI runs on a push to main ("All unit tests (no PoB)").
+# It is the whole suite and takes a while. An `-m` on the command line replaces this one:
+#   pytest tests/test_x.py                                      one file
+#   pytest -m "itemcheck and not integration"                   item-check units only
+#   pytest -m "integration or real_pob or build_corpus" tests   needs PoB2 (POB2_PATH or an installed PoB2)
+addopts = "-m 'not integration and not real_pob and not build_corpus and not live_market'"
 markers = [
     "integration: tests that require a real PoB2 engine checkout",
     "real_pob: strategic public validation against a local supported PoB2 runtime",
     "itemcheck: item evaluation, overlay, clipboard, baseline, and MOD-01 item-check scope",
-    "parked: tests for parked Tree/Market/Gear/Build Analysis features (excluded from default suite)",
     "build_corpus: frozen real-world Build Corpus compatibility gate (real PoB worker, slow; run with -m build_corpus)",
     "smoke: fast deterministic offline production-ops smoke (no live APIs, no PoB worker)",
     "ops: operational infrastructure unit tests",

@@ -38,10 +38,12 @@ def constraints_from_thresholds(events: list[ThresholdEvent]) -> list[HardConstr
                 )
                 continue
         if event.code in UNSAFE_CODES and event.direction == "down":
+            # A lost chaos cap is a listed problem, not an unsafe one (owner decision 2026-12-15, see guardrails.py).
+            soft = event.code == "RES_CAP_LOST" and event.metric == "chaos_res"
             found.append(
                 HardConstraint(
                     code=event.code,
-                    severity=ConstraintSeverity.UNSAFE.value,
+                    severity=(ConstraintSeverity.SOFT if soft else ConstraintSeverity.UNSAFE).value,
                     metric=event.metric,
                     before=event.before,
                     after=event.after,
@@ -57,3 +59,7 @@ def blocking_problems(problems: list[HardConstraint]) -> list[HardConstraint]:
 
 def unsafe_problems(problems: list[HardConstraint]) -> list[HardConstraint]:
     return [item for item in problems if item.severity == ConstraintSeverity.UNSAFE.value]
+
+
+def has_hard_break(problems: list[HardConstraint]) -> bool:
+    return bool(blocking_problems(problems) or unsafe_problems(problems))

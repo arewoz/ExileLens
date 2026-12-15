@@ -115,7 +115,7 @@ gaps and the smaller search ignore it.
 
 **Resistances stay hard filters (tried and reverted 2026-12-06).** Another PoB-based upgrade tool drops the resistance
 floor and only weights resistance stats up. Tried here, it filled the results with items that are not upgrades: Item
-Check's `RES_CAP_LOST` guardrail limits every item that loses a resistance cap to MINOR DOWNGRADE. Real build check
+Check's `RES_CAP_LOST` guardrail limits every item that loses an elemental resistance cap to SIDEGRADE or MINOR DOWNGRADE. Real build check
 (Gloves, current item holds the cold cap): 8 of 8 synthetic gloves below the cold floor were MINOR DOWNGRADE (-3.0),
 5 of 6 that kept it were upgrades. The floor stays a hard `and` filter in Stronger build and Fix gaps.
 
