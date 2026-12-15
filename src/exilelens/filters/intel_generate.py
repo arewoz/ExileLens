@@ -19,6 +19,7 @@ from exilelens.filters.intel_resolver import BuildIntelSlotPriorityResolver, Int
 from exilelens.filters.priorities import SlotPriorityResolver
 from exilelens.filters.profiles import (BuildFingerprint, DefenseLayer, EquippedItemSummary, FilterProfileName,
                                         FilterThemeName, ProductSlot, RepairVectorSummary, get_profile_with_theme)
+from exilelens.filters.rule_ir import gate
 from exilelens.filters.rules import GeneratedRule, RuleGenerator
 from exilelens.filters.serialize import FilterSerializer, create_metadata_from_fingerprint
 from exilelens.filters.validation import validate_all
@@ -101,7 +102,8 @@ class GenerationResult:
 
 @lru_cache(maxsize=1)
 def _default_data_status() -> DataStatus:
-    return check_data()
+    from exilelens.platform.windows import poe2_paths
+    return check_data(install_dir=poe2_paths.find_poe2_install_directory())
 
 
 def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = "Recommended",
@@ -143,6 +145,8 @@ def generate(needs: BuildNeedsSnapshot, profile_name: str | FilterProfileName = 
         rules = optimize_rules(rules)
     text = FilterSerializer(metadata).serialize(rules)
     validity = validate_all(text)
+    for finding in gate(rules, cooperate=cooperate):
+        validity.add_error(finding.describe())
     degradations = degradation.collect(context.model.check_integrity()) if context is not None else ()
     return GenerationResult(rules, text, validity.passed, list(validity.errors), context, priorities, status, degradations,
                             tuple(generator.excluded_bases))

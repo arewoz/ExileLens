@@ -22,10 +22,10 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Iterable, Sequence
+from typing import Callable, Iterable, Sequence
 
 from exilelens.filters.base_match import BaseCondition, BaseMatch
-from exilelens.filters.preview import PreviewItem, _matches_condition, preview_decision
+from exilelens.filters.preview import RARITY_ORDER as RARITIES, PreviewItem, _matches_condition, preview_decision
 from exilelens.filters.rules import GeneratedRule
 from exilelens.filters.verified_bases import SPECIAL_BASES as PINNED_SPECIAL_BASES, load_base_properties, native_class
 
@@ -40,7 +40,6 @@ NUMERIC = {"ItemLevel": ("item_level", 82, (1, 100)), "AreaLevel": ("area_level"
 BASE_ATTR = ("BaseArmour", "BaseEvasion", "BaseEnergyShield")
 GROUP_KEYS = ("Class", "BaseType", *BASE_ATTR)
 BOOL_KEYS = {"Corrupted": "corrupted", "Mirrored": "mirrored"}
-RARITIES = ("Normal", "Magic", "Rare", "Unique")
 AXES = ("group", "rarity", "ItemLevel", "AreaLevel", "Quality", "Sockets", "LinkedSockets", "UnidentifiedItemTier", "WaystoneTier",
         "GemLevel", "Corrupted", "Mirrored")
 AXIS_INDEX = {name: index for index, name in enumerate(AXES)}
@@ -134,7 +133,7 @@ class Universe:
 
     # -- construction
     @staticmethod
-    def build(rule_lists: Iterable[Sequence[IRRule]]) -> "Universe":
+    def build(rule_lists: Iterable[Sequence[IRRule]], cooperate: Callable[[], None] | None = None) -> "Universe":
         lists = [list(rl) for rl in rule_lists]
         lines = sorted({c for rules in lists for r in rules for c in r.conditions})
         thresholds: dict[str, set[int]] = defaultdict(set)
@@ -194,7 +193,11 @@ class Universe:
             entries.append(PreviewItem(name, "", "", name))
 
         group_lines = [ln for ln in lines if (shlex.split(ln) or [""])[0] in GROUP_KEYS]
-        truth: dict[str, list[bool]] = {ln: [_matches_condition(ln, e) for e in entries] for ln in group_lines}
+        truth: dict[str, list[bool]] = {}
+        for ln in group_lines:
+            truth[ln] = [_matches_condition(ln, e) for e in entries]
+            if cooperate is not None:
+                cooperate()
         grouped: dict[tuple, Group] = {}
         for position, entry in enumerate(entries):
             signature = (entry.item_class, tuple(truth[ln][position] for ln in group_lines))
@@ -399,6 +402,9 @@ class RuleFinding:
     def severity(self) -> str:
         return SEVERITY.get(self.kind, "INFO")
 
+    def describe(self) -> str:
+        return f"{self.kind}: {self.rule}: {self.detail}" + (f" ({', '.join(self.related[:4])})" if self.related else "")
+
 
 @dataclass
 class AnalysisReport:
@@ -481,9 +487,7 @@ def analyse(rules: Sequence[GeneratedRule] | Sequence[IRRule], *, universe: Univ
                                             "an earlier Hide rule takes part of the region this Show rule would match", tuple(hiding[:4])))
         if rule.is_hide and rmap.owned[k]:
             owned = rmap.owned[k]
-            rarities = set()
-            for p in owned:
-                rarities |= {universe.samples["rarity"][i] for i in range(len(RARITIES)) if p[1] >> i & 1}
+            rarities = _rarities(owned, universe)
             bases = universe.bases_in(owned)
             later_shows = [ir[j].name for j in range(k + 1, len(ir)) if not ir[j].is_hide and not is_empty(intersect(box, rmap.boxes[j]))]
             hide_rules.append({"rule": rule.name, "category": rule.category, "bases_hidden": len(bases), "rarities": sorted(rarities),
@@ -493,6 +497,61 @@ def analyse(rules: Sequence[GeneratedRule] | Sequence[IRRule], *, universe: Univ
                 findings.append(RuleFinding("HIDE_TOO_BROAD", rule.name, rule.category, rule.index,
                                             "hides Rare and Unique items without a rarity restriction"))
     return AnalysisReport(len(ir), findings, hide_rules, universe.unreferenced, protective_checked)
+
+
+# Classes whose items have no rarity tiers in the game (currency, shards, incubators, uncut gems). The item space gives every class all four
+# rarities, so `HIDE_TOO_BROAD` also names their Hide rules, although no Unique item of these classes can exist.
+NO_RARITY_CLASSES = frozenset({"Stackable Currency", "Incubators", "Uncut Skill Gems", "Uncut Support Gems", "Uncut Spirit Gems"})
+# Show rows that stand after the Hide rules on purpose, and the Hide rows that may take items from them (None = every Hide row):
+#   unknown_new_items       the SAFETY catch-all shows what no other rule matched, so every Hide precedes it
+#   known_generic_fallback  shows the classes no matrix row owns; the unidentified-tier row covers any equipment base, these included
+FALLBACK_ROWS: dict[str, frozenset[str] | None] = {"unknown_new_items": None, "known_generic_fallback": frozenset({"eq_rare_unid_t3_4"})}
+
+
+def gate(rules: Sequence[GeneratedRule], *, cooperate: Callable[[], None] | None = None) -> list[RuleFinding]:
+    """The findings that block generation: HIDE_TOO_BROAD (a Hide takes Rare and Unique items) and SHOW_PREEMPTED_BY_HIDE (a Hide stands
+    before a Show that matches the same item). Same definitions as `analyse`, which is too slow to run for every generated filter; the
+    only exceptions are `NO_RARITY_CLASSES` and `FALLBACK_ROWS`. Unlike `analyse` it also checks protective Show rules.
+    `cooperate` is called between bounded batches (see `intel_generate.generate`)."""
+    ir = to_ir(rules)
+    first_hide = next((position for position, rule in enumerate(ir) if rule.is_hide), None)
+    if first_hide is None:
+        return []
+    row = lambda rule: rules[rule.index].row  # noqa: E731
+    # Only Hide rules and the Show rules after the first of them can be named
+    checked = [rule for rule in ir[first_hide:] if rule.is_hide or FALLBACK_ROWS.get(row(rule), frozenset()) is not None]
+    universe = Universe.build([checked], cooperate)
+    findings: list[RuleFinding] = []
+    hides: list[tuple[IRRule, Box]] = []
+    for rule in checked:
+        box = universe.box_of(rule)
+        if not rule.is_hide:
+            allowed = FALLBACK_ROWS.get(row(rule)) or frozenset()
+            hiding = tuple(hide.name for hide, hide_box in hides if row(hide) not in allowed and not is_empty(intersect(box, hide_box)))
+            if hiding:
+                findings.append(RuleFinding("SHOW_PREEMPTED_BY_HIDE", rule.name, rule.category, rule.index,
+                                            "an earlier Hide rule takes part of the region this Show rule would match", hiding))
+            continue
+        hides.append((rule, box))
+        classes = {group.item_class for index, group in enumerate(universe.groups) if box[0] >> index & 1}
+        if {"Rare", "Unique"} <= _rarities([box], universe) and not classes <= NO_RARITY_CLASSES and _hides_rare_and_unique(rule, ir):
+            findings.append(RuleFinding("HIDE_TOO_BROAD", rule.name, rule.category, rule.index,
+                                        "hides Rare and Unique items without a rarity restriction"))
+    return findings
+
+
+def _rarities(boxes: Iterable[Box], universe: Universe) -> set[str]:
+    mask = 0
+    for box in boxes:
+        mask |= box[AXIS_INDEX["rarity"]]
+    return {name for index, name in enumerate(universe.samples["rarity"]) if mask >> index & 1}
+
+
+def _hides_rare_and_unique(rule: IRRule, ir: Sequence[IRRule]) -> bool:
+    """What the rule hides after every earlier rule took its items (the slow, exact question: asked only for a suspicious rule)."""
+    earlier = list(ir[:next(position for position, other in enumerate(ir) if other.index == rule.index) + 1])
+    universe = Universe.build([earlier])
+    return {"Rare", "Unique"} <= _rarities(region_map(earlier, universe).owned[-1], universe)
 
 
 def _redundant(k: int, rmap: RegionMap) -> bool:

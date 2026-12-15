@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import List, Tuple, Optional
 from dataclasses import dataclass
 
+from exilelens.filters.serialize import content_sha256, recorded_sha256
 from exilelens.filters.validation import validate_all
 
 
@@ -27,6 +28,7 @@ class InstallationResult:
     error_message: str = ""
     bytes_written: int = 0
     verified: bool = False
+    backup: Optional[Path] = None      # where the previous file went, when it was not exactly what ExileLens had written
 
 
 @dataclass
@@ -93,18 +95,52 @@ def _owned(content: bytes) -> bool:
         return False
 
 
+def unchanged_since_written(content: bytes) -> bool:
+    """True when the file still is what ExileLens wrote. A file without a hash (from an older version) cannot be told apart from an edited
+    one, so it counts as changed."""
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeError:
+        return False
+    return recorded_sha256(text) == content_sha256(text)
+
+
+def _keep_backup(destination: Path, content: bytes) -> Path:
+    """Store the player's version next to the filter as `<name>.filter.bak` (the game lists *.filter only). An earlier backup is never
+    replaced: a different version gets the next free number, the same bytes are not stored twice."""
+    number = 1
+    while True:
+        path = destination.with_name(f"{destination.name}{'' if number == 1 else f'.{number}'}.bak")
+        try:
+            with open(path, "xb") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            return path
+        except FileExistsError:
+            if path.is_file() and path.read_bytes() == content:
+                return path
+            number += 1
+
+
 def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int, str]:
     """Replace only ExileLens-owned files, atomically, with rollback on verification failure."""
+    success, written, error, _backup = _write_filter(filter_text, destination)
+    return success, written, error
+
+
+def _write_filter(filter_text: str, destination: Path) -> Tuple[bool, int, str, Optional[Path]]:
+    """`write_filter_safely` plus the backup of a previous file that is not exactly what ExileLens had written."""
     destination = Path(destination)
     if not re.fullmatch(r"ExileLens_[A-Za-z0-9_]+\.filter", destination.name) or destination.is_symlink():
-        return False, 0, "Destination is not an ExileLens-owned filter filename"
+        return False, 0, "Destination is not an ExileLens-owned filter filename", None
     valid, error = validate_filter_content(filter_text)
     if not valid:
-        return False, 0, f"Validation failed: {error}"
+        return False, 0, f"Validation failed: {error}", None
     content = filter_text.encode("utf-8")
     if not _owned(content):
-        return False, 0, "Generated file is missing the ExileLens ownership header"
-    staged = backup = None
+        return False, 0, "Generated file is missing the ExileLens ownership header", None
+    staged = backup = kept = None
     replaced = False
     old = None
     preserve_backup = False
@@ -113,7 +149,7 @@ def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int,
         if destination.exists():
             old = destination.read_bytes()
             if not _owned(old):
-                return False, 0, "Existing file is not owned by ExileLens"
+                return False, 0, "Existing file is not owned by ExileLens", None
 
         def stage(data):
             with tempfile.NamedTemporaryFile(mode="wb", dir=destination.parent,
@@ -132,15 +168,17 @@ def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int,
         staged = stage(content)
         if old is not None:
             backup = stage(old)
+            if old != content and not unchanged_since_written(old):
+                kept = _keep_backup(destination, old)
         # Detect edits that occurred during validation/staging before replacing anything.
         if destination.is_symlink() or (destination.read_bytes() if destination.exists() else None) != old:
-            return False, 0, "Existing file changed during installation; retry after checking it"
+            return False, 0, "Existing file changed during installation; retry after checking it", kept
         os.replace(staged, destination)
         staged = None
         replaced = True
         if destination.read_bytes() != content:
             raise OSError("Written content does not match source")
-        return True, len(content), ""
+        return True, len(content), "", kept
     except OSError as exc:
         recovery = ""
         if replaced:
@@ -154,7 +192,7 @@ def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int,
             except OSError as rollback_error:
                 preserve_backup = True
                 recovery = f"; recovery failed: {rollback_error}; previous bytes preserved at {backup}"
-        return False, 0, f"Installation failed: {exc}{recovery}"
+        return False, 0, f"Installation failed: {exc}{recovery}", kept
     finally:
         for path in (staged, None if preserve_backup else backup):
             if path is not None:
@@ -162,6 +200,12 @@ def write_filter_safely(filter_text: str, destination: Path) -> Tuple[bool, int,
                     path.unlink(missing_ok=True)
                 except OSError:
                     pass
+
+
+def _install(filter_text: str, destination: Path, profile: str, theme: str) -> InstallationResult:
+    success, bytes_written, error, backup = _write_filter(filter_text, destination)
+    return InstallationResult(success, destination.name, destination, profile, theme, error_message=error, bytes_written=bytes_written,
+                              verified=success, backup=backup)
 
 
 def install_test_filter(
@@ -184,38 +228,7 @@ def install_test_filter(
     Returns:
         InstallationResult with success status and details
     """
-    destination = get_filter_path(filter_dir, profile)
-    if destination.exists():
-        try:
-            if "# ExileLens Build-Aware Loot Filter" not in destination.read_text(encoding="utf-8"):
-                return InstallationResult(False, destination.name, destination, profile, theme,
-                                          error_message="Existing file is not owned by ExileLens")
-        except (OSError, UnicodeError) as exc:
-            return InstallationResult(False, destination.name, destination, profile, theme,
-                                      error_message=f"Cannot verify existing file: {exc}")
-
-    success, bytes_written, error = write_filter_safely(filter_text, destination)
-
-    if success:
-        verified = True
-        return InstallationResult(
-            success=True,
-            filter_name=destination.name,
-            destination=destination,
-            profile=profile,
-            theme=theme,
-            bytes_written=bytes_written,
-            verified=verified
-        )
-    else:
-        return InstallationResult(
-            success=False,
-            filter_name=destination.name,
-            destination=destination,
-            profile=profile,
-            theme=theme,
-            error_message=error
-        )
+    return _install(filter_text, get_filter_path(filter_dir, profile), profile, theme)
 
 
 def install_batch_filters(
@@ -275,34 +288,7 @@ def install_batch_filter(
     Returns:
         InstallationResult
     """
-    destination = get_batch_filter_path(Path(filter_dir), profile, theme)
-
-    # Check if file exists and is not an ExileLens filter
-    success, bytes_written, error = write_filter_safely(
-        filter_text,
-        destination
-    )
-
-    if success:
-        verified = True
-        return InstallationResult(
-            success=True,
-            filter_name=destination.name,
-            destination=destination,
-            profile=profile,
-            theme=theme,
-            bytes_written=bytes_written,
-            verified=verified
-        )
-    else:
-        return InstallationResult(
-            success=False,
-            filter_name=destination.name,
-            destination=destination,
-            profile=profile,
-            theme=theme,
-            error_message=error
-        )
+    return _install(filter_text, get_batch_filter_path(Path(filter_dir), profile, theme), profile, theme)
 
 
 def get_installed_filter_info(filter_dir: Path, profile: str = "Recommended") -> Optional[dict]:
