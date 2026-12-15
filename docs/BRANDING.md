@@ -45,7 +45,7 @@ These are **not** user-facing. They remain for migration, external compatibility
 | Log file `logs/poe2value.log` | support workflows and docs reference this filename |
 | Worker flag `--poe2value-worker` | accepted alongside `--exilelens-worker` for older packaged builds |
 | Trade API user agents (`poe2-value-overlay/0.5 (price-check)`, `poe2-value-overlay/phase35`) | GGG rate-limit policy is keyed to a stable user agent |
-| `LOCK_NAME` in `app/single_instance.py` | mutex must match older `PoE2ValueForMyBuild.exe` installs |
+| `LEGACY_LOCK_NAME` in `app/single_instance.py` | probed (never created) so an older release or `PoE2ValueForMyBuild.exe` running for the same Windows user keeps a newer copy from starting; the lock itself is per user |
 | `"PoE2 Value"` in `EXCLUDE_TITLE_HINTS` | stale window titles excluded from PoE-window detection |
 
 Historical task/exit reports under `docs/` keep the product name that was correct when they were written.

@@ -119,6 +119,11 @@ class _BaselineLoadJob:
     fallback: tuple[str, str] | None = None
     #: UI-thread hook run with the prepare step's extras just before the capture is applied.
     after_prepare: Callable[[dict[str, Any]], None] | None = None
+    #: The bytes that last loaded for this build (a reload of the same build), restored if this load kills the worker.
+    restore_source: BuildSource | None = None
+    #: Set on the load of those bytes into a replacement worker: why the newer bytes were not loaded. This load then
+    #: answers for the one that killed the worker, as a failure that kept the previous build.
+    restore_reason: str = ""
 
 
 @dataclass

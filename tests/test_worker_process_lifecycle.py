@@ -1,7 +1,8 @@
 """Package N4: the PoB worker process and the app's process (PB-04, PB-09, PB-10).
 
 * PB-04: a build load whose worker died is not rolled back on that dead worker, and a failed rollback never replaces the
-  load's own error; otherwise the "this build killed the worker" guard never saw the real cause.
+  load's own error; otherwise the "this build killed the worker" guard never saw the real cause. Owner decision: a new
+  worker then starts with the last good bytes, once.
 * PB-09: the PoB version gate only compares a commit when the PoB folder is itself a git checkout.
 * PB-10: Windows ends the worker when the app process ends, however it ends.
 """
@@ -21,7 +22,7 @@ import pytest
 from exilelens import config as config_module
 from exilelens.app.build_state import BuildState
 from exilelens.config import PobConfig, validate_pob_path
-from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, BuildParseFailed, CalcFailed, UnsupportedPobRevision, WorkerUnhealthy
+from exilelens.errors import BuildParseFailed, CalcFailed, UnsupportedPobRevision, WorkerUnhealthy
 from tests.test_perf01_async_build_load import _fake_boot, _pump, _write_build, controller_and_engine  # noqa: F401
 from tests.test_pob_installation_discovery import _make_install
 
@@ -40,36 +41,121 @@ def _ready(controller, tmp_path: Path):
     return build, old
 
 
-def test_a_worker_that_died_loading_the_new_bytes_is_not_asked_to_roll_back(controller_and_engine, monkeypatch) -> None:  # noqa: F811
-    """The saved build hung PoB: the worker was stopped after the timeout. Rolling back on it could only fail with "not
-    running", and that error made the controller start a new worker that loaded the same bytes again."""
+def _tree_step_like_the_real_one(monkeypatch) -> None:
+    """The fixture stubs the capture's tree step; the real one asks the engine for the build first (see below)."""
+    from exilelens.tree import mutations as tree_mutations
+    from tests.test_perf01_async_build_load import _minimal_snapshot
+
+    def tree_step(engine, *, build_path, context, keep_loaded_build=False, **_kwargs):
+        if not keep_loaded_build:
+            engine.ensure_build_ready(build_path, context=context)
+        return _minimal_snapshot()
+
+    monkeypatch.setattr(tree_mutations, "load_tree_snapshot", tree_step)
+
+
+def test_the_capture_tree_step_keeps_the_loaded_bytes_when_the_file_is_newer(tmp_path) -> None:
+    """Real ``load_tree_snapshot``: with ``keep_loaded_build`` it describes what the engine holds; without it (other
+    callers) it still loads a newer file. A restore of the last good bytes was undone by that reload (real PoB run)."""
+    from exilelens.build_source import read_build_source
+    from exilelens.tree.mutations import load_tree_snapshot
+    from tests.fake_engine import FakeEngine
+    from tests.test_perf01_async_build_load import _write_build
+
+    build = tmp_path / "b.xml"
+    good = _write_build(build, "good")
+    engine = FakeEngine()
+    engine.get_tree_snapshot = lambda: {"tree_set": {"index": 0, "title": "Default"}, "nodes": {}, "edges": []}
+    engine.load_build(str(build), source=good)
+    newer = _write_build(build, "newer")
+    assert read_build_source(str(build)).sha256 == newer.sha256 != good.sha256
+
+    load_tree_snapshot(engine, build_path=str(build), context="MAP", profile="default", keep_loaded_build=True)
+    assert engine.load_calls == [good.sha256] and engine.loaded_source.sha256 == good.sha256
+    load_tree_snapshot(engine, build_path=str(build), context="MAP", profile="default")
+    assert engine.load_calls == [good.sha256, newer.sha256], "other callers keep loading a newer file"
+
+
+def test_a_build_that_killed_the_worker_leaves_the_last_good_build_on_a_new_worker(controller_and_engine, monkeypatch) -> None:  # noqa: F811
+    """The saved build hung PoB and the worker was stopped. Owner decision (N4): a new worker starts with the bytes that
+    last loaded, and the player is told the new version did not load. The dead worker is not asked to roll back, and the
+    bytes that killed it are not loaded again."""
     controller, engine, tmp_path = controller_and_engine
-    build, _old = _ready(controller, tmp_path)
+    build, old = _ready(controller, tmp_path)
     boots = _fake_boot(monkeypatch)
-    timeout = WorkerUnhealthy("PoB worker did not answer 'load_build' within 120 s and was stopped", {"method": "load_build"})
-    real_load = engine.load_prepared_input
+    _tree_step_like_the_real_one(monkeypatch)
     calls: list[str] = []
 
     def load(engine_input, context="MAP"):
         calls.append(engine_input.local_snapshot.sha256)
-        if len(calls) == 1:
-            raise timeout
-        raise WorkerUnhealthy("PoB worker is not running (method load_build)", {WORKER_STATE: WORKER_NOT_RUNNING})
+        raise WorkerUnhealthy("PoB worker did not answer 'load_build' within 120 s and was stopped", {"method": "load_build"})
 
     monkeypatch.setattr(engine, "load_prepared_input", load)
     changed = _write_build(build, "hangs-pob")
     controller.reload_evaluation_build()
 
     assert _pump(lambda: bool(controller.finished_log))
-    ok, _path, reason = controller.finished_log[0]
-    assert ok is False and "did not answer" in reason, "the cause, not the failed rollback, is reported"
+    assert len(controller.finished_log) == 1, "one answer for the load that killed the worker"
+    ok, path, reason = controller.finished_log[0]
+    assert ok is False and path == str(build.resolve()) and "did not answer" in reason
     assert calls == [changed.sha256], "nothing more is asked of a worker that was stopped"
-    assert controller.build_info.state is BuildState.FAILED
-    assert controller.lane.recovery_attempted is False and controller._recovery_reload is None, (
-        "no replacement worker loads the same bytes again"
+    assert len(boots) == 1 and controller.engine is boots[0]
+    assert boots[0].loaded_source is not None and boots[0].loaded_source.sha256 == old.sha256, "the last good bytes"
+    assert controller.build_info.state is BuildState.READY
+    assert controller.reload_warning.startswith("Build reload failed")
+    assert controller.build_freshness()["state"] == "USING_LAST_GOOD"
+    assert controller.lane.recovery_attempted is False, "a build loaded again: a later crash may recover again"
+
+
+def test_last_good_bytes_that_kill_the_new_worker_too_do_not_loop(controller_and_engine, monkeypatch) -> None:  # noqa: F811
+    controller, engine, tmp_path = controller_and_engine
+    build, old = _ready(controller, tmp_path)
+    boots = _fake_boot(monkeypatch)
+    calls: list[str] = []
+
+    def load(self, engine_input, context="MAP"):
+        calls.append(engine_input.local_snapshot.sha256)
+        raise WorkerUnhealthy("PoB worker exited while loading", {"method": "load_build"})
+
+    monkeypatch.setattr(type(engine), "load_prepared_input", load)
+    changed = _write_build(build, "kills-pob")
+    controller.reload_evaluation_build()
+
+    assert _pump(lambda: bool(controller.finished_log) and controller.build_info.state is BuildState.FAILED)
+    _pump(lambda: False, timeout=0.3)
+    assert calls == [changed.sha256, old.sha256], "the new bytes once, the last good bytes once, nothing more"
+    assert len(boots) == 1, "one replacement worker, no loop"
+    assert len(controller.finished_log) == 1 and controller.finished_log[0][0] is False
+
+
+def test_a_new_request_while_the_restore_waits_answers_the_killed_load(controller_and_engine, monkeypatch) -> None:  # noqa: F811
+    import threading
+
+    from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED
+    from tests.fake_engine import FakeEngine
+
+    controller, engine, tmp_path = controller_and_engine
+    build, _old = _ready(controller, tmp_path)
+    boots = _fake_boot(monkeypatch)
+    FakeEngine.boot_gate = threading.Event()
+    monkeypatch.setattr(
+        engine,
+        "load_prepared_input",
+        lambda *_a, **_k: (_ for _ in ()).throw(WorkerUnhealthy("PoB worker exited while loading", {})),
     )
-    assert boots == []
-    monkeypatch.setattr(engine, "load_prepared_input", real_load)
+    _write_build(build, "kills-pob")
+    controller.reload_evaluation_build()
+    assert _pump(lambda: controller._recovery_restore is not None)
+
+    other = tmp_path / "other.xml"
+    _write_build(other, "other")
+    controller.load_build_async(str(other))
+    assert controller.finished_log == [(False, str(build.resolve()), BUILD_LOAD_SUPERSEDED)]
+    assert controller._recovery_restore is None
+    FakeEngine.boot_gate.set()
+    assert _pump(lambda: len(controller.finished_log) == 2)
+    assert controller.finished_log[1] == (True, str(other.resolve()), "")
+    assert len(boots) == 1
 
 
 def test_a_failed_rollback_keeps_the_load_s_own_error(controller_and_engine, monkeypatch) -> None:  # noqa: F811

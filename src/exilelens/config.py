@@ -343,8 +343,9 @@ _untested_version_logged: set[str] = set()
 def _note_untested_pob_version(version: str) -> None:
     """An installed PoB has no commit to compare: its manifest version is what says it is not the tested release.
 
-    Logged once per version, nothing more. Whether such a PoB should be refused or the player told is an owner decision
-    (see ``pob_version_mismatch_note`` for the text shown when it fails to start).
+    Logged once per version. Owner decision (N4): such a PoB is never refused; the player is told, without blocking
+    anything, by ``pob_version_mismatch_note`` (Overview, Settings and the header while connected; the start error if
+    it does not start).
     """
     from exilelens import TESTED_POB_VERSION
 
