@@ -263,8 +263,9 @@ belong to: PoB's `DeallocSingleNode` also sets `node.allocMode = 0`. A passive o
 which is where the extra Life and damage below came from (22 metrics on this fixture), and why experiment 1 changed
 nothing: with `allocMode` lost, the paths through those passives are different ones. `repair_allocated_nodes` now restores
 `allocMode` too and the paths are rebuilt afterwards, so `evaluate_slot_cleared` on this socket restores exactly
-(`tests/integration/test_restore_verification_real_pob.py`). The same loss was present, without a metric showing it, on
-`corpus02c_stonefist_martial_artist.xml`. The exclusion from jewel-socket discovery is unchanged. The rest of this
+(`tests/integration/test_restore_verification_real_pob.py`). The same loss was present on `corpus02c_stonefist_martial_artist.xml`,
+where no metric of the active weapon set showed it: after one Item Check of a jewel the other set read CombinedDPS 1686.6
+instead of 1538.4 until the build was loaded again. The exclusion from jewel-socket discovery is unchanged. The rest of this
 section is the original investigation.
 
 **One residual, not-locally-fixed case:** `core04_stage_context.xml`'s "Split
