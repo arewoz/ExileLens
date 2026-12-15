@@ -432,11 +432,6 @@ def get_profile_with_theme(profile_name: str | FilterProfileName, theme_name: st
     return replace(profile, theme=theme.name)
 
 
-def get_all_themes() -> list[FilterThemeName]:
-    """Get all available theme names."""
-    return list(FilterThemeName)
-
-
 @dataclass(frozen=True)
 class BuildFingerprint:
     """Complete build fingerprint for filter generation."""
@@ -549,45 +544,3 @@ class SlotPriority:
     decisions: Dict[str, Any] = field(default_factory=dict)
     class_reasons: tuple = ()
     coverage: Any = None
-
-
-@dataclass(frozen=True)
-class RuleTemplate:
-    """Template for generating a filter rule."""
-    name: str
-    category: str  # PROTECTIVE, BUILD_WEAPON, BUILD_DEFENSE, etc.
-    condition_lines: list[str]  # Lines like 'Class "Body Armours"'
-    action_lines: list[str]     # Lines like 'SetFontSize 34'
-    continue_: bool = False
-    comment: str = ""
-
-    def render(self, params: Dict[str, any]) -> list[str]:
-        """Render rule with parameter substitution."""
-        lines = []
-        if self.comment:
-            lines.append(f"# {self.comment}")
-
-        # Determine block type
-        block_type = "Show"
-        if "Hide" in self.name or "hide" in self.name.lower():
-            block_type = "Hide"
-        elif "Minimal" in self.name:
-            block_type = "Minimal"
-
-        lines.append(block_type)
-
-        # Substitute conditions
-        for cond in self.condition_lines:
-            rendered = cond.format(**params)
-            lines.append(f"\t{rendered}")
-
-        # Substitute actions
-        for action in self.action_lines:
-            rendered = action.format(**params)
-            lines.append(f"\t{rendered}")
-
-        if self.continue_:
-            lines.append("\tContinue")
-
-        lines.append("")  # Blank line after rule
-        return lines

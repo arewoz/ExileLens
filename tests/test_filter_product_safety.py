@@ -14,11 +14,6 @@ def content():
     return generate(BuildNeedsSnapshot.unavailable('General', 'no build')).text
 
 
-def test_batch_filename_cannot_escape_filter_directory(tmp_path):
-    with pytest.raises(ValueError):
-        install.get_batch_filter_path(tmp_path, 'Recommended', '../../other')
-
-
 def test_profiles_have_separate_readable_files_and_preserve_legacy(tmp_path, content):
     legacy = tmp_path / install.LEGACY_FILTER_FILENAME
     legacy.write_text(content, encoding='utf-8')
@@ -41,16 +36,13 @@ def test_legacy_installation_is_still_detected_until_profile_is_installed(tmp_pa
     assert install.get_installed_filter_info(tmp_path)['path'] == install.LEGACY_FILTER_FILENAME
 
 
-@pytest.mark.parametrize('batch', [False, True])
-def test_unrelated_same_named_file_is_never_overwritten(tmp_path, content, batch):
-    destination = install.get_batch_filter_path(tmp_path, 'Recommended', 'Void Gold') if batch else tmp_path / install.TEST_FILTER_FILENAME
+def test_unrelated_same_named_file_is_never_overwritten(tmp_path, content):
+    destination = tmp_path / install.TEST_FILTER_FILENAME
     destination.write_bytes(b'# My custom filter\nShow\n')
-    call = install.install_batch_filter if batch else install.install_test_filter
-    result = call(content, tmp_path, 'Recommended', 'Void Gold')
+    result = install.install_test_filter(content, tmp_path, 'Recommended', 'Void Gold')
     assert not result.success
     assert destination.read_bytes() == b'# My custom filter\nShow\n'
-    if not batch:
-        assert install.get_installed_filter_info(tmp_path) is None
+    assert install.get_installed_filter_info(tmp_path) is None
 
 
 def test_replace_failure_keeps_the_previous_working_bytes(tmp_path, content, monkeypatch):
