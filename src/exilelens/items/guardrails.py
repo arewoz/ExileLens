@@ -13,7 +13,9 @@ inside verdict bands on purpose:
   (`SCORE_SCALE.useful`), so strong raw damage can at most read as a minor upgrade
   while an important resistance is materially below cap.
 * `SIDEGRADE_CEILING` sits just below the minor-upgrade band (`SCORE_SCALE.minor_upgrade`),
-  so an elemental cap break can never read as a green upgrade on Balanced.
+  so an elemental cap break can never read as a green upgrade on Balanced. Chaos is not covered
+  (owner decision 2026-12-15): a lost chaos cap costs score on its own `chaos_res` weight and is
+  shown as a warning, but no ceiling applies to it.
 """
 
 from __future__ import annotations
@@ -130,13 +132,12 @@ def _lost_attributes_explained_by_candidate(warnings: Iterable[dict[str, Any]] |
 
 
 def _cap_loss_ceiling(
-    resist: dict[str, Any] | None,
+    lost: list[dict[str, Any]],
     present: set[str],
     metrics: dict[str, Any] | None,
 ) -> float:
     if "MAX_HIT_DOWN" in present:
         return CAP_LOSS_DOWNGRADE_CEILING
-    lost = _elements_in(resist, "CAP_LOST")
     for info in lost:
         element = str(info.get("element") or "")
         if not element:
@@ -193,13 +194,15 @@ def evaluate_guardrails(
 
     if "RES_CAP_LOST" in present:
         lost = _elements_in(resist, "CAP_LOST")
-        cap_ceiling = _cap_loss_ceiling(resist, present, metrics)
-        add(
-            "RES_CAP_LOST",
-            metric=",".join(f"{i.get('element')}_res" for i in lost),
-            element=_element_label(lost),
-            score_ceiling=cap_ceiling,
-        )
+        elemental = [info for info in lost if str(info.get("element") or "") in ELEMENTAL]
+        # A caller that passes the code without naming the resistance keeps the ceiling.
+        if elemental or not lost:
+            add(
+                "RES_CAP_LOST",
+                metric=",".join(f"{i.get('element')}_res" for i in elemental),
+                element=_element_label(elemental),
+                score_ceiling=_cap_loss_ceiling(elemental, present, metrics),
+            )
 
     if "RES_DEFICIT_WORSENED" in present:
         worsened = _elements_in(resist, "BELOW_CAP_WORSENED")

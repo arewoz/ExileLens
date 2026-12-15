@@ -93,7 +93,7 @@ already-measured effects, and it keeps four questions apart: **direction -> mate
 
 **Precedence** (unchanged by SCORING-01): FAILED -> `NOT_EVALUATED`; UNSUPPORTED -> `UNSUPPORTED`; any not-viable guardrail
 (`ATTRIBUTE_REQUIREMENT_LOST`, `MAIN_SKILL_INVALID`, `RESOURCE_*`, `BUILD_INVALID`) -> `NOT_VIABLE`; PARTIAL -> `UNCERTAIN`; then any applied guardrail
-(`RES_CAP_LOST`, `RES_DEFICIT_*`, `REQUIRED_DEFENCE_THRESHOLD`) limits the score to its ceiling and the ordinary score band decides. Quality and guardrails are never
+(`RES_CAP_LOST` for fire, cold and lightning, `RES_DEFICIT_*`, `REQUIRED_DEFENCE_THRESHOLD`) limits the score to its ceiling and the ordinary score band decides. Quality and guardrails are never
 outvoted by a good damage or EHP number. Only after all of that is a conflict considered.
 
 **Materiality.** An axis is a real gain or loss (`material_positive` / `material_negative`) when it reaches its threshold: offense 3%, defense 3% (EHP or worst

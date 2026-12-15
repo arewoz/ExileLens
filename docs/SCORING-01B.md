@@ -41,8 +41,18 @@ defense, movement or recovery gain next to a material loss creates the conflict 
 ## Resistance and mana (2026-12-15)
 
 **Chaos** is scored by `chaos_res` only. The `res_cap` axis reads fire, cold and lightning. Before, one point of
-chaos below cap cost 7.2 points on `res_cap` while 30 points gained about 3 on `chaos_res`. The guardrail ceilings
-(`RES_CAP_LOST`, `RES_DEFICIT_WORSENED`) are unchanged and still react to chaos.
+chaos below cap cost 7.2 points on `res_cap` while 30 points gained about 3 on `chaos_res`.
+
+**Lost-cap ceiling.** `RES_CAP_LOST` limits the score only when a fire, cold or lightning cap is lost, alone or
+together with chaos; its reason names the elemental caps only. Losing only the chaos cap keeps the warning and the
+tooltip note, has no ceiling, and is not an `UNSAFE` problem in the build comparison (severity `SOFT`), so the slot is
+not marked blocked. Two rules still read chaos:
+
+- The trade-off rule (SCORING-01A): a lost chaos cap, or 5 more points below it, is a material loss. Next to a material
+  gain it holds an upgrade at MINOR UPGRADE 59.0, or at SIDEGRADE 50.0 when the raw score is below 60.
+- `RES_DEFICIT_WORSENED` (ceiling 72): chaos already below cap gets worse. It limits the score, never the verdict band.
+
+The 02H helmet rows in the table below are the 01b measurements; since this change that item has no guardrail.
 
 **Repair below cap.** `value_profiles.elemental_cap_signal` = repair - loss, from -1 to +0.85, times the profile's
 `res_cap` weight.
@@ -220,7 +230,7 @@ The 02B player-defense ring's Ring 2 remains NOT_VIABLE for attribute requiremen
 
 `best_slot.best_slot_sort_key` orders the slots by hard gates (failed restore, main skill or build invalid, resource
 failure), then public verdict, final score, pre-ceiling score, and last the plain damage/EHP sum. A resistance loss is
-not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling. Before, both were
+not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling, where they have one. Before, both were
 compared ahead of the verdict, so a NOT_VIABLE slot could be recommended over a SIDEGRADE that loses a cap.
 
 ## Validation and coverage

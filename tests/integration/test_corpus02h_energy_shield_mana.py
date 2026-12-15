@@ -210,7 +210,10 @@ def test_energy_shield_gain_that_costs_a_resistance_cap_is_a_flagged_tradeoff(re
     baseline = row["baseline"]["metrics"]
     assert reference["TotalDPS"] > baseline["TotalDPS"] * 1.2 and reference["ChaosResist"] < baseline["ChaosResist"]
     assert outcome["evaluation_quality"] == "FULL"
-    assert {g["code"] for g in outcome["guardrails_applied"]} == {"RES_CAP_LOST"}
+    # The lost-cap ceiling covers fire, cold and lightning only; a lost chaos cap stays a shown warning and a trade-off.
+    assert outcome["guardrails_applied"] == []
+    assert "chaos_res" in {w["metric"] for w in row["warnings"] if w["code"] == "RES_CAP_LOST"}
+    assert outcome["item_impact"]["conflict"]["kind"] == "MATERIAL"
     assert outcome["verdict"] != "MEANINGFUL_UPGRADE"
 
 

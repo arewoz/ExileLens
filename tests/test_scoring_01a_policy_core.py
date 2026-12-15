@@ -50,7 +50,7 @@ CASE_B = "boots_life_ms_res_vs_regen_loss"
 GLOVES_TRADEOFF = "corpus02d1_gloves_offense_gain_defense_loss"
 CORE04_RING = "core04_ring_offense_defense_tradeoff"
 MINION_RING = "corpus02b_minion_defense_ring"
-CAP_LOST = "corpus02h_helmet_chaos_res_cap_lost"
+CHAOS_CAP_LOST = "corpus02h_helmet_chaos_res_cap_lost"
 REQUIREMENT = "corpus02g_amulet_attribute_requirement_lost"
 PARTIAL = "corpus02f_ring_ignite_only_change_partial"
 CONTROL_DOWN = "corpus02d1_gloves_attack_speed_loss"
@@ -110,8 +110,10 @@ def _pair(*, dps: float = 100.0, ehp: float = 1_000.0, regen: float = 40.0, life
 # Raw scores moved on purpose since the capture (owner decisions of 2026-12-15, SCORING-01B "Resistance and mana").
 _RESCORED = {
     "boots_life_ms_res_vs_regen_loss": 88.7,  # was 79.3: repaired points below the cap now score
-    "corpus02h_helmet_chaos_res_cap_lost": 87.2,  # was 73.7: chaos left the res_cap axis (its ceiling stays)
+    "corpus02h_helmet_chaos_res_cap_lost": 87.2,  # was 73.7: chaos left the res_cap axis
 }
+# Recorded guardrails that no longer apply: the lost-cap ceiling covers fire, cold and lightning only.
+_REGUARDED: dict[str, list[str]] = {"corpus02h_helmet_chaos_res_cap_lost": []}
 
 
 @pytest.mark.parametrize("fixture_id", fixture_ids())
@@ -122,7 +124,7 @@ def test_replay_reproduces_the_recorded_score_quality_and_guardrails(fixture_id:
     outcome = replay(fixture)["evaluation_outcome"]
     assert outcome["raw_score"] == pytest.approx(_RESCORED.get(fixture_id, recorded["raw_score"]))
     assert outcome["evaluation_quality"] == recorded["evaluation_quality"]
-    assert sorted(g["code"] for g in outcome["guardrails_applied"]) == recorded["guardrails"]
+    assert sorted(g["code"] for g in outcome["guardrails_applied"]) == _REGUARDED.get(fixture_id, recorded["guardrails"])
     assert outcome["item_impact"]["pattern"] == recorded["pattern"]
 
 
@@ -169,11 +171,20 @@ def test_minion_offense_loss_against_a_smaller_defense_gain_is_a_minor_downgrade
 
 
 def test_resistance_cap_loss_keeps_its_ceiling_and_never_becomes_a_forced_sidegrade() -> None:
-    outcome = _outcome(CAP_LOST)
+    before, after = _pair(dps=130.0, ehp=1_300.0, life=2_600.0, phys_hit=130.0)
+    outcome = _synthetic(before, {**after, "ColdResist": 74.0, "ColdMaximumHitTaken": 98.0})
     assert [g["code"] for g in outcome["guardrails_applied"]] == ["RES_CAP_LOST"]
     assert outcome["raw_score"] > 70  # a strong raw score that only the cap holds down
     assert outcome["final_score"] == SCORE_SCALE.minor_downgrade == 47.0
     assert outcome["verdict"] == "MINOR_DOWNGRADE"
+
+
+def test_a_lost_chaos_cap_has_no_ceiling_and_is_held_only_as_a_trade_off() -> None:
+    """Owner decision 2026-12-15: the lost-cap ceiling covers fire, cold and lightning only."""
+    outcome = _outcome(CHAOS_CAP_LOST)
+    assert outcome["guardrails_applied"] == []
+    assert _conflict(outcome)["kind"] == "MATERIAL"
+    assert (outcome["verdict"], outcome["final_score"]) == ("MINOR_UPGRADE", 59.0)
 
 
 def test_attribute_requirement_loss_remains_not_viable() -> None:
@@ -503,6 +514,8 @@ DECLARED_FLIPS = {
     # SCORING-01b: -10.6% minion offense against +5.3% EHP, raw 43.5. The conflict no longer softens a downgrade
     # the score already reads (net -6.5), so it is a MINOR DOWNGRADE that names the trade-off.
     MINION_RING: ("SIDEGRADE", "MINOR_DOWNGRADE"),
+    # Owner decision 2026-12-15: a lost chaos cap has no score ceiling. Raw 87.2, held at MINOR UPGRADE as a trade-off.
+    CHAOS_CAP_LOST: ("MINOR_DOWNGRADE", "MINOR_UPGRADE"),
 }
 
 

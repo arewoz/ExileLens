@@ -1,7 +1,7 @@
 """Owner decisions of 2026-12-15 on resistance and mana scoring (synthetic PoB metric dicts, no PoB).
 
 Sections
-  1. chaos        - scored on its own axis only; the `res_cap` axis reads fire, cold and lightning
+  1. chaos        - scored on its own axis only; the `res_cap` axis and the lost-cap ceiling read fire, cold and lightning
   2. repair       - a repaired elemental deficit scores in proportion, plus a smaller bonus for reaching the cap
   3. monotonicity - more resistance never lowers the result; an added loss never raises it
   4. mana         - NOT VIABLE below 95% coverage only; a smaller new shortfall is a warning
@@ -76,6 +76,68 @@ def test_chaos_does_not_change_what_an_elemental_resistance_scores(fire: float) 
     assert alone != 0.0
     for chaos in (0.0, 69.0, 75.0):
         assert _signal(before, {**_resist("Fire", fire), **_resist("Chaos", chaos)}) == alone
+
+
+_CHAOS_CAP_LOST = {**_resist("Chaos", 70.0), "ChaosMaximumHitTaken": 8_000.0}
+_RING = {**_damage(1.27), **_defence(1.36)}
+
+
+def _capped(**overrides: float) -> dict[str, float]:
+    return _metrics(**{**_resist("Chaos", 75.0), **overrides})
+
+
+def _codes(outcome: dict[str, Any]) -> list[str]:
+    return [row["code"] for row in outcome["guardrails_applied"]]
+
+
+@pytest.mark.parametrize("profile", list(ValueProfile))
+def test_a_strong_ring_that_loses_only_the_chaos_cap_is_not_a_downgrade(profile: ValueProfile) -> None:
+    """The case behind the decision: +27% damage, +36% EHP, chaos 75 -> 70 read MINOR DOWNGRADE 47."""
+    outcome = enrich_slot_comparison(_comparison("Ring 2", _capped(), {**_RING, **_CHAOS_CAP_LOST}), profile=profile)["evaluation_outcome"]
+    assert _codes(outcome) == []
+    # The trade-off rule (SCORING-01a) still counts any lost cap as a real loss, so the upgrade is held at MINOR.
+    assert (outcome["verdict"], outcome["final_score"]) == ("MINOR_UPGRADE", 59.0)
+    assert outcome["raw_score"] > 75
+
+
+def test_a_lost_chaos_cap_costs_its_own_weight_and_nothing_else() -> None:
+    plain, lost = _row(_capped(), _damage(1.02))["value"], _row(_capped(), {**_damage(1.02), **_resist("Chaos", 70.0)})["value"]
+    assert lost["rating"] == lost["raw_rating"] < plain["rating"]
+    moved = {key for key, value in lost["contributions"].items() if value != plain["contributions"][key]}
+    assert moved == {"chaos_res"}
+
+
+def test_a_lost_chaos_cap_is_still_shown_but_not_as_a_cap_that_limits_the_verdict() -> None:
+    result = _result(_comparison("Ring 2", _capped(), {**_damage(1.02), **_CHAOS_CAP_LOST}))
+    row, presentation = result["slot_comparisons"][0], result["presentation"]
+    assert [w["metric"] for w in row["warnings"] if w["code"] == "RES_CAP_LOST"] == ["chaos_res"]
+    assert row["build_comparison"]["product_verdict"] != "UNSAFE"
+    assert [(p["code"], p["metric"], p["severity"]) for p in row["build_comparison"]["hard_problems"]] == [
+        ("RES_CAP_LOST", "chaos_res", "SOFT")]
+    assert [r["cap_state"] for r in presentation["rows"] if r["key"] == "chaos_res"] == ["CAP_LOST"]
+    apply_compact_tooltip(presentation)
+    assert "⚠ Breaks Chaos Resistance cap" in presentation["critical_notes"]
+    assert "cap lost" not in row["evaluation_outcome"]["verdict_reason"]
+
+
+def test_a_ring_that_loses_only_the_chaos_cap_is_not_listed_as_a_blocked_slot() -> None:
+    before = _capped()
+    result = _result(_comparison("Ring 1", before, {**_RING, **_CHAOS_CAP_LOST}), _comparison("Ring 2", before, _damage(0.9)))
+    notes = {note["pob_slot"]: note for note in result["build_comparison"]["slot_notes"]}
+    assert not notes["Ring 1"]["blocked"]
+    assert result["best_slot"]["pob_slot"] == "Ring 1"
+
+
+@pytest.mark.parametrize("chaos", [{}, _CHAOS_CAP_LOST], ids=["alone", "with-chaos"])
+@pytest.mark.parametrize("element", ["Fire", "Cold", "Lightning"])
+def test_a_lost_elemental_cap_keeps_its_ceiling(element: str, chaos: dict[str, float]) -> None:
+    for max_hit, score, verdict in ((12_000.0, 52.9, "SIDEGRADE"), (11_000.0, 47.0, "MINOR_DOWNGRADE")):
+        row = _row(_capped(), {**_RING, **_resist(element, 70.0), f"{element}MaximumHitTaken": max_hit, **chaos})
+        outcome = row["evaluation_outcome"]
+        assert _codes(outcome) == ["RES_CAP_LOST"]
+        assert (outcome["verdict"], outcome["final_score"]) == (verdict, score)
+        assert outcome["guardrails_applied"][0]["reason"] == f"{element} resistance cap lost."
+        assert outcome["guardrails_applied"][0]["metric"] == f"{element.lower()}_res"
 
 
 # =========================================================================== 2. repair
@@ -182,6 +244,20 @@ def test_a_loss_never_raises_the_result_of_an_item_that_repairs_a_resistance(los
         if (worse["raw_score"] > plain["raw_score"]
                 or _LADDER.index(worse["verdict"]) > _LADDER.index(plain["verdict"])):
             raised.append((fire, damage, defence, plain["verdict"], worse["verdict"]))
+    assert raised == []
+
+
+@pytest.mark.parametrize("extra", [{}, _resist("Lightning", 70.0)], ids=["chaos-cap", "chaos-cap-after-lightning-cap"])
+def test_losing_the_chaos_cap_never_raises_the_result(extra: dict[str, float]) -> None:
+    before = _capped(**_resist("Fire", 60.0))
+    raised = []
+    for fire, damage, defence in itertools.product((55.0, 60.0, 65.0, 75.0), (0.9, 0.97, 1.0, 1.02, 1.1, 1.3), (0.9, 0.97, 1.0, 1.02, 1.1)):
+        changes = {**_resist("Fire", fire), **_damage(damage), **_defence(defence), **extra}
+        ladder = [_outcome(before, {**changes, **_resist("Chaos", chaos)}) for chaos in (75.0, 74.0, 70.0, 45.0)]
+        for plain, worse in itertools.pairwise(ladder):
+            if (worse["raw_score"] > plain["raw_score"]
+                    or _LADDER.index(worse["verdict"]) > _LADDER.index(plain["verdict"])):
+                raised.append((fire, damage, defence, plain["verdict"], worse["verdict"]))
     assert raised == []
 
 
