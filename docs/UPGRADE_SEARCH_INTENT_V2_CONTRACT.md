@@ -107,8 +107,9 @@ Key fields:
 `weight x roll` added over the searched stats. `judge_weights.sum_minimum` computes that Sum for the equipped item, over
 the weights the search really sends (after the filter budget, with learned weights when they are on), so an item a little
 better than the equipped one always passes. The saturation is in the weights already. Until 1.1.6 the minimum was PoB's
-measurement of the whole item without saturation, base, implicit and runes included; for weapons that was often more than
-twice what any item's Sum could reach, and the search came back empty.
+measurement of the whole item without saturation, base, implicit and runes included. Over the public corpus (270 slots) it
+was above the equipped item's own Sum in 265 slots, and for 13 of 23 main-hand weapons more than twice what the six best
+searched mods add up to at the tested roll, so the search came back empty.
 
 - Not counted: base, implicit and rune stats; mods the search does not name; fractured, desecrated and crafted mods
   (the trade site keeps them under their own stat ids). Leaving a mod out can only lower the minimum.
