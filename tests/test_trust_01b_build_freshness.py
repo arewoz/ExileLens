@@ -109,11 +109,11 @@ def test_controller_failed_reload_reports_using_last_good_until_a_good_reload(tm
     controller, engine, build, _submitted = _controller(tmp_path, monkeypatch)
     try:
         changed = _write_build(build, "worker-rejected-new-build")
-        engine.reject_sha = changed.sha256
+        engine.reject.add(changed.sha256)
         controller.submit_clipboard_text(_item(), copy_anchor_screen_px=(1, 1))
         _settle(controller)
         assert controller.build_freshness()["state"] == USING_LAST_GOOD
-        engine.reject_sha = ""
+        engine.reject.clear()
         controller.reload_build()
         assert controller.build_freshness()["state"] == CURRENT
     finally:
