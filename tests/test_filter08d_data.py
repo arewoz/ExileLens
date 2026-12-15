@@ -1,14 +1,14 @@
 """FILTER-08D: versioned data, drift guard, snapshot tooling, item-family audit and the Item Opportunity Graph. Offline.
 
-Run with:  python -m pytest tests/test_filter08d_data.py -m ""
+Run with:  python -m pytest tests/test_filter08d_data.py -m "not integration"
 """
 from __future__ import annotations
 
 import copy
 import json
-import os
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +20,6 @@ from exilelens.filters.opportunity_graph import EdgeKind, MarketSignal, Opportun
 from exilelens.filters.verified_bases import FILTER_TO_POB_CLASS, load_base_properties, native_class
 
 NEEDS = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "filter_needs" / "filter08e"
-POB = Path(os.environ.get("POB2_PATH") or ".run/absent-pob")
 
 
 @pytest.fixture(scope="module")
@@ -87,12 +86,18 @@ def test_generation_blocks_on_incompatible_data_and_widens_on_stale_data(snaps):
 
 # --- snapshot regeneration -----------------------------------------------------------------------------------------------------------------
 @pytest.fixture(scope="module")
-def built():
-    if not (POB / "src" / "Data" / "Bases").exists():
-        pytest.skip("PoB2 checkout not available")
-    return st.build(POB)
+def built(pob_config):
+    pob = pob_config.pob_path
+    if not (pob / "src" / "Data" / "Bases").exists():
+        pytest.skip("the snapshot tools read the PoB2 source layout (src/Data); set POB2_PATH to a PoB2 checkout or release tag")
+    with pytest.MonkeyPatch.context() as patch:
+        if not (pob / ".git").exists():
+            # CI keeps the release tag as plain files, so git cannot name the commit. It only labels the datasets.
+            patch.setattr(st, "subprocess", SimpleNamespace(check_output=lambda *args, **kwargs: "0" * 40))
+        return st.build(pob)
 
 
+@pytest.mark.integration
 def test_regeneration_reproduces_the_checked_in_data_with_no_changes(built):
     assert built[st.MANIFEST]["validation"]["passed"], built[st.MANIFEST]["validation"]["problems"][:3]
     report = st.diff(built)
@@ -100,6 +105,7 @@ def test_regeneration_reproduces_the_checked_in_data_with_no_changes(built):
     assert not st.breaking(report)
 
 
+@pytest.mark.integration
 def test_snapshot_diff_classifies_every_kind_of_change(built):
     changed = copy.deepcopy(built)
     props = changed["poe2_base_properties.json"]["bases"]
@@ -119,6 +125,7 @@ def test_snapshot_diff_classifies_every_kind_of_change(built):
     assert st.breaking(report)
 
 
+@pytest.mark.integration
 def test_validation_catches_broken_relationships(built):
     broken = copy.deepcopy(built)
     broken["poe2_affix_pools.json"]["families"]["SPELL_DAMAGE"]["probe_id"] = "NOT_A_PROBE"
@@ -127,6 +134,7 @@ def test_validation_catches_broken_relationships(built):
     assert any("not in the production probe catalog" in p for p in problems) and any("base name sets differ" in p for p in problems)
 
 
+@pytest.mark.integration
 def test_writing_a_candidate_never_touches_the_checked_in_data(built, tmp_path):
     before = (st.DATA_DIR / "poe2_bases.json").read_bytes()
     st.write(built, tmp_path / "cand")
