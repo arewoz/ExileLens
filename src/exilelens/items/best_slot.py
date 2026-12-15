@@ -1,4 +1,4 @@
-"""Best replacement slot selection with guardrail-aware ordering."""
+"""Best replacement slot selection: hard gates, then the public verdict, then the score."""
 
 from __future__ import annotations
 
@@ -9,13 +9,12 @@ from exilelens.items.ranking import Verdict, _VERDICT_ORDER
 
 
 def _guardrail_penalty(comparison: dict[str, Any]) -> int:
-    """Hard gates only. A soft warning (`RES_DEFICIT_WORSENED`) is already priced into the score and its
-    ceiling, so it must not outrank the verdict here as well."""
+    """Hard gates only: the result cannot be trusted or the build stops working. A resistance loss
+    (`RES_CAP_LOST`, `RES_DEFICIT_WORSENED`) is already priced into the score and its ceiling, so it must not
+    outrank the verdict here as well."""
     warnings = comparison.get("warnings") or []
     codes = {str(item.get("code")) for item in warnings}
     penalty = 0
-    if "RES_CAP_LOST" in codes:
-        penalty += 1000
     if "RESOURCE_FAILURE" in codes:
         penalty += 500
     if codes & {"MAIN_SKILL_INVALID", "BUILD_INVALID"}:

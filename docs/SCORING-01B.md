@@ -166,6 +166,13 @@ CORE-04's real best-slot integration remains passing. Its Ring 1 Balanced result
 MINOR_UPGRADE; alternative-slot quality/guardrails still determine eligibility before score.
 The 02B player-defense ring's Ring 2 remains NOT_VIABLE for attribute requirement loss.
 
+### Slot choice (2026-12-15)
+
+`best_slot.best_slot_sort_key` orders the slots by hard gates (failed restore, main skill or build invalid, resource
+failure), then public verdict, final score, pre-ceiling score, and last the plain damage/EHP sum. A resistance loss is
+not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling. Before, both were
+compared ahead of the verdict, so a NOT_VIABLE slot could be recommended over a SIDEGRADE that loses a cap.
+
 ## Validation and coverage
 
 Expensive evidence was recovered from the previous agent and **reused**, because continuation made

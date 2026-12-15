@@ -3,7 +3,7 @@
 Synthetic PoB metric dicts through the production scoring pipeline (no PoB).
 
 Sections
-  1. best slot      - a soft warning never outranks the verdict; hard gates still do
+  1. best slot      - a loss priced into the score (soft warning, lost cap) never outranks the verdict; hard gates do
   2. trade-off cap  - a guardrail never switches the material trade-off off; adding a loss never raises a verdict
   3. profiles       - each profile is scored from the whole comparison, so NOT VIABLE reaches all of them
   4. labels         - a downgrade is not a "build repair" and its reasons are titled as a downgrade
@@ -125,9 +125,38 @@ def test_slots_held_at_the_same_ceiling_are_separated_by_what_they_lose() -> Non
     assert ranking["recommendation"]["pob_slot"] == "Ring 1"
 
 
+def test_a_lost_cap_does_not_hand_the_slot_to_an_item_that_cannot_be_used() -> None:
+    before = _metrics()
+    result = _result(
+        _comparison("Ring 1", before, {**_damage(1.3), **_resist("Lightning", 60.0)}),
+        _too_high_level("Ring 2", before, _damage(1.3)),
+    )
+    verdicts = {row["pob_slot"]: row["evaluation_outcome"]["verdict"] for row in result["slot_comparisons"]}
+    assert verdicts == {"Ring 1": "SIDEGRADE", "Ring 2": "NOT_VIABLE"}
+    assert "RES_CAP_LOST" in {row["code"] for row in result["recommendation"]["warnings"]}
+    assert result["best_slot"]["pob_slot"] == "Ring 1"
+    assert result["presentation"]["verdict"] == "SIDEGRADE"
+    assert {row["best_slot"] for row in result["multi_profile"]["profiles"].values()} == {"Ring 1"}
+
+
+@pytest.mark.parametrize("no_cap_loss, best", [
+    # Ring 2 scored higher before the trade-off cap, although Ring 1 has the larger plain damage/EHP sum.
+    pytest.param({**_damage(1.08), **_defence(0.96)}, "Ring 2", id="cap-loser-scored-lower"),
+    pytest.param({**_damage(1.04), **_defence(0.94)}, "Ring 1", id="cap-loser-scored-higher"),
+])
+def test_a_lost_cap_decides_a_tie_only_through_the_pre_ceiling_score(no_cap_loss: dict[str, float], best: str) -> None:
+    before = _metrics()
+    ranking = rank_slot_comparisons([
+        _comparison("Ring 1", before, {**_damage(1.1), **_defence(0.96), **_resist("Lightning", 74.0)}),
+        _comparison("Ring 2", before, no_cap_loss),
+    ])
+    outcomes = [row["evaluation_outcome"] for row in ranking["slot_comparisons"]]
+    assert [(row["verdict"], row["final_score"]) for row in outcomes] == [("SIDEGRADE", 50.0)] * 2
+    assert ranking["recommendation"]["pob_slot"] == best
+
+
 @pytest.mark.parametrize("gate", [
     pytest.param({"restore": {"pass": False, "status": "FAILED"}}, id="failed-restore"),
-    pytest.param({"changes": _resist("Lightning", 60.0)}, id="cap-lost"),
     pytest.param({"changes": {"ManaPerSecondCost": 60.0}}, id="mana-not-sustained"),
 ])
 def test_hard_gates_still_outrank_the_verdict(gate: dict[str, Any]) -> None:
