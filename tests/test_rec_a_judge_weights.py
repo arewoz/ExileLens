@@ -8,13 +8,11 @@ import pytest
 
 from exilelens.items.value_profiles import ValueProfile
 from exilelens.upgrade.judge_weights import (
-    MINOR_UPGRADE_POINTS,
     SUM_SCALE,
     axis_gains,
-    equipped_points,
-    judge_minimum,
     judge_points,
     judge_weights,
+    sum_minimum,
 )
 from exilelens.upgrade.search_intent import build_intent, compile_trade_query, weighted_sum
 from exilelens.upgrade.service import compose_search
@@ -41,7 +39,8 @@ def _mod(trade_id, line, value, **delta):
 def _generator(base_delta=None, per_mod=None):
     payload = {
         "slot": "Ring 1", "pob_slot": "Ring 1", "physical_slot": "Ring 1",
-        "current_item": {"name": "Test Ring", "base": "Sapphire Ring", "rarity": "RARE"},
+        "current_item": {"name": "Test Ring", "base": "Sapphire Ring", "rarity": "RARE", "explicit_mods": [
+            {"line": "6% increased Damage"}, {"line": "+50 to maximum Life"}]},
         "item_category": "Ring", "item_category_query": "accessory.ring",
         "stat_weights": [{"stat": "TotalDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}],
         "weights": [{"trade_id": "explicit.dmg", "text": "#% increased Damage", "weight": 2.0},
@@ -112,23 +111,18 @@ def test_profile_changes_the_order() -> None:
     assert bossing != mapping or len(bossing) < 2
 
 
-def test_minimum_is_equipped_points_plus_minor_upgrade() -> None:
+def test_minimum_is_the_equipped_items_own_sum_in_the_same_weights() -> None:
     gen = _generator(base_delta={"TotalDPS": 60.0, "TotalEHP": 250.0})
-    current = equipped_points(gen, damage_axis="TotalDPS", profile="BALANCED")
-    assert current is not None and current > 0
-    value, detail = judge_minimum(gen, damage_axis="TotalDPS", profile="BALANCED")
-    assert value == pytest.approx(round(SUM_SCALE * (current + MINOR_UPGRADE_POINTS), 1))
-    assert detail["source"] == "ITEM_CHECK_MINOR_UPGRADE"
-    larger, _ = judge_minimum(gen, damage_axis="TotalDPS", profile="BALANCED", margin_pct=10)
-    assert larger > value
-    off, off_detail = judge_minimum(gen, damage_axis="TotalDPS", profile="BALANCED", beat_current=False)
+    weights = judge_weights(gen, damage_axis="TotalDPS", profile="BALANCED")
+    per_stat = {w["trade_id"]: w["weight"] for w in weights}
+    own = 6 * per_stat["explicit.dmg"] + 50 * per_stat["explicit.life"]
+    value, detail = sum_minimum(gen, weights)
+    assert value == pytest.approx(own, abs=0.11) and value <= own
+    assert detail["source"] == "EQUIPPED_ITEM_SUM" and detail["equipped_points"] == pytest.approx(own / SUM_SCALE)
+    larger, _ = sum_minimum(gen, weights, margin_pct=10)
+    assert larger == pytest.approx(own * 1.10, abs=0.11)
+    off, off_detail = sum_minimum(gen, weights, beat_current=False)
     assert off is None and off_detail["source"] == "NO_MINIMUM"
-
-
-def test_minimum_never_drops_to_zero_for_a_weak_item() -> None:
-    gen = _generator(base_delta={"TotalDPS": -50.0})
-    value, _ = judge_minimum(gen, damage_axis="TotalDPS", profile="BALANCED")
-    assert value == pytest.approx(SUM_SCALE * MINOR_UPGRADE_POINTS / 2)
 
 
 def test_build_intent_uses_aligned_weights_only_with_a_profile() -> None:
@@ -138,7 +132,7 @@ def test_build_intent_uses_aligned_weights_only_with_a_profile() -> None:
     assert plain["retrieval"]["source"] == "POB_TRADE_QUERY_GENERATOR"
     aligned = build_intent(**common, judge_profile="BALANCED")
     assert aligned["retrieval"]["source"] == "ITEM_CHECK_ALIGNED"
-    assert aligned["retrieval"]["minimum"]["source"] == "ITEM_CHECK_MINOR_UPGRADE"
+    assert aligned["retrieval"]["minimum"]["source"] == "EQUIPPED_ITEM_SUM"
     body = compile_trade_query(aligned, gen.get("query"))
     filters = body["query"]["stats"][0]["filters"]
     assert {f["id"] for f in filters} == {w["trade_id"] for w in aligned["retrieval"]["weights"]}
@@ -167,4 +161,4 @@ def test_compose_search_orders_rows_by_judge_points() -> None:
                               league="Standard", judge_profile="BALANCED")
     rows = composed["view"]["weights"]
     assert rows and rows[0]["trade_id"] == composed["intent"]["retrieval"]["weights"][0]["trade_id"]
-    assert composed["view"]["minimum_source"] == "ITEM_CHECK_MINOR_UPGRADE"
+    assert composed["view"]["minimum_source"] == "EQUIPPED_ITEM_SUM"

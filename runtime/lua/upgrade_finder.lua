@@ -266,6 +266,27 @@ local function tested_value(gen, group, trade_id, category)
 	return nil
 end
 
+-- The item's explicit lines as the player sees them (rolls applied, no colour codes), for the search minimum:
+-- the trade site's Sum adds weight x roll over an item's mods. `tag` names the mods the trade site keeps under
+-- their own stat ids (fractured, desecrated, crafted), which an `explicit.` weight never matches.
+local function explicit_mod_lines(item)
+	local rows = {}
+	for _, mod_line in ipairs(item.explicitModLines or {}) do
+		if type(item.CheckModLineVariant) ~= "function" or item:CheckModLineVariant(mod_line) then
+			local formatted, line = pcall(itemLib.formatModLine, mod_line, false, true)
+			if not formatted then line = mod_line.line end
+			if type(line) == "string" and not mod_line.disabled then
+				rows[#rows + 1] = {
+					line = line:gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", ""),
+					tag = mod_line.fractured and "fractured" or mod_line.desecrated and "desecrated"
+						or mod_line.crafted and "crafted" or nil,
+				}
+			end
+		end
+	end
+	return rows
+end
+
 local function query_options(params)
 	local options = {
 		statWeights = build_stat_weights(params.stat_weights),
@@ -380,6 +401,7 @@ function M.trade_weights(params, deps)
 					per_mod[#per_mod + 1] = {
 						trade_id = k,
 						group = current_group,
+						text = (text_idx[k] or {}).text,
 						line = first and first.line or nil,
 						value = tested_value(gen, current_group, k, ctx.itemCategory),
 						axes = axis_snapshot(last_output),
@@ -482,6 +504,7 @@ function M.trade_weights(params, deps)
 			name = item.name,
 			base = item.baseName,
 			rarity = item.rarity,
+			explicit_mods = explicit_mod_lines(item),
 		} or nil,
 		item_category = ctx.itemCategory,
 		item_category_query = ctx.itemCategoryQueryStr,

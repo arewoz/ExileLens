@@ -10,7 +10,6 @@ from exilelens.upgrade.search_intent import (
     MAX_FILTERS,
     MODE_LABELS,
     MODES,
-    better_minimum,
     build_intent,
     compile_trade_query,
     deficit_weights,
@@ -49,7 +48,9 @@ PAYLOAD = {
     "slot": "Ring 1",
     "pob_slot": "Ring 1",
     "physical_slot": "Ring 1",
-    "current_item": {"name": "Test Ring", "base": "Sapphire Ring", "rarity": "RARE"},
+    # With the weights below, these mods add up to 10 x 2.0 + 100 x 0.3 = 50 on the trade site.
+    "current_item": {"name": "Test Ring", "base": "Sapphire Ring", "rarity": "RARE", "explicit_mods": [
+        {"line": "10% increased Damage"}, {"line": "+100 to maximum Life"}, {"line": "+15% to Fire Resistance"}]},
     "item_category": "Ring",
     "item_category_query": "accessory.ring",
     "stat_weights": [{"stat": "TotalDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}],
@@ -57,13 +58,13 @@ PAYLOAD = {
         {"trade_id": "explicit.stat_dmg", "text": "#% increased Damage", "weight": 2.0, "mean_stat_diff": 40.0},
         {"trade_id": "explicit.stat_life", "text": "# to maximum Life", "weight": 0.3, "mean_stat_diff": 20.0},
     ],
-    "equipped_score": 50.0,
+    "equipped_score": 400.0,  # PoB's score of the whole ring; never used as the minimum
     "query": {
         "query": {
             "filters": {"type_filters": {"filters": {"category": {"option": "accessory.ring"}, "rarity": {"option": "nonunique"}}},
                         "misc_filters": {"disabled": False, "filters": {"mirrored": False}}},
             "status": {"option": "available"},
-            "stats": [{"type": "weight", "value": {"min": 25.0}, "filters": [
+            "stats": [{"type": "weight", "value": {"min": 200.0}, "filters": [
                 {"id": "explicit.stat_dmg", "value": {"weight": 2.0}},
                 {"id": "explicit.stat_life", "value": {"weight": 0.3}},
             ]}],
@@ -173,7 +174,7 @@ def test_compiler_adds_and_group_and_preserves_existing_filters() -> None:
     assert and_ids == {"pseudo.pseudo_total_fire_resistance", "pseudo.pseudo_total_strength"}
     assert body["sort"] == {"statgroup.0": "desc"}
     assert "engine" not in body
-    assert gen["query"]["query"]["stats"][0]["value"]["min"] == 25.0  # input not mutated
+    assert gen["query"]["query"]["stats"][0]["value"]["min"] == 200.0  # input not mutated
 
 
 def test_filter_budget_truncates_weights() -> None:
@@ -234,41 +235,36 @@ def test_only_the_two_owner_named_modes_exist() -> None:
         stat_weights_for_mode("BEST_VALUE", "TotalDPS")
 
 
-def test_stricter_minimum_is_on_by_default_and_equals_the_equipped_score() -> None:
+def test_stricter_minimum_is_on_by_default_and_equals_the_equipped_sum() -> None:
     on = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN)
     assert on["retrieval"]["min_weighted_sum"] == 50.0
-    assert on["retrieval"]["minimum"]["source"] == "EQUIPPED_ITEM_SCORE"
+    assert on["retrieval"]["minimum"]["source"] == "EQUIPPED_ITEM_SUM"
     assert compile_trade_query(on, GEN["query"])["query"]["stats"][0]["value"] == {"min": 50.0}
 
     off = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, beat_current=False)
-    assert off["retrieval"]["min_weighted_sum"] == 25.0  # PoB's own default: half the equipped score
-    assert off["retrieval"]["minimum"]["source"] == "POB_DEFAULT"
+    assert off["retrieval"]["min_weighted_sum"] is None
+    assert off["retrieval"]["minimum"]["source"] == "NO_MINIMUM"
 
 
-def test_stricter_minimum_falls_back_when_the_equipped_score_is_not_positive() -> None:
-    gen = copy.deepcopy(GEN)
-    gen["equipped_score"] = 0.0
-    value, detail, notes = better_minimum(gen, beat_current=True)
-    assert value == 25.0 and detail["source"] == "POB_DEFAULT"
-    assert notes
-
-
-def test_better_by_a_margin_adds_ten_points_per_percent() -> None:
-    """PoB's weights are 1000 x the weighted output ratio, so +5% is 50 points above the current item's score."""
+def test_better_by_a_margin_is_percent_of_the_equipped_sum() -> None:
     intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, margin_pct=5)
     minimum = intent["retrieval"]["minimum"]
-    assert intent["retrieval"]["min_weighted_sum"] == 100.0  # 50 + 5 x 10
-    assert minimum["source"] == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN" and minimum["margin_pct"] == 5.0
-    assert minimum_text({"minimum": 100.0, "minimum_source": minimum["source"], "equipped_score": 50.0,
-                         "margin_pct": 5.0}) == (
-        "Minimum weighted sum 100: your current item scores 50 in Path of Building, plus 50 for the +5% you asked for (10 points per 1%).")
-    # The margin only applies on top of "beat my current item"; switched off, PoB's half-score default stays.
+    assert intent["retrieval"]["min_weighted_sum"] == 52.5  # 50 x 1.05
+    assert minimum["source"] == "EQUIPPED_ITEM_SUM" and minimum["margin_pct"] == 5.0
+    text = minimum_text({"minimum": 52.5, "minimum_source": minimum["source"], "margin_pct": 5.0})
+    assert text.startswith("Minimum weighted sum 52: what your current item's own modifiers add up to in this search, "
+                           "plus the +5% you asked for.")
+    # The margin only applies on top of "beat my current item".
     off = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=GEN, beat_current=False, margin_pct=5)
-    assert off["retrieval"]["min_weighted_sum"] == 25.0 and off["retrieval"]["minimum"]["margin_pct"] == 0.0
-    # An item that adds nothing still gets a real bar: the margin alone.
+    assert off["retrieval"]["min_weighted_sum"] is None and off["retrieval"]["minimum"]["margin_pct"] == 0.0
+
+
+def test_unreported_mods_set_no_minimum() -> None:
     gen = copy.deepcopy(GEN)
-    gen["equipped_score"] = 0.0
-    assert better_minimum(gen, beat_current=True, margin_pct=10)[0] == 100.0
+    del gen["current_item"]["explicit_mods"]
+    intent = build_intent(mode="BETTER_FOR_BUILD", build={}, primary={}, generator=gen, margin_pct=5)
+    assert intent["retrieval"]["min_weighted_sum"] is None
+    assert intent["retrieval"]["minimum"]["source"] == "EQUIPPED_MODS_UNKNOWN"
 
 
 def test_fix_gaps_minimum_ignores_the_switch() -> None:

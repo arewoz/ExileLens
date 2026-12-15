@@ -108,12 +108,11 @@ def auto_league_label(resolved: str, source: str = "") -> str:
     if not resolved:
         return "Auto-detect"
     return f"Auto-detect ({resolved}, from your PoB build)" if source == "build" else f"Auto-detect ({resolved})"
-BEAT_CURRENT_HELPER = "Turn off if nothing shows: the search then asks for half your current item's score."
+BEAT_CURRENT_HELPER = "Turn off to list weaker items too. Every listing is still judged by Item Check."
 MARGIN_LABEL = "Better by at least"
 MARGIN_HELPER = (
     # The price-sort note lives once, above the results (SORT_HINT); here only what the number does.
-    "Keeps near-equal items out: each 1% adds 10 points to the minimum Sum. +5% is about 5% more damage, "
-    "10% more EHP, or a mix, than your current item. Lower it if nothing shows."
+    "Keeps near-equal items out: +5% asks for a Sum 5% above your current item's. Lower it if nothing shows."
 )
 FIX_MINIMUM_HELPER = "Fix gaps sets its own minimum from the gaps this slot can close."
 REDUCED_MINIMUM_HELPER = "A smaller search has no minimum. Full search brings the switch back."
@@ -174,29 +173,21 @@ def minimum_text(view: Mapping[str, Any]) -> str:
     """One line on the minimum weighted sum and where it came from."""
     value = view.get("minimum")
     if value is None and view.get("minimum_source") == "REDUCED_SEARCH":
-        return ("No minimum in a smaller search: your current item's score counts every stat of the full search, "
-                "so Item Check judges each item you copy.")
+        return "No minimum in a smaller search: Item Check judges each item you copy."
+    if value is None and view.get("minimum_source") == "NO_COUNTED_MODS" and view.get("current_item"):
+        return ("No minimum: none of your current item's modifiers count in this search, so it lists every matching "
+                "item, best match first.")
     if value is None:
         return "No minimum: the search lists every matching item, best match first."
     source = str(view.get("minimum_source") or "")
-    if source == "ITEM_CHECK_MINOR_UPGRADE":
-        shown = f"{float(value):.0f}"
-        return (f"Minimum weighted sum {shown}: the score Item Check needs to call an item at least a MINOR UPGRADE "
-                "over your current one. The Sum is an estimate, so Item Check still judges each item you copy.")
-    reason = {
-        "EQUIPPED_ITEM_SCORE": "your current item's score in Path of Building",
-        "EQUIPPED_ITEM_SCORE_PLUS_MARGIN": "",
-        "POB_DEFAULT": "half your current item's score, as Path of Building's Trader sets it",
-        "HEURISTIC_DEFICIT_FRACTION": "part of the gaps this slot can close",
-    }.get(source, "")
-    shown = f"{float(value):.1f}".rstrip("0").rstrip(".")
-    if source == "EQUIPPED_ITEM_SCORE_PLUS_MARGIN":
-        score = float(view.get("equipped_score") or 0.0)
+    if source == "EQUIPPED_ITEM_SUM":
         margin = float(view.get("margin_pct") or 0.0)
-        # Spell out both parts: "plus 5% (50)" read as 5% of the score.
-        score_text = f"{score:.1f}".rstrip("0").rstrip(".")
-        return (f"Minimum weighted sum {shown}: your current item scores {score_text} in Path of Building, "
-                f"plus {margin * 10:.0f} for the +{margin:.0f}% you asked for (10 points per 1%).")
+        plus = f", plus the +{margin:.0f}% you asked for" if margin > 0 else ""
+        return (f"Minimum weighted sum {float(value):.0f}: what your current item's own modifiers add up to in this "
+                f"search{plus}. Its base, implicit and rune stats are not counted. The Sum is an estimate, so Item "
+                "Check still judges each item you copy.")
+    reason = {"HEURISTIC_DEFICIT_FRACTION": "part of the gaps this slot can close"}.get(source, "")
+    shown = f"{float(value):.1f}".rstrip("0").rstrip(".")
     return f"Minimum weighted sum {shown}" + (f" ({reason})." if reason else ".")
 
 

@@ -7,8 +7,8 @@ every weight toward its layer-A value (the prior), so a handful of listings nudg
 
     minimise  sum_i (x_i . w - y_i)^2  +  sum_j k * d_j * (w_j - w0_j)^2,   d_j = sum_i x_ij^2
 
-``y_i`` is the listing's Item Check score in trade-Sum units against a mod-less item (score - 50 + the equipped item's
-points, times SUM_SCALE), ``x_i`` the listing's rolled values for the searched trade stats. With ``k = 1`` an
+``y_i`` is the listing's Item Check score in trade-Sum units (score - 50 + the equipped item's own Sum in points, times
+SUM_SCALE), ``x_i`` the listing's rolled values for the searched trade stats. With ``k = 1`` an
 uncorrelated weight lands half-way between the data and the prior.
 
 Only listings with a clean judgement count: no guardrail ceilings (they cap the score for reasons the Sum cannot see)
@@ -17,47 +17,15 @@ and a definite verdict. Pure, no network: the listing text comes from the player
 
 from __future__ import annotations
 
-import re
 from typing import Any, Iterable, Mapping
 
 from exilelens.upgrade.judge_weights import SUM_SCALE
+from exilelens.upgrade.mod_values import listing_values
 
 #: Fewer judged listings than this and the search is not refined.
 MIN_SAMPLES = 8
 #: Prior strength k (see module doc).
 PRIOR_STRENGTH = 1.0
-_NUMBER = r"([+-]?\d+(?:\.\d+)?)"
-_TAIL = re.compile(r"\s*\((?:implicit|rune|enchant|crafted|desecrated|fractured)\)\s*$", re.I)
-
-
-def _template_pattern(text: str) -> re.Pattern[str] | None:
-    """"#% increased Damage" -> a regex with one group per '#'. A leading '+' on the item line is optional."""
-    text = str(text or "").strip()
-    if "#" not in text:
-        return None
-    parts = [re.escape(part) for part in text.split("#")]
-    body = _NUMBER.join(parts)
-    body = body.replace(r"\+" + _NUMBER, _NUMBER)  # "+#" in the template: the sign is captured by the number
-    return re.compile(rf"^{body}$", re.I)
-
-
-def listing_values(text: str, templates: Iterable[Mapping[str, Any]]) -> dict[str, float]:
-    """Rolled values of explicit mods in a copied listing, per trade stat id. Ranges ("Adds # to #") average."""
-    patterns = [(str(t.get("trade_id") or ""), _template_pattern(str(t.get("text") or ""))) for t in templates]
-    patterns = [(tid, pattern) for tid, pattern in patterns if tid.startswith("explicit.") and pattern is not None]
-    values: dict[str, float] = {}
-    for raw in str(text or "").replace("\r\n", "\n").split("\n"):
-        line = raw.strip()
-        if not line or _TAIL.search(line) or line.startswith(("{", "\"")):
-            continue
-        line = re.sub(r"\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)", "", line).strip()  # advanced-copy roll ranges
-        for trade_id, pattern in patterns:
-            match = pattern.match(line)
-            if match:
-                numbers = [float(group) for group in match.groups()]
-                values[trade_id] = values.get(trade_id, 0.0) + sum(numbers) / len(numbers)
-                break
-    return values
 
 
 def _solve(matrix: list[list[float]], vector: list[float]) -> list[float] | None:
