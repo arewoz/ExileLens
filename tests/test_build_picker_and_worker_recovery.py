@@ -17,9 +17,9 @@ from exilelens.app.pob_builds_folder import build_picker_start_folder, is_game_b
 from exilelens.app.setup_status import GAME_BUILD_PLANNER_HINT, check_build_file
 from exilelens.engine import SubprocessWorkerClient
 from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, WorkerUnhealthy
+from tests.fake_engine import FakeEngine
 from tests.test_perf01_async_build_load import (  # noqa: F401 - controller_and_engine is a fixture
     _fake_boot,
-    _HeldEngine,
     _pump,
     _settled,
     _write_build,
@@ -158,13 +158,11 @@ def test_a_request_to_an_exited_worker_says_it_was_not_running() -> None:
     assert raised.value.details[WORKER_STATE] == WORKER_NOT_RUNNING
 
 
-class _ExitedEngine(_HeldEngine):
-    def load_build(self, path: str, *, context: str, source) -> dict:
-        raise WorkerUnhealthy("PoB worker is not running (method load_build)", {"method": "load_build", WORKER_STATE: WORKER_NOT_RUNNING})
-
-
-def _with_exited_worker(controller) -> _ExitedEngine:
-    dead = _ExitedEngine()
+def _with_exited_worker(controller) -> FakeEngine:
+    dead = FakeEngine()
+    dead.load_error = WorkerUnhealthy(
+        "PoB worker is not running (method load_build)", {"method": "load_build", WORKER_STATE: WORKER_NOT_RUNNING}
+    )
     controller.lane.engine = dead  # type: ignore[assignment]
     return dead
 
@@ -187,7 +185,7 @@ def test_change_build_on_an_exited_worker_restarts_it_and_loads_the_build(contro
 def test_a_worker_that_dies_while_loading_a_build_still_fails_that_load(controller_and_engine, monkeypatch) -> None:
     controller, engine, tmp_path = controller_and_engine
     boots = _fake_boot(monkeypatch)
-    engine.unhealthy = True                                     # "ended unexpectedly during load_build": no worker_state
+    engine.load_error = WorkerUnhealthy("worker exited", {"method": "load_build"})                                     # "ended unexpectedly during load_build": no worker_state
     build = tmp_path / "Heavy.xml"
     _write_build(build, "heavy")
 
@@ -219,7 +217,7 @@ def test_a_replacement_worker_that_cannot_boot_answers_the_waiting_change_build(
     controller, _engine, tmp_path = controller_and_engine
     _with_exited_worker(controller)
     _fake_boot(monkeypatch)
-    monkeypatch.setattr(_HeldEngine, "start", lambda self: (_ for _ in ()).throw(PobBootFailed("lua would not boot")))
+    monkeypatch.setattr(FakeEngine, "start", lambda self: (_ for _ in ()).throw(PobBootFailed("lua would not boot")))
     build = tmp_path / "Mine.xml"
     _write_build(build, "mine")
 

@@ -313,13 +313,8 @@ class PriceCheckHotkeyController(QObject):
     def _reset_hook_chord_state(self) -> None:
         """Unlatch hook state so the next KEYDOWN can trigger Item Check again."""
         low_level = getattr(self._hook, "_low_level", None)
-        tracker = getattr(low_level, "chord_tracker", None)
-        if tracker is not None:
-            tracker.reset()
-        matcher = getattr(low_level, "matcher", None)
-        reset = getattr(matcher, "reset", None)
-        if callable(reset):
-            reset()
+        if low_level is not None:
+            low_level.reset_chord_state()
 
     def _reconcile_stuck_chord_state(self, *, reason: str, capture_id: int | None) -> None:
         """After a cancel, drop hook latches when the keys are not really held."""

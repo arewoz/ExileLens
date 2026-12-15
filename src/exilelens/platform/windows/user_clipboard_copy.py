@@ -13,12 +13,9 @@ here; it is claimed upstream by hotkey sequence ownership.
 
 from __future__ import annotations
 
-import logging
 import time
 
 from exilelens.platform.windows.keyboard_state import is_ctrl_physically_down
-
-logger = logging.getLogger(__name__)
 
 _LAST_FOREIGN_CTRL_C_MONOTONIC = 0.0
 _LAST_FOREIGN_CTRL_C_SOURCE = ""
@@ -26,11 +23,14 @@ _DEFAULT_WINDOW_S = 1.0
 
 
 def note_foreign_ctrl_c_copy(source: str = "physical") -> None:
-    """Record a Ctrl+C that ExileLens does not own (physical, or injected by another app)."""
+    """Record a Ctrl+C that ExileLens does not own (physical, or injected by another app).
+
+    Called from inside the keyboard hook callback, so it must not log: the clipboard router logs the source
+    when it ignores the copy.
+    """
     global _LAST_FOREIGN_CTRL_C_MONOTONIC, _LAST_FOREIGN_CTRL_C_SOURCE
     _LAST_FOREIGN_CTRL_C_MONOTONIC = time.monotonic()
     _LAST_FOREIGN_CTRL_C_SOURCE = str(source or "")
-    logger.info("foreign_ctrl_c_copy source=%s", _LAST_FOREIGN_CTRL_C_SOURCE)
 
 
 # Historical name kept for callers and tests that predate injected-copy tracking.

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -26,27 +25,17 @@ from exilelens.app.build_cache import BuildCache
 from exilelens.app.controller import EvaluationController
 from exilelens.app.settings import AppSettings
 from exilelens.errors import PobBootFailed
+from tests.fake_engine import FakeEngine
 
 pytestmark = pytest.mark.itemcheck
 
 
-class _FakeEngine:
+class _FakeEngine(FakeEngine):
     instances: list["_FakeEngine"] = []
 
     def __init__(self, config, *, use_subprocess: bool = False) -> None:
-        self.config = config
-        self.started_on: str | None = None
-        self.shut_down = False
-        self.fail_start = False
+        super().__init__(config, use_subprocess=use_subprocess)
         _FakeEngine.instances.append(self)
-
-    def start(self) -> None:
-        self.started_on = threading.current_thread().name
-        if self.fail_start:
-            raise PobBootFailed("lua would not boot")
-
-    def shutdown(self) -> None:
-        self.shut_down = True
 
 
 def _pump(predicate, timeout: float = 10.0) -> bool:
@@ -90,7 +79,7 @@ def test_an_adopted_preboot_delivers_engine_ready_without_a_second_boot(fakes) -
     assert events == [("ready", "")]
     assert len(_FakeEngine.instances) == 1                      # the preboot's engine; no second boot
     assert controller.engine is _FakeEngine.instances[0]
-    assert _FakeEngine.instances[0].started_on == "exilelens-engine-preboot"
+    assert _FakeEngine.instances[0].start_threads == ["exilelens-engine-preboot"]
     assert controller.engine_status() == "ready"
 
 
@@ -119,7 +108,7 @@ def test_a_preboot_for_a_different_folder_is_discarded_and_a_normal_boot_runs(fa
     assert events == [("ready", "")]
     assert len(_FakeEngine.instances) == 2                      # the stale preboot engine and the real boot
     stale, real = _FakeEngine.instances
-    assert controller.engine is real and real.started_on == "exilelens-engine-boot"
+    assert controller.engine is real and real.start_threads == ["exilelens-engine-boot"]
     assert _pump(lambda: stale.shut_down)                       # the unwanted worker is shut down, not leaked
 
 

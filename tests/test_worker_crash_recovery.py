@@ -7,7 +7,6 @@ substitute for real-Path-of-Building integration coverage.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
@@ -23,26 +22,9 @@ from exilelens.app.controller import (
 from exilelens.app.scheduler import BoundedEvaluationScheduler
 from exilelens.errors import RestoreFailed, WorkerUnhealthy
 from exilelens.items.evaluation_identity import EvaluationContextIdentity
+from tests.fake_engine import FakeEngine
 
 pytestmark = pytest.mark.itemcheck
-
-
-@dataclass
-class _LoadedSource:
-    short_sha: str = "abc123"
-
-
-class _EngineStub:
-    loaded_source = _LoadedSource()
-
-    def __init__(self, restore_error: Exception | None = None) -> None:
-        self.restore_error = restore_error
-        self.finalize_calls = 0
-
-    def finalize_transaction(self) -> None:
-        self.finalize_calls += 1
-        if self.restore_error is not None:
-            raise self.restore_error
 
 
 def _request(request_id: int = 17) -> EvaluationRequest:
@@ -70,7 +52,8 @@ def _successful_evaluation(*args: Any, **kwargs: Any) -> dict[str, Any]:
 
 def test_failed_deferred_restore_suppresses_success_result(monkeypatch: pytest.MonkeyPatch) -> None:
     worker = _EvaluationWorker()
-    engine = _EngineStub(RestoreFailed("baseline restore failed"))
+    engine = FakeEngine()
+    engine.restore_error = RestoreFailed("baseline restore failed")
     worker._engine = engine  # type: ignore[assignment]
     monkeypatch.setattr(controller_worker, "evaluate_item", _successful_evaluation)
     emissions: list[tuple[int, object, object]] = []
@@ -90,7 +73,7 @@ def test_failed_deferred_restore_suppresses_success_result(monkeypatch: pytest.M
 
 def test_success_is_emitted_after_deferred_restore_completes(monkeypatch: pytest.MonkeyPatch) -> None:
     worker = _EvaluationWorker()
-    engine = _EngineStub()
+    engine = FakeEngine()
     worker._engine = engine  # type: ignore[assignment]
     monkeypatch.setattr(controller_worker, "evaluate_item", _successful_evaluation)
     emissions: list[tuple[int, object, object]] = []
@@ -112,7 +95,7 @@ def test_worker_crash_during_evaluation_emits_only_the_unhealthy_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     worker = _EvaluationWorker()
-    engine = _EngineStub()
+    engine = FakeEngine()
     worker._engine = engine  # type: ignore[assignment]
 
     def _crash(*args: Any, **kwargs: Any) -> dict[str, Any]:
