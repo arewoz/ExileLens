@@ -16,7 +16,9 @@ jobs:
   windows-p0:
     name: Native Windows P0 validation
     runs-on: windows-latest
-    timeout-minutes: 20
+    # The filter / Analyze Build step is about 88% of this job: 9 to 19 minutes, depending on the runner it lands on. With
+    # everything else it needs up to about 21 minutes. Splitting the job would not shorten that step.
+    timeout-minutes: 35
     env:
       PYTHONPATH: ${{ github.workspace }}\src
     steps:
@@ -86,7 +88,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -m pytest -o addopts= -q tests/test_filter_product_safety.py tests/test_filter_native_basetype.py tests/test_filter_themed_visibility.py tests/test_filter_profile_system_v2.py tests/test_filter_visual_v4.py tests/test_filter09_crafting.py tests/test_filter09_basetype.py tests/test_filter08c_dashboard.py tests/test_filter08e_adapter.py tests/test_r1_analyze_build_ui.py tests/test_filter_navigation_performance.py
+          python -m pytest -o addopts= -q tests/test_filter_product_safety.py tests/test_filter_native_basetype.py tests/test_filter_themed_visibility.py tests/test_filter_profile_system_v2.py tests/test_filter_visual_v4.py tests/test_filter09_crafting.py tests/test_filter09_basetype.py tests/test_filter08c_dashboard.py tests/test_filter08e_adapter.py tests/test_r1_analyze_build_ui.py tests/test_filter_navigation_performance.py -m "not integration"
           if ($LASTEXITCODE -ne 0) { throw 'Experimental filter/Analyze Build contracts failed.' }
           $filterReport = Join-Path $env:RUNNER_TEMP 'exilelens-filter-smoke.json'
           python -m exilelens.app.main --exilelens-filter-report $filterReport
@@ -191,13 +193,18 @@ jobs:
   unit-tests:
     # Every test that needs no Path of Building. The P0 job above runs named contracts only, so a test file
     # nobody listed there never ran in CI; this job runs them all, new files included. Tests marked `slow` (45 s or
-    # more each) are left out of pull requests and run on every push to main.
+    # more each) are left out of pull requests and run on every push to main. No test may skip here unless
+    # tests/ci_skip_allowlist.json names it.
     name: All unit tests (no PoB)
     runs-on: windows-latest
     timeout-minutes: 60
     env:
       PYTHONPATH: ${{ github.workspace }}\src
       QT_QPA_PLATFORM: offscreen
+      # The revision of the lua51.dll PoB2 0.26.0 ships, so the bridge's Lua tests run on the interpreter players get.
+      # The version ends in the commit time of LUAJIT_COMMIT.
+      LUAJIT_COMMIT: 2460b3ff93a1c955de3d62cfc825de7d68dc272e
+      LUAJIT_VERSION: "2.1.1784580905"
     steps:
       - name: Check out pull request commit
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
@@ -213,9 +220,63 @@ jobs:
         shell: pwsh
         run: python -m pip install --disable-pip-version-check -r packaging/requirements-ci.txt
 
-      - name: Run every test that needs no PoB
+      # LuaJIT publishes source only. Building it from the official repository takes well under a minute; the result is cached.
+      - name: Restore LuaJIT from cache
+        id: luajit-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\luajit
+          key: luajit-${{ runner.os }}-${{ env.LUAJIT_COMMIT }}
+
+      - name: Build LuaJIT
+        if: steps.luajit-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -m pytest tests -o addopts= -q -p no:cacheprovider -m "not integration and not real_pob and not build_corpus and not parked and not live_market${{ github.event_name == 'pull_request' && ' and not slow' || '' }}" --durations=15
+          $source = Join-Path $env:RUNNER_TEMP 'luajit-src'
+          git init --quiet $source
+          git -C $source fetch --quiet --depth 1 https://github.com/LuaJIT/LuaJIT $env:LUAJIT_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch LuaJIT $env:LUAJIT_COMMIT." }
+          git -C $source -c advice.detachedHead=false checkout --quiet $env:LUAJIT_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "Checkout of LuaJIT $env:LUAJIT_COMMIT failed." }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'No Visual C++ build tools on this runner.' }
+          $build = Join-Path $env:RUNNER_TEMP 'build-luajit.cmd'
+          @(
+            '@echo off'
+            "call `"$vs\VC\Auxiliary\Build\vcvars64.bat`" || exit /b 1"
+            "cd /d `"$source\src`" || exit /b 1"
+            'call msvcbuild.bat'
+          ) | Set-Content -LiteralPath $build -Encoding ascii
+          cmd /c $build
+          $target = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'luajit')
+          # msvcbuild.bat does not report a failed build in its exit code; a missing file here does.
+          Copy-Item -LiteralPath "$source\src\luajit.exe", "$source\src\lua51.dll" -Destination $target
+
+      - name: Put LuaJIT on PATH
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $luajit = Join-Path $env:RUNNER_TEMP 'luajit'
+          $version = & (Join-Path $luajit 'luajit.exe') -v
+          Write-Host $version
+          if ($version -notmatch [regex]::Escape("LuaJIT $env:LUAJIT_VERSION ")) { throw "Expected LuaJIT $env:LUAJIT_VERSION." }
+          $luajit | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Run every test that needs no PoB
+        id: tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $junit = Join-Path $env:RUNNER_TEMP 'unit-junit.xml'
+          python -m pytest tests public_tests -o addopts= -q -rs -p no:cacheprovider -m "not integration and not real_pob and not build_corpus and not live_market${{ github.event_name == 'pull_request' && ' and not slow' || '' }}" --durations=15 --junitxml=$junit
           if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
+
+      - name: Check the skipped tests against the allow list
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python scripts/ci_skip_budget.py --suite unit --junit (Join-Path $env:RUNNER_TEMP 'unit-junit.xml')
+          if ($LASTEXITCODE -ne 0) { throw 'A test was skipped that tests/ci_skip_allowlist.json does not allow.' }

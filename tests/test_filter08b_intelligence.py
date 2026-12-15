@@ -1,6 +1,6 @@
 """FILTER-08B: build-aware loot intelligence. Offline; runs from stored Build Intelligence measurements.
 
-Run with:  python -m pytest tests/test_filter08b_intelligence.py -m ""   (FILTER tests are outside the default marker selection)
+Run with:  python -m pytest tests/test_filter08b_intelligence.py -m "not integration"
 """
 from __future__ import annotations
 
@@ -80,13 +80,13 @@ def test_skill_facts_replace_curated_guesses_with_verified_weapon_requirements()
     assert skill_facts.lookup(name="Split Arrow") is None  # a PoE1 name the curated map still carries
 
 
-def test_pools_agree_with_production_slot_compat():
+@pytest.mark.integration
+def test_pools_agree_with_production_slot_compat(pob_config):
     """The base-level pools extend (never contradict) the production slot-level compatibility table."""
-    pob = Path(os.environ.get("POB2_PATH") or ".run/absent-pob")
-    if not (pob / "src" / "Data" / "ModItem.lua").exists():
-        pytest.skip("PoB2 checkout not available")
+    pob = pob_config.pob_path
     from exilelens.analysis.slot_compat import load_slot_compat
     table = load_slot_compat(str(pob))
+    assert table["LIFE"]["slots"], "PoB's mod table was not read"
     classes = {"RING_1": "Ring", "AMULET": "Amulet", "BELT": "Belt", "HELMET": "Helmet", "BODY_ARMOUR": "Body Armour",
                "GLOVES": "Gloves", "BOOTS": "Boots"}
     for probe_id in ("LIFE", "ENERGY_SHIELD", "FIRE_RES", "CHAOS_RES", "MOVEMENT_SPEED", "SPELL_SKILL_LEVELS", "CAST_SPEED"):
