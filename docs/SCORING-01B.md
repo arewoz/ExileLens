@@ -43,14 +43,16 @@ defense, movement or recovery gain next to a material loss creates the conflict 
 **Chaos** is scored by `chaos_res` only. The `res_cap` axis reads fire, cold and lightning. Before, one point of
 chaos below cap cost 7.2 points on `res_cap` while 30 points gained about 3 on `chaos_res`.
 
-**Lost-cap ceiling.** `RES_CAP_LOST` limits the score only when a fire, cold or lightning cap is lost, alone or
-together with chaos; its reason names the elemental caps only. Losing only the chaos cap keeps the warning and the
-tooltip note, has no ceiling, and is not an `UNSAFE` problem in the build comparison (severity `SOFT`), so the slot is
-not marked blocked. Two rules still read chaos:
+**Chaos acts on the verdict only through that weight.** These rules read fire, cold and lightning only:
 
-- The trade-off rule (SCORING-01A): a lost chaos cap, or 5 more points below it, is a material loss. Next to a material
-  gain it holds an upgrade at MINOR UPGRADE 59.0, or at SIDEGRADE 50.0 when the raw score is below 60.
-- `RES_DEFICIT_WORSENED` (ceiling 72): chaos already below cap gets worse. It limits the score, never the verdict band.
+- `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` (score ceilings). Their reasons name elements only. An elemental loss
+  together with a chaos loss keeps its ceiling.
+- The trade-off rule (SCORING-01A). A chaos change of any size is neither a material gain nor a material loss. What PoB
+  measures with it, such as EHP or max hit, still counts.
+
+A lost chaos cap or a deeper chaos deficit keeps its warning, and the lost cap its tooltip note. In the build comparison
+a lost chaos cap is a listed problem with severity `SOFT`, not `UNSAFE`, so the slot is not marked blocked. `pattern` and
+the axis direction stay descriptive and still show chaos.
 
 The 02H helmet rows in the table below are the 01b measurements; since this change that item has no guardrail.
 

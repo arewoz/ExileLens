@@ -13,9 +13,10 @@ inside verdict bands on purpose:
   (`SCORE_SCALE.useful`), so strong raw damage can at most read as a minor upgrade
   while an important resistance is materially below cap.
 * `SIDEGRADE_CEILING` sits just below the minor-upgrade band (`SCORE_SCALE.minor_upgrade`),
-  so an elemental cap break can never read as a green upgrade on Balanced. Chaos is not covered
-  (owner decision 2026-12-15): a lost chaos cap costs score on its own `chaos_res` weight and is
-  shown as a warning, but no ceiling applies to it.
+  so an elemental cap break can never read as a green upgrade on Balanced.
+
+No resistance ceiling covers chaos (owner decisions 2026-12-15): a lost chaos cap or a deeper chaos
+deficit costs score on its own `chaos_res` weight and is shown as a warning, but limits nothing.
 """
 
 from __future__ import annotations
@@ -108,6 +109,10 @@ def _elements_in(resist: dict[str, Any] | None, state: str) -> list[dict[str, An
     ]
 
 
+def _elemental(infos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [info for info in infos if str(info.get("element") or "") in ELEMENTAL]
+
+
 def _element_label(infos: list[dict[str, Any]]) -> str:
     names = [str(info.get("element") or "").title() for info in infos if info.get("element")]
     return " / ".join(names) or "A"
@@ -194,8 +199,8 @@ def evaluate_guardrails(
 
     if "RES_CAP_LOST" in present:
         lost = _elements_in(resist, "CAP_LOST")
-        elemental = [info for info in lost if str(info.get("element") or "") in ELEMENTAL]
-        # A caller that passes the code without naming the resistance keeps the ceiling.
+        elemental = _elemental(lost)
+        # A caller that passes the code without naming the resistance keeps the ceiling (here and below).
         if elemental or not lost:
             add(
                 "RES_CAP_LOST",
@@ -205,12 +210,10 @@ def evaluate_guardrails(
             )
 
     if "RES_DEFICIT_WORSENED" in present:
-        worsened = _elements_in(resist, "BELOW_CAP_WORSENED")
+        named = _elements_in(resist, "BELOW_CAP_WORSENED")
+        worsened = _elemental(named)
         material = [
-            info
-            for info in worsened
-            if str(info.get("element") or "") in ELEMENTAL
-            and float(info.get("candidate_deficit") or 0.0) >= RES_MATERIAL_DEFICIT_POINTS
+            info for info in worsened if float(info.get("candidate_deficit") or 0.0) >= RES_MATERIAL_DEFICIT_POINTS
         ]
         if material:
             add(
@@ -218,7 +221,7 @@ def evaluate_guardrails(
                 metric=",".join(f"{i.get('element')}_res" for i in material),
                 element=_element_label(material),
             )
-        else:
+        elif worsened or not named:
             add(
                 "RES_DEFICIT_WORSENED",
                 metric=",".join(f"{i.get('element')}_res" for i in worsened),

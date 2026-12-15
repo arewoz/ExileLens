@@ -112,7 +112,7 @@ _RESCORED = {
     "boots_life_ms_res_vs_regen_loss": 88.7,  # was 79.3: repaired points below the cap now score
     "corpus02h_helmet_chaos_res_cap_lost": 87.2,  # was 73.7: chaos left the res_cap axis
 }
-# Recorded guardrails that no longer apply: the lost-cap ceiling covers fire, cold and lightning only.
+# Recorded guardrails that no longer apply: the resistance ceilings cover fire, cold and lightning only.
 _REGUARDED: dict[str, list[str]] = {"corpus02h_helmet_chaos_res_cap_lost": []}
 
 
@@ -179,12 +179,12 @@ def test_resistance_cap_loss_keeps_its_ceiling_and_never_becomes_a_forced_sidegr
     assert outcome["verdict"] == "MINOR_DOWNGRADE"
 
 
-def test_a_lost_chaos_cap_has_no_ceiling_and_is_held_only_as_a_trade_off() -> None:
-    """Owner decision 2026-12-15: the lost-cap ceiling covers fire, cold and lightning only."""
+def test_a_lost_chaos_cap_has_no_ceiling_and_is_no_side_of_a_trade_off() -> None:
+    """Owner decisions 2026-12-15: chaos acts on the verdict only through its own score weight."""
     outcome = _outcome(CHAOS_CAP_LOST)
     assert outcome["guardrails_applied"] == []
-    assert _conflict(outcome)["kind"] == "MATERIAL"
-    assert (outcome["verdict"], outcome["final_score"]) == ("MINOR_UPGRADE", 59.0)
+    assert _conflict(outcome)["kind"] == "NONE"
+    assert outcome["verdict"] == "MEANINGFUL_UPGRADE" and outcome["final_score"] == outcome["raw_score"]
 
 
 def test_attribute_requirement_loss_remains_not_viable() -> None:
@@ -514,8 +514,8 @@ DECLARED_FLIPS = {
     # SCORING-01b: -10.6% minion offense against +5.3% EHP, raw 43.5. The conflict no longer softens a downgrade
     # the score already reads (net -6.5), so it is a MINOR DOWNGRADE that names the trade-off.
     MINION_RING: ("SIDEGRADE", "MINOR_DOWNGRADE"),
-    # Owner decision 2026-12-15: a lost chaos cap has no score ceiling. Raw 87.2, held at MINOR UPGRADE as a trade-off.
-    CHAOS_CAP_LOST: ("MINOR_DOWNGRADE", "MINOR_UPGRADE"),
+    # Owner decisions 2026-12-15: a lost chaos cap has no score ceiling and is no side of a trade-off. Raw 87.2.
+    CHAOS_CAP_LOST: ("MINOR_DOWNGRADE", "MEANINGFUL_UPGRADE"),
 }
 
 

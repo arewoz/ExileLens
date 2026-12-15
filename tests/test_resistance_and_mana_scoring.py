@@ -1,7 +1,7 @@
 """Owner decisions of 2026-12-15 on resistance and mana scoring (synthetic PoB metric dicts, no PoB).
 
 Sections
-  1. chaos        - scored on its own axis only; the `res_cap` axis and the lost-cap ceiling read fire, cold and lightning
+  1. chaos        - scored on its own axis only; `res_cap`, the resistance ceilings and the trade-off rule skip it
   2. repair       - a repaired elemental deficit scores in proportion, plus a smaller bonus for reaching the cap
   3. monotonicity - more resistance never lowers the result; an added loss never raises it
   4. mana         - NOT VIABLE below 95% coverage only; a smaller new shortfall is a warning
@@ -91,13 +91,69 @@ def _codes(outcome: dict[str, Any]) -> list[str]:
 
 
 @pytest.mark.parametrize("profile", list(ValueProfile))
-def test_a_strong_ring_that_loses_only_the_chaos_cap_is_not_a_downgrade(profile: ValueProfile) -> None:
-    """The case behind the decision: +27% damage, +36% EHP, chaos 75 -> 70 read MINOR DOWNGRADE 47."""
+def test_a_strong_ring_that_loses_only_the_chaos_cap_is_a_meaningful_upgrade(profile: ValueProfile) -> None:
+    """The case behind the decision: +27% damage, +36% EHP, chaos 75 -> 70 read MINOR DOWNGRADE 47.0."""
     outcome = enrich_slot_comparison(_comparison("Ring 2", _capped(), {**_RING, **_CHAOS_CAP_LOST}), profile=profile)["evaluation_outcome"]
     assert _codes(outcome) == []
-    # The trade-off rule (SCORING-01a) still counts any lost cap as a real loss, so the upgrade is held at MINOR.
+    assert outcome["item_impact"]["conflict"]["kind"] == "NONE"
+    assert outcome["verdict"] == "MEANINGFUL_UPGRADE"
+    assert outcome["final_score"] == outcome["raw_score"] > 75
+    assert "chaos" not in outcome["verdict_reason"].lower()
+
+
+def test_the_better_of_two_rings_that_lose_the_chaos_cap_does_not_get_the_lower_verdict() -> None:
+    """Measured on one build: max hit +4.3% read SIDEGRADE 50.0, its weaker twin with +2.4% MINOR UPGRADE 53.9."""
+    chaos = _resist("Chaos", 45.0)
+    weaker = _outcome(_capped(), {**_damage(1.019), **_defence(1.012), "PhysicalMaximumHitTaken": 8_190.0, **chaos})
+    better = _outcome(_capped(), {**_damage(1.021), **_defence(1.012), "PhysicalMaximumHitTaken": 8_345.0, **chaos})
+    assert weaker["verdict"] == better["verdict"] == "MINOR_UPGRADE"
+    assert better["final_score"] > weaker["final_score"]
+
+
+@pytest.mark.parametrize("before, after", [
+    pytest.param(75.0, 45.0, id="cap-lost"), pytest.param(40.0, 0.0, id="deeper-deficit"),
+    pytest.param(40.0, 75.0, id="cap-reached"), pytest.param(0.0, 40.0, id="smaller-deficit"),
+])
+@pytest.mark.parametrize("other", [_damage(1.05), _damage(0.95), _defence(1.05), _defence(0.95)],
+                         ids=["damage-up", "damage-down", "defence-up", "defence-down"])
+def test_a_chaos_change_alone_is_no_side_of_a_trade_off(before: float, after: float, other: dict[str, float]) -> None:
+    outcome = _outcome(_metrics(**_resist("Chaos", before)), {**other, **_resist("Chaos", after)})
+    utility = outcome["item_impact"]["axes"]["UTILITY"]
+    assert not utility["material_positive"] and not utility["material_negative"]
+    assert outcome["item_impact"]["conflict"]["kind"] == "NONE"
+    assert _codes(outcome) == []
+    assert outcome["final_score"] == outcome["raw_score"]
+    assert "chaos" not in outcome["verdict_reason"].lower()
+
+
+def test_a_measured_loss_that_comes_with_the_chaos_loss_still_holds_the_upgrade() -> None:
+    changes = {**_damage(1.3), **_defence(1.1), "ChaosMaximumHitTaken": 6_000.0, **_resist("Chaos", 60.0)}
+    outcome = _outcome(_capped(), changes)
     assert (outcome["verdict"], outcome["final_score"]) == ("MINOR_UPGRADE", 59.0)
-    assert outcome["raw_score"] > 75
+    assert "max hit -25.0%" in outcome["verdict_reason"] and "chaos" not in outcome["verdict_reason"].lower()
+
+
+@pytest.mark.parametrize("chaos", [{}, _resist("Chaos", 60.0)], ids=["alone", "with-chaos"])
+def test_an_elemental_loss_next_to_a_gain_is_still_held(chaos: dict[str, float]) -> None:
+    """Cold 74 -> 66 has a ceiling of its own too, so the conflict is checked as well as the verdict."""
+    outcome = _outcome(_capped(**_resist("Cold", 74.0)), {**_RING, **_resist("Cold", 66.0), **chaos})
+    assert outcome["item_impact"]["conflict"]["kind"] == "MATERIAL"
+    assert outcome["item_impact"]["conflict"]["negative_axes"] == ("UTILITY",)
+    assert (outcome["verdict"], outcome["final_score"]) == ("MINOR_UPGRADE", 59.0)
+    assert _codes(outcome) == ["RES_DEFICIT_WORSENED_MATERIAL"]
+    assert "cold resistance" in outcome["verdict_reason"].lower()
+    assert "chaos" not in outcome["verdict_reason"].lower()
+
+
+@pytest.mark.parametrize("cold, codes", [(60.0, []), (72.0, ["RES_DEFICIT_WORSENED"])], ids=["chaos-only", "with-cold"])
+def test_only_an_elemental_deficit_has_a_score_ceiling(cold: float, codes: list[str]) -> None:
+    before = _metrics(**_resist("Cold", 60.0 if cold == 60.0 else 73.0))
+    row = _row(before, {**_RING, **_resist("Cold", cold), **_resist("Chaos", 0.0)})
+    assert "chaos_res" in [w["metric"] for w in row["warnings"] if w["code"] == "RES_DEFICIT_WORSENED"]
+    outcome = row["evaluation_outcome"]
+    assert _codes(outcome) == codes
+    assert [g["metric"] for g in outcome["guardrails_applied"]] == ["cold_res"] * len(codes)
+    assert (outcome["final_score"] == outcome["raw_score"]) is (not codes)
 
 
 def test_a_lost_chaos_cap_costs_its_own_weight_and_nothing_else() -> None:
