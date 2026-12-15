@@ -84,8 +84,8 @@ class DashboardWindow(ManagedToolWindow):
         choice and is kept. One-shot and self-clearing: after the first deliberate resize
         the stored size is honoured forever after.
         """
-        width = int(getattr(settings, "dashboard_width", 0) or 0)
-        height = int(getattr(settings, "dashboard_height", 0) or 0)
+        width = int(settings.dashboard_width or 0)
+        height = int(settings.dashboard_height or 0)
         unchosen = (theme.LEGACY_DEFAULT_WINDOW_SIZE, theme.PREVIOUS_DEFAULT_WINDOW_SIZE)
         if (width, height) in unchosen or not (width and height):
             width, height = theme.DEFAULT_WINDOW_SIZE

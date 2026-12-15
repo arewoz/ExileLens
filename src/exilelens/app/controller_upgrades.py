@@ -155,7 +155,7 @@ class UpgradesFeature(QObject):
             **self.upgrade_league_options(),
             "baseline_generation": self._build.baseline_generation,
             # Item Check's value profile: Stronger build weighs its search the way Item Check will judge it.
-            "value_profile": str(getattr(self.settings, "value_profile", "") or "BALANCED"),
+            "value_profile": str(self.settings.value_profile or "BALANCED"),
         }
 
     def upgrade_league_options(self) -> dict[str, Any]:

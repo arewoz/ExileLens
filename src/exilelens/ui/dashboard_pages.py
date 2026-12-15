@@ -248,14 +248,14 @@ class SettingsPage(ColumnPage):
         self._ui_scale = ChevronComboBox()
         for percent, value in (("80%", 0.8), ("100%", 1.0), ("120%", 1.2), ("140%", 1.4), ("160%", 1.6)):
             self._ui_scale.addItem(percent, value)
-        current_scale = float(getattr(settings, "ui_scale", 1.0) or 1.0)
+        current_scale = float(settings.ui_scale or 1.0)
         scale_index = self._ui_scale.findData(current_scale)
         self._ui_scale.setCurrentIndex(max(scale_index, 0) if scale_index >= 0 else 1)
         self._ui_scale.currentIndexChanged.connect(self._on_ui_scale_changed)
 
         # A picker instead of a free "0.0" text field: 0 means the overlay stays until you move on, so say "Never".
         self._auto_hide = ChevronComboBox()
-        current_hide = float(getattr(settings, "overlay_auto_hide_seconds", 0.0) or 0.0)
+        current_hide = float(settings.overlay_auto_hide_seconds or 0.0)
         choices = [0.0, 5.0, 10.0, 15.0, 30.0, 60.0]
         if current_hide not in choices:
             choices = sorted(choices + [current_hide])
@@ -266,7 +266,7 @@ class SettingsPage(ColumnPage):
         self._auto_hide.setAccessibleName("Hide the overlay automatically")
 
         self._show_hints = ThemedSwitch("Show hotkey hints")
-        self._show_hints.setChecked(bool(getattr(settings, "show_hotkey_hints", True)))
+        self._show_hints.setChecked(bool(settings.show_hotkey_hints))
         self._show_hints.toggled.connect(self._on_show_hints_changed)
 
         self._ignore_socketed_mods = ThemedSwitch("Ignore socketed Runes")
@@ -298,14 +298,14 @@ class SettingsPage(ColumnPage):
         # "Check copied item": one key press reads the clipboard once (Copy Item on the trade site).
         from exilelens.platform.windows.hotkey_binding import hotkey_display
 
-        self._copied_hotkey_label = KeycapDisplay(hotkey_display(getattr(settings, "copied_item_hotkey", "")) or "—")
+        self._copied_hotkey_label = KeycapDisplay(hotkey_display(settings.copied_item_hotkey) or "—")
         self._copied_hotkey_status = WrapLabel("")
         self._copied_hotkey_status.setObjectName("helperText")
         self._copied_hotkey_status.setVisible(False)
         # On by default: check a copied item without a key press (starts the clipboard listener).
         self._passive_capture = ThemedSwitch(PASSIVE_CAPTURE_LABEL)
         self._passive_capture.setAccessibleName(PASSIVE_CAPTURE_LABEL)
-        self._passive_capture.setChecked(bool(getattr(settings, "passive_clipboard_capture", True)))
+        self._passive_capture.setChecked(bool(settings.passive_clipboard_capture))
         self._passive_capture.toggled.connect(self._on_passive_capture_toggled)
 
         self._build_league_controls()
@@ -1019,7 +1019,7 @@ class SettingsPage(ColumnPage):
     def _change_hotkey(self) -> None:
         from exilelens.platform.windows.hotkey_binding import validate_hotkey
 
-        copied, _error = validate_hotkey(str(getattr(self.settings, "copied_item_hotkey", "") or ""))
+        copied, _error = validate_hotkey(str(self.settings.copied_item_hotkey or ""))
         dialog = HotkeyCaptureDialog(
             self.settings.price_check_refine_hotkey, self,
             taken={copied: "That shortcut is already used by Check copied item."} if copied else None,
@@ -1606,7 +1606,7 @@ class DiagnosticsPage(ColumnPage):
         from exilelens.diagnostics import verbose_mode_active
 
         active = verbose_mode_active(self.settings)
-        left = max(1, int(round((float(getattr(self.settings, "diagnostic_verbose_until", 0.0) or 0.0) - time.time()) / 60)))
+        left = max(1, int(round((float(self.settings.diagnostic_verbose_until or 0.0) - time.time()) / 60)))
         self._verbose_btn.setText(f"Detailed logging on · {left} min left" if active else "Turn on detailed logging (15 min)")
         self._verbose_btn.setEnabled(not active)
 

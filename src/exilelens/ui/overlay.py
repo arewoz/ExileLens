@@ -92,7 +92,7 @@ class OverlayWindow(QWidget):
 
         if not overlay_disabled():
             apply_window_interaction_policy(self, WindowInteractionPolicy.INTERACTIVE_OVERLAY_CHROME)
-        self.apply_ui_scale(float(getattr(settings, "ui_scale", 1.0) or 1.0))
+        self.apply_ui_scale(float(settings.ui_scale or 1.0))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -595,7 +595,7 @@ class OverlayWindow(QWidget):
             )
             return
         logger.info("item_check_overlay requested request_id=%s mode=%s", request_id, self._overlay_mode)
-        self.apply_ui_scale(float(getattr(self.settings, "ui_scale", 1.0) or 1.0))
+        self.apply_ui_scale(float(self.settings.ui_scale or 1.0))
         if resize:
             self._apply_layout_refresh(request_id)
         if self._expansion_plan is not None and self._geometry_request_id == request_id:
@@ -744,9 +744,9 @@ class OverlayWindow(QWidget):
     def _sync_hotkey_hint(self) -> None:
         from exilelens.ui.health import hotkey_display
 
-        show = bool(getattr(self.settings, "show_hotkey_hints", True))
-        dismissed = bool(getattr(self.settings, "hotkey_hints_dismissed", False))
-        count = int(getattr(self.settings, "hotkey_hints_success_count", 0) or 0)
+        show = bool(self.settings.show_hotkey_hints)
+        dismissed = bool(self.settings.hotkey_hints_dismissed)
+        count = int(self.settings.hotkey_hints_success_count or 0)
         visible = show and not dismissed and count < 5
         self._panel.set_hotkey_hint_text(f"Tip: hover an item and press {hotkey_display(self.settings)} to check it")
         self._panel.set_hotkey_hint_visible(visible)

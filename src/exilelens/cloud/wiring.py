@@ -143,7 +143,7 @@ class CloudWiring(QObject):
     @Slot(str)
     def _on_download_state(self, state: str) -> None:
         try:
-            version = str(getattr(self._update.settings, "update_latest_version", "") or "")
+            version = str(self._update.settings.update_latest_version or "")
             if state == "downloading":
                 self._download_started = time.monotonic()
                 return
@@ -154,7 +154,7 @@ class CloudWiring(QObject):
             if state == "ready":
                 outcome = "ok"
             elif state == "error":
-                outcome = _DOWNLOAD_OUTCOMES.get(str(getattr(self._update.settings, "update_last_error", "") or ""), "other")
+                outcome = _DOWNLOAD_OUTCOMES.get(str(self._update.settings.update_last_error or ""), "other")
             else:
                 return
             mode = "auto" if getattr(self._update, "last_download_mode", "manual") == "auto" else "manual"

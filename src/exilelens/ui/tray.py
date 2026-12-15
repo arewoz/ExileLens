@@ -196,7 +196,7 @@ class TrayManager(QSystemTrayIcon):
         self._update_action = QAction("Download update", self)
         self._update_action.triggered.connect(self._on_update_action)
         self._update_action.setVisible(False)
-        ui_scale = float(getattr(self.settings, "ui_scale", 1.0) or 1.0)
+        ui_scale = float(self.settings.ui_scale or 1.0)
         apply_action_icon(self._update_action, "download", ui_scale=ui_scale)
         menu.addAction(self._update_action)
 
