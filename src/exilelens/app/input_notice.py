@@ -14,10 +14,14 @@ from exilelens.platform.windows.hotkey_binding import hotkey_display
 NON_AFFILIATION_NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 
 TITLE = "How ExileLens works with Path of Exile 2"
-INTRO = "ExileLens reads an item only when you ask it to. Please read this once before it starts."
+INTRO = (
+    "ExileLens checks an item when you press one of its shortcuts and, while automatic checks are on, when you use "
+    "Copy Item. Please read this before it starts."
+)
 CONFIRM_LABEL = "I understand, start ExileLens"
 QUIT_LABEL = "Quit"
 SETTINGS_LINK = "What ExileLens reads"
+AUTOMATIC_SETTING = "Settings \u2192 Hotkey \u2192 Check copied items automatically"
 
 
 def _chord(settings: Any, field: str, fallback: str) -> str:
@@ -50,10 +54,13 @@ def input_notice_sections(settings: Any = None) -> list[tuple[str, tuple[str, ..
         (
             "Automatic checks of copied items",
             (
-                ("On: ExileLens reads the clipboard each time it changes and checks it if it is an item. "
-                 "You can turn this off in Settings."
-                 if automatic else
-                 "Off. You can turn this on in Settings; ExileLens then reads the clipboard each time it changes."),
+                "On: an item you copy with Copy Item is checked without a key press.",
+                "For this, ExileLens reads the clipboard each time it changes, from any program. Text that is not an "
+                "item is ignored. What it reads stays on this PC.",
+                f"To turn this off: {AUTOMATIC_SETTING}.",
+            ) if automatic else (
+                f"Off. You can turn this on in {AUTOMATIC_SETTING}. ExileLens then reads the clipboard each time it "
+                "changes, from any program.",
             ),
         ),
         (

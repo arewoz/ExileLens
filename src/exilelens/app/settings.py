@@ -18,7 +18,8 @@ DEFAULT_PRICE_CHECK_HOTKEY = "shift+c"
 DEFAULT_REFINE_PRICE_HOTKEY = "ctrl+shift+r"
 DEFAULT_COPIED_ITEM_HOTKEY = "alt+shift+c"
 # Bumped when the first-run statement of what ExileLens reads and sends to the game changes (app/input_notice.py).
-INPUT_NOTICE_VERSION = 1
+# 2: says that copied items are also checked without a key press while automatic checks are on.
+INPUT_NOTICE_VERSION = 2
 DEFAULT_POB_PATH = (os.environ.get("POB2_PATH") or "").strip()
 APP_DATA_DIRECTORY = "ExileLens"
 LEGACY_APP_DATA_DIRECTORY = "poe2-value-overlay"
