@@ -329,7 +329,7 @@ def _serve(monkeypatch, lines: list[str], dispatch: Callable[[str], str], *, boo
 def _bridge(line: str) -> str:
     request = json.loads(line)                              # an undecodable line raises, as the Lua host does
     if request["method"] == "break":
-        raise PobBootFailed("Lua error during dispatch: boom")
+        raise WorkerUnhealthy("Lua error during dispatch: boom")
     result = {"shutting_down": True} if request["method"] == "shutdown" else {"method": request["method"]}
     return json.dumps({"id": request["id"], "ok": True, "result": result})
 
@@ -341,7 +341,8 @@ def test_the_worker_answers_every_line_once_and_echoes_the_id_also_when_the_brid
     ], _bridge)
     assert code == 0 and closed == [True]
     assert [(answer["id"], answer["ok"]) for answer in answers] == [(1, True), (2, False), (None, False), (4, True)]
-    assert answers[1]["error"]["code"] == "CALC_FAILED" and "boom" in answers[1]["error"]["message"]
+    assert answers[1]["error"]["code"] == "WORKER_UNHEALTHY" and "boom" in answers[1]["error"]["message"]
+    assert answers[2]["error"]["code"] == "CALC_FAILED"     # not an engine error: the decoder's own exception
 
 
 @pytest.mark.parametrize(("line", "answered_id"), [('{"id": 1, "method": "ping"}', 1), ("garbage", None)])
