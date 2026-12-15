@@ -17,7 +17,7 @@ from exilelens.items.presentation_copy import (
     why_section_title,
 )
 from exilelens.items.decision import derive_swap_risk
-from exilelens.items.evaluation_outcome import authoritative_public_verdict
+from exilelens.items.evaluation_outcome import authoritative_public_verdict, is_downgrade, is_not_viable
 from exilelens.items.market_presentation import market_view
 from exilelens.items.item_impact import negligible_opposition_note
 from exilelens.items.slots import is_jewel_socket_pob_slot, jewel_socket_display_label
@@ -28,6 +28,7 @@ from exilelens.items.offense_coverage import (
     offense_delta_comparable,
 )
 from exilelens.items.upgrade_path import build_repair_steps
+from exilelens.items.value_profiles import SCORE_SCALE
 from exilelens.metrics import UNUSABLE_AVAILABILITY
 
 
@@ -433,14 +434,14 @@ def build_presentation(
     outcome_failed = bool(outcome) and outcome.get("final_score") is None
     if (
         intel.get("score_delta") is not None
-        and not outcome_failed
+        and outcome.get("final_score") is not None
         and outcome.get("evaluation_quality") == "FULL"
         and verdict not in {"SIDEGRADE", "NO_CHANGE", "UNRESOLVED"}
+        and not is_not_viable(verdict)
     ):
-        try:
-            recommendation_tag = recommendation_tag or f"Build Value {float(intel['score_delta']):+.1f}"
-        except (TypeError, ValueError):
-            pass
+        # The score the verdict was classified from; `intel.score_delta` is the diagnostic pre-guardrail one.
+        delta = float(outcome["final_score"]) - SCORE_SCALE.equivalent
+        recommendation_tag = recommendation_tag or f"Build Value {delta:+.1f}"
     verdict_explanation = str(outcome.get("verdict_reason") or "") or verdict_subtitle(
         ranking_verdict, decision, recommendation
     )
@@ -865,7 +866,7 @@ def _build_best_use(multi_profile: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _build_build_fix_lines(decision: dict[str, Any], resist: dict[str, Any], verdict: str) -> list[str]:
-    if verdict in {"DOWNGRADE", "STRONG_DOWNGRADE"} and not decision.get("build_repair"):
+    if is_downgrade(verdict) or is_not_viable(verdict):
         return []
     fixes: list[str] = []
     seen: set[str] = set()

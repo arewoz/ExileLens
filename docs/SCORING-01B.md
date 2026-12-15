@@ -13,14 +13,19 @@ both a material gain and a material loss. Descriptive `pattern == TRADEOFF` alon
 `NONE` uses the ordinary score. Measured negligible opposition stays visible but cannot force SIDEGRADE.
 
 Quality and feasibility keep precedence: FAILED, UNSUPPORTED, not-viable guardrails, PARTIAL,
-applied score ceilings, then material-conflict resolution.
+then the stricter of the applied score ceilings and material-conflict resolution.
 
-| FULL, no applied guardrail | Resolution |
+| FULL | Resolution |
 | --- | --- |
 | Conflict NONE | `final_score = raw_score`; ordinary score verdict |
 | MATERIAL, raw <= 47 | Ordinary downgrade, same score; named trade-off appended |
 | MATERIAL, 47 < raw < 60 | SIDEGRADE at 50.0; meaningful trade-off explained |
 | MATERIAL, raw >= 60 | MINOR_UPGRADE capped at 59.0; material loss explained |
+
+A guardrail does not switch this table off (2026-12-15; before that any applied guardrail did, so one more
+loss could raise the verdict). A warning whose ceiling does not bind changes nothing. A binding ceiling
+decides, with its own reason, unless the trade-off verdict is stricter: the mild-deficit ceiling (72) still
+allows MEANINGFUL_UPGRADE and therefore cannot stand in for the trade-off cap (59).
 
 The downgrade edge now uses `SCORE_SCALE.minor_downgrade` (47), replacing the meaningful-downgrade
 edge (40). This preserves the adjacent sequence MEANINGFUL_DOWNGRADE -> MINOR_DOWNGRADE -> SIDEGRADE
@@ -160,6 +165,13 @@ cases, uncertainty, restore behavior, and repeated-evaluation contracts are reta
 CORE-04's real best-slot integration remains passing. Its Ring 1 Balanced result is the capped
 MINOR_UPGRADE; alternative-slot quality/guardrails still determine eligibility before score.
 The 02B player-defense ring's Ring 2 remains NOT_VIABLE for attribute requirement loss.
+
+### Slot choice (2026-12-15)
+
+`best_slot.best_slot_sort_key` orders the slots by hard gates (failed restore, main skill or build invalid, resource
+failure), then public verdict, final score, pre-ceiling score, and last the plain damage/EHP sum. A resistance loss is
+not a hard gate: `RES_CAP_LOST` and `RES_DEFICIT_WORSENED` act only through the score and its ceiling. Before, both were
+compared ahead of the verdict, so a NOT_VIABLE slot could be recommended over a SIDEGRADE that loses a cap.
 
 ## Validation and coverage
 

@@ -121,6 +121,28 @@ VERDICT_ORDER: dict[str, int] = {
     )
 }
 
+# Ranking V2 names, reachable only through `authoritative_public_verdict` for payloads stored without an outcome.
+_LEGACY_UPGRADES = frozenset({"STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE"})
+_LEGACY_DOWNGRADES = frozenset({"DOWNGRADE", "STRONG_DOWNGRADE"})
+_UPGRADES = frozenset({PublicVerdict.MEANINGFUL_UPGRADE.value, PublicVerdict.MINOR_UPGRADE.value}) | _LEGACY_UPGRADES
+_DOWNGRADES = (
+    frozenset({PublicVerdict.MINOR_DOWNGRADE.value, PublicVerdict.MEANINGFUL_DOWNGRADE.value}) | _LEGACY_DOWNGRADES
+)
+
+
+def is_upgrade(verdict: str) -> bool:
+    return str(verdict or "") in _UPGRADES
+
+
+def is_downgrade(verdict: str) -> bool:
+    """A usable item that is worse. NOT VIABLE is a separate answer: see `is_not_viable`."""
+    return str(verdict or "") in _DOWNGRADES
+
+
+def is_not_viable(verdict: str) -> bool:
+    return str(verdict or "") == PublicVerdict.NOT_VIABLE.value
+
+
 QUALITY_LABELS = {
     EvaluationQuality.FULL: "",
     EvaluationQuality.PARTIAL: "Partial evaluation",
@@ -320,29 +342,24 @@ def decide_verdict(
     # MINOR DOWNGRADE -> SIDEGRADE -> MINOR UPGRADE are adjacent bands with no skipped step). Keeping CORE-01's
     # score/verdict agreement, the canonical sidegrade score is used where the conflict wins. Opposing changes
     # that are not material (`conflict.kind == NONE`) never force anything: the ordinary score decides.
-    # Binding feasibility ceilings win over all of this.
+    # A guardrail never switches the trade-off off: a warning whose ceiling does not bind has limited nothing,
+    # and a binding ceiling keeps its own reason only while its verdict is at least as strict. Otherwise an
+    # additional loss (a mild resistance deficit, ceiling 72) would raise the verdict.
     material_detail = ""
-    if item_impact is not None and item_impact.conflict.kind == CONFLICT_MATERIAL and not applied:
+    if item_impact is not None and item_impact.conflict.kind == CONFLICT_MATERIAL:
         detail = "; ".join(item_impact.conflict.reasons) or "important build dimensions disagree"
-        if final >= SCORE_SCALE.useful:
+        unguarded = apply_score_ceilings(raw, ())
+        if unguarded <= SCORE_SCALE.minor_downgrade:
+            # At or below the minor-downgrade edge the ordinary downgrade stands; the trade-off stays visible.
+            material_detail = detail
+        else:
             # A real, named loss keeps a strong score from reading as a meaningful upgrade.
-            capped = min(final, MINOR_UPGRADE_CEILING)
-            capped_band = classify_score_verdict(capped)
-            return VerdictDecision(
-                capped,
-                capped_band,
-                f"Meaningful trade-off: {detail}. Limited to {VERDICT_LABELS[capped_band]}.",
-                guardrail_rows,
-            )
-        if final > SCORE_SCALE.minor_downgrade:
-            return VerdictDecision(
-                SCORE_SCALE.equivalent,
-                PublicVerdict.SIDEGRADE,
-                f"Meaningful trade-off: {detail}.",
-                guardrail_rows,
-            )
-        # At or below the minor-downgrade edge the ordinary downgrade stands; the trade-off stays visible.
-        material_detail = detail
+            strong = unguarded >= SCORE_SCALE.useful
+            held = MINOR_UPGRADE_CEILING if strong else SCORE_SCALE.equivalent
+            held_band = classify_score_verdict(held)
+            if not binding or VERDICT_ORDER[held_band.value] > VERDICT_ORDER[band.value]:
+                suffix = f" Limited to {VERDICT_LABELS[held_band]}." if strong else ""
+                return VerdictDecision(held, held_band, f"Meaningful trade-off: {detail}.{suffix}", guardrail_rows)
     if binding:
         return VerdictDecision(
             final,
