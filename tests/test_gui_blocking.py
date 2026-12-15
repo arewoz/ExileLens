@@ -168,6 +168,16 @@ def test_a_second_restart_while_the_first_boots_starts_no_second_worker(rig: _Re
     assert len(rig.boots) == 1 and rig.controller.engine is rig.boots[0]
 
 
+def test_every_restart_kills_the_worker_it_replaces(rig: _RestartRig) -> None:
+    rig.controller.restart_engine()
+    rig.wait(rig.ready, "the first replacement")
+    assert rig.killed.is_set() and not rig.boots[0].killed
+    rig.controller.restart_engine()
+    assert rig.boots[0].killed
+    rig.wait(lambda: rig.ready() and rig.boots[0].shut_down, "the second replacement")
+    assert rig.controller.engine is rig.boots[1] and not rig.boots[1].killed
+
+
 def test_a_folder_chosen_while_the_worker_boots_is_the_one_used(rig: _RestartRig, tmp_path: Path) -> None:
     rig.boot_gate.clear()
     rig.controller.settings.pob_path = str(tmp_path / "first")
