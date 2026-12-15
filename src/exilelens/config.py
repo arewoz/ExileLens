@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import subprocess
@@ -15,6 +16,8 @@ import xml.etree.ElementTree as ET
 from exilelens import SUPPORTED_POB_HEAD
 from exilelens._paths import bridge_lua_path, pob_headless_wrapper_path, pob_simplegraphic_def_path
 from exilelens.errors import PobPathInvalid, UnsupportedPobRevision
+
+_log = logging.getLogger(__name__)
 
 _POB_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[A-Za-z0-9.+-]*)?")
 
@@ -302,6 +305,56 @@ def detect_common_pob_installation(environ: Mapping[str, str] | None = None) -> 
     return None
 
 
+def _pob_checkout_head(pob_path: Path) -> str | None:
+    """The commit of a PoB folder that is itself a git checkout (a developer's pinned clone), else None.
+
+    PB-09: ``git -C`` walks up to any enclosing repository, so a portable PoB inside a folder kept in git (dotfiles,
+    a synced profile) used to be refused for that repository's HEAD. And an installed PoB has no git at all: the probe
+    only spent up to 10 s per call. Only a folder with its own ``.git`` is asked, and git must agree it is the root.
+    """
+    if not (pob_path / ".git").exists():
+        return None
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(pob_path), "rev-parse", "--show-toplevel", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            # The frozen app is windowed; without this every probe flashes a console.
+            creationflags=0x08000000 if sys.platform == "win32" else 0,
+        )
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None
+    lines = result.stdout.strip().splitlines()
+    if len(lines) != 2:
+        return None
+    try:
+        if Path(lines[0]).resolve() != pob_path.resolve():
+            return None
+    except OSError:
+        return None
+    return lines[1].strip() or None
+
+
+_untested_version_logged: set[str] = set()
+
+
+def _note_untested_pob_version(version: str) -> None:
+    """An installed PoB has no commit to compare: its manifest version is what says it is not the tested release.
+
+    Logged once per version, nothing more. Whether such a PoB should be refused or the player told is an owner decision
+    (see ``pob_version_mismatch_note`` for the text shown when it fails to start).
+    """
+    from exilelens import TESTED_POB_VERSION
+
+    tested = str(TESTED_POB_VERSION or "").strip()
+    if not tested or not version or version == "unknown" or version == tested or version in _untested_version_logged:
+        return
+    _untested_version_logged.add(version)
+    _log.warning("pob_version_untested installed=%s tested=%s", version, tested)
+
+
 def validate_pob_path(config: PobConfig) -> dict:
     missing = []
     for label, path in required_pob_files(config).items():
@@ -321,34 +374,22 @@ def validate_pob_path(config: PobConfig) -> dict:
             )
         raise PobPathInvalid(message, {"missing": missing, "pob_path": str(config.pob_path), "layout": config.layout})
 
-    head = None
-    try:
-        result = subprocess.run(
-            ["git", "-C", str(config.pob_path), "rev-parse", "HEAD"],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=10,
-            # The frozen app is windowed; without this every probe flashes a console.
-            creationflags=0x08000000 if sys.platform == "win32" else 0,
-        )
-        head = result.stdout.strip()
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        head = None
-
+    head = _pob_checkout_head(config.pob_path)
     if head and head != config.supported_head:
         raise UnsupportedPobRevision(
             f"PoB HEAD {head} is not the tested revision {config.supported_head}",
             {"actual_head": head, "supported_head": config.supported_head},
         )
 
+    version = detect_pob_identity(config.pob_path).version
+    _note_untested_pob_version(version)
     return {
         "pob_path": str(config.pob_path),
         "layout": config.layout,
         "program_path": str(config.program_path),
         "runtime_path": str(config.runtime_path),
         "head": head,
-        "version": detect_pob_identity(config.pob_path).version,
+        "version": version,
         "supported_head": config.supported_head,
         "bridge_lua": str(config.bridge_lua),
     }

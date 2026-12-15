@@ -18,7 +18,7 @@ from exilelens.app.build_revision import read_build_revision
 from exilelens.app.settings import BaselineMode
 from exilelens.build_source import BuildSource
 from exilelens.engine import Engine
-from exilelens.errors import NotPoe2Item, RestoreFailed
+from exilelens.errors import NotPoe2Item, RestoreFailed, WorkerUnhealthy, error_log_text
 from exilelens.items.cache import ItemPipelineCache
 from exilelens.items.evaluation import evaluate_item, fingerprint_mismatch
 from exilelens.items.potential import UpgradePotentialAnalyzer
@@ -426,13 +426,20 @@ class _EvaluationWorker(QObject):
                 request.prepare(request.engine, extras)
             capture = capture_baseline(request.engine, request.inputs)
         except Exception as exc:  # noqa: BLE001 - every job reports exactly once
+            # PB-04: the load's own error is what the controller acts on. A worker that died or was stopped during this
+            # load is not asked to roll back: that could only fail with "not running", which hides the cause and makes
+            # the controller start a replacement worker that loads the same bytes again (another full timeout).
+            if request.rollback is None or isinstance(exc, WorkerUnhealthy):
+                self.finished_baseline.emit(request.request_id, {"extras": extras, "request_meta": meta}, exc)
+                return
             try:
-                if request.rollback is None:
-                    raise exc
                 request.rollback(request.engine, extras, exc)
                 capture = capture_baseline(request.engine, request.inputs)
-            except Exception as restore_error:
-                self.finished_baseline.emit(request.request_id, {"extras": extras, "request_meta": meta}, restore_error)
+            except Exception as restore_error:  # noqa: BLE001 - reported with the load's own error below
+                logger.warning(
+                    "build_rollback_failed request_id=%s reason=%s", request.request_id, error_log_text(restore_error)
+                )
+                self.finished_baseline.emit(request.request_id, {"extras": extras, "request_meta": meta}, exc)
                 return
         self.finished_baseline.emit(
             request.request_id, {"capture": capture, "extras": extras, "request_meta": meta}, None
