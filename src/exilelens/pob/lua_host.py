@@ -9,7 +9,7 @@ from pathlib import Path
 
 from exilelens._paths import worker_init_lua_path
 from exilelens.config import PobConfig, validate_pob_path
-from exilelens.errors import PobBootFailed, raise_from_payload
+from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, EngineError, PobBootFailed, WorkerUnhealthy
 
 
 @contextmanager
@@ -69,12 +69,12 @@ class LuaHost:
     def _restore_cwd(self) -> None:
         os.chdir(self._cwd_anchor)
 
-    def _check(self, status: int, what: str) -> None:
+    def _check(self, status: int, what: str, error: type[EngineError] = PobBootFailed) -> None:
         if status != 0:
             msg = self.lua.lua_tolstring(self.state, -1, None)
             text = msg.decode("utf-8", "replace") if msg else "?"
             self.close()
-            raise PobBootFailed(f"Lua error during {what}: {text}")
+            raise error(f"Lua error during {what}: {text}")
 
     def _dostring(self, code: str, what: str) -> None:
         self._check(self.lua.luaL_loadstring(self.state, code.encode("utf-8")), what)
@@ -116,17 +116,20 @@ class LuaHost:
         self._booted = True
 
     def dispatch_json(self, payload: str) -> str:
+        if not self.state:
+            # An earlier request closed the state: every further one needs a new worker, whatever it asks for.
+            raise WorkerUnhealthy("The PoB Lua state is closed", {WORKER_STATE: WORKER_NOT_RUNNING})
         if not self._booted:
             self.boot()
         with _use_pob_src_cwd(self.config.program_path):
             self.lua.lua_getfield(self.state, self.LUA_GLOBALSINDEX, b"poe2value_dispatch")
             self.lua.lua_pushstring(self.state, payload.encode("utf-8"))
-            self._check(self.lua.lua_pcall(self.state, 1, 1, 0), "dispatch")
+            self._check(self.lua.lua_pcall(self.state, 1, 1, 0), "dispatch", WorkerUnhealthy)
             msg = self.lua.lua_tolstring(self.state, -1, None)
             self.lua.lua_settop(self.state, 0)
         self._restore_cwd()
         if not msg:
-            raise PobBootFailed("dispatch returned empty response")
+            raise WorkerUnhealthy("dispatch returned empty response")
         return msg.decode("utf-8", "replace")
 
     def close(self) -> None:

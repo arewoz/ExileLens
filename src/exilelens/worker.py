@@ -581,7 +581,7 @@ def run_worker_stdio(config: PobConfig | None = None) -> int:
                 {
                     "id": req_id,
                     "ok": False,
-                    "error": {"code": "CALC_FAILED", "message": str(exc)},
+                    "error": exc.to_dict() if isinstance(exc, EngineError) else {"code": "CALC_FAILED", "message": str(exc)},
                 }
             )
         sys.stdout.write(response + "\n")

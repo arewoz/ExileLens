@@ -45,7 +45,8 @@ Returns:
 The preset level applies only once the character reaches it; below it `enemyLevel` is left unset, so PoB's own
 default applies (enemy level = character level, max 85). The resist profiles apply from character level 65 (first
 waystone tier); below it PoB's default resistances apply. `recalc()` re-applies the context when PoB's auto level
-moves the character across a threshold.
+moves the character across a threshold, and when a loadout switch activates another config set (each set has its own
+inputs).
 
 **Elemental resistance penalty** (`resistancePenalty`, every context). PoB defaults to the endgame -60% at any
 level. The game applies none in Act 1 and -10% for each later act, so without a value in the build's own config the
@@ -89,6 +90,12 @@ Application `load_build` goes through `EvaluationController` so loadout, numeric
 
 `POB_PATH_INVALID`, `POB_BOOT_FAILED`, `UNSUPPORTED_POB_REVISION`, `BUILD_NOT_FOUND`, `BUILD_PARSE_FAILED`, `NO_BUILD_LOADED`, `ITEM_PARSE_FAILED`, `ITEM_INCOMPATIBLE`, `ITEM_UNSUPPORTED`, `SLOT_INVALID`, `SLOT_RESOLUTION_FAILED`, `SLOT_RESOLUTION_AMBIGUOUS`, `NO_COMPATIBLE_SLOT`, `NOT_POE2_ITEM`, `EVALUATION_INVALID_BUILD_STATE`, `PRIMARY_METRIC_UNRESOLVED`, `CALC_FAILED`, `RESTORE_FAILED`, `WORKER_UNHEALTHY`,
 `TRADE_WEIGHTS_UNAVAILABLE`, `TRADE_WEIGHTS_FAILED` (UF-00; `details.reason` says why)
+
+PoB catches an error inside a frame and shows a prompt; the bridge turns it into `CALC_FAILED` with PoB's text
+(`details.reason` = `POB_FRAME_ERROR`, or `POB_NOT_SETTLED` when the build still changes after the last settle frame).
+During `load_build` the same error is `BUILD_PARSE_FAILED` and no build is loaded. A request the bridge cannot read is
+`CALC_FAILED` with `MALFORMED_REQUEST`. `WORKER_UNHEALTHY` with `details.worker_state` = `not_running` means the Lua
+state was already closed: the worker process must be replaced.
 
 ## Product slot mapping (Phase 2)
 

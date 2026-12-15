@@ -14,6 +14,8 @@ local STATE = {
 	context = "MAP",
 	active_loadout = nil,
 	active_item_set_id = nil,
+	-- True after a failed or unsettled frame, until a recalculation succeeds: PoB still holds the previous output.
+	output_stale = false,
 	-- PERF-02: a transaction whose restore was deferred. Drained by M.dispatch before
 	-- any other request reads or mutates the build.
 	pending = nil,
@@ -190,6 +192,14 @@ local function num(v)
 	return type(v) == "number" and v or 0
 end
 
+-- Text of a caught error; the bridge raises tables, whose tostring() is only an address.
+local function error_text(err)
+	if type(err) == "table" then
+		return tostring(err.message or err.code or err)
+	end
+	return tostring(err)
+end
+
 local function read_file(path)
 	local f, err = io.open(path, "r")
 	if not f then
@@ -233,8 +243,9 @@ local function build_config()
 	return (STATE.build_configs or {})[build.configTab.activeConfigSetId or 1] or {}
 end
 
--- Writes the context's config inputs for the current character level (no frame). recalc() calls it again when PoB's
--- auto level moves the character across a preset threshold.
+-- Writes the context's config inputs for the current character level into the active config set (no frame). recalc()
+-- calls it again when PoB's auto level moves the character across a preset threshold, and when another config set
+-- became active: each set has its own input table, so the context written into the previous one does not apply there.
 local function set_context_inputs(context_name)
 	local name = context_name or STATE.context
 	local own = build_config()
@@ -244,19 +255,52 @@ local function set_context_inputs(context_name)
 	end
 	STATE.context_sources = M.context_sources(name, overrides, own)
 	STATE.context_level = build.characterLevel
+	STATE.context_config_set = build.configTab.activeConfigSetId
 	build.configTab:BuildModList()
+end
+
+-- PoB's error prompt as one plain line: no colour codes, no "Press Enter/Escape" footer.
+local function prompt_text(prompt)
+	local text = tostring(prompt):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")
+	text = text:gsub("\n[^\n]*\nPress Enter/Escape.*$", ""):gsub("^%s*Error:%s*", "")
+	return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+end
+
+-- Runs a function that draws a PoB frame. PoB never lets a frame error out: Launch.lua catches it and keeps the text
+-- in `promptMsg`, while Build.lua has already cleared buildFlag, so the build looks settled and still holds the
+-- previous output. The prompt is cleared here: PoB keeps the first one until it is dismissed, so it would be blamed
+-- on every later frame and hide their own errors.
+local function guard_frame(frame, ...)
+	local ok, err = pcall(frame, ...)
+	local prompt = __mainObject__.promptMsg
+	__mainObject__.promptMsg = nil
+	if ok and not prompt then
+		return
+	end
+	STATE.output_stale = true
+	build.buildFlag = true
+	error({
+		code = "CALC_FAILED",
+		message = "Path of Building error: " .. (prompt and prompt_text(prompt) or error_text(err)),
+		details = { reason = "POB_FRAME_ERROR" },
+	})
+end
+
+local function run_frame()
+	guard_frame(runCallback, "OnFrame")
 end
 
 local function apply_context(context_name)
 	set_context_inputs(context_name)
 	build.buildFlag = true
-	runCallback("OnFrame")
+	run_frame()
 end
 
 -- One PoB frame runs BuildOutput, then RefreshStatList -> EstimatePlayerProgress, which
 -- may change the auto character level (e.g. after a loadout/tree switch) WITHOUT setting
 -- buildFlag. The first output after such a change is computed at the previous level, so
--- keep recalculating until the level (and buildFlag) are stable. Bounded; normally 1-2 frames.
+-- keep recalculating until the level (and buildFlag) are stable. Bounded; normally 1-2 frames. A build that is still
+-- moving after the last frame is an error: its output belongs to another level than the one it reports.
 local SETTLE_MAX_FRAMES = 4
 
 -- TOOLTIP-PERF (diagnostic only): opt-in stage timing for the Item Check hot path.
@@ -284,13 +328,14 @@ end
 local function recalc()
 	for _ = 1, SETTLE_MAX_FRAMES do
 		local level = build.characterLevel
-		if STATE.context_level ~= nil and level ~= STATE.context_level then
+		if STATE.context_level ~= nil
+			and (level ~= STATE.context_level or build.configTab.activeConfigSetId ~= STATE.context_config_set) then
 			set_context_inputs(STATE.context)
 		end
 		build.buildFlag = true
 		local t_frame = PERF.on and perf_now() or 0
 		if PERF.on then PERF.frames = PERF.frames + 1 end
-		runCallback("OnFrame")
+		run_frame()
 		if PERF.on then
 			PERF.frame_ms = PERF.frame_ms or {}
 			PERF.frame_ms[#PERF.frame_ms + 1] = perf_now() - t_frame
@@ -299,9 +344,17 @@ local function recalc()
 				(build.characterLevel ~= level and "level_changed") or (build.buildFlag and "build_flag_set") or "settled"
 		end
 		if build.characterLevel == level and not build.buildFlag then
+			STATE.output_stale = false
 			return
 		end
 	end
+	STATE.output_stale = true
+	build.buildFlag = true
+	error({
+		code = "CALC_FAILED",
+		message = "Path of Building did not settle on a result after " .. SETTLE_MAX_FRAMES .. " recalculations",
+		details = { reason = "POB_NOT_SETTLED", character_level = build.characterLevel },
+	})
 end
 
 local function slot_names()
@@ -2223,7 +2276,7 @@ local function skill_report(indices, defer_restore_frame, opts)
 		}
 	end
 	if not ok then
-		error({ code = "CALC_FAILED", message = "skill report failed: " .. tostring(err) })
+		error({ code = "CALC_FAILED", message = "skill report failed: " .. error_text(err) })
 	end
 	-- collect_metrics() here means "original's own output, freshly recalculated" -- true
 	-- only when the trailing recalc actually ran. In deferred mode mainOutput still
@@ -2757,8 +2810,11 @@ local function floats_close(a, b, tol)
 	a = num(a)
 	b = num(b)
 	if a == b then return true end
+	-- NaN is unequal to itself; a metric PoB reports as NaN before and after is unchanged.
+	if a ~= a and b ~= b then return true end
 	return math.abs(a - b) <= tol
 end
+M.floats_close = floats_close
 
 local function metrics_equal(a, b, tol)
 	for _, k in ipairs(METRIC_FIELDS) do
@@ -2874,6 +2930,24 @@ local function restore_skill_state(snap)
 		set_item_set_weapon_set(snap.item_set_weapon_set)
 		build.buildFlag = true
 	end
+end
+
+-- settle_weapon_set for a transient switch: when PoB fails to calculate the target set, the original set and skill
+-- groups are put back before the error is raised, so the next request does not run in the other set.
+local function enter_weapon_set(target, original_set, original_snap)
+	local ok, activated, settles = pcall(settle_weapon_set, target)
+	if ok then
+		return activated, settles
+	end
+	local undone = pcall(function()
+		apply_weapon_set(original_set)
+		restore_skill_state(original_snap)
+		recalc()
+	end)
+	if not undone then
+		STATE.healthy = false
+	end
+	error(activated)
 end
 
 -- Order-independent calculation state used to verify a restore.
@@ -3097,7 +3171,7 @@ local function read_effect_metrics(reference, opts)
 		recalc()
 	end)
 	if not restored then
-		error({ code = "RESTORE_FAILED", message = tostring(restore_error), details = { reason = "EFFECT_RESTORE_EXCEPTION" } })
+		error({ code = "RESTORE_FAILED", message = error_text(restore_error), details = { reason = "EFFECT_RESTORE_EXCEPTION" } })
 	end
 	local semantic_error = compare_semantic(baseline_semantic, semantic_state())
 	local metrics_ok, bad_metric, restored_value, baseline_value = metrics_equal(collect_metrics(), baseline_metrics, 0.5)
@@ -3111,7 +3185,7 @@ local function read_effect_metrics(reference, opts)
 		})
 	end
 	if not measured then
-		error({ code = "CALC_FAILED", message = "effect calculation failed: " .. tostring(measure_error) })
+		error({ code = "CALC_FAILED", message = "effect calculation failed: " .. error_text(measure_error) })
 	end
 	result.restore = {
 		status = "OK", pass = true,
@@ -3163,7 +3237,7 @@ local function read_effect_in_weapon_context(reference, target_set, opts)
 	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
 	if target_set ~= original_set then
-		local activated, settles = settle_weapon_set(target_set)
+		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
 		frames.context_settle = frames.context_settle + settles
 		if not activated then
 			-- No skill group can be main in the requested set (PoB disabled
@@ -3177,7 +3251,7 @@ local function read_effect_in_weapon_context(reference, target_set, opts)
 			frames.restore_settle = frames.restore_settle + 1
 			if not restore_ok then
 				STATE.healthy = false
-				error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+				error({ code = "RESTORE_FAILED", message = error_text(restore_err),
 					details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
 			end
 			return {
@@ -3199,7 +3273,7 @@ local function read_effect_in_weapon_context(reference, target_set, opts)
 		frames.restore_settle = frames.restore_settle + 1
 		if not restore_ok then
 			STATE.healthy = false
-			error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
 				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
 		end
 		local semantic_error = compare_semantic(original_semantic, semantic_state())
@@ -3259,7 +3333,7 @@ local function list_effects_in_weapon_context(indices, requested_max, target_set
 	local original_equipment = equipment_snapshot()
 	local frames = { context_settle = 0, restore_settle = 0 }
 	if target_set ~= original_set then
-		local activated, settles = settle_weapon_set(target_set)
+		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
 		frames.context_settle = frames.context_settle + settles
 		if not activated then
 			local actual = weapon_set_number()
@@ -3283,7 +3357,7 @@ local function list_effects_in_weapon_context(indices, requested_max, target_set
 		frames.restore_settle = frames.restore_settle + 1
 		if not restore_ok then
 			STATE.healthy = false
-			error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
 				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
 		end
 		local semantic_error = compare_semantic(original_semantic, semantic_state())
@@ -3510,7 +3584,7 @@ local function evaluate_effect_candidate_in_context(params)
 
 	-- Settle into the requested context first (PoB computes; ExileLens compares).
 	if target_set ~= original_set then
-		local activated, settles = settle_weapon_set(target_set)
+		local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
 		frames.context_settle = frames.context_settle + settles
 		if not activated then
 			local actual = weapon_set_number()
@@ -3599,7 +3673,7 @@ local function evaluate_effect_candidate_in_context(params)
 	-- be left holding a candidate item or a switched weapon set.
 	local restore_ok, restore_err = pcall(restore_all)
 	if not restore_ok then
-		fail_restore({ reason = "CONTEXT_RESTORE_EXCEPTION", stage = "restore", error = tostring(restore_err) })
+		fail_restore({ reason = "CONTEXT_RESTORE_EXCEPTION", stage = "restore", error = error_text(restore_err) })
 	end
 	verify_restored("final")
 
@@ -3773,6 +3847,7 @@ local function tx_begin(params)
 					ctx.working_selection[active_weapon_slot(slot_name)] = item_id
 				end
 			end
+			recalc()
 		end)
 		if not override_ok then
 			local cleanup_ok = pcall(function()
@@ -3787,6 +3862,7 @@ local function tx_begin(params)
 				end
 				ctx.baseline_created = {}
 				it:PopulateSlots()
+				restore_skill_state(ctx.snap)
 			end)
 			if not cleanup_ok then
 				-- The build may still be holding a partial override; never let a later
@@ -3796,7 +3872,6 @@ local function tx_begin(params)
 			if type(override_err) == "table" and override_err.code then error(override_err) end
 			error({ code = "ITEM_INCOMPATIBLE", message = tostring(override_err), details = { slots = overrides } })
 		end
-		recalc()
 		ctx.baseline_fp = M.fingerprint_components()
 		ctx.baseline_metrics = collect_metrics()
 		ctx.baseline_semantic = semantic_state()
@@ -3972,6 +4047,20 @@ local function tx_revert_final(ctx)
 	repair_tree_allocation(ctx)
 end
 
+-- Recalculation between two slots of a batch. When the reverted build itself cannot be calculated, the batch has no
+-- baseline to go on with.
+local function recalc_reverted(next_slot)
+	local ok, err = pcall(recalc)
+	if not ok then
+		STATE.healthy = false
+		error({
+			code = "RESTORE_FAILED",
+			message = error_text(err),
+			details = { reason = "RESTORE_EXCEPTION", next_slot = next_slot },
+		})
+	end
+end
+
 -- The frame-free half of the restore verification, run between slots so a corrupted
 -- revert can never become the baseline for the next slot measurement. Both reads are
 -- pure (no recalc); this is why it can only use compare_semantic_STRUCTURAL, not the
@@ -3980,8 +4069,10 @@ end
 -- compare_semantic, so the calc-derived fields this function skips are still verified,
 -- just at the end of the transaction rather than at every inter-slot boundary. PERF-04
 -- already shipped this exact tradeoff for the last slot (skill_report's own restore
--- frame); PERF-06 extends it to every slot, per the PERF-05 research spike.
+-- frame); PERF-06 extends it to every slot, per the PERF-05 research spike. The one exception is a slot whose frame
+-- failed: PoB stopped halfway through rebuilding the skill groups these reads use, so the build is recalculated first.
 local function tx_assert_reverted_structural(ctx, next_slot)
+	if STATE.output_stale then recalc_reverted(next_slot) end
 	local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), ctx.baseline_fp.equipment)
 	local reason
 	if not eq_ok then
@@ -4019,7 +4110,7 @@ end
 -- risking that false failure (and the `STATE.healthy = false` fail-closed
 -- lockout a real one would trigger).
 local function tx_assert_reverted_full(ctx, next_slot)
-	recalc()
+	recalc_reverted(next_slot)
 	local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), ctx.baseline_fp.equipment)
 	local reason, bad_metric, bad_a, bad_b
 	if not eq_ok then
@@ -4191,7 +4282,7 @@ local function tx_finish(ctx)
 	end)
 	if not restore_ok then
 		STATE.healthy = false
-		error({ code = "RESTORE_FAILED", message = tostring(restore_err), details = { reason = "RESTORE_EXCEPTION" } })
+		error({ code = "RESTORE_FAILED", message = error_text(restore_err), details = { reason = "RESTORE_EXCEPTION" } })
 	end
 
 	local t_verify = perf_now()
@@ -4572,11 +4663,11 @@ local function evaluate_candidate_in_weapon_set(params, target_set)
 		frames.restore_settle = frames.restore_settle + 1
 		if not restore_ok then
 			STATE.healthy = false
-			error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
 				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
 		end
 	end
-	local activated, settles = settle_weapon_set(target_set)
+	local activated, settles = enter_weapon_set(target_set, original_set, original_snap)
 	frames.context_settle = frames.context_settle + settles
 	if not activated then
 		local actual = weapon_set_number()
@@ -4642,7 +4733,7 @@ local function evaluate_tree_path(params)
 		STATE.healthy = false
 		error({
 			code = "RESTORE_FAILED",
-			message = tostring(err or "tree restore failed"),
+			message = error_text(err or "tree restore failed"),
 			details = { target_id = target_id },
 		})
 	end
@@ -4807,6 +4898,37 @@ local function upgrade_finder()
 	return mod
 end
 
+-- Requests that work while the last calculation failed: they list sets, or activate one and recalculate themselves
+-- (the way out of a loadout PoB cannot calculate).
+local WORKS_ON_STALE_OUTPUT = {
+	set_context = true, set_active_loadout = true, set_active_item_set = true, set_active_tree_set = true,
+	list_loadouts = true, list_item_sets = true, list_tree_sets = true,
+}
+
+-- A failed calculation outside a transaction leaves the new state with the previous state's output. Calculate it
+-- before anything reads it; if PoB still cannot, the request fails too.
+local function refresh_stale_output(method)
+	if not STATE.output_stale or WORKS_ON_STALE_OUTPUT[method] then
+		return
+	end
+	recalc()
+	settle_main_effect()
+	STATE.active_loadout = active_loadout_name()
+	STATE.active_item_set_id = build.itemsTab.activeItemSetId
+end
+
+-- Parses a build and calculates it in `context_name`. A build PoB cannot calculate counts as not loaded: every later
+-- request needs its output.
+local function load_xml(xml, path, context_name)
+	guard_frame(loadBuildFromXML, xml, path)
+	run_frame()
+	STATE.context = context_name
+	snapshot_build_config()
+	apply_context(context_name)
+	recalc()
+	settle_main_effect()
+end
+
 function M.dispatch(req)
 	local method = req.method
 	local params = req.params or {}
@@ -4893,7 +5015,9 @@ function M.dispatch(req)
 		-- Reuse the parsed build only for the same file AND the same bytes. A path match
 		-- alone used to return the pre-save build forever (stale equipment after a PoB save).
 		-- Never reuse a build whose restore failed: recovery must re-parse the bytes.
-		if STATE.loaded and STATE.healthy and STATE.build_path == path and requested_revision ~= nil and STATE.revision == requested_revision then
+		-- Nor one whose last calculation failed: its output is still the previous state's.
+		if STATE.loaded and STATE.healthy and not STATE.output_stale and STATE.build_path == path
+			and requested_revision ~= nil and STATE.revision == requested_revision then
 			if requested_context ~= STATE.context then
 				STATE.context = requested_context
 				apply_context(STATE.context)
@@ -4912,10 +5036,7 @@ function M.dispatch(req)
 		end
 		-- xml_path: a snapshot of the exact bytes the caller hashed (see build_source.py).
 		local xml = read_file(params.xml_path or path)
-		local ok, err = pcall(function()
-			loadBuildFromXML(xml, path)
-			runCallback("OnFrame")
-		end)
+		local ok, err = pcall(load_xml, xml, path, requested_context)
 		if not ok then
 			-- The previous build may be half-replaced: never reuse it. The caller reloads
 			-- its last known-good bytes explicitly.
@@ -4923,17 +5044,12 @@ function M.dispatch(req)
 			STATE.healthy = false
 			STATE.build_path = nil
 			STATE.revision = nil
-			error({ code = "BUILD_PARSE_FAILED", message = tostring(err), details = { path = path } })
+			error({ code = "BUILD_PARSE_FAILED", message = error_text(err), details = { path = path } })
 		end
 		STATE.loaded = true
 		STATE.healthy = true
 		STATE.build_path = path
 		STATE.revision = requested_revision
-		STATE.context = requested_context
-		snapshot_build_config()
-		apply_context(STATE.context)
-		recalc()
-		settle_main_effect()
 		STATE.active_loadout = active_loadout_name()
 		STATE.active_item_set_id = build.itemsTab.activeItemSetId
 		return {
@@ -4952,6 +5068,7 @@ function M.dispatch(req)
 	if not STATE.healthy then
 		error({ code = "WORKER_UNHEALTHY", message = "worker session is unhealthy; reload build" })
 	end
+	refresh_stale_output(method)
 
 	-- UF-00: read-only. Any pending PERF-02 restore was settled at the top of dispatch.
 	if method == "trade_weights" then
@@ -5454,18 +5571,34 @@ function M.get_equipment()
 	return equipment
 end
 
+-- One request line in, one response line out. Nothing may raise past this function: an uncaught error makes the host
+-- close the Lua state. `id` is null when the request could not be read.
 function M.handle_json(json_text)
-	local req = json.decode(json_text)
+	local id = json.null
 	local ok, result = xpcall(function()
-		return M.dispatch(req)
+		local req, _, decode_err = json.decode(json_text)
+		if type(req) ~= "table" then
+			error({
+				code = "CALC_FAILED",
+				message = "malformed request: " .. tostring(decode_err or "not a JSON object"),
+				details = { reason = "MALFORMED_REQUEST" },
+			})
+		end
+		id = req.id
+		return json.encode({ id = id, ok = true, result = M.dispatch(req) })
 	end, function(err)
 		if type(err) == "table" and err.code then return err end
-		return { code = "CALC_FAILED", message = tostring(err) }
+		return { code = "CALC_FAILED", message = error_text(err) }
 	end)
 	if ok then
-		return json.encode({ id = req.id, ok = true, result = result })
+		return result
 	end
-	return json.encode({ id = req.id, ok = false, error = result })
+	local encoded, response = pcall(json.encode, { id = id, ok = false, error = result })
+	if encoded then
+		return response
+	end
+	-- The details were what could not be encoded.
+	return json.encode({ id = id, ok = false, error = { code = tostring(result.code), message = error_text(result) } })
 end
 
 return M
