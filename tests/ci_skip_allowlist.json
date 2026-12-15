@@ -1,0 +1,19 @@
+{
+  "suites": {
+    "unit": [
+      {
+        "test": "tests/test_filter08c_coverage.py::test_each_weapon_family_survives_the_whole_pipeline[Wands]",
+        "reason": "Wands have no weapon-type skill requirement in PoB2; spell builds cover them."
+      },
+      {
+        "test": "tests/test_filter08c_coverage.py::test_each_weapon_family_survives_the_whole_pipeline[Sceptres]",
+        "reason": "Sceptres have no weapon-type skill requirement in PoB2; spell builds cover them."
+      },
+      {
+        "test": "tests/test_r2_c_seamless_updates.py::test_sentinel_window_reports_a_windows_session_end_even_in_a_tray_only_app",
+        "reason": "Needs a native Windows Qt window; this suite runs offscreen and the Native Windows P0 job runs the test."
+      }
+    ],
+    "real-pob": []
+  }
+}

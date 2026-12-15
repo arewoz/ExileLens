@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-_CLEAN_UPGRADE_VERDICTS = frozenset(
-    {"STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE"}
-)
-_DOWNGRADE_VERDICTS = frozenset({"DOWNGRADE", "STRONG_DOWNGRADE"})
+from exilelens.items.evaluation_outcome import is_downgrade, is_not_viable, is_upgrade
 
 _GENERIC_TAGS = frozenset(
     {
@@ -35,7 +32,7 @@ def verdict_headline(verdict: str, decision: dict[str, Any] | None = None) -> st
     headline = str(decision.get("headline") or "").strip()
     if verdict == "NO_CHANGE":
         return "NO MEANINGFUL CHANGE"
-    if decision.get("build_repair") and verdict not in _DOWNGRADE_VERDICTS:
+    if decision.get("build_repair") and not (is_downgrade(verdict) or is_not_viable(verdict)):
         return "BUILD REPAIR"
     if headline and verdict != "NO_CHANGE":
         return headline
@@ -103,22 +100,20 @@ def why_section_title(
     decision = decision or {}
     upgrade_path = upgrade_path or {}
     state = effective_presentation_state(decision, upgrade_path)
+    if is_not_viable(verdict):
+        return "WHY IT'S NOT VIABLE"
+    if is_downgrade(verdict):
+        return "WHY IT'S A DOWNGRADE"
     if state == "ALREADY_UPGRADE":
         return None
-    if state == "BUILD_REPAIR":
+    if state == "BUILD_REPAIR" or decision.get("build_repair"):
         return "WHY THIS HELPS"
-    if verdict in _CLEAN_UPGRADE_VERDICTS and not decision.get("build_repair"):
+    if is_upgrade(verdict):
         return "WHY IT'S AN UPGRADE"
-    if decision.get("build_repair"):
-        return "WHY THIS HELPS"
     if verdict == "TRADEOFF":
         return "WHAT YOU GAIN AND LOSE"
-    if verdict in _DOWNGRADE_VERDICTS:
-        return "WHY IT'S A DOWNGRADE"
     if verdict == "NO_CHANGE":
         return "WHY IT DOESN'T IMPROVE THE BUILD"
-    if verdict in _CLEAN_UPGRADE_VERDICTS:
-        return "WHY IT'S AN UPGRADE"
     return "WHY NOT UPGRADE?"
 
 
@@ -139,9 +134,7 @@ def should_show_why_not_section(
     state = effective_presentation_state(decision, upgrade_path)
     if state in {"ALREADY_UPGRADE", "BUILD_REPAIR"}:
         return False
-    if verdict in _CLEAN_UPGRADE_VERDICTS and not decision.get("build_repair"):
-        return False
-    if decision.get("build_repair"):
+    if is_upgrade(verdict) or decision.get("build_repair"):
         return False
     return why_section_title(verdict, decision, upgrade_path) is not None
 

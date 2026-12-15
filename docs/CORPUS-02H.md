@@ -37,7 +37,7 @@ Mana"; helmet enchant "+1 maximum Mana per 2 Item Energy Shield on Equipped Helm
 | Offense | Damage scales with Mana through the weapon's per-100-Mana modifiers: +200 flat Energy Shield on the helmet: Mana +16%, TotalDPS +37%, EHP +16%. Verified against fresh loads; ExileLens invents no Energy-Shield-to-damage rule and compares PoB's numbers only. |
 | Independent vs dependent effects | Flat maximum Mana (no conversion) has the same effect through the same pool: +1,000 Mana on the helmet gave TotalDPS +43% with Energy Shield still 0. Life is a separate pool: swapping the helmet's increased Energy Shield for +300 Life raised Life 18% but cut damage 18% and EHP 8%. |
 | Slot dependence | The same flat +200 Energy Shield added over three times as much Mana on the helmet (multiplied by the helmet's increased Energy Shield and its per-item-ES Mana enchant) as on the amulet. |
-| Trade-offs | More Energy Shield with the Chaos Resistance cap lost: FULL, RES_CAP_LOST, never an upgrade. |
+| Trade-offs | More Energy Shield with the Chaos Resistance cap lost: FULL, a cap-loss warning beside MEANINGFUL_UPGRADE (since 2026-12-15 chaos has no ceiling and is no side of a trade-off). |
 | Resource costs | With Mana Costs doubled the skill's Mana cost per second (15,332) is far above Mana regeneration (2,029) on this build; PoB reports it and it rises slightly with more Mana. ExileLens does not evaluate sustained casting (a Spell Totem build); it reports PoB's numbers. |
 
 ## 4. Verification

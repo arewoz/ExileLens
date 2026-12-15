@@ -93,11 +93,11 @@ already-measured effects, and it keeps four questions apart: **direction -> mate
 
 **Precedence** (unchanged by SCORING-01): FAILED -> `NOT_EVALUATED`; UNSUPPORTED -> `UNSUPPORTED`; any not-viable guardrail
 (`ATTRIBUTE_REQUIREMENT_LOST`, `MAIN_SKILL_INVALID`, `RESOURCE_*`, `BUILD_INVALID`) -> `NOT_VIABLE`; PARTIAL -> `UNCERTAIN`; then any applied guardrail
-(`RES_CAP_LOST`, `RES_DEFICIT_*`, `REQUIRED_DEFENCE_THRESHOLD`) limits the score to its ceiling and the ordinary score band decides. Quality and guardrails are never
+(`RES_CAP_LOST` and `RES_DEFICIT_*` for fire, cold and lightning, `REQUIRED_DEFENCE_THRESHOLD`) limits the score to its ceiling and the ordinary score band decides. Quality and guardrails are never
 outvoted by a good damage or EHP number. Only after all of that is a conflict considered.
 
 **Materiality.** An axis is a real gain or loss (`material_positive` / `material_negative`) when it reaches its threshold: offense 3%, defense 3% (EHP or worst
-max hit), movement 8 points, resistance-target events (cap reached/lost, or a deficit change of 5+ points). A `MIXED` axis is material in a direction only when a
+max hit), movement 8 points, fire, cold and lightning target events (cap reached/lost, or a deficit change of 5+ points; chaos never counts). A `MIXED` axis is material in a direction only when a
 component of that direction reaches the threshold, so a 0.3% sibling next to a +9% gain is not a trade-off. **Recovery** (`LifeRegenRecovery`) additionally needs a
 real part of the Life pool: `|change per second| / baseline max Life >= recovery_pool_pct` (0.5% of max Life per second, provisional; see SCORING-01B). Relative
 percentage alone never makes recovery material, so 37 -> 44 life/s or 1.5 -> 0 life/s does not. A baseline of exactly 0 has no percentage; it is judged by the pool

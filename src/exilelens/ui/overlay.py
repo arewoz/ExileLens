@@ -495,8 +495,10 @@ class OverlayWindow(QWidget):
         self._reset_auto_hide()
 
     def show_last_result(self, result: dict[str, Any] | None) -> None:
+        """Repaint a rescored result under its own request id: a rescore is not a new Item Check."""
         if result:
-            self.show_result(self._latest_item_request_id + 1, result)
+            meta = result.get("request_meta") or {}
+            self.show_result(int(meta.get("request_id") or self._latest_item_request_id), result)
 
     def update_result_in_place(self, request_id: int, result: dict[str, Any]) -> None:
         if self._presentation_stale(request_id, result):

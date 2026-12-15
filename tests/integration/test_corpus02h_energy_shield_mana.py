@@ -210,8 +210,11 @@ def test_energy_shield_gain_that_costs_a_resistance_cap_is_a_flagged_tradeoff(re
     baseline = row["baseline"]["metrics"]
     assert reference["TotalDPS"] > baseline["TotalDPS"] * 1.2 and reference["ChaosResist"] < baseline["ChaosResist"]
     assert outcome["evaluation_quality"] == "FULL"
-    assert {g["code"] for g in outcome["guardrails_applied"]} == {"RES_CAP_LOST"}
-    assert outcome["verdict"] != "MEANINGFUL_UPGRADE"
+    # Chaos acts on the verdict only through its score weight: no ceiling, no trade-off hold. The loss stays a shown warning.
+    assert outcome["guardrails_applied"] == []
+    assert "chaos_res" in {w["metric"] for w in row["warnings"] if w["code"] == "RES_CAP_LOST"}
+    assert outcome["item_impact"]["pattern"] == "TRADEOFF" and outcome["item_impact"]["conflict"]["kind"] == "NONE"
+    assert outcome["verdict"] == "MEANINGFUL_UPGRADE" and outcome["final_score"] == outcome["raw_score"]
 
 
 def test_swapping_energy_shield_for_life_costs_damage_and_effective_hp(real_pob_engine, tmp_path: Path) -> None:

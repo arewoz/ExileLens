@@ -11,7 +11,7 @@ from exilelens.items.build_intel.models import (
     ThresholdEvent,
     UPGRADE_VERDICTS,
 )
-from exilelens.items.build_intel.constraints import blocking_problems, unsafe_problems
+from exilelens.items.build_intel.constraints import blocking_problems, has_hard_break, unsafe_problems
 
 
 def _pct(axis: AxisDelta | None) -> float:
@@ -34,7 +34,7 @@ def classify_significance(
     build_fixes: list[ThresholdEvent],
     hard_problems: list[HardConstraint],
 ) -> Significance:
-    if blocking_problems(hard_problems) or unsafe_problems(hard_problems):
+    if has_hard_break(hard_problems):
         return Significance.STRATEGIC
     if build_fixes:
         return Significance.STRATEGIC

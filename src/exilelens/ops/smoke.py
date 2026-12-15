@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,13 @@ SMOKE_TARGETS = (
 )
 
 
+def _passed_count(stdout: str) -> int:
+    """How many tests passed, from pytest's closing line (`3 passed, 1 skipped in 0.12s`)."""
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    match = re.search(r"(\d+) passed", lines[-1]) if lines else None
+    return int(match.group(1)) if match else 0
+
+
 def run_pytest(targets: list[str] | None = None, *, root: Path | None = None, extra: list[str] | None = None) -> dict[str, Any]:
     base = root or repo_root()
     env = os.environ.copy()
@@ -28,8 +36,11 @@ def run_pytest(targets: list[str] | None = None, *, root: Path | None = None, ex
     args = [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", *(extra or [])]
     args.extend(targets or ["-m", "smoke"])
     completed = subprocess.run(args, cwd=str(base), env=env, capture_output=True, text=True)
+    # pytest exits 0 when every test was skipped. Nothing passed, so nothing is proven.
+    passed = _passed_count(completed.stdout)
     return {
-        "ok": completed.returncode == 0,
+        "ok": completed.returncode == 0 and passed > 0,
+        "passed": passed,
         "returncode": completed.returncode,
         "args": args[3:],
         "stdout": completed.stdout[-4000:],

@@ -2375,7 +2375,7 @@ CORPUS_02H_CASES: tuple[CoverageCase, ...] = (
         depth=EvaluationDepth.VERDICT,
         expected=ExpectedResult.CONFIDENT,
         description=(
-            "More Energy Shield but the Chaos Resistance cap is lost: FULL, RES_CAP_LOST, never an upgrade."
+            "More Energy Shield but the Chaos Resistance cap is lost: FULL, cap-loss warning, MEANINGFUL_UPGRADE."
         ),
         archetypes=(Archetype.ES_SCALING,),
         manifest_id=_H_ID,

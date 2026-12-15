@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 
 from exilelens.app.settings import AppSettings, app_data_dir, save_settings
+from exilelens.errors import error_log_text
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,7 @@ def migrate_character_build(settings: AppSettings) -> bool:
     try:
         data = json.loads(legacy.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        logger.warning("legacy_migration_parse_failed path=%s error=%s", legacy, exc)
+        logger.warning("legacy_migration_parse_failed path=%s error=%s", legacy, error_log_text(exc))
         data = {}
     if not isinstance(data, dict):
         data = {}
@@ -33,7 +34,7 @@ def migrate_character_build(settings: AppSettings) -> bool:
     try:
         legacy.replace(migrated)
     except OSError as exc:
-        logger.warning("legacy_migration_archive_failed path=%s error=%s", legacy, exc)
+        logger.warning("legacy_migration_archive_failed path=%s error=%s", legacy, error_log_text(exc))
         return False
     logger.info("legacy_migration_complete build_applied=%s build_path=%s", applied, settings.build_path)
     return True

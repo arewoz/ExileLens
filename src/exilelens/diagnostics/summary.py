@@ -102,9 +102,9 @@ def _pob_extended(controller: Any, settings: Any) -> dict[str, Any]:
         build_info = None
         state = None
     build_state = state.value.lower() if isinstance(state, BuildState) else "unknown"
+    # No loadout name: the player types it, so it can hold anything.
     return {
         "build_state": build_state,
-        "active_loadout": sanitize_text(str(getattr(controller, "active_loadout", "") or "")),
         "active_item_set_id": sanitize_text(str(getattr(controller, "active_item_set_id", "") or "")),
         "item_set_follow_loadout": bool(getattr(settings, "item_set_follow_loadout", False)),
     }

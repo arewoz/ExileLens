@@ -66,7 +66,9 @@ class ItemCheckEntry(Protocol):
 
     def note_copy_anchor(self, anchor: tuple[int, int]) -> None: ...
 
-    def fail_owned_capture(self, request_id: int, message: str) -> None: ...
+    def remember_capture_anchor(self, capture_id: int, anchor: tuple[int, int]) -> None: ...
+
+    def fail_owned_capture(self, capture_id: int | None, message: str) -> int: ...
 
 
 class CaptureSessionSource(Protocol):
@@ -796,15 +798,13 @@ class PriceCheckFeature(QObject):
         self._last_external_clipboard_decision = f"{COPIED_ITEM_HOTKEY_DECISION} sequence={sequence}"
         logger.info("copied_item_hotkey sequence=%s len=%s", sequence, len(text or ""))
         if not str(text or "").strip():
-            request_id = self.lane.next_request_id()
-            self._items.fail_owned_capture(request_id, COPIED_ITEM_EMPTY_MESSAGE)
-            return request_id
+            return self._items.fail_owned_capture(None, COPIED_ITEM_EMPTY_MESSAGE)
         return self._items.submit_clipboard_text(text, copy_anchor_screen_px=anchor_screen_px, clipboard_sequence=None)
 
     def on_capture_started(self, request_id: int) -> None:
         anchor = self.price_check_capture.active_session
         if anchor is not None:
-            self._items.remember_request_anchor(request_id, anchor.anchor_screen_px)
+            self._items.remember_capture_anchor(request_id, anchor.anchor_screen_px)
 
     def on_capture_ready(
         self,

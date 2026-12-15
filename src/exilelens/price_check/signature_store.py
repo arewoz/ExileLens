@@ -14,6 +14,7 @@ from threading import Lock
 from typing import Any
 
 from exilelens.app.settings import app_data_dir
+from exilelens.errors import error_log_text
 from exilelens.price_check.market_signatures import (
     QUERY_VOCABULARY_VERSION,
     SIGNATURE_SCHEMA_VERSION,
@@ -78,7 +79,7 @@ class MarketSignatureStore:
         try:
             payload = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
-            logger.warning("market signature store unreadable; quarantining: %s", exc)
+            logger.warning("market signature store unreadable; quarantining: %s", error_log_text(exc))
             self._quarantine()
             return
         if not isinstance(payload, dict):

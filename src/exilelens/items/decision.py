@@ -6,7 +6,13 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from exilelens.items.evaluation_outcome import authoritative_public_verdict, authoritative_verdict_reason
+from exilelens.items.evaluation_outcome import (
+    authoritative_public_verdict,
+    authoritative_verdict_reason,
+    is_downgrade,
+    is_not_viable,
+    is_upgrade,
+)
 
 
 class ReasonCategory(str, Enum):
@@ -73,7 +79,7 @@ def derive_swap_risk(
     if "RES_DEFICIT_WORSENED" in codes:
         score += 1
         details.append("resistance deficit worsens")
-    if verdict in {"DOWNGRADE", "STRONG_DOWNGRADE", "MINOR_DOWNGRADE", "MEANINGFUL_DOWNGRADE", "NOT_VIABLE"}:
+    if is_downgrade(verdict) or is_not_viable(verdict):
         score += 1
         details.append("overall downgrade")
     if codes & {"RESOURCE_FAILURE", "MAIN_SKILL_INVALID", "BUILD_INVALID"}:
@@ -507,17 +513,16 @@ def _keep_current_reasons(
 
 
 def _is_build_repair(reasons: list[DecisionReason], verdict: str) -> bool:
+    if is_downgrade(verdict) or is_not_viable(verdict):
+        # One improved resistance does not repair a build the item makes worse (or cannot be used in).
+        return False
     repair_codes = {"RES_CAP_REACHED", "BELOW_CAP_IMPROVED", "RES_DEFICIT_IMPROVED"}
     has_repair = any(item.code in repair_codes for item in reasons)
     has_new_problem = any(
         item.code in {"RES_CAP_LOST", "BELOW_CAP_WORSENED", "RESOURCE_PRESSURE_FAILURE", "MAIN_SKILL_INVALID"}
         for item in reasons
     )
-    if has_repair and not has_new_problem:
-        return True
-    if verdict in {"DEFENSE_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE"} and has_repair:
-        return has_repair and not has_new_problem
-    return False
+    return has_repair and not has_new_problem
 
 
 def assess_confidence(
@@ -556,14 +561,9 @@ def assess_confidence(
 def _style_bucket(verdict: str, build_repair: bool) -> str:
     if build_repair:
         return "repair"
-    if verdict in {
-        "STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE",
-        "MEANINGFUL_UPGRADE", "MINOR_UPGRADE",
-    }:
+    if is_upgrade(verdict):
         return "upgrade"
-    if verdict == "TRADEOFF":
-        return "tradeoff"
-    if verdict in {"DOWNGRADE", "STRONG_DOWNGRADE", "MINOR_DOWNGRADE", "MEANINGFUL_DOWNGRADE", "NOT_VIABLE"}:
+    if is_downgrade(verdict) or is_not_viable(verdict):
         return "downgrade"
     return "tradeoff"
 
@@ -653,7 +653,7 @@ def build_decision_summary(
     bucket = _style_bucket(verdict, build_repair)
     tag_map = _STYLE_TAGS[selected]
     headline = _VERDICT_HEADLINES.get(verdict, verdict.replace("_", " ").title())
-    if build_repair and verdict not in {"DOWNGRADE", "STRONG_DOWNGRADE"}:
+    if build_repair:
         headline = "Build repair"
     recommendation_tag = "" if non_directional else tag_map.get(bucket, tag_map["tradeoff"])
 

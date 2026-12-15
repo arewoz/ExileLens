@@ -1,4 +1,4 @@
-"""Best replacement slot selection with guardrail-aware ordering."""
+"""Best replacement slot selection: hard gates, then the public verdict, then the score."""
 
 from __future__ import annotations
 
@@ -7,28 +7,18 @@ from typing import Any
 from exilelens.items.evaluation_outcome import VERDICT_ORDER as OUTCOME_VERDICT_ORDER
 from exilelens.items.ranking import Verdict, _VERDICT_ORDER
 
-_GUARDRAIL_CODES = frozenset(
-    {
-        "RES_CAP_LOST",
-        "RESOURCE_FAILURE",
-        "MAIN_SKILL_INVALID",
-        "BUILD_INVALID",
-    }
-)
-
 
 def _guardrail_penalty(comparison: dict[str, Any]) -> int:
+    """Hard gates only: the result cannot be trusted or the build stops working. A resistance loss
+    (`RES_CAP_LOST`, `RES_DEFICIT_WORSENED`) is already priced into the score and its ceiling, so it must not
+    outrank the verdict here as well."""
     warnings = comparison.get("warnings") or []
     codes = {str(item.get("code")) for item in warnings}
     penalty = 0
-    if "RES_CAP_LOST" in codes:
-        penalty += 1000
     if "RESOURCE_FAILURE" in codes:
         penalty += 500
     if codes & {"MAIN_SKILL_INVALID", "BUILD_INVALID"}:
         penalty += 2000
-    if "RES_DEFICIT_WORSENED" in codes:
-        penalty += 200
     restore = comparison.get("restore") or {}
     # A deferred restore (PERF-02) reports `pass: None` -- pending, not failed.
     if restore.get("pass") is False:
@@ -44,6 +34,11 @@ def _rating(comparison: dict[str, Any]) -> float:
     return float(rating)
 
 
+def _pre_ceiling_rating(comparison: dict[str, Any]) -> float:
+    raw = (comparison.get("value") or {}).get("raw_rating")
+    return _rating(comparison) if raw is None else float(raw)
+
+
 def _verdict_rank(comparison: dict[str, Any]) -> int:
     outcome = comparison.get("evaluation_outcome")
     if outcome:
@@ -53,7 +48,11 @@ def _verdict_rank(comparison: dict[str, Any]) -> int:
 
 
 def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:
-    """Lower is better. Guardrails, then the public verdict, then the final score."""
+    """Lower is better. Hard gates, then the public verdict, then the final score.
+
+    Slots held at the same ceiling tie on the final score; the pre-ceiling score, which still prices every loss,
+    separates them before the plain damage/EHP sum does.
+    """
     guardrail = _guardrail_penalty(comparison)
     rating = _rating(comparison)
     profile = comparison.get("metric_profile") or {}
@@ -63,6 +62,7 @@ def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:
         guardrail,
         _verdict_rank(comparison),
         -rating,
+        -_pre_ceiling_rating(comparison),
         -(offense + ehp * 0.001),
         str(comparison.get("pob_slot") or ""),
     )

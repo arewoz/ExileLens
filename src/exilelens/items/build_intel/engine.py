@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from exilelens.items.build_intel.axes import build_axes, pareto_status
-from exilelens.items.build_intel.constraints import constraints_from_thresholds
+from exilelens.items.build_intel.constraints import constraints_from_thresholds, has_hard_break
 from exilelens.items.build_intel.item_semantics import parse_item_semantics
 from exilelens.items.build_intel.models import (
     BuildComparisonResult,
@@ -221,7 +221,7 @@ def compare_slot(
     # The outcome's structured impact is the semantic authority for trustworthy
     # whole-item comparisons. Legacy raw AxisDelta rows remain explanation data.
     impact = outcome.get("item_impact") or {}
-    material_conflict = not hard_problems and _material_conflict(outcome, impact)
+    material_conflict = not has_hard_break(hard_problems) and _material_conflict(outcome, impact)
     if material_conflict:
         product = BuildVerdict.TRADEOFF
     significance = classify_significance(axes, build_fixes=build_fixes, hard_problems=hard_problems)
@@ -310,7 +310,7 @@ def compare_slot(
         best_slot=str(comparison.get("pob_slot") or ""),
         slot_opportunity="",
         pareto_status=("TRADEOFF" if material_conflict
-                       else pareto_status(axes, hard_break=bool(hard_problems))),
+                       else pareto_status(axes, hard_break=has_hard_break(hard_problems))),
         contribution=[],
         synergy=synergy,
         decomposition_status=decomp_status,

@@ -1,16 +1,15 @@
 """FILTER-08E: the Build Intelligence adapter against production after R1 (#64) / R1.5 (#65).
 
 Offline tests pin the contract (structures, freshness, additive keys); the live test re-runs the real PoB analysis for one build and compares
-it with the canonical snapshot (skipped unless a PoB2 checkout is present).
+it with the canonical snapshot (marker `integration`).
 
-Run with:  python -m pytest tests/test_filter08e_adapter.py -m ""
+Run with:  python -m pytest tests/test_filter08e_adapter.py -m "not integration"
 """
 from __future__ import annotations
 
 import copy
 import importlib.util
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -20,7 +19,6 @@ from exilelens.filters.build_needs import BuildNeedsSnapshot
 from exilelens.filters.intel_fixtures import synthetic_analysis
 
 ROOT = Path(__file__).resolve().parents[1]
-POB2 = Path(os.environ.get("EXILELENS_POB2", ".run/absent-pob"))
 
 
 def r15_payload(base: dict) -> dict:
@@ -79,15 +77,14 @@ def test_canonical_snapshots_match_the_current_projection_rules():
         assert BuildNeedsSnapshot.from_dict(data).to_dict() == BuildNeedsSnapshot.from_dict(BuildNeedsSnapshot.from_dict(data).to_dict()).to_dict()
 
 
-@pytest.mark.skipif(not (POB2 / "src").exists() and not POB2.exists(), reason="no local PoB2 checkout")
-def test_live_analysis_after_r15_matches_the_canonical_snapshot():
-    from exilelens.config import PobConfig
+@pytest.mark.integration
+def test_live_analysis_after_r15_matches_the_canonical_snapshot(pob_config):
     from exilelens.engine import Engine
     spec = importlib.util.spec_from_file_location("filter08b_snapshots", ROOT / "scripts" / "filter08b_snapshots.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     path = ROOT / "fixtures" / "builds" / "public_corpus" / "core04_bow_quiver.xml"
-    with Engine(PobConfig(POB2), use_subprocess=True) as engine:
+    with Engine(pob_config, use_subprocess=True) as engine:
         live, _ = module.snapshot_one(engine, path)
     stored = BuildNeedsSnapshot.from_dict(json.loads((canonical.CANONICAL_NEEDS_DIR / "core04_bow_quiver.json").read_text(encoding="utf-8")))
     key = lambda n: {(s.probe_id, s.status, s.relevance, s.confidence) for s in n.signals}

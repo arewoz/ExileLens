@@ -17,7 +17,7 @@ from exilelens.ops.fixture_audit import audit_fixture_corpus
 from exilelens.ops.patch_impact import CATEGORIES, REAL_POB_TEST_PREFIX, load_test_map
 from exilelens.ops.pob_compat import RELEVANT_PATHS, filter_relevant_paths
 from exilelens.ops.regression import load_registry
-from exilelens.ops.smoke import SMOKE_TARGETS, missing_smoke_targets, run_smoke
+from exilelens.ops.smoke import SMOKE_TARGETS, missing_smoke_targets, run_pytest, run_smoke
 
 pytestmark = pytest.mark.ops
 
@@ -183,3 +183,23 @@ def test_smoke_with_missing_targets_fails_without_running_pytest(tmp_path: Path)
     assert result["ok"] is False
     assert result["returncode"] is None
     assert result["missing_targets"] == list(SMOKE_TARGETS)
+
+
+PASSES = "def test_passes():\n    pass\n"
+SKIPS = "import pytest\n\ndef test_skips():\n    pytest.skip('nothing to run on')\n"
+
+
+@pytest.mark.parametrize("body,ok,passed", [(SKIPS, False, 0), (PASSES, True, 1), (PASSES + SKIPS, True, 1)])
+def test_a_run_counts_only_when_something_passed(tmp_path: Path, body: str, ok: bool, passed: int) -> None:
+    (tmp_path / "test_sample.py").write_text(body, encoding="utf-8")
+    result = run_pytest(["test_sample.py"], root=tmp_path)
+    assert result["returncode"] == 0  # pytest itself accepts a run in which everything was skipped
+    assert (result["ok"], result["passed"]) == (ok, passed)
+
+
+def test_smoke_fails_when_every_smoke_test_was_skipped(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    for target in SMOKE_TARGETS:
+        (tmp_path / target).write_text(SKIPS.replace("def ", "@pytest.mark.smoke\ndef "), encoding="utf-8")
+    result = run_smoke(root=tmp_path)
+    assert result["returncode"] == 0 and result["ok"] is False

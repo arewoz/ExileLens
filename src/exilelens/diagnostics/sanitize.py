@@ -6,11 +6,22 @@ import re
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
+# A separator is one or more backslashes: ``repr`` (of a list of lines, or of the file name inside ``str(OSError)``)
+# doubles each one. A segment may hold spaces, so a backslash path runs to the end of the line.
+_SEGMENT = r"[^\\\r\n<>\"|?*]+"
 _WINDOWS_PATH = re.compile(
-    r"(?i)([A-Z]:\\(?:[^\\\r\n<>\"|?*]+\\)*[^\\\r\n<>\"|?*]+|\\\\[^\\\r\n]+\\[^\\\r\n]+)"
+    rf"(?i)[A-Z]:\\+(?:{_SEGMENT}\\+)*{_SEGMENT}"
+    # \\server\share\..., \\?\C:\... and \\?\UNC\server\share\...
+    rf"|(?<!\\)\\\\+(?:[?.]\\+)?{_SEGMENT}(?:\\+{_SEGMENT})+"
+)
+# The same drive path with forward slashes (Qt, Lua). It ends at a colon, which keeps ":12: message" of a Lua error,
+# and before the next drive letter. The lookbehind keeps "https://" out.
+_FORWARD_SEGMENT = r"(?:(?![A-Z]:[\\/])[^\\/:\r\n<>\"|?*])+"
+_WINDOWS_PATH_FORWARD = re.compile(
+    rf"(?i)(?<![A-Z0-9])[A-Z]:/+(?:{_FORWARD_SEGMENT}[\\/]+)*{_FORWARD_SEGMENT}"
 )
 _HOME_UNIX = re.compile(r"(?i)(/home/[^/\s]+|/Users/[^/\s]+)")
-_USERPROFILE = re.compile(r"(?i)\bUsers\\[^\\\r\n]+")
+_USERPROFILE = re.compile(r"(?i)\bUsers\\+[^\\\r\n]+")
 _TOKEN_LIKE = re.compile(
     r"(?i)\b(?:bearer\s+[a-z0-9._\-]+|ghp_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|"
     r"sk-[a-z0-9]{20,}|api[_-]?key\s*[:=]\s*['\"]?[a-z0-9._\-]{8,})"
@@ -27,6 +38,7 @@ def sanitize_text(value: str, *, max_len: int = 4000) -> str:
     if not text:
         return ""
     text = _WINDOWS_PATH.sub(_redact_path, text)
+    text = _WINDOWS_PATH_FORWARD.sub(_redact_path, text)
     text = _HOME_UNIX.sub("<home>", text)
     text = _USERPROFILE.sub("Users\\<user>", text)
     text = _TOKEN_LIKE.sub("<redacted-token>", text)

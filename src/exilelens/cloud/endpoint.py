@@ -65,7 +65,7 @@ def cloud_base_url() -> str | None:
         if network_disabled():
             return None
     except Exception:  # noqa: BLE001 - an unreadable kill switch must not enable networking
-        pass
+        return None
     if _frozen():
         return release_config_url()
     override = os.environ.get(ENV_OVERRIDE, "").strip()
