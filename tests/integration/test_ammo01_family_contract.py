@@ -130,8 +130,8 @@ def test_weapon_sensitivity_matches_pob_for_every_ammo_gem_and_never_collapses_a
                 responsive[name] += 1
         combined = row["pob_delta_pct"]["all"]
         if combined is not None and abs(combined) > 1e-6:
-            if row["delta_kind"] == "MEASURED_ZERO" or row["verdict"] in {"NO_CHANGE", "SIDEGRADE"}:
-                problems.append(f"{label}: PoB reports {combined:.2f}% but ExileLens says {row['delta_kind']}/{row['verdict']}")
+            if row["delta_kind"] == "MEASURED_ZERO" or not row["exilelens_delta_pct"]:
+                problems.append(f"{label}: PoB reports {combined:.2f}% but ExileLens says {row['delta_kind']}/{row['exilelens_delta_pct']}")
         elif row["delta_kind"] != "MEASURED_ZERO":
             problems.append(f"{label}: PoB reports no change but ExileLens says {row['delta_kind']}")
     for name, count in responsive.items():

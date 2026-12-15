@@ -47,7 +47,7 @@ from exilelens.items.offense_coverage import (
 from exilelens.items.ranking import rank_slot_comparisons
 from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import ItemClassification
-from exilelens.items.slots import ProductSlot, WEAPON_TYPES, pob_slot_to_product
+from exilelens.items.slots import ProductSlot, pob_slot_to_product
 from exilelens.items.socket_normalize import strip_socketed_modifiers
 from exilelens.items.stonefist_integration import (
     TransformResult,
@@ -408,7 +408,8 @@ def _evaluate_item_steps(
                 pob_parse.excluded_connectivity_risky_socket_count or 0,
             )
         raise NoCompatibleSlot("item has no compatible replacement slots in the loaded build")
-    # Detect two-hand weapon candidate that would auto-clear an equipped offhand.
+    # Detect two-hand weapon candidate that would auto-clear an equipped offhand
+    # (a shield, focus or quiver, or the second weapon of a dual wield).
     # This is a paired-slot change: equipping a two-hander in Weapon 1 removes
     # the offhand from Weapon 2. Ordinary Item Check only evaluates Weapon 1,
     # but the comparison delta includes the offhand loss. We flag this so the
@@ -418,13 +419,7 @@ def _evaluate_item_steps(
     paired_offhand_name = ""
     paired_offhand_physical_slot = ""
     paired_offhand_raw = ""
-    item_type = pob_parse.item.get("type")
-    is_two_hand = pob_parse.item.get("two_hand") or (item_type in WEAPON_TYPES and "twohand" in str(pob_parse.item.get("base_tags") or "").lower())
-    # Check for two-hand via base tags more reliably
-    base_tags = pob_parse.item.get("base_tags") or {}
-    if base_tags.get("twohand"):
-        is_two_hand = True
-    if is_two_hand and "Weapon 1" in compatible_slots:
+    if pob_parse.item.get("two_hand") and "Weapon 1" in compatible_slots:
         # Read current equipment to see if an offhand is equipped in Weapon 2
         try:
             equipment_payload = engine.get_equipment() or {}
@@ -437,17 +432,15 @@ def _evaluate_item_steps(
         }
         weapon2_entry = equipment_by_slot.get("Weapon 2")
         if weapon2_entry and weapon2_entry.get("equipped"):
-            offhand_type = weapon2_entry.get("type") or ""
-            if offhand_type in ("Shield", "Focus", "Quiver"):
-                # The logical Weapon 2 entry may be backed by Weapon 2 Swap.
-                # Keep that physical source so the measured candidate fingerprint
-                # can prove this exact active offhand was actually cleared.
-                paired_offhand_slot = "Weapon 2"
-                paired_offhand_physical_slot = str(weapon2_entry.get("physical_slot") or "Weapon 2")
-                paired_offhand_name = str(
-                    weapon2_entry.get("name") or weapon2_entry.get("base_name") or ""
-                ).strip()
-                paired_offhand_raw = str(weapon2_entry.get("raw") or "")
+            # The logical Weapon 2 entry may be backed by Weapon 2 Swap.
+            # Keep that physical source so the measured candidate fingerprint
+            # can prove this exact active offhand was actually cleared.
+            paired_offhand_slot = "Weapon 2"
+            paired_offhand_physical_slot = str(weapon2_entry.get("physical_slot") or "Weapon 2")
+            paired_offhand_name = str(
+                weapon2_entry.get("name") or weapon2_entry.get("base_name") or ""
+            ).strip()
+            paired_offhand_raw = str(weapon2_entry.get("raw") or "")
 
     if pob_parse.weapon_layout == "AMBIGUOUS_WEAPON_LAYOUT" and len([s for s in compatible_slots if s.startswith("Weapon")]) > 1:
         # Evaluate all weapon-compatible slots rather than failing.

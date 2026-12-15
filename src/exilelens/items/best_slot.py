@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from exilelens.items.evaluation_outcome import VERDICT_ORDER as OUTCOME_VERDICT_ORDER
-from exilelens.items.ranking import Verdict, _VERDICT_ORDER
+
+# The verdict names used before EvaluationOutcome, best first: only for comparisons stored without an outcome.
+_LEGACY_VERDICT_ORDER = {
+    name: position for position, name in enumerate((
+        "STRONG_UPGRADE", "CLEAR_UPGRADE", "OFFENSE_UPGRADE", "DEFENSE_UPGRADE", "SIDEGRADE", "NO_CHANGE", "TRADEOFF",
+        "UNRESOLVED", "DOWNGRADE", "STRONG_DOWNGRADE",
+    ))
+}
 
 
 def _guardrail_penalty(comparison: dict[str, Any]) -> int:
@@ -43,8 +50,7 @@ def _verdict_rank(comparison: dict[str, Any]) -> int:
     outcome = comparison.get("evaluation_outcome")
     if outcome:
         return OUTCOME_VERDICT_ORDER.get(str(outcome.get("verdict") or ""), 99)
-    # Legacy comparisons built without an outcome (older fixtures / callers).
-    return _VERDICT_ORDER.get(str(comparison.get("verdict") or Verdict.UNRESOLVED.value), 99)
+    return _LEGACY_VERDICT_ORDER.get(str(comparison.get("verdict") or "UNRESOLVED"), 99)
 
 
 def best_slot_sort_key(comparison: dict[str, Any]) -> tuple:

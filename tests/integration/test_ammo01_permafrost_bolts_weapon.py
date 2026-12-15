@@ -122,7 +122,7 @@ def test_stronger_crossbow_is_measured_on_the_fired_skill_not_a_false_measured_z
     offense = row["metric_profile"]["primary_offense"]
     assert offense["delta_kind"] == "MEASURED"
     assert row["evaluation_outcome"]["evaluation_quality"] == "FULL"
-    assert row["verdict"] == "OFFENSE_UPGRADE"
+    assert row["verdict"] == row["evaluation_outcome"]["verdict"] == "MEANINGFUL_UPGRADE"
 
 
 def test_resolved_effect_matches_what_a_player_gets_selecting_it_in_pob(real_pob_engine, tmp_path) -> None:
