@@ -7,7 +7,8 @@ to resolve per-slot equipment priorities from a build fingerprint.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, FrozenSet, List, Optional, Set
+from functools import lru_cache
+from typing import Dict, FrozenSet, List, Mapping, Optional, Set
 from collections import defaultdict
 
 from exilelens.filters.profiles import (
@@ -18,7 +19,7 @@ from exilelens.filters.profiles import (
     EquippedItemSummary,
     BuildFingerprint,
 )
-from exilelens.filters.verified_bases import audit_priorities
+from exilelens.filters.verified_bases import LazyTable, audit_priorities, native_class
 
 
 # ============================================================================
@@ -38,16 +39,22 @@ def _load_declared_base_tiers():
     return {cls: {base: BaseTier(tier) for base, tier in bases.items()} for cls, bases in data.items()}
 
 
-LEGACY_BASE_TIERS: Dict[str, Dict[str, BaseTier]] = _load_declared_base_tiers()
+LEGACY_BASE_TIERS: Mapping[str, Dict[str, BaseTier]] = LazyTable(_load_declared_base_tiers)
 
-# The declared tier table is data; every name/class pair is audited against the native registry.
-BASE_TIERS, CATALOG_AUDIT = audit_priorities(LEGACY_BASE_TIERS)
-# FILTER-08D: a curated label filed under the wrong NATIVE class (e.g. a buckler under "Shields") would serialise a Class condition
-# the game never matches; such entries are retired from the table and reported by the item-family audit.
-from exilelens.filters.verified_bases import native_class as _native_class  # noqa: E402
 
-RETIRED_MISFILED_TIERS = {f"{c}:{b}": t.value for c, d in BASE_TIERS.items() for b, t in d.items() if _native_class(b) != c}
-BASE_TIERS = {c: {b: t for b, t in d.items() if _native_class(b) == c} for c, d in BASE_TIERS.items()}
+@lru_cache(maxsize=1)
+def _audited_base_tiers() -> tuple[dict, dict, dict]:
+    """(BASE_TIERS, CATALOG_AUDIT, RETIRED_MISFILED_TIERS): the declared table with every name/class pair audited against the registry."""
+    tiers, audit = audit_priorities(LEGACY_BASE_TIERS)
+    # FILTER-08D: a curated label filed under the wrong NATIVE class (e.g. a buckler under "Shields") would serialise a Class condition
+    # the game never matches; such entries are retired from the table and reported by the item-family audit.
+    retired = {f"{c}:{b}": t.value for c, d in tiers.items() for b, t in d.items() if native_class(b) != c}
+    return {c: {b: t for b, t in d.items() if native_class(b) == c} for c, d in tiers.items()}, audit, retired
+
+
+BASE_TIERS: Mapping[str, Dict[str, BaseTier]] = LazyTable(lambda: _audited_base_tiers()[0])
+CATALOG_AUDIT: Mapping = LazyTable(lambda: _audited_base_tiers()[1])
+RETIRED_MISFILED_TIERS: Mapping[str, str] = LazyTable(lambda: _audited_base_tiers()[2])
 
 
 # ============================================================================

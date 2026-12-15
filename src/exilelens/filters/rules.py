@@ -84,6 +84,10 @@ _PURE_LAYERS = (("armour", "ARMOUR", "BaseArmour", "Armour"), ("evasion", "EVASI
 # Matrix rows whose drops must not show on the minimap at all. Gold piles get a minimap icon from the game itself, so a rule without
 # MinimapIcon still shows one (owner report 2026-12-08, after the icon was dropped from the Gold rule); MinimapIcon -1 removes it.
 _NO_GAME_MINIMAP_ICON_ROWS = frozenset({"currency_gold"})
+# Class-wide rows: their Hide names no base, so without a rarity limit it would also take a Unique whose base the registry does not know
+# (the Uniques rule lists known bases only). With the limit such an item falls through to SAFETY and is shown.
+_KEEP_UNIQUES_ROWS = frozenset({"charms_top", "charms_other", "flasks_top", "flasks_other", "waystones_near_area", "waystones_far_below_area",
+                                "waystones_t11_14", "waystones_t15_16"})
 _HIDDEN_LABEL = ("\tSetFontSize 18", "\tSetTextColor 100 105 105 180", "\tSetBackgroundColor 20 22 22 40")
 
 
@@ -265,6 +269,8 @@ class RuleGenerator:
             hide = state == "HIDE"
             for rarity, part in (((None, body),) if hide else _rarity_parts(body, role)):
                 lines = ["Hide" if hide else "Show", *(widen_shield_class_line(line) for line in part)]
+                if hide and row in _KEEP_UNIQUES_ROWS:
+                    lines.append("\tRarity <= Rare")
                 if area:
                     lines.append(f"\t{area}")
                 suffix = "" if area is None else (" [campaign]" if "<=" in area else " [maps]")

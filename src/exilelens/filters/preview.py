@@ -1,6 +1,7 @@
 """First-match ground label simulation using the generated filter rules."""
 from __future__ import annotations
 
+import operator
 import shlex
 from dataclasses import dataclass
 from functools import lru_cache
@@ -124,6 +125,10 @@ def _parsed_rule(lines: tuple[str, ...]):
     return action, conditions
 
 
+RARITY_ORDER = ("Normal", "Magic", "Rare", "Unique")
+_COMPARE = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt, "=": operator.eq}
+
+
 def _matches_condition(line: str, item: PreviewItem) -> bool:
     parts = _split(line)
     if not parts:
@@ -137,6 +142,10 @@ def _matches_condition(line: str, item: PreviewItem) -> bool:
         condition = BaseCondition.parse(line)
         return condition is not None and condition.matches(item.base_type or item.name)   # currency / bases without a separate base
     if key == "Rarity":
+        if len(values) == 2 and values[0] in _COMPARE:
+            ranks = [rarity.casefold() for rarity in RARITY_ORDER]
+            actual, target = item.rarity.casefold(), values[1].casefold()
+            return actual in ranks and target in ranks and _COMPARE[values[0]](ranks.index(actual), ranks.index(target))
         return item.rarity.casefold() in (value.casefold() for value in values)
     if key in {"Corrupted", "Mirrored"}:
         return bool(values) and getattr(item, key.lower()) == (values[0].lower() == "true")
@@ -149,12 +158,10 @@ def _matches_condition(line: str, item: PreviewItem) -> bool:
     }
     if key in numeric and values:
         try:
-            op, target = (values[0], int(values[1])) if values[0] in {">=", "<=", ">", "<", "="} else ("=", int(values[0]))
+            op, target = (values[0], int(values[1])) if values[0] in _COMPARE else ("=", int(values[0]))
         except (IndexError, ValueError):
             return False
-        actual = numeric[key]
-        return {">=": actual >= target, "<=": actual <= target, ">": actual > target,
-                "<": actual < target, "=": actual == target}[op]
+        return _COMPARE[op](numeric[key], target)
     return False
 
 

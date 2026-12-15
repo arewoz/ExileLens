@@ -2,8 +2,33 @@
 from __future__ import annotations
 
 import json
-from functools import lru_cache
+from collections.abc import Callable, Iterator, Mapping
+from functools import cached_property, lru_cache
 from pathlib import Path
+
+
+class LazyTable(Mapping):
+    """A read-only table computed on first use. Tables derived from the registry must not load it while a module is imported: a damaged
+    file would then stop the Filters page from opening instead of being explained on it. A failed load is not kept, so a repaired file works."""
+
+    def __init__(self, load: Callable[[], Mapping]):
+        self._load = load
+
+    @cached_property
+    def _table(self) -> Mapping:
+        return self._load()
+
+    def __getitem__(self, key):
+        return self._table[key]
+
+    def __iter__(self) -> Iterator:
+        return iter(self._table)
+
+    def __len__(self) -> int:
+        return len(self._table)
+
+    def __repr__(self) -> str:
+        return repr(self._table)
 
 
 DATA_FILE = Path(__file__).with_name("data") / "poe2_bases.json"
@@ -41,18 +66,15 @@ def raw_special_names() -> frozenset[str]:
 
 def _legal_special_bases() -> dict[str, str]:
     """Declared special names that the native registry establishes as ground bases, with their REAL native class. An unreadable registry
-    yields no legal special name at all (fail closed)."""
+    raises (fail closed)."""
     from exilelens.filters import native_bases
-    try:
-        registry = native_bases.load_registry()
-    except (OSError, ValueError, KeyError, TypeError):
-        return {}
+    registry = native_bases.load_registry()
     return {name: registry[name].native_class for name in sorted(_DECLARED_SPECIAL_BASES)
             if name in registry and registry[name].ground_valid}
 
 
 # Every special (non-equipment) name a BaseType condition may legally carry, with the class it needs (registry-established only).
-SPECIAL_BASES = _legal_special_bases()
+SPECIAL_BASES: Mapping[str, str] = LazyTable(_legal_special_bases)
 
 # PoB's item types are singular; filter Class conditions use these names.
 FILTER_TO_POB_CLASS = {
@@ -131,7 +153,7 @@ def _ground_names() -> frozenset[str]:
     native_bases.load_registry()   # raises on a missing or malformed registry: no registry, no bases
     pinned = json.loads(DATA_FILE.read_text(encoding="utf-8")).get("pob_commit")
     if native_bases.registry_meta().get("pob_commit") != pinned:
-        raise ValueError("native ground-base registry was built for another PoB2 commit; rebuild it (scripts/filter_native_registry.py)")
+        raise native_bases.RegistryUnavailable("built for another PoB2 commit; rebuild it with scripts/filter_native_registry.py")
     return native_bases.ground_bases()
 
 

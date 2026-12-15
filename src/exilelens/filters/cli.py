@@ -18,6 +18,7 @@ from exilelens.filters.priorities import SlotPriorityResolver
 from exilelens.filters.rules import RuleGenerator
 from exilelens.filters.serialize import FilterSerializer, create_metadata_from_fingerprint
 from exilelens.filters.profiles import FilterProfile, FilterProfileName, FilterThemeName, get_profile, get_profile_with_theme, get_all_themes
+from exilelens.filters.rule_ir import gate
 from exilelens.filters.validation import validate_all
 
 
@@ -207,6 +208,8 @@ def main() -> int:
         if args.verbose:
             print("Running static validation...")
         validation_result = validate_all(filter_text)
+        for finding in gate(rules):
+            validation_result.add_error(finding.describe())
         if not validation_result.passed:
             print("VALIDATION FAILED:", file=sys.stderr)
             for err in validation_result.errors:

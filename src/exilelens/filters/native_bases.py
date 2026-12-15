@@ -109,23 +109,42 @@ def _entry_from_json(name: str, raw: dict) -> Entry:
                  raw.get("drop_level"), raw.get("note", ""), raw.get("real_name"))
 
 
+class RegistryUnavailable(ValueError):
+    """The registry file is missing, damaged or built for other data: no base name can be written, so no filter can be generated."""
+
+    def __init__(self, reason: str):
+        super().__init__(f"The item base list of the filter generator cannot be used ({REGISTRY_FILE.name}: {reason}).")
+
+
+def _read_registry() -> dict:
+    try:
+        data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RegistryUnavailable("file missing" if isinstance(exc, FileNotFoundError) else f"unreadable, {exc}") from exc
+    if not isinstance(data, dict):
+        raise RegistryUnavailable("not a registry")
+    return data
+
+
 @lru_cache(maxsize=1)
 def registry_meta() -> dict:
-    data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
-    return {k: v for k, v in data.items() if k != "entries"}
+    return {k: v for k, v in _read_registry().items() if k != "entries"}
 
 
 @lru_cache(maxsize=1)
 def load_registry() -> dict[str, Entry]:
     """Fail closed: an unreadable or malformed registry means no name is ground-valid (generation then refuses), never 'everything is'."""
-    data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
+    data = _read_registry()
     entries = data.get("entries")
     if not isinstance(entries, dict) or not data.get("registry_version") or not data.get("pob_commit"):
-        raise ValueError("native ground-base registry is incomplete")
-    out = {name: _entry_from_json(name, raw) for name, raw in entries.items()}
+        raise RegistryUnavailable("incomplete")
+    try:
+        out = {name: _entry_from_json(name, raw) for name, raw in entries.items()}
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise RegistryUnavailable(f"malformed entry, {type(exc).__name__}: {exc}") from exc
     bad = [n for n, e in out.items() if e.ground_valid and not e.native_class]
     if bad:
-        raise ValueError(f"ground-valid registry entries without a native class: {bad[:5]}")
+        raise RegistryUnavailable(f"ground-valid entries without a native class: {bad[:5]}")
     return out
 
 
