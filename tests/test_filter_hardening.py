@@ -46,6 +46,15 @@ def test_unique_on_an_unknown_base_is_shown(general, level, item_class):
                 assert not decision.hidden, (area, tier, quality, decision.rule_name)
 
 
+def test_class_wide_hides_stay_one_rule_with_a_rarity_list(general):
+    """`Rarity Normal Magic Rare` is the form the generator already emits; an operator in the file would be new to the game client."""
+    for level, count in zip(LEVELS, (0, 1, 2, 6, 12)):
+        rules = [r for r in general[level].rules if r.state == "HIDE" and r.row.startswith(("charms_", "flasks_", "waystones_"))]
+        assert len(rules) == len({r.name for r in rules}) == count
+        assert all(r.lines.count("\tRarity Normal Magic Rare") == 1 for r in rules)
+        assert "Rarity <" not in general[level].text and "Rarity >" not in general[level].text
+
+
 def test_ordinary_flasks_and_charms_keep_their_decision(general):
     for item_class, base in (("Charms", "Ruby Charm"), ("Flasks", "Ultimate Life Flask")):
         for rarity in ("Normal", "Magic"):
@@ -138,7 +147,8 @@ def _rule(name, *lines, **meta):
 def test_gate_names_a_hide_that_takes_rare_and_unique():
     broad = _rule("broad", "Hide", 'Class "Charms"')
     assert [(f.kind, f.rule) for f in rule_ir.gate([broad])] == [("HIDE_TOO_BROAD", "broad")]
-    assert rule_ir.gate([_rule("ok", "Hide", 'Class "Charms"', "Rarity <= Rare")]) == []
+    for limit in ("Rarity Normal Magic Rare", "Rarity <= Rare"):
+        assert rule_ir.gate([_rule("ok", "Hide", 'Class "Charms"', limit)]) == []
     # an earlier Show that takes every unique leaves the Hide nothing unique to hide
     assert rule_ir.gate([_rule("uniques", "Show", "Rarity Unique"), broad]) == []
 
