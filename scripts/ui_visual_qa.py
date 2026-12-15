@@ -332,7 +332,6 @@ class Harness:
 
     # --- rendering ----------------------------------------------------------------------------
     def shot(self, name: str, size: tuple[int, int], out: Path, *, frame: bool = True, page: str | None = None) -> Path:
-        from PySide6.QtCore import QTimer
 
         if page:
             self.window.navigate(page)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Iterable
 
 from exilelens.tree.models import NodeType, PassiveTreeSnapshot, TreeNode
 

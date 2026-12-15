@@ -9,13 +9,12 @@ from dataclasses import replace
 
 import pytest
 
-from exilelens.app.build_state import BuildState
 from exilelens.app.settings import AppSettings
 from exilelens.build_source import read_build_source
 from exilelens.build_sources import BuildSourceKind, BuildSourceRef
 from exilelens.cloud import entitlement
 from exilelens.app.updates import trust
-from tests.test_perf01_async_build_load import controller_and_engine, _pump, _write_build
+from tests.test_perf01_async_build_load import controller_and_engine, _pump, _write_build  # noqa: F401 (pytest fixture)
 
 pytestmark = pytest.mark.itemcheck
 

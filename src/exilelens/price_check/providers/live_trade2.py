@@ -60,7 +60,6 @@ from exilelens.price_check.hypothesis_discovery import (
 )
 from exilelens.price_check.market_drivers import (
     HypothesisSource,
-    build_auto_hypothesis,
     estimate_state_for,
 )
 from exilelens.price_check.market_signatures import (

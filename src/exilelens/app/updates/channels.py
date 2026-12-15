@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from exilelens.app.updates.version import ExileLensVersion, Release
+from exilelens.app.updates.version import Release
 
 
 class UpdateChannel(str, Enum):

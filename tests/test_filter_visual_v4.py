@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import itertools
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -22,7 +21,7 @@ from exilelens.filters.profiles import BaseTier, FilterThemeName
 from exilelens.filters.rule_ir import to_ir
 from exilelens.filters.style_system import (ALWAYS_SOUND_ROLES, BEAM_POLICY, DIVINE_EFFECT, GRADES, HERO_RED, HIDDEN_DROP_SOUND, LEVEL_POLICY,
                                             PERSISTENT, ROLE_DESIGNS, SOUND_POLICY, SOUND_WORDS, TEMP, TIER_LEVELS, TREATMENTS,
-                                            WHITE_RED_TEXT_FLOOR, _luminance, _rgb, _to_hls, beam_for, contrast, native_style)
+                                            WHITE_RED_TEXT_FLOOR, _luminance, _to_hls, beam_for, contrast, native_style)
 from exilelens.filters.validation import validate_all, validate_syntax
 from exilelens.filters.verified_bases import COMMUNITY_SPECIAL_BASES, PINNED_SPECIAL_BASES, SPECIAL_BASES
 from exilelens.filters.visual_audit import audit_scene, from_style, measure, natives_from_rules

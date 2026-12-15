@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -27,7 +26,7 @@ from exilelens.ui import theme
 from exilelens.ui.components import ElidedLabel, ExperimentalBadge, StatusDot
 from exilelens.ui.dashboard_widgets import set_property
 from exilelens.ui.status_model import AppStatus, derive_status
-from exilelens.ui.ui_icons import apply_button_icon, outline_icon
+from exilelens.ui.ui_icons import apply_button_icon
 
 #: (page id, visible label, outline icon for the compact rail)
 NavItem = tuple[str, str, str]
@@ -383,7 +382,6 @@ class StatusRail(QWidget):
         links = QVBoxLayout()
         links.setContentsMargins(0, 0, 0, 0)
         links.setSpacing(1)
-        ui_scale = float(getattr(settings, "ui_scale", 1.0) or 1.0)
         self._link_separator = QFrame()
         self._link_separator.setObjectName("railDivider")
         self._link_separator.setFixedHeight(1)

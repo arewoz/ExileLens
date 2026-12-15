@@ -255,7 +255,6 @@ def test_supporter_zone_is_always_present_even_when_updates_are_unavailable(harn
 
 # --------------------------------------------------------------------------------------------- the rail's Support link
 def test_rail_support_opens_settings_at_the_supporter_zone_and_opens_nothing_external(harness, monkeypatch) -> None:
-    from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
 
     opened = []
@@ -620,7 +619,7 @@ def test_pob_actions_reach_the_same_behaviour_the_removed_advanced_controls_had(
     build.write_text("<PathOfBuilding2/>", encoding="utf-8")
     monkeypatch.setattr("exilelens.ui.setup_dialog.pick_build_file", lambda current, **_: str(build))
     monkeypatch.setattr(controller, "engine_status", lambda: "ready")
-    monkeypatch.setattr(QWidget_warning := "PySide6.QtWidgets.QMessageBox.warning", lambda *a, **k: calls.append("warned"))
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.warning", lambda *a, **k: calls.append("warned"))
     calls.clear()
     page._change_build_btn.click()
     assert calls[0] == ("change_build", str(build))

@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication
 
 import exilelens.tree.mutations as tree_mutations
 from exilelens.app.build_cache import BuildCache
-from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BaselineState, BuildInfo, BuildState
+from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BuildInfo, BuildState
 from exilelens.app.controller import EvaluationController, EvaluationRequest
 from exilelens.app.settings import AppSettings
 from exilelens.build_source import BuildSource, read_build_source

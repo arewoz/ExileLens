@@ -11,8 +11,6 @@ from exilelens.gear.models import (
     GearOptimizationProgress,
     GearOptimizationRequest,
     GearOptimizationResult,
-    GearSearchPreset,
-    PoolState,
 )
 from exilelens.gear.optimizer import optimize_plans
 from exilelens.gear.registry import CandidatePoolRegistry

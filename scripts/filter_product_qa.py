@@ -24,7 +24,6 @@ def main():
     from qa_states import STATE_REGISTRY
     from exilelens.filters.build_needs import BuildNeedsSnapshot
     from exilelens.filters.intel_status import IntelState
-    from tests.test_r1_analyze_build_ui import realistic_analysis
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QScrollArea

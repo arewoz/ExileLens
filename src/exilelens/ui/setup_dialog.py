@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 
-from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 
 def pick_build_file(current: str = "", *, pob_path: str = "") -> str:

@@ -4,7 +4,6 @@ Run with:  python -m pytest tests/test_filter08c_dashboard.py -m ""
 """
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,7 +13,6 @@ pytest.importorskip("PySide6")
 
 from exilelens.filters.install import get_installed_filter_info, install_test_filter
 from exilelens.filters.intel_fixtures import synthetic_analysis
-from exilelens.filters.profiles import BaseTier, DefenseLayer
 
 BUILD_PATH = "C:/builds/spark.xml"
 

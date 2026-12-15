@@ -28,7 +28,7 @@ from exilelens.filters import profile_policy as pp
 from exilelens.filters.base_match import base_line
 from exilelens.filters.currency_tiers import TIERS as CURRENCY_TIERS
 from exilelens.filters.decision import DecisionEvidence, MarketContext, evidence_for_rule
-from exilelens.filters.priorities import BASE_TIERS, SKILL_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES, get_weapon_classes_for_skill
+from exilelens.filters.priorities import SKILL_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES, get_weapon_classes_for_skill
 from exilelens.filters.rule_pruning import drop_unmatchable
 from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfile, FilterTheme, ProductSlot, SlotPriority, get_theme
 from exilelens.filters.style_system import HIDDEN_DROP_SOUND, RARITIES, RARITY_TEXT_ROLES, native_style

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ctypes
 import sys
-from ctypes import wintypes
 
 user32 = ctypes.windll.user32 if sys.platform == "win32" else None
 

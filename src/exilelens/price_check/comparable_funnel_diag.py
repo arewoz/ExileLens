@@ -8,10 +8,9 @@ from typing import Any, Iterable
 from exilelens.items.metadata import parse_lightweight_metadata
 from exilelens.items.raw_input import RawItemInput
 from exilelens.price_check.comparable_features import FAMILY_MATCH_THRESHOLD, ModImportance
-from exilelens.price_check.comparable_pricing import OutlierFilter, PriceNormalizer, build_band_estimate
+from exilelens.price_check.comparable_pricing import OutlierFilter, PriceNormalizer
 from exilelens.price_check.comparable_query import (
     ComparableSearchQuery,
-    RelaxationTier,
     build_search_query,
     listing_similarity_score,
     required_important_matches,

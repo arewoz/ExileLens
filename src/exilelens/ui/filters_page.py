@@ -12,21 +12,20 @@ from time import sleep
 
 from PySide6.QtCore import QObject, QTimer, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel,
                                QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from exilelens.app.controller import EvaluationController
 from exilelens.app.settings import AppSettings
 from exilelens.filters.build_needs import BuildNeedsSnapshot, Coverage
-from exilelens.filters.fingerprint import BuildFingerprintExtractor
 from exilelens.filters.install import get_installed_filter_info, install_test_filter, open_filter_folder
 from exilelens.filters.intel_generate import EQUIPMENT_CATALOG, filter_body_sha256, generate as generate_filter, unsettled_note
 from exilelens.filters.intel_status import IntelState, describe, is_build_analysis, is_current
 from exilelens.filters.native_bases import RegistryUnavailable
 from exilelens.filters.preview import preview_decision, preview_scene_items, visible_preview_entries
-from exilelens.filters.scene_pool import CAMPAIGN_SCENE, RANDOM_SCENE, campaign_scene_area, campaign_scene_items, pool_size, random_scene_items
+from exilelens.filters.scene_pool import CAMPAIGN_SCENE, RANDOM_SCENE, campaign_scene_area, campaign_scene_items, random_scene_items
 from exilelens.filters.profiles import PROFILE_INTENT as PROFILE_INTENT_TEXT
-from exilelens.filters.profiles import FilterProfileName, FilterThemeName, get_profile_with_theme
+from exilelens.filters.profiles import FilterProfileName, FilterThemeName
 from exilelens.filters.style_system import native_style
 from exilelens.platform.windows.poe2_paths import find_poe2_filter_directory, verify_poe2_filter_directory
 from exilelens.ui import theme

@@ -119,7 +119,7 @@ _maybe_write_whats_new_report()
 _maybe_write_filter_report()
 _maybe_defer_to_updater()
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from exilelens.app.build_state import BUILD_LOAD_SUPERSEDED, BuildState
@@ -147,7 +147,6 @@ from exilelens.app.modules.registry import FeatureModule, is_enabled
 from exilelens.app.build_cache import BuildCache
 from exilelens.app.legacy_migration import migrate_character_build
 from exilelens.app.settings import (
-    AppSettings,
     acknowledge_input_notice,
     input_notice_required,
     known_market_league,

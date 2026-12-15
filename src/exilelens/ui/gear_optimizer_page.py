@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from exilelens.app.build_state import BuildState
 from exilelens.app.controller import EvaluationController
-from exilelens.gear.models import GearSearchPreset, PlanConstraint
+from exilelens.gear.models import GearSearchPreset
 from exilelens.gear.slots import GEAR_OPTIMIZER_SLOTS, GEAR_SLOT_LABELS
 
 

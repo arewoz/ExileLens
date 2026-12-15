@@ -9,12 +9,9 @@ from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QMoveEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
-    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -26,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from exilelens.branding import app_icon, window_title
-from exilelens.app.settings import AppSettings, save_settings
+from exilelens.app.settings import AppSettings
 from exilelens.config import PobConfig, validate_pob_path
 from exilelens.pob_discovery import detect_common_pob_installation
 from exilelens.engine import Engine

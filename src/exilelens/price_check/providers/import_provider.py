@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Any
 
 from exilelens.market.sources import ImportedCandidateSource
 from exilelens.price_check.comparable_engine import ComparableMarketEngine, CorpusListing, comparable_listing_from_row

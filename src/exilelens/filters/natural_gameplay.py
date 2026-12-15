@@ -15,7 +15,6 @@ from exilelens.filters.intel_generate import generate
 from exilelens.filters.opportunity import BuildOpportunityModel
 from exilelens.filters.opportunity_lanes import decide
 from exilelens.filters.preview import preview_decision
-from exilelens.filters.profiles import PROFILES
 
 CORPUS = Path(__file__).parent / "test_fixtures" / "natural_gameplay" / "corpus.json"
 BUILDS = Path(__file__).parent / "test_fixtures" / "builds"

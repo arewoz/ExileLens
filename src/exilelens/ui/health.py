@@ -14,7 +14,7 @@ and never "Path of Building is not running".
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 OK = "ok"
 WARN = "warn"

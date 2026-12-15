@@ -140,7 +140,6 @@ def validate_and_write_manifest(args: Namespace) -> dict[str, object]:
         sources[packaged.replace("/", "\\").lower()] = _resolve(source)
 
     updater_built = _resolve(args.updater_built) if getattr(args, "updater_built", None) else None
-    updater_staged = dist_root / UPDATER_REL
     binaries: list[dict[str, object]] = []
     failures: list[str] = []
     for packaged_file in sorted(path for path in dist_root.rglob("*") if path.is_file() and path.suffix.lower() in NATIVE_SUFFIXES):

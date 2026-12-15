@@ -917,7 +917,6 @@ class PriceCheckFeature(QObject):
         anchor = copy_anchor_screen_px or get_cursor_pos_physical()
         if anchor is not None and not (anchor[0] == 0 and anchor[1] == 0):
             self._items.remember_request_anchor(request_id, anchor)
-        session = self.price_check_capture.active_session
         start_sequence = sequence_before
         if start_sequence is None:
             stored = self.price_check_capture.completed_sequences.get(request_id)

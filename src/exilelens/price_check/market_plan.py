@@ -33,12 +33,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from exilelens.price_check.base_value import (
     BaseValueProfile,
-    CraftingMode,
-    build_base_profile,
 )
 from exilelens.price_check.desirability import DesirabilityResult, classify_with_base
 from exilelens.price_check.market_drivers import canonical_search_min

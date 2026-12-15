@@ -14,7 +14,6 @@ if sys.platform != "win32":
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from exilelens.app import controller as controller_module
 from exilelens.app import controller_build
 from exilelens.app.build_cache import BuildCache
 from exilelens.app.build_state import BaselineState, BuildInfo, BuildState

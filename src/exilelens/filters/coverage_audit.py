@@ -16,7 +16,7 @@ from exilelens.filters import affix_pools as pools
 from exilelens.filters import skill_facts
 from exilelens.filters.data_drift import GENERATOR_SCHEMA
 from exilelens.filters.opportunity import ROLE_BY_CLASS
-from exilelens.filters.priorities import BASE_TIERS, CATALOG_AUDIT, RETIRED_MISFILED_TIERS, EXTENDED_OFFHAND_CLASSES, EXTENDED_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES
+from exilelens.filters.priorities import BASE_TIERS, CATALOG_AUDIT, RETIRED_MISFILED_TIERS, EXTENDED_OFFHAND_CLASSES, EXTENDED_WEAPON_CLASSES
 from exilelens.filters.verified_bases import FILTER_TO_POB_CLASS, native_class
 
 CATALOG_FILE = Path(__file__).with_name("data") / "poe2_item_catalog.json"

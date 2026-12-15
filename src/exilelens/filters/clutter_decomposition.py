@@ -20,7 +20,7 @@ Recall side: items the legacy filter shows and the build-aware filter hides are 
 """
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from typing import Sequence
 

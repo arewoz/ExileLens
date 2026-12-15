@@ -25,7 +25,6 @@ from exilelens.market.models import (
     MarketSearchProgress,
     MarketSearchRequest,
     MarketSearchResult,
-    SearchDepth,
 )
 from exilelens.market.pareto import compute_pareto_frontier
 from exilelens.market.prefilter import prefilter_candidates

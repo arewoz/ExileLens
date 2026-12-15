@@ -16,7 +16,7 @@ from exilelens.diagnostics.events import (
     event_buffer,
     record_event,
 )
-from exilelens.diagnostics.sanitize import sanitize_text, sanitize_value
+from exilelens.diagnostics.sanitize import sanitize_text
 from exilelens.diagnostics.summary import build_extended_summary
 
 

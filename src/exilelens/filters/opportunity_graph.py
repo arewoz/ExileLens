@@ -14,16 +14,15 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Iterable, Mapping
 
 from exilelens.filters import affix_pools as pools
-from exilelens.filters import skill_facts
 from exilelens.filters.build_needs import BuildNeedsSnapshot, Relevance
 from exilelens.filters.data_drift import GENERATOR_SCHEMA
 from exilelens.filters.opportunity import ROLE_BY_CLASS, ROLE_CATEGORIES, BuildOpportunityModel, _MAINTENANCE_PROBES, _shared_layers
-from exilelens.filters.priorities import EXTENDED_WEAPON_CLASSES, SKILL_WEAPON_CLASSES
+from exilelens.filters.priorities import SKILL_WEAPON_CLASSES
 from exilelens.filters.verified_bases import load_base_properties, native_class
 
 GRAPH_SCHEMA = 1

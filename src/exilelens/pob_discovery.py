@@ -23,7 +23,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from exilelens.config import (
-    _POB_INSTALL_DIRECTORY_NAMES,
     _is_discoverable_pob2,
     detect_pob_identity,
     pob_installation_candidates,

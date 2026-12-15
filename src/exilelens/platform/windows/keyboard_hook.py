@@ -5,10 +5,9 @@ import logging
 import sys
 from ctypes import wintypes
 
-from PySide6.QtCore import QAbstractNativeEventFilter, QObject, Qt, Signal
+from PySide6.QtCore import QAbstractNativeEventFilter, QObject, Signal
 from PySide6.QtWidgets import QApplication
 
-from exilelens.platform.windows.foreground_info import is_poe_foreground
 from exilelens.platform.windows.hotkey_binding import HotkeyBinding, HotkeyValidationError
 from exilelens.platform.windows.low_level_keyboard import LowLevelKeyboardHook
 

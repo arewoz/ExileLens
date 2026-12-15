@@ -11,7 +11,6 @@ from exilelens.price_check.live_acquisition import live_trade2_strict_mode
 from exilelens.price_check.market_policy import is_live_market_enabled
 from exilelens.price_check.models import (
     CompiledPriceCheckRequest,
-    LeagueContext,
     LiveSearchState,
     PriceCheckDiagnostics,
     PriceCheckRequest,

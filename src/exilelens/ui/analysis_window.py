@@ -16,7 +16,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -678,8 +677,7 @@ class AnalysisWindow(ColumnPage):
     def _priorities_html(self) -> str:
         """The Overview: what changed, build health, stat priorities, stat focus, coverage. Details stay behind the toggle."""
         view = self._view
-        muted, text, good, warn = theme.TEXT_MUTED, theme.TEXT, theme.OK, theme.WARN
-        tones = {"warn": warn, "ok": good, "neutral": text, "muted": muted}
+        muted, text, good = theme.TEXT_MUTED, theme.TEXT, theme.OK
         out: list[str] = []
         if view.get("changes"):
             out.append(self._heading("WHAT CHANGED", "since your previous analysis"))

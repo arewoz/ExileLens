@@ -634,7 +634,6 @@ class TreeCoachViewModel:
         pres = self.presentation(node_id)
         if pres is None or self.snapshot is None:
             return None
-        node = self.snapshot.node(int(node_id))
         ev = self.evaluations.get(int(node_id)) or {}
         metrics = ev.get("metrics") or {}
 

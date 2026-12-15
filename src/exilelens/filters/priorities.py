@@ -6,17 +6,14 @@ to resolve per-slot equipment priorities from a build fingerprint.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Dict, FrozenSet, List, Mapping, Optional, Set
-from collections import defaultdict
+from typing import Dict, List, Mapping, Set
 
 from exilelens.filters.profiles import (
     BaseTier,
     DefenseLayer,
     ProductSlot,
     SlotPriority,
-    EquippedItemSummary,
     BuildFingerprint,
 )
 from exilelens.filters.verified_bases import LazyTable, audit_priorities, native_class
@@ -66,7 +63,7 @@ SKILL_WEAPON_CLASSES: Dict[str, List[str]] = {
     "Lightning Arrow": ["Bows", "Quivers"],
     "Tornado Shot": ["Bows", "Quivers"],
     "Rain of Arrows": ["Bows", "Quivers"],
-    "Barrage": ["Bows", "Quivers"],
+    "Barrage": ["Bows", "Crossbows"],
     "Ice Shot": ["Bows", "Quivers"],
     "Toxic Rain": ["Bows", "Quivers"],
     "Siege Ballista": ["Bows", "Quivers"],
@@ -92,19 +89,14 @@ SKILL_WEAPON_CLASSES: Dict[str, List[str]] = {
 
     # In PoE2: Quarterstaves are Dex/Int martial weapons
     # Melee skills use Quarterstaves and Two Hand Maces
-    "Earthquake": ["Quarterstaves", "Two Hand Maces"],
-    "Sunder": ["Quarterstaves", "Two Hand Maces"],
-    "Shield Charge": ["Quarterstaves", "Two Hand Maces", "Shields"],
-    "Leap Slam": ["Quarterstaves", "Two Hand Maces"],
-
-    # Melee attack skills
-    "Dual Strike": ["One Hand Maces", "Swords", "Axes"],
     "Earthquake": ["Two Hand Maces", "Quarterstaves"],
     "Sunder": ["Two Hand Maces", "Quarterstaves"],
     "Shield Charge": ["One Hand Maces", "Swords", "Axes", "Shields"],
     "Leap Slam": ["One Hand Maces", "Axes", "Two Hand Maces", "Quarterstaves"],
+
+    # Melee attack skills
+    "Dual Strike": ["One Hand Maces", "Swords", "Axes"],
     "Power Siphon": ["Wands", "Sceptres"],
-    "Barrage": ["Bows", "Crossbows"],
 
     # Minion skills (generic weapon)
     "Raise Zombie": ["Any"],

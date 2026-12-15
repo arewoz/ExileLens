@@ -49,7 +49,7 @@ def test_dashboard_window_uses_the_app_window_policy() -> None:
     from exilelens.app.controller import EvaluationController
     from exilelens.ui.dashboard_window import DashboardWindow
 
-    app = _app()
+    _qt_app = _app()
     settings = AppSettings()
     controller = EvaluationController(settings)
     try:

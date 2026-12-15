@@ -21,7 +21,6 @@ import shlex
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import Callable, Iterable, Sequence
 
 from exilelens.filters.base_match import BaseCondition, BaseMatch
