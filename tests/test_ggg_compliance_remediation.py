@@ -328,6 +328,22 @@ def test_the_input_notice_is_required_until_the_current_version_was_confirmed() 
     assert AppSettings.from_dict(confirmed.to_dict()).input_notice_version == INPUT_NOTICE_VERSION
 
 
+@pytest.mark.parametrize("stored", [
+    {"schema_version": 25, "passive_clipboard_capture": False, "input_notice_version": 1},  # 1.1.2-1.1.4: turned on by schema 26
+    {"schema_version": 26, "passive_clipboard_capture": True, "input_notice_version": 1},   # 1.1.5-1.1.6
+])
+def test_a_profile_that_confirmed_the_first_notice_sees_the_corrected_one_once(stored, tmp_path, monkeypatch) -> None:
+    """Notice 1 said an item is read only on request, while automatic checks of copied items were on (APP-08)."""
+    from exilelens.app import settings as module
+
+    monkeypatch.setattr(module, "settings_path", lambda: tmp_path / "settings.json")
+    settings = AppSettings.from_dict(stored)
+    assert settings.passive_clipboard_capture is True
+    assert input_notice_required(settings)
+    module.acknowledge_input_notice(settings)
+    assert not input_notice_required(module.load_settings())
+
+
 def test_nothing_that_reads_input_starts_before_the_notice_was_confirmed() -> None:
     """Source contract of the app shell: the hook, the shortcuts and the clipboard listener start only through
     _set_item_check_active, and startup reaches it only through the confirmation step."""
@@ -342,6 +358,38 @@ def test_nothing_that_reads_input_starts_before_the_notice_was_confirmed() -> No
     confirm = inspect.getsource(Application._confirm_input_notice)
     assert confirm.index("self._user_quit()") < confirm.index("acknowledge_input_notice(") < confirm.index(
         "self._begin_item_check_session()")
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_automatic_checks_wait_for_the_answer_to_the_new_notice(confirmed, tmp_path, monkeypatch) -> None:
+    """A profile that confirmed notice 1: no clipboard listener while notice 2 is open, on after it, never after Quit."""
+    from exilelens.app import settings as module
+    from exilelens.app.main import ExileLensApp as Application
+    from exilelens.ui import input_notice_dialog
+
+    monkeypatch.setattr(module, "settings_path", lambda: tmp_path / "settings.json")
+    watch = SimpleNamespace(enabled=False)
+    watch.set_enabled = lambda enabled: setattr(watch, "enabled", enabled)
+    quits: list[bool] = []
+    shell = SimpleNamespace(
+        clipboard=watch, controller=None, dashboard=None, _item_check_active=False,
+        settings=AppSettings(passive_clipboard_capture=True, input_notice_version=1, onboarding_version_completed=99),
+        _user_quit=lambda: quits.append(True),
+    )
+    shell._apply_clipboard_watch = lambda: Application._apply_clipboard_watch(shell)
+    shell._set_item_check_active = lambda active: Application._set_item_check_active(shell, active)
+    shell._begin_item_check_session = lambda: Application._begin_item_check_session(shell)
+
+    def answer(_settings, parent=None) -> bool:
+        shell._apply_clipboard_watch()  # what switching the setting does while the notice is open
+        assert watch.enabled is False
+        return confirmed
+
+    monkeypatch.setattr(input_notice_dialog, "confirm_input_notice", answer)
+    Application._confirm_input_notice(shell)
+    assert watch.enabled is confirmed
+    assert quits == ([] if confirmed else [True])
+    assert input_notice_required(shell.settings) is not confirmed
 
 
 def test_the_notice_states_what_is_read_what_is_sent_and_the_non_affiliation() -> None:
@@ -360,6 +408,22 @@ def test_the_notice_states_what_is_read_what_is_sent_and_the_non_affiliation() -
     assert input_notice.NON_AFFILIATION_NOTICE == (
         "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.")
     assert text.endswith(input_notice.NON_AFFILIATION_NOTICE)
+
+
+def test_the_notice_says_when_copied_items_are_checked_without_a_key_press() -> None:
+    from exilelens.ui.dashboard_pages import PASSIVE_CAPTURE_LABEL
+
+    where = f"Settings \u2192 Hotkey \u2192 {PASSIVE_CAPTURE_LABEL}"
+    on = input_notice.input_notice_text(AppSettings(passive_clipboard_capture=True))
+    off = input_notice.input_notice_text(AppSettings(passive_clipboard_capture=False))
+    for text in (on, off):
+        assert "only when you ask" not in text
+        assert "while automatic checks are on, when you use Copy Item" in text
+        assert "reads the clipboard each time it changes, from any program" in text
+        assert where in text
+    for needed in ("an item you copy with Copy Item is checked without a key press", "stays on this PC", "To turn this off"):
+        assert needed in on and needed not in off, needed
+    assert "Off. You can turn this on" in off and "Off. You can turn this on" not in on
 
 
 def test_the_confirm_dialog_has_no_default_button_and_a_way_out(qapp) -> None:
@@ -496,3 +560,17 @@ def test_the_privacy_text_states_the_read_rules_the_tests_above_enforce() -> Non
         input_notice.NON_AFFILIATION_NOTICE,
     ):
         assert needed in text, needed
+
+
+def test_no_shipped_text_says_copied_items_need_a_key_press_or_an_opt_in() -> None:
+    """Automatic checks are on by default, so no text may present them as something the player turns on first."""
+    texts = {
+        relative: " ".join((ROOT / relative).read_text(encoding="utf-8").split())
+        for relative in ("README.md", "packaging/README.txt", "PRIVACY.md", "SECURITY.md")
+    }
+    for relative, text in texts.items():
+        assert "unless you turn on automatic checks" not in text, relative
+        assert "only when you press one of its two shortcuts" not in text, relative
+        assert "ExileLens shows this once" not in text, relative  # shown again when the statement changes
+    assert "then press `Alt+Shift+C`" not in texts["README.md"]
+    assert "while automatic checks are on (the default)" in texts["PRIVACY.md"]
