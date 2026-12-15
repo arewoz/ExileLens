@@ -31,7 +31,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The test tools are not hash-locked, so they never run on the machine that builds and signs. This job sees no
+  # environment and no secret, its token is read-only, and it passes nothing on but its result.
+  regressions:
+    name: Mandatory release regressions
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Reject dispatches outside main
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') {
+            throw 'Releases may only be created from main.'
+          }
+
+      - name: Check out the exact workflow commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install mandatory release-test dependencies
+        shell: pwsh
+        run: python -m pip install --disable-pip-version-check -r packaging/requirements-ci.txt
+
+      - name: Run mandatory release regressions
+        shell: pwsh
+        env:
+          PYTHONPATH: ${{ github.workspace }}\src
+        run: python -m exilelens.ops.cli release-regressions
+
   release:
+    needs: regressions
     runs-on: windows-latest
     environment: production-release
     steps:
@@ -107,16 +145,6 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}\src
         run: python -m exilelens.ops.cli release-gate
-
-      - name: Install mandatory release-test dependencies
-        shell: pwsh
-        run: python -m pip install --disable-pip-version-check -r packaging/requirements-ci.txt
-
-      - name: Run mandatory release regressions
-        shell: pwsh
-        env:
-          PYTHONPATH: ${{ github.workspace }}\src
-        run: python -m exilelens.ops.cli release-regressions
 
       - name: Apply explicit cloud service configuration
         shell: pwsh
