@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Iterable
 
 # Kept as literals so this module has no import-time dependency on value_profiles
-# (which imports it). tests/unit/test_evaluation_outcome.py pins them to SCORE_SCALE.
+# (which imports it). tests/test_item_check_cleanup.py pins them to SCORE_SCALE.
 MINOR_UPGRADE_CEILING = 59.0  # < SCORE_SCALE.useful (60) → at most MINOR UPGRADE
 SIDEGRADE_CEILING = 52.9  # < SCORE_SCALE.minor_upgrade (53) → at most SIDEGRADE
 CAP_LOSS_DOWNGRADE_CEILING = 47.0  # == SCORE_SCALE.minor_downgrade → cap loss + max-hit loss

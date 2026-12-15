@@ -98,9 +98,20 @@ def recognize_input(raw: RawItemInput) -> RecognitionResult:
     return is_probable_poe2_item(raw.raw_text)
 
 
+def _is_flask(lines: list[str]) -> bool:
+    """Decided by the item class, or by the base line when the text has no class. Modifiers do not count: belts mention flasks."""
+    if lines[0].startswith("Item Class:"):
+        return "flask" in lines[0].lower()
+    base_line = ""
+    for line in lines[1:3]:
+        if line.startswith("--") or ":" in line:
+            break
+        base_line = line
+    return re.search(r"\bflask\b", base_line, re.I) is not None
+
+
 def _classify_equipment(lines: list[str], reason: str) -> RecognitionResult:
-    body = "\n".join(lines).lower()
-    if "flask" in body and "quality:" in body and len(lines) <= 6:
+    if _is_flask(lines):
         return RecognitionResult(True, RecognitionConfidence.MEDIUM, reason, ItemClassification.FLASK)
     if any("jewel" in line.lower() for line in lines[1:4]):
         return RecognitionResult(True, RecognitionConfidence.MEDIUM, reason, ItemClassification.JEWEL)

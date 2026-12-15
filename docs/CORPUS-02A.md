@@ -192,7 +192,8 @@ item drops. `core04_player_ring.xml` and the CORPUS-02A fixture had none.
 
 ## 10. Follow-ups (not done here; no verdict or scoring policy changed)
 
-- **FU-1: legacy row verdict contradicts the public verdict.** In the Chernobog's Pillar
+- **FU-1: legacy row verdict contradicts the public verdict.** Closed 2026-12-15: the legacy classifier is gone and
+  the row verdict and explanation are copies of the outcome's. As found: in the Chernobog's Pillar
   replacement case, `slot_comparisons[i]["verdict"]` and therefore
   `recommendation["verdict"]` read `STRONG_DOWNGRADE`, with the explanation "Severe damage
   loss. Defenses improve substantially. Fire resistance cap lost." Meanwhile

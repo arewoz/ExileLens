@@ -141,9 +141,10 @@ def test_multi_socket_ranking_reflects_best_valid_placement_not_first_socket(rea
     # (baseline: unique "Megalomaniac") are BOTH occupied by uniques the
     # candidate is not, and produce materially different verdicts:
     assert rows["Jewel 2491"]["verdict"] != rows["Jewel 55190"]["verdict"]
-    # NO_CHANGE for the socket that already holds the same jewel family/roll
+    # Nothing changes in the socket that already holds the same jewel family/roll
     # the candidate is (11184 is itself a Ruby jewel).
-    assert rows["Jewel 11184"]["verdict"] == "NO_CHANGE"
+    unchanged = rows["Jewel 11184"]["evaluation_outcome"]
+    assert (unchanged["verdict"], unchanged["final_score"]) == ("SIDEGRADE", 50.0)
 
     # The recommendation is the socket judged best by the EXISTING ranking
     # policy (rank_slot_comparisons), not sorted-first ("Jewel 11184" would
@@ -153,23 +154,27 @@ def test_multi_socket_ranking_reflects_best_valid_placement_not_first_socket(rea
     # CORPUS-02F: Sunder is a per-use (showAverage) skill, so the scored metric is its per-second TotalDPS.
     # This jewel raises per-use damage but lowers attack speed (0.8064 -> 0.7812), leaving the rate
     # unchanged; only the defence gain remains. The per-use figure used before hid the speed loss.
-    assert result["recommendation"]["verdict"] == "DEFENSE_UPGRADE"
+    axes = result["recommendation"]["evaluation_outcome"]["item_impact"]["axes"]
+    assert (axes["OFFENSE"]["direction"], axes["DEFENSE"]["direction"]) == ("NEUTRAL", "POSITIVE")
     assert rows["Jewel 55190"]["evaluation_outcome"]["evaluation_quality"] == "FULL"
 
 
 def test_multi_axis_tradeoff_is_reported_not_hidden(real_pob_engine) -> None:
     """Scenario 5: a socket where the candidate improves one axis and
-    worsens another must surface as a TRADEOFF, never silently collapsed
+    worsens another must report both directions, never silently collapse
     into a single-axis upgrade/downgrade."""
     result = evaluate_item(CANDIDATE_RUBY, real_pob_engine, build_path=str(MELEE_WEAPON_BUILD))
     rows = _rows(result)
     # Up to PoB 0.25.0 the tradeoff was socket 26196 (the Timeless Jewel). On
-    # PoB 0.26.0 replacing that jewel raises both offense and defense
-    # (CLEAR_UPGRADE). Socket 2491 (Heart of the Well) is now the real,
+    # PoB 0.26.0 replacing that jewel raises both offense and defense.
+    # Socket 2491 (Heart of the Well) is now the real,
     # PoB-measured tradeoff: the ruby costs ~6% offense and adds defense.
-    assert rows["Jewel 26196"]["verdict"] == "CLEAR_UPGRADE"
+    both_up = rows["Jewel 26196"]["evaluation_outcome"]
+    assert both_up["verdict"] == "MINOR_UPGRADE"
+    assert both_up["item_impact"]["axes"]["OFFENSE"]["direction"] == "POSITIVE"
+    assert both_up["item_impact"]["axes"]["DEFENSE"]["direction"] == "POSITIVE"
     row = rows["Jewel 2491"]
-    assert row["verdict"] == "TRADEOFF"
+    assert row["verdict"] == row["evaluation_outcome"]["verdict"] == "MEANINGFUL_DOWNGRADE"
     assert row["evaluation_outcome"]["evaluation_quality"] == "FULL"
     metric_profile = row["evaluation_outcome"]["item_impact"]["axes"]
     assert metric_profile["OFFENSE"]["direction"] == "NEGATIVE"
@@ -265,15 +270,21 @@ def test_empty_allocated_socket_is_compared_against_no_jewel(real_pob_engine, tm
     assert outcome["evaluation_quality"] == "FULL"
     assert empty["candidate"]["item_present"] is True
     assert empty["restore"]["pass"] is True
-    # Compared against NO jewel: the unmodified socket was NO_CHANGE (same jewel family), the empty one is a real gain.
-    assert original[f"Jewel {EMPTIED_SOCKET}"]["verdict"] == "NO_CHANGE"
-    assert empty["verdict"] not in {"NO_CHANGE", "TRADEOFF"}
+    # Compared against NO jewel: the unmodified socket changed nothing (same jewel family), the empty one is a real gain.
+    unchanged = original[f"Jewel {EMPTIED_SOCKET}"]["evaluation_outcome"]
+    assert (unchanged["verdict"], unchanged["final_score"]) == ("SIDEGRADE", 50.0)
+    assert outcome["verdict"] == "MEANINGFUL_UPGRADE"
     assert result["recommendation"]["product_slot"] == f"Jewel {EMPTIED_SOCKET}"
     # Emptying one socket must not change what any other socket's own baseline measures.
     for slot, row in rows.items():
         if slot != f"Jewel {EMPTIED_SOCKET}":
             assert row["baseline_item"]["name"] == original[slot]["baseline_item"]["name"], slot
-            assert row["verdict"] == original[slot]["verdict"], slot
+            # The build without the ruby is another build, so a score may move and a near-zero effect may become zero,
+            # but no effect of the same swap may turn around.
+            for axis in ("OFFENSE", "DEFENSE"):
+                directions = {r["evaluation_outcome"]["item_impact"]["axes"][axis]["direction"] for r in (original[slot], row)}
+                assert directions != {"POSITIVE", "NEGATIVE"}, (slot, axis)
+            assert row["evaluation_outcome"]["evaluation_quality"] == "FULL", slot
         assert row["restore"]["pass"] is True, slot
 
     # No state leaked into the unmodified build.

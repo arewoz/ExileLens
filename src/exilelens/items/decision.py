@@ -54,6 +54,15 @@ class SwapRiskLevel(str, Enum):
     HIGH = "HIGH"
 
 
+def _cap_losses(comparison: dict[str, Any]) -> tuple[bool, bool]:
+    """(an elemental cap is lost, the chaos cap is lost). Chaos limits no verdict (see `guardrails`), so it is told apart
+    here too. A warning that does not name its resistance counts as elemental."""
+    metrics = {
+        str(item.get("metric") or "") for item in comparison.get("warnings") or [] if item.get("code") == "RES_CAP_LOST"
+    }
+    return bool(metrics - {"chaos_res"}), "chaos_res" in metrics
+
+
 def derive_swap_risk(
     comparison: dict[str, Any],
     *,
@@ -73,9 +82,13 @@ def derive_swap_risk(
     if offense_state in {"LIMITED", "UNAVAILABLE", "INSENSITIVE", "PARTIAL"}:
         score += 1
         details.append("offense coverage limited")
-    if "RES_CAP_LOST" in codes:
+    elemental_cap_lost, chaos_cap_lost = _cap_losses(comparison)
+    if elemental_cap_lost:
         score += 2
         details.append("resistance cap loss")
+    elif chaos_cap_lost:
+        # Named, and at least Medium below, but never what makes a risk High (owner decision 2026-12-15).
+        details.append("chaos resistance cap loss")
     if "RES_DEFICIT_WORSENED" in codes:
         score += 1
         details.append("resistance deficit worsens")
@@ -92,7 +105,7 @@ def derive_swap_risk(
 
     if score >= 3:
         level = SwapRiskLevel.HIGH.value
-    elif score >= 1:
+    elif score >= 1 or chaos_cap_lost:
         level = SwapRiskLevel.MEDIUM.value
     else:
         level = SwapRiskLevel.LOW.value
@@ -444,10 +457,9 @@ def _keep_current_reasons(
 ) -> list[DecisionReason]:
     """WHY KEEP CURRENT when candidate loses important baseline properties."""
     reasons: list[DecisionReason] = []
-    warnings = comparison.get("warnings") or []
-    codes = {str(item.get("code")) for item in warnings}
     profile = comparison.get("metric_profile") or {}
-    if "RES_CAP_LOST" in codes:
+    elemental_cap_lost, chaos_cap_lost = _cap_losses(comparison)
+    if elemental_cap_lost:
         reasons.append(
             DecisionReason(
                 category=ReasonCategory.CURRENT_PROTECTION.value,
@@ -492,6 +504,22 @@ def _keep_current_reasons(
                 explanation="Current item protects meaningful EHP",
                 code="KEEP_CURRENT_EHP",
                 priority=13,
+            )
+        )
+    if chaos_cap_lost and not elemental_cap_lost:
+        # After the damage and EHP reasons: the verdict never rests on the chaos cap.
+        reasons.append(
+            DecisionReason(
+                category=ReasonCategory.CURRENT_PROTECTION.value,
+                severity=ReasonSeverity.MEDIUM.value,
+                direction=ReasonDirection.DOWN.value,
+                metric="chaos_res",
+                baseline=None,
+                candidate=None,
+                delta=None,
+                explanation="Current item keeps the chaos resistance cap",
+                code="KEEP_CURRENT_CHAOS_CAP",
+                priority=25,
             )
         )
     if not reasons and any(item.direction == ReasonDirection.DOWN.value for item in candidate_reasons):
