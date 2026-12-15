@@ -468,12 +468,14 @@ def test_service_restores_persisted_ready_state_without_redownload(service, monk
     assert downloads == []
 
 
-def test_service_writes_ready_record_after_verified_download(service) -> None:
+def test_service_writes_ready_record_after_verified_download(service, monkeypatch) -> None:
     from exilelens.app.updates.download import DownloadResult
     from exilelens.app.updates.paths import ready_record_path
 
     service.client = _Client(_release("0.7.0"), _envelope("0.7.0"))
     service.check_now()
+    monkeypatch.setattr(service.downloader, "start_background", lambda **_kw: True)
+    assert service.start_download()
     service._finish_download(DownloadResult(Path("x"), "0" * 64, 1))
     record = json.loads(ready_record_path().read_text(encoding="utf-8"))
     assert record["version"] == "0.7.0" and record["envelope"]["manifest"]["version"] == "0.7.0"

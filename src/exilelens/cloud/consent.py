@@ -25,7 +25,13 @@ def set_consent(
     cloud: Any | None = None,
     save: Callable[[Any], None] | None = None,
 ) -> None:
-    """Record the user's choice(s) and make the running services match immediately."""
+    """Record the user's choice(s) and make the running services match immediately.
+
+    There is one stored version for both switches. So when it is out of date, a category that is not answered here
+    is switched off: raising the version would otherwise turn its old "yes" into consent to the new text.
+    """
+    if int(getattr(settings, "privacy_consent_version", 0) or 0) < current_consent_version():
+        usage, errors = bool(usage), bool(errors)
     if usage is not None:
         settings.send_usage_stats = bool(usage)
     if errors is not None:

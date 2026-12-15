@@ -3,7 +3,7 @@ import { createHandler } from "../src/app";
 import { schema } from "../src/contract";
 import { telemetryEnv } from "../src/env";
 import { DELETE_CHUNK, monthsAgo, runMaintenance } from "../src/telemetry/maintenance";
-import { NOW, all, count, db, makeEnv, resetDb, send, usageBatch, usageEvent } from "./helpers";
+import { ANALYTICS_ID, NOW, all, count, db, makeEnv, resetDb, send, usageBatch, usageEvent, workerAt } from "./helpers";
 
 beforeEach(resetDb);
 
@@ -108,6 +108,64 @@ describe("aggregation", () => {
     expect(m["events_by_name:app_started"]).toBe(2);
     expect(m.unexpected_session_end).toBe(1);
     expect(m.clean_session_end).toBe(1);
+  });
+});
+
+describe("late events", () => {
+  const NIGHT = Date.parse("2026-10-03T03:17:00Z");
+  const night = (n: number) => runMaintenance(env(), NIGHT + n * DAY, { retention: false });
+  const summary = (t: string, verdict: string, n: number) =>
+    usageEvent({ name: "item_checks_summary", t, props: { buckets: [{ verdict, confidence: "high", quality: "full", latency: "lt_1s", outcome: "ok", n }] } });
+  const deliver = async (atMs: number, events: unknown[], analytics_id = ANALYTICS_ID) => {
+    const response = await send("/v1/telemetry/batch", { body: usageBatch({ events, analytics_id }), fetcher: workerAt(atMs) });
+    expect(response.status).toBe(202);
+  };
+
+  it("adds events that arrive after the nightly run to the day they happened on", async () => {
+    await deliver(NIGHT - 5 * 3_600_000, [usageEvent({ t: `${D}T21:00Z` }), summary(`${D}T21:00Z`, "sidegrade", 4)]);
+    await night(0);
+    expect(await metrics()).toMatchObject({ "events_by_name:app_started": 1, item_checks_total: 4 });
+
+    await deliver(NIGHT + 6 * 3_600_000, [usageEvent({ t: `${D}T23:00Z` }), summary(`${D}T23:00Z`, "not_viable", 3)]);
+    await night(1);
+    expect(await metrics()).toMatchObject({
+      "events_by_name:app_started": 2,
+      clean_session_end: 2,
+      item_checks_total: 7,
+      "item_checks_by_verdict:sidegrade": 4,
+      "item_checks_by_verdict:not_viable": 3,
+      item_check_active_installs: 1,
+    });
+  });
+
+  it("covers the oldest event the service still accepts", async () => {
+    const justAfterTheRun = NIGHT + 60_000;
+    const age = (schema.limits.max_event_age_hours as number) * 3_600_000;
+    const oldest = new Date(Math.ceil((justAfterTheRun - age) / 3_600_000) * 3_600_000).toISOString().slice(0, 13) + ":00Z";
+    await deliver(justAfterTheRun, [usageEvent({ t: oldest })]);
+    await night(1);
+    expect((await metrics(oldest.slice(0, 10)))["events_by_name:app_started"]).toBe(1);
+  });
+
+  it("never lowers a stored daily number when an installation asks to be forgotten", async () => {
+    await deliver(NIGHT - 5 * 3_600_000, [summary(`${D}T21:00Z`, "sidegrade", 4)]);
+    await night(0);
+    const before = await metrics();
+    expect((await send("/v1/telemetry/forget", { body: { schema: 1, analytics_id: ANALYTICS_ID } })).status).toBe(204);
+    await night(1);
+    expect(await metrics()).toEqual(before);
+  });
+
+  it("makes up for a night that did not run", async () => {
+    await seedYesterday();
+    await night(1);
+    expect(await metrics()).toMatchObject({ active_installs: 3, new_installs: 1, item_checks_total: 16 });
+  });
+
+  it("keeps the nightly run inside the query budget", async () => {
+    await seedYesterday();
+    const res = await runMaintenance(env(), NIGHT);
+    expect(res.queries).toBeLessThanOrEqual(45); // plus 2 for alerts: the Free plan allows 50 per invocation
   });
 });
 
