@@ -63,8 +63,6 @@ class PriceCheckHotkeyController(QObject):
     """
 
     capture_requested = Signal(int, object)
-    poe_inactive = Signal(int)
-    capture_blocked = Signal(int, str)
     hotkey_tested = Signal()
     diagnostics_changed = Signal()
 

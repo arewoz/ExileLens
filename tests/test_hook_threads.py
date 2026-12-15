@@ -303,3 +303,60 @@ def test_our_own_injected_copy_is_not_a_foreign_one(keyboard) -> None:
     api.key(VK_CTRL, down=True, extra_info=EXILELENS_INJECT_TAG)
     assert api.key(VK_C, down=True, extra_info=EXILELENS_INJECT_TAG) == 0
     assert user_clipboard_copy.last_foreign_ctrl_c_source() == "" and fired == []
+
+
+def test_a_silently_removed_keyboard_hook_is_noticed_and_set_again(keyboard, caplog) -> None:
+    api, _desktop, hook, fired = keyboard
+    changes: list[bool] = []
+    from PySide6.QtCore import Qt
+
+    hook.install_changed.connect(lambda ok, _error: changes.append(ok), Qt.ConnectionType.DirectConnection)
+    api.foreground = GAME
+    assert hook.start()
+    api.tick()
+    _press_shift_c(api)
+    api.tick()
+    assert len(api.installs) == 1, "the hook sees the keys: nothing to repair"
+    api.tick()
+    assert len(api.installs) == 1, "no input at all says nothing about the hook"
+
+    api.hooks.clear()          # LowLevelHooksTimeout: Windows drops the hook and tells nobody
+    api.input_tick += 3        # the player types; not one key reaches the hook
+    with caplog.at_level(logging.WARNING):
+        api.tick()
+    assert len(api.installs) == 2 and len(api.hooks) == 1 and hook.installed
+    assert "keyboard_hook_lost" in caplog.text
+    assert _press_shift_c(api) == 1 and fired == [1, 1], "Shift+C works again"
+
+    api.hooks.clear()
+    api.input_tick += 1
+    api.cursor = (300, 300)    # the mouse moved: the input may have been the mouse alone
+    api.tick()
+    assert len(api.installs) == 2
+
+    api.refuse_install = True
+    api.input_tick += 1
+    api.tick()
+    assert not hook.installed, "`installed` is the real state, not the state at start"
+    assert hook.start() is False and len(_threads("exilelens-item-hotkey")) == 1, "no second hook thread"
+    api.refuse_install = False
+    api.input_tick += 1
+    api.tick()
+    assert hook.installed
+    assert changes[-2:] == [False, True]
+
+
+def test_a_key_repeat_after_shift_was_released_does_not_reach_the_game(keyboard) -> None:
+    """APP-12: Shift goes up before C. The game must not get a C press whose release ExileLens then takes."""
+    api, _desktop, hook, fired = keyboard
+    api.foreground = GAME
+    hook.start()
+    api.key(VK_SHIFT, down=True)
+    api.settle()
+    assert api.key(VK_C, down=True) == 1 and fired == [1]
+    api.key(VK_SHIFT, down=False)
+    assert api.key(VK_C, down=True) == 1, "the auto-repeat of the held C"
+    assert api.key(VK_C, down=False) == 1
+    assert fired == [1], "a repeat never fires a second check"
+    assert api.key(VK_C, down=True) == 0, "a later plain C is the game's"
+    api.key(VK_C, down=False)

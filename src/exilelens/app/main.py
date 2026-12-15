@@ -135,9 +135,11 @@ from exilelens.app.instance_ipc import (
     allow_foreground_activation,
     clear_instance_record,
     find_running_instances,
+    mark_instance_closing,
     read_instance_record,
     send_command,
     terminate_instance,
+    wait_for_closing_instance,
     write_instance_record,
 )
 from exilelens.app.logging_setup import configure_logging, install_crash_handlers, log_price_check_startup_mode
@@ -171,6 +173,12 @@ from exilelens.ui.tree_overlay_finetune import OverlayFineTuneDialog
 logger = logging.getLogger(__name__)
 
 _EXIT_WATCHDOG_S = 20.0
+
+
+def _force_exit() -> None:
+    logger.critical("exit_watchdog fired: shutdown did not finish in %ss; forcing exit", _EXIT_WATCHDOG_S)
+    logging.shutdown()
+    os._exit(0)
 
 
 class ExileLensApp:
@@ -431,13 +439,26 @@ class ExileLensApp:
     def _handle_second_instance(self) -> int | None:
         """Return an exit code, or None when this launch took over as the instance."""
         if QUIT_ARG in sys.argv:
-            return 0 if send_command(COMMAND_QUIT) else 1
+            if send_command(COMMAND_QUIT):
+                return 0
+            record = read_instance_record()
+            return 0 if record is not None and record.closing else 1   # already quitting
         allow_foreground_activation()
         if send_command(COMMAND_ACTIVATE):
             logger.info("second_instance activated the running instance")
             return 0
 
         record = read_instance_record()
+        if record is not None and record.closing:
+            # Started while the running copy shuts down (it answers nothing then, which looked like a hang). Never
+            # offer to end it: wait until it let go of the lock and start as the instance.
+            logger.info("second_instance waits_for_closing_instance pid=%s", record.pid)
+            lock = wait_for_closing_instance(acquire_single_instance_lock)
+            if lock is not None:
+                logger.info("second_instance started after the previous instance closed")
+                self._instance_lock = lock
+                return None
+            logger.warning("second_instance closing_instance_did_not_exit pid=%s", record.pid)
         pids = [record.pid] if record is not None else find_running_instances()
         expected_exe = record.exe if record is not None else sys.executable
         logger.warning("second_instance running_instance_unresponsive record=%s pids=%s", record, pids)
@@ -832,8 +853,6 @@ class ExileLensApp:
         self.controller.market_capture_session_changed.connect(self._on_market_capture_session_changed)
         self.controller.market_capture_new_best.connect(self._on_market_capture_new_best)
         self.controller.price_check_hotkey.capture_requested.connect(self._on_price_check_hotkey)
-        self.controller.price_check_hotkey.poe_inactive.connect(self._on_price_check_poe_inactive)
-        self.controller.price_check_hotkey.capture_blocked.connect(self._on_price_check_blocked)
         self.controller.price_check_captured.connect(self._on_price_check_captured)
         self.controller.price_check_started.connect(self._on_price_check_started)
         self.controller.price_check_finished.connect(self._on_price_check_finished)
@@ -915,17 +934,6 @@ class ExileLensApp:
                 int(request_id),
                 "Path of Exile 2 must be active.",
             )
-
-    def _on_price_check_poe_inactive(self, request_id: int) -> None:
-        if not self.controller:
-            return
-        self.controller._on_price_check_capture_failed(int(request_id), "Path of Exile 2 must be active.")
-
-    def _on_price_check_blocked(self, request_id: int, message: str) -> None:
-        if not self.controller:
-            return
-        text = str(message or "Could not read hovered item.")
-        self.controller._on_price_check_capture_failed(int(request_id), text)
 
     def _on_league_selection_required(
         self,
@@ -1514,7 +1522,31 @@ class ExileLensApp:
                 instance_lock.release()
                 self._instance_lock = None
             return
+        # Armed here, not only on aboutToQuit: a quit over IPC and the update restart run this before Qt quits.
+        watchdog = self._arm_exit_watchdog()
+        try:
+            self._shutdown_primary()
+        finally:
+            if watchdog is not None:   # aboutToQuit arms its own, which also covers the interpreter's exit
+                watchdog.cancel()
+                self._exit_watchdog = None
+
+    def _arm_exit_watchdog(self):  # noqa: ANN202 - threading.Timer | None
+        """End the process if teardown hangs; None when one is armed already."""
+        if getattr(self, "_exit_watchdog", None) is not None:
+            return None
+        import threading
+
+        timer = threading.Timer(_EXIT_WATCHDOG_S, _force_exit)
+        timer.daemon = True
+        timer.start()
+        self._exit_watchdog = timer
+        return timer
+
+    def _shutdown_primary(self) -> None:
         logger.info("shutdown_begin")
+        # A launch from now on waits for this copy to exit instead of taking it for hung (APP-12).
+        self._shutdown_step("instance_record", mark_instance_closing)
         from exilelens.diagnostics.wiring import record_application_shutdown
 
         record_application_shutdown()
@@ -1581,16 +1613,7 @@ class ExileLensApp:
         # Last resort: if teardown or interpreter exit hangs (a stuck native hook or
         # thread), end the process rather than leave an invisible zombie holding the
         # single-instance lock. Daemon timer, so a normal exit never waits on it.
-        import threading
-
-        def _force_exit() -> None:
-            logger.critical("exit_watchdog fired: shutdown did not finish in %ss; forcing exit", _EXIT_WATCHDOG_S)
-            logging.shutdown()
-            os._exit(0)
-
-        timer = threading.Timer(_EXIT_WATCHDOG_S, _force_exit)
-        timer.daemon = True
-        timer.start()
+        self._arm_exit_watchdog()
         self.shutdown()
 
     def _on_pin_compare_changed(self) -> None:
