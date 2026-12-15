@@ -313,12 +313,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Ruff found problems.' }
 
   type-check-items:
-    # mypy on exilelens.items (the verdict policy), configured in pyproject.toml. Advisory until it is clean: the job
-    # shows its errors but does not fail the run. Make it blocking (drop continue-on-error) once it passes.
+    # mypy on exilelens.items (the verdict policy), configured in pyproject.toml. Advisory until it is clean: the mypy
+    # step shows its errors in the log but the job passes. Make it blocking (drop the step's continue-on-error) once
+    # it is clean.
     name: Type check items (advisory)
     runs-on: windows-latest
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - name: Check out pull request commit
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
@@ -339,6 +339,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Installing mypy failed.' }
 
       - name: Run mypy on exilelens.items
+        continue-on-error: true
         shell: pwsh
         run: |
           python -m mypy
