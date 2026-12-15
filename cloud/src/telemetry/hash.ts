@@ -5,7 +5,9 @@
  * of one UUID can never be correlated.
  */
 
-export type HashDomain = "analytics" | "diagnostic" | "support-source";
+import { clientNetwork } from "../http";
+
+export type HashDomain = "analytics" | "diagnostic" | "support-source" | "error-source";
 
 const encoder = new TextEncoder();
 
@@ -23,6 +25,20 @@ export async function hmacHex(pepper: string, domain: HashDomain, uuid: string):
   );
   const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(`${domain}:${uuid}`));
   return toHex(sig);
+}
+
+/**
+ * Who sent this request, for per-sender daily limits: a keyed hash of the connecting network (`clientNetwork`) salted with
+ * the UTC day, so it cannot be reversed without the pepper and two days cannot be linked. Null without an address.
+ */
+export async function dailySourceHash(
+  pepper: string,
+  domain: "support-source" | "error-source",
+  request: Request,
+  day: string,
+): Promise<string | null> {
+  const network = clientNetwork(request);
+  return network === null ? null : (await hmacHex(pepper, domain, `${day}:${network}`)).slice(0, 32);
 }
 
 export async function sha256Hex(text: string): Promise<string> {

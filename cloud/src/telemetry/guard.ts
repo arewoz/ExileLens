@@ -4,7 +4,7 @@
  * Receives ONLY the narrowed TelemetryEnv.
  */
 import type { TelemetryEnv } from "../env";
-import { failure, readJsonBody, unavailable } from "../http";
+import { clientNetwork, failure, readJsonBody, unavailable } from "../http";
 
 export type Prelude = { ok: true; body: unknown } | { ok: false; response: Response };
 
@@ -32,7 +32,7 @@ export async function requestPrelude(
   }
   if (env.RL_INGEST) {
     // Coarse outer guard only. The key is never stored; an outage of the limiter fails open.
-    const key = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const key = clientNetwork(request) ?? "unknown";
     let allowed = true;
     try {
       allowed = (await env.RL_INGEST.limit({ key })).success;
