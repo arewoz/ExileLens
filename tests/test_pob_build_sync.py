@@ -187,7 +187,12 @@ def test_sync_waits_for_actual_evaluation_and_restore_before_invalidating(ready,
         return {"recommendation": {}, "slot_comparisons": []}
 
     monkeypatch.setattr(module, "evaluate_item", evaluate)
-    engine.finalize_transaction = lambda: restored.append(engine.loaded_source.sha256)
+
+    def finalize():
+        restored.append(engine.loaded_source.sha256)
+        return {"status": "IDLE"}
+
+    engine.finalize_transaction = finalize
     c._offense_coverage = {}
     c.submit_clipboard_text(_item(), copy_anchor_screen_px=(1, 1))
     assert _pump(entered.is_set)

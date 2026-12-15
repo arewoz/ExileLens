@@ -274,7 +274,7 @@ class FakeEngine:
         return worker.decorate_slot_cleared(self._evaluate("evaluate_slot_cleared", self.evaluate_error))
 
     def evaluate_gear_plan(
-        self, replacements: list[dict[str, Any]], *, context: str | None = None, tolerance: float = 0.5,
+        self, replacements: list[dict[str, Any]], *, context: str | None = None,
     ) -> dict[str, Any]:
         return worker.decorate_gear_plan_evaluation(self._evaluate("evaluate_gear_plan", self.evaluate_error))
 
