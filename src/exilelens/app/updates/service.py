@@ -536,16 +536,40 @@ class UpdateService(QObject):
         self.last_failure_reason, self.last_failure_error = reason, error
         logger.warning("update_check_failed reason=%s", reason)
 
+    def _finish_failed_check(self) -> None:
+        """A check that got no answer says nothing about an update that is already verified: keep offering it.
+
+        ``failed`` is still reported (it drives the error report), and the UI drops its download state on it, so
+        the state that remains true is sent again right after.
+        """
+        self.state_changed.emit("failed", "")
+        manifest, availability = self._verified_manifest, self._availability
+        if manifest is None:
+            if self._ready is not None:
+                # Restored from disk while this check was running; the check cannot judge it any more.
+                self._on_ready_restored(self._ready)
+            return
+        if availability is None or not availability.remote.version > availability.installed:
+            return
+        self.state_changed.emit("available", str(availability.remote.version))
+        if self._download_state in ("downloading", "ready", "installing"):
+            self.download_state_changed.emit(self._download_state)
+
     def _finish_check_inner(self, result: object, manual: bool) -> None:
         self._check_in_flight = False
         self._verification_failed = isinstance(result, NewestReleaseVerificationFailed)
-        self._verified_manifest = None
         self.last_failure_reason, self.last_failure_error = "", None
         if isinstance(result, RuntimeError):
             reason = result.reason if isinstance(result, UpdateRequestError) else "request_failed"
             self._remember_failure(reason, result.cause if isinstance(result, UpdateRequestError) else result)
-            self.state_changed.emit("failed", "")
+            self._finish_failed_check()
             return
+        if result is None:
+            self._remember_failure("no_release_listed")
+            self._finish_failed_check()
+            return
+        # Only a check that answered may replace what an earlier one verified.
+        self._verified_manifest = None
         if isinstance(result, NewestReleaseVerificationFailed):
             remote = str(result.release.version)
             self.settings.update_latest_version = remote
@@ -562,17 +586,13 @@ class UpdateService(QObject):
                 )
             return
         manifest: VerifiedUpdateManifest | None = None
-        release: Release | None
+        release: Release
         if isinstance(result, tuple):
             release, manifest, envelope = result
             self._verified_manifest = manifest
             self._verified_envelope = envelope
         else:
             release = result  # type: ignore[assignment]
-        if release is None:
-            self._remember_failure("no_release_listed")
-            self.state_changed.emit("failed", "")
-            return
         remote = str(release.version)
         self.settings.update_latest_version = remote
         installed = installed_version()

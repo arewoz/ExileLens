@@ -4,7 +4,9 @@ This is not telemetry: nothing is sent unless the user clicks "Send to developer
 the review dialog. The payload is the same sanitized ZIP the page can export locally
 (``exilelens.diagnostics.bundle``) plus a small ``meta`` part: a fresh random report id (never reused, never linked to
 the usage or diagnostic ids), the app version and the first part of the user's own note. The ExileLens cloud service
-forwards it to the developer's private Discord channel and keeps only the report id and the day, for 7 days.
+forwards it to the developer's private Discord channel and keeps only the report id and the day, for 7 days. When it
+has forwarded its daily number of reports it keeps the package itself until it can forward it, at most 7 days. The
+review dialog says so, and ``_QUEUE_HEADER`` tells the service that this app's user was told.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from exilelens.cloud.transport import CloudHttp
 PATH = "/v1/support/report"
 NOTE_MAX = 500
 SEND_TIMEOUT_SECONDS = 60
+#: Only send this while ``exilelens.ui.support_bundle_dialog.SEND_TEXT`` says the package may wait at the service.
+_QUEUE_HEADER = {"X-ExileLens-Support-Queue": "1"}
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,7 @@ class SupportSendResult:
     ok: bool
     reference: str = ""
     message: str = ""
+    queued: bool = False  # accepted, and waiting at the service until it can be forwarded
 
 
 def available(base_url: Callable[[], str | None] = cloud_base_url) -> bool:
@@ -78,12 +83,17 @@ def send_support_report(
     boundary = f"exilelens-{uuid.uuid4().hex}"
     try:
         http = http_factory(url) if http_factory else CloudHttp(url, timeout=SEND_TIMEOUT_SECONDS)
-        result = http.post_bytes(PATH, _multipart(meta, bundle, boundary), f"multipart/form-data; boundary={boundary}")
+        result = http.post_bytes(
+            PATH,
+            _multipart(meta, bundle, boundary),
+            f"multipart/form-data; boundary={boundary}",
+            headers=_QUEUE_HEADER,
+        )
     except Exception:  # noqa: BLE001 - a failed upload must never raise into the UI
         return SupportSendResult(False, message="Could not send the report. Check your connection and try again.")
     if 200 <= result.status < 300:
         reference = str(result.body.get("reference") or meta["report_id"][:8])[:16]
-        return SupportSendResult(True, reference=reference)
+        return SupportSendResult(True, reference=reference, queued=result.body.get("queued") is True)
     if result.status == 0:
         return SupportSendResult(False, message="Could not reach the ExileLens service. Check your connection and try again.")
     return SupportSendResult(False, message=_MESSAGES.get(result.code, "The report could not be delivered. Please try again later."))

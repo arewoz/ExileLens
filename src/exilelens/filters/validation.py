@@ -6,7 +6,7 @@ Static validation of syntax, precedence, and profile hierarchy.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Dict, Set, Tuple, Optional
 from collections import defaultdict
 
@@ -143,6 +143,7 @@ VALID_ACTIONS = {
 }
 
 VALID_RARITIES = {"Normal", "Magic", "Rare", "Unique"}
+RARITY_OPERATORS = {">=", "<=", "=", ">", "<"}
 VALID_CLASSES = set(FILTER_TO_POB_CLASS) | set(SHIELD_CLASSES_1_0) | {
     "Currency", "Stackable Currency", "Augment", "Tablet", "Quest Items",
     "Instance Local Items", "Waystone", "Waystones", "Omen",
@@ -188,6 +189,7 @@ def validate_syntax(filter_text: str) -> ValidationResult:
             result.add_error(f"Line {line_num}: unverified directive '{keyword}'")
     if not in_block:
         result.add_error("Filter has no Show/Hide blocks")
+    _validate_conditions_present(filter_text, result)
     return result
 
 
@@ -266,6 +268,8 @@ def _validate_condition(keyword: str, params: str, line_num: int, result: Valida
                     result.add_error(f"Line {line_num}: unverified PoE2 Class '{value}'")
     elif keyword == "Rarity":
         values = params.split()
+        if values and values[0] in RARITY_OPERATORS:
+            values = values[1:] if len(values) == 2 else []      # an operator compares with exactly one rarity
         if not values or any(value not in VALID_RARITIES for value in values):
             result.add_error(f"Line {line_num}: invalid Rarity values '{params}'")
     elif keyword in EMITTED_NUMERIC_CONDITIONS:
@@ -276,75 +280,63 @@ def _validate_condition(keyword: str, params: str, line_num: int, result: Valida
             result.add_error(f"Line {line_num}: invalid {keyword} boolean '{params}'")
 
 
-def validate_precedence(filter_text: str) -> ValidationResult:
-    """Validate rule precedence (Show before Hide for same items)."""
-    result = ValidationResult(passed=True, errors=[], warnings=[])
+@dataclass(frozen=True)
+class _Block:
+    """One Show / Hide block of a filter text: where it starts and its condition lines as (keyword, parameters)."""
+    line: int
+    action: str
+    conditions: Tuple[Tuple[str, str], ...]
 
-    # Parse all rules with their base types
-    show_rules = []  # (line_num, base_types)
-    hide_rules = []  # (line_num, base_types)
+    @property
+    def base_types(self) -> List[str]:
+        return [name for keyword, params in self.conditions if keyword == "BaseType" for name in re.findall(r'"([^"]+)"', params)]
 
-    lines = filter_text.split("\n")
-    in_block = False
-    block_type = None
-    current_base_types = []
-    line_num = 0
 
-    for line_num, line in enumerate(lines, 1):
+def _parse_blocks(filter_text: str) -> List[_Block]:
+    blocks: List[_Block] = []
+    for line_num, line in enumerate(filter_text.splitlines(), 1):
         stripped = line.strip()
-
         if not stripped or stripped.startswith("#"):
             continue
-
         if stripped in BLOCK_TYPES:
-            # Save previous block
-            if in_block and current_base_types:
-                if block_type == "Show":
-                    show_rules.append((line_num, current_base_types.copy()))
-                elif block_type == "Hide":
-                    hide_rules.append((line_num, current_base_types.copy()))
-
-            in_block = True
-            block_type = stripped
-            current_base_types = []
+            blocks.append(_Block(line_num, stripped, ()))
             continue
+        keyword, _, params = stripped.partition(" ")
+        if blocks and keyword not in VALID_ACTIONS:
+            blocks[-1] = replace(blocks[-1], conditions=(*blocks[-1].conditions, (keyword, params)))
+    return blocks
 
-        if stripped.startswith("\tBaseType"):
-            # Extract base types
-            base_types = _extract_base_types(stripped)
-            current_base_types.extend(base_types)
 
-    # Don't forget last block
-    if in_block and current_base_types:
-        if block_type == "Show":
-            show_rules.append((line_num, current_base_types.copy()))
-        elif block_type == "Hide":
-            hide_rules.append((line_num, current_base_types.copy()))
+def _validate_conditions_present(filter_text: str, result: ValidationResult) -> None:
+    """A block without conditions matches every item. Only the last block may do that, and only to Show (the SAFETY catch-all)."""
+    blocks = _parse_blocks(filter_text)
+    for block in blocks:
+        if not block.conditions and (block.action != "Show" or block is not blocks[-1]):
+            result.add_error(f"Line {block.line}: {block.action} block without conditions matches every item")
 
-    # Check precedence: for each base type in both Show and Hide, Show must come first
-    show_by_base = defaultdict(list)
-    for line_num, bases in show_rules:
-        for base in bases:
-            show_by_base[base].append(line_num)
 
-    for hide_line, bases in hide_rules:
-        for base in bases:
-            if base in show_by_base:
-                show_lines = show_by_base[base]
-                if all(sl > hide_line for sl in show_lines):
-                    result.add_error(
-                        f"Precedence violation: BaseType '{base}' hidden at line {hide_line} "
-                        f"but shown at line(s) {show_lines} (Hide before Show)"
-                    )
+def validate_precedence(filter_text: str) -> ValidationResult:
+    """The generator's order contract per base name: a base that a rule shows is never hidden by an earlier rule.
 
+    Other conditions are not compared, so this is stricter than first-match evaluation; `rule_ir.gate` does the exact comparison."""
+    result = ValidationResult(passed=True, errors=[], warnings=[])
+    blocks = _parse_blocks(filter_text)
+    show_by_base: Dict[str, List[int]] = defaultdict(list)
+    for block in blocks:
+        if block.action == "Show":
+            for base in block.base_types:
+                show_by_base[base].append(block.line)
+    for block in blocks:
+        if block.action != "Hide":
+            continue
+        for base in block.base_types:
+            show_lines = show_by_base.get(base)
+            if show_lines and min(show_lines) > block.line:
+                result.add_error(
+                    f"Precedence violation: BaseType '{base}' hidden at line {block.line} "
+                    f"but shown at line(s) {show_lines} (Hide before Show)"
+                )
     return result
-
-
-def _extract_base_types(line: str) -> List[str]:
-    """Extract base type names from a BaseType condition line."""
-    # Format: BaseType "Type1" "Type2" ...
-    matches = re.findall(r'"([^"]+)"', line)
-    return matches
 
 
 def validate_profile_hierarchy(
@@ -382,39 +374,13 @@ def validate_profile_hierarchy(
 
 
 def _parse_show_bases(filter_text: str) -> Set[str]:
-    """Parse all base types from Show blocks."""
-    bases = set()
-    lines = filter_text.split("\n")
-    in_show = False
-
-    for line in lines:
-        stripped = line.strip()
-        if stripped == "Show":
-            in_show = True
-        elif stripped in ("Hide", "Minimal", "Import"):
-            in_show = False
-        elif in_show and stripped.startswith("\tBaseType"):
-            bases.update(_extract_base_types(stripped))
-
-    return bases
+    """All base types named by Show blocks."""
+    return {base for block in _parse_blocks(filter_text) if block.action == "Show" for base in block.base_types}
 
 
 def _parse_hide_bases(filter_text: str) -> Set[str]:
-    """Parse all base types from Hide blocks."""
-    bases = set()
-    lines = filter_text.split("\n")
-    in_hide = False
-
-    for line in lines:
-        stripped = line.strip()
-        if stripped == "Hide":
-            in_hide = True
-        elif stripped in ("Show", "Minimal", "Import"):
-            in_hide = False
-        elif in_hide and stripped.startswith("\tBaseType"):
-            bases.update(_extract_base_types(stripped))
-
-    return bases
+    """All base types named by Hide blocks."""
+    return {base for block in _parse_blocks(filter_text) if block.action == "Hide" for base in block.base_types}
 
 
 def validate_determinism(

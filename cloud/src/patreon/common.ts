@@ -9,6 +9,8 @@ export interface PatreonDeps {
 
 export const SESSION_TTL_S = 600;
 export const MAX_PENDING_SESSIONS = 200;
+/** Unfinished sessions one sender (IPv4 address or IPv6 /64) may have, so one network cannot use up all of the above. */
+export const MAX_PENDING_PER_SOURCE = 5;
 export const MAX_POLLS_PER_SESSION = 400;
 export const POLL_INTERVAL_S = 2;
 export const MAX_DEVICES_PER_LINK = 5;
@@ -20,6 +22,8 @@ export const REFRESH_LOCK_S = 30;
 
 export const SESSION_ID_RE = /^[0-9a-f]{32}$/;
 export const STATE_RE = /^[A-Za-z0-9_-]{43}$/;
+/** A `randomToken()`, such as the one in the confirmation page. */
+export const TOKEN_RE = STATE_RE;
 const BEARER_RE = /^Bearer ([A-Za-z0-9_-]{43})$/;
 
 export function isObject(v: unknown): v is Record<string, unknown> {

@@ -7,9 +7,10 @@ the Documents folder, supporting redirected folders and OneDrive.
 from __future__ import annotations
 
 import ctypes
+import winreg
 from ctypes import wintypes
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional
 
 # Known Folder GUIDs
 FOLDERID_Documents = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"
@@ -188,4 +189,30 @@ def find_poe2_filter_directory() -> Optional[Path]:
     if onedrive.exists() and verify_poe2_filter_directory(onedrive):
         return onedrive
 
+    return None
+
+
+# Where the Steam and the standalone installer record the game folder: (root key, sub key, value). Read only.
+_INSTALL_RECORDS = (
+    ("HKEY_LOCAL_MACHINE", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 2694490", "InstallLocation"),
+    ("HKEY_CURRENT_USER", r"Software\GrindingGearGames\Path of Exile 2", "InstallLocation"),
+)
+
+
+def _registered_install_locations() -> Iterator[str]:
+    for root, key, value in _INSTALL_RECORDS:
+        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+            try:
+                with winreg.OpenKey(getattr(winreg, root), key, 0, winreg.KEY_READ | view) as handle:
+                    yield str(winreg.QueryValueEx(handle, value)[0])
+            except OSError:
+                continue
+
+
+def find_poe2_install_directory() -> Optional[Path]:
+    """The folder of the installed PoE2 client, or None when no installer recorded one that still holds the client."""
+    for location in _registered_install_locations():
+        path = Path(location)
+        if location and any(path.glob("PathOfExile*.exe")):
+            return path
     return None

@@ -22,6 +22,7 @@ from exilelens.filters.fingerprint import BuildFingerprintExtractor
 from exilelens.filters.install import get_installed_filter_info, install_test_filter, open_filter_folder
 from exilelens.filters.intel_generate import filter_body_sha256, generate as generate_filter
 from exilelens.filters.intel_status import IntelState, describe, is_build_analysis, is_current
+from exilelens.filters.native_bases import RegistryUnavailable
 from exilelens.filters.preview import preview_decision, preview_scene_items, visible_preview_entries
 from exilelens.filters.scene_pool import RANDOM_SCENE, pool_size, random_scene_items
 from exilelens.filters.profiles import PROFILE_INTENT as PROFILE_INTENT_TEXT
@@ -180,6 +181,12 @@ def _ground_label(scene: LootGroundScene, item, decision) -> QLabel:
     height = max(28, metrics.height() + 18)
     label.setFixedSize(width, height)
     return label
+
+
+def _blocked_message(exc: Exception) -> str:
+    if isinstance(exc, RegistryUnavailable):
+        return f"No filter can be generated. {exc} Reinstall ExileLens to restore it; an installed filter keeps working."
+    return f"Validation blocked preview/install: {exc}"
 
 
 class _GenerationSignals(QObject):
@@ -661,7 +668,7 @@ class FiltersPage(QWidget):
             self._filter_text = ""
             self._rules = []
             self._clear_scene()
-            self._preview_status.setText(f"Validation blocked preview/install: {exc}")
+            self._preview_status.setText(_blocked_message(exc))
         self._update_intel_label()
         self._update_installed()
         self._update_actions()
@@ -710,7 +717,7 @@ class FiltersPage(QWidget):
             self._filter_text = ""
             self._rules = []
             self._clear_scene()
-            self._preview_status.setText(f"Validation blocked preview/install: {exc}")
+            self._preview_status.setText(_blocked_message(exc))
         self._update_intel_label()
         self._update_installed()
         self._update_actions()
@@ -906,7 +913,9 @@ class FiltersPage(QWidget):
                 raise RuntimeError(result.error_message or "Installed file could not be verified")
             coverage = self._current_needs().coverage.value
             self._status.setText(f"Installed and verified {result.filter_name} · {profile_value} / {theme_value} · {coverage} · "
-                                 f"{datetime.now().astimezone():%Y-%m-%d %H:%M}. Refresh the item filter in game.")
+                                 f"{datetime.now().astimezone():%Y-%m-%d %H:%M}. Refresh the item filter in game."
+                                 + (f" The previous file had other content than ExileLens wrote; it is kept as {result.backup.name}."
+                                    if result.backup else ""))
             self._update_installed()
         except Exception as exc:
             self._status.setText(f"Installation failed: {exc}")

@@ -48,6 +48,23 @@ def hour_string(epoch: float) -> str:
     return time.strftime("%Y-%m-%dT%H:00Z", time.gmtime(epoch))
 
 
+def forget_paths(kind: str) -> tuple[str, str]:
+    """(service path, name of the ID field) of the forget request for one category."""
+    id_field = contract.schema()["usage" if kind == "usage" else "errors"]["id_field"]
+    return ("/v1/telemetry/forget" if kind == "usage" else "/v1/errors/forget"), id_field
+
+
+def send_forget(http: CloudHttp, kind: str, known_id: str | None) -> None:
+    """Best effort, single attempt, no persistence (the ID is already gone locally). Never raises."""
+    if not known_id:
+        return
+    path, id_field = forget_paths(kind)
+    try:
+        http.post_json(path, {"schema": contract.schema()["schema_version"], id_field: known_id})
+    except Exception:  # noqa: BLE001
+        logger.debug("cloud_forget_failed kind=%s", kind)
+
+
 class NullSink:
     """The sink for a category that is switched off (or has no configured endpoint)."""
 
@@ -103,7 +120,6 @@ class Sink:
         self._id_field = self._cfg["id_field"]
         self._list_field = "events" if kind == "usage" else "reports"
         self._path = "/v1/telemetry/batch" if kind == "usage" else "/v1/errors/batch"
-        self._forget_path = "/v1/telemetry/forget" if kind == "usage" else "/v1/errors/forget"
         self._store = store
         self._http = http
         self._app = dict(app_info)
@@ -272,16 +288,6 @@ class Sink:
         known_id = self._store.read_id()
         self._store.purge()
         return known_id
-
-    def forget_remote(self, known_id: str | None) -> None:
-        """Best effort, single attempt, no persistence (the ID is already gone locally)."""
-        if not known_id:
-            return
-        body = {"schema": contract.schema()["schema_version"], self._id_field: known_id}
-        try:
-            self._http.post_json(self._forget_path, body)
-        except Exception:  # noqa: BLE001
-            logger.debug("cloud_forget_failed kind=%s", self.kind)
 
     def status(self) -> dict[str, Any]:
         with self._lock:

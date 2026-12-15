@@ -62,6 +62,10 @@ class DataStatus:
         return f"Data: {self.state.value}" + (f" — {'; '.join(self.reasons)}" if self.reasons else "")
 
 
+# Standalone and Steam names of the client
+CLIENT_EXECUTABLES = ("PathOfExile.exe", "PathOfExile_x64.exe", "PathOfExileSteam.exe", "PathOfExile_x64Steam.exe")
+
+
 def _version_tuple(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r"\d+", text)[:3])
 
@@ -69,14 +73,15 @@ def _version_tuple(text: str) -> tuple[int, ...]:
 def detect_client_version(explicit: str = "", install_dir: Path | None = None) -> str:
     """Best-effort installed PoE2 version: an explicit value, EXILELENS_POE2_VERSION, then the game executable's file version.
 
-    Returns '' when it cannot be determined (the normal case): that is diagnostic, never a reason to block."""
+    Returns '' when it cannot be determined (the normal case: the Steam client of 1.0 has no version resource, checked 2026-12-15): that is
+    diagnostic, never a reason to block."""
     value = explicit or os.environ.get("EXILELENS_POE2_VERSION", "")
     if value or not install_dir:
         return value
     try:
         import ctypes
         from ctypes import wintypes
-        for exe in ("PathOfExile.exe", "PathOfExile_x64.exe", "PathOfExileSteam.exe"):
+        for exe in CLIENT_EXECUTABLES:
             path = Path(install_dir) / exe
             if not path.exists():
                 continue
@@ -96,7 +101,8 @@ def detect_client_version(explicit: str = "", install_dir: Path | None = None) -
     return ""
 
 
-def check(data_dir: Path = st.DATA_DIR, *, client_version: str = "", supported_pob_head: str | None = None) -> DataStatus:
+def check(data_dir: Path = st.DATA_DIR, *, client_version: str = "", install_dir: Path | None = None,
+          supported_pob_head: str | None = None) -> DataStatus:
     if supported_pob_head is None:
         from exilelens import SUPPORTED_POB_HEAD as supported_pob_head
     manifest_path = Path(data_dir) / st.MANIFEST
@@ -129,7 +135,7 @@ def check(data_dir: Path = st.DATA_DIR, *, client_version: str = "", supported_p
         problems.append("datasets disagree on the PoB2 commit")
     if problems:
         return DataStatus(DataState.INCOMPATIBLE_DATA, tuple(problems), versions, client_version)
-    client = client_version or detect_client_version()
+    client = client_version or detect_client_version(install_dir=install_dir)
     versions["client_version"] = client or "not detected"
     hint = manifest.get("game_version_hint") or ""
     if client and hint and _version_tuple(client)[:2] > _version_tuple(hint)[:2]:

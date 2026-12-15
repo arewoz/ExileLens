@@ -51,6 +51,25 @@ export function secondsUntilNextUtcMidnight(nowMs: number): number {
   return Math.max(1, Math.ceil((next - nowMs) / 1000));
 }
 
+/**
+ * The connecting network as the abuse limits see it: an IPv4 address, or the /64 of an IPv6 address (one customer gets at
+ * least a /64, so counting single IPv6 addresses limits nobody). Null when Cloudflare supplied no address. Callers may
+ * pass it to a rate limiter or hash it; it is never stored or logged.
+ */
+export function clientNetwork(request: Request): string | null {
+  const ip = (request.headers.get("cf-connecting-ip") ?? "").trim().toLowerCase();
+  if (ip === "") return null;
+  if (!ip.includes(":")) return ip;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (mapped) return mapped[1] as string;
+  const [head = "", tail] = ip.split("::");
+  const left = head === "" ? [] : head.split(":");
+  const right = tail ? tail.split(":") : [];
+  const gap = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array<string>(gap).fill("0"), ...right].slice(0, 4);
+  return `${groups.map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 /** Run a D1 operation; any failure becomes StorageUnavailable (never an unhandled error). */
 export async function guardDb<T>(op: () => Promise<T>): Promise<T> {
   try {

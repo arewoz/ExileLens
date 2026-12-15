@@ -750,6 +750,8 @@ class SettingsPage(ColumnPage):
         self._install_row.set_problem(pob_problem)
         reconnect = pob_problem and not not_found
         self._reconnect_btn.setVisible(reconnect)
+        # A worker is already starting: pressing again would change nothing.
+        self._reconnect_btn.setEnabled(not getattr(self.controller, "engine_booting", False))
         set_button_tier(self._reconnect_btn, "primary")
         # Change folder stays a bordered button beside a primary Reconnect (as a flat link it read as text exactly
         # when it was needed). Detect steps aside then: the folder is known, Reconnect restarts the worker, and three
@@ -1564,7 +1566,12 @@ class DiagnosticsPage(ColumnPage):
 
     def _on_support_report_sent(self, result) -> None:
         self._send_report_btn.setEnabled(True)
-        if getattr(result, "ok", False):
+        if getattr(result, "ok", False) and getattr(result, "queued", False):
+            self._set_report_status(
+                f"Report received. It will reach the developer later, within 7 days. Reference: {result.reference}. "
+                "Mention it if you also open a GitHub issue."
+            )
+        elif getattr(result, "ok", False):
             self._set_report_status(
                 f"Report sent to the developer. Reference: {result.reference}. Mention it if you also open a GitHub issue."
             )
