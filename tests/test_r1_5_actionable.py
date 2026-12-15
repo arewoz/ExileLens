@@ -289,7 +289,7 @@ def test_coverage_levels_and_that_it_is_not_measurement_confidence() -> None:
     low_damage = _act([p for p in PROBES if p["status"] == "ok"], confidence="LOW")["coverage"]
     assert low_damage["level"] == act.COVERAGE_PARTIAL and "Damage could not be established reliably" in " ".join(low_damage["notes"])
     weapon = _act([p for p in PROBES if p["status"] == "ok"], slots=[{"analysis_limited": True}])["coverage"]
-    assert weapon["level"] == act.COVERAGE_HIGH and "Weapon optimization remains limited." in weapon["notes"]  # a slot limit is not a build limit
+    assert weapon["level"] == act.COVERAGE_HIGH and "1 weapon could not be measured." in weapon["notes"]  # a slot limit is not a build limit
     assert "confidence" not in json.dumps(high).lower()
 
 

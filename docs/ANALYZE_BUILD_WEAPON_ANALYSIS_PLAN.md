@@ -1,6 +1,8 @@
 # Analyze Build: real weapon analysis (plan)
 
-Status: plan only, nothing implemented. Read against main `c5539b7` (ExileLens 1.1.6, PoB 0.26.0); nothing was run.
+Status: Stage 1 merged (#156). Stages 2 and 3 implemented on `feat/analyze-weapon-stage2` (from main `3eea91c`),
+uncommitted; unit tests pass, the real-PoB tests (`tests/integration/test_analyze_weapon_stage2_real_pob.py`) are
+written but not run yet.
 
 ## Why weapons say "Weapon analysis is currently limited."
 
@@ -34,7 +36,7 @@ and the active weapon set. In Phase 5A every weapon slot was therefore switched 
 
 ## Staged plan
 
-### Stage 1: off-hands (small) — implemented, uncommitted
+### Stage 1: off-hands (small) — merged as #156
 - `pipeline.py:398`: map with the PoB item type ("Shield", "Focus", "Quiver"), not the base name.
 - Found while doing it: off-hand probe compatibility was the union of shield, focus and quiver mods, so a shield would
   be offered Cast Speed and a quiver Life. `slot_compat.slot_compatibility` now decides the off-hand by the equipped
@@ -43,7 +45,7 @@ and the active weapon set. In Phase 5A every weapon slot was therefore switched 
 - Tests: shield, focus and quiver rows become OFFHAND_1 and are measured; real-PoB Analyze Build run on the shield
   build already used by `tests/integration/test_public_real_pob.py` shows a measured "Off hand" row and a clean restore.
 
-### Stage 2: weapon-local tests (main work)
+### Stage 2: weapon-local tests (main work) — implemented, uncommitted
 - `analysis/catalog.py`: `WEAPON_*` probes (added flat damage, % physical/elemental, attack speed, crit chance,
   skill levels; spell damage, cast speed and spell levels for casters), never reused from global results.
 - `analysis/slot_compat.py`: allow a test only if PoB's mod data allows it on that weapon base; roll size from it.
@@ -58,9 +60,24 @@ and the active weapon set. In Phase 5A every weapon slot was therefore switched 
 - Judge check: for the strongest weapon test, build "equipped weapon + that line" and run Item Check; its verdict and
   damage direction must agree. No Item Check rule or ratchet changes.
 
-### Stage 3 (optional): room from Upgrades
+### Stage 3 (optional): room from Upgrades — implemented, uncommitted
 - Show the cached Upgrades slot check (`upgrade/slot_map.py:138`) as a separately worded line ("a same-base weapon
   with ..."). Needs the "Grants Skill" check above first.
+
+## What was built (stages 2 and 3)
+- Bridge: `evaluate_candidate` takes `weapon_set` (1-3). Another set is made active, the candidate runs, then the set,
+  skills, equipment and metrics are restored and compared; a mismatch marks the worker unhealthy (RESTORE_FAILED).
+  A set PoB cannot activate returns UNAVAILABLE. `get_weapon_set_context` also lists each physical weapon item.
+- Probes: 14 `WEAPON_*` tests (not in the global catalog), offered only when PoB's mod groups roll on that base
+  (martial: flat physical/elemental, % physical, attack speed, crit, melee/projectile levels; wand/staff: more spell
+  damage, cast speed, spell levels; sceptre: minion levels). Two-hand bases use the two-hand roll size.
+- Each weapon (each hand, each set) has its own cache scope and canary. A test that changes the main skill is REJECTED
+  with `MAIN_SKILL_CHANGED`. Uniques get tests but no "contributes little offense" bump.
+- Other weapon sets go to `result["weapon_sets"]` (rows "Weapon 1 · set II"); the active set stays in `slots`. A set
+  whose restore fails stops the remaining sets (limited, honest text) and the build is reloaded.
+- Stage 3: the Analyze Build detail of the active weapon shows "FROM UPGRADES: A same-base weapon (Upgrades check): ..."
+  only for a ROOM row of the same slot and set, and only when the mod-less test weapon kept the build's damage
+  (current damage share below 99.5%), so a weapon whose granted skill vanishes on the test item shows nothing.
 
 ## Stays limited (honest text)
 - Third weapon set active: "Weapon analysis does not cover a third weapon set yet." (matches Item Check).

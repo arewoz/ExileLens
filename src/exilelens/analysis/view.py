@@ -331,6 +331,23 @@ def slot_label(product_slot: Any) -> str:
     return str(product_slot or "").replace("_", " ").title()
 
 
+_SET_NAMES = {1: "I", 2: "II", 3: "III"}
+
+
+def slot_row_label(slot: Mapping[str, Any]) -> str:
+    """The slot name, plus the weapon set when it is not the plain first set ("Weapon 1 · set II")."""
+    label = slot_label(slot.get("product_slot"))
+    number = slot.get("weapon_set")
+    if number and (int(number) != 1 or slot.get("weapon_set_active") is False):
+        label = f"{label} · set {_SET_NAMES.get(int(number), number)}"
+    return label
+
+
+def all_slot_rows(result: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """The active set's slots in opportunity order, then the other weapon sets' weapons (weapon analysis)."""
+    return [*(result.get("slots") or []), *(result.get("weapon_sets") or [])]
+
+
 def slot_row_texts(slots: list[Mapping[str, Any]]) -> list[str]:
     """Rows of the UPGRADE OPPORTUNITIES list, in the given (existing) order. Never the internal number.
 
@@ -341,7 +358,7 @@ def slot_row_texts(slots: list[Mapping[str, Any]]) -> list[str]:
 
     rows: list[str] = []
     for slot in slots:
-        label = slot_label(slot.get("product_slot"))
+        label = slot_row_label(slot)
         if limited(slot):
             rows.append(f"{label} — Limited analysis")
         else:
@@ -455,6 +472,8 @@ def _measured_line(probe: Mapping[str, Any]) -> str:
     ]
     if any(event.get("code") == "CAP_REACHED" for event in probe.get("breakpoints") or []):
         parts.append("reaches the resistance cap")
+    if probe.get("weapon_local"):
+        change = f"{change} (on this weapon)"
     return f"{change} → {' · '.join(parts)}" if parts else ""
 
 
@@ -465,12 +484,22 @@ def _slot_details(result: Mapping[str, Any], slot: Mapping[str, Any]) -> list[st
     lines = [f"Opportunity ordering: {opportunity.get('band')} {opportunity.get('score') if opportunity.get('score') is not None else '—'} "
              "(internal 0-100 heuristic used to order slots; not a measurement)"]
     lines += [f"Driver: {driver.get('text')}" for driver in opportunity.get("drivers") or []]
+    if slot.get("weapon_set"):
+        lines.append(
+            f"Measured with weapon set {_SET_NAMES.get(int(slot['weapon_set']), slot['weapon_set'])} active"
+            + ("" if slot.get("weapon_set_active", True) else "; PoB then uses that set's main skill, and the build was restored")
+        )
+    if slot.get("unique"):
+        lines.append("Unique item: removing its mods is not used as a reason to replace it")
     for probe in slot.get("probes") or []:
         if probe.get("status") in {"ok", "NO_SIGNAL"} and probe.get("slot_compatible"):
             lines.append(
-                f"{probe.get('line') or probe.get('display_name')} → Damage {float(probe.get('offense_percent') or 0):+.1f}%"
+                f"{probe.get('line') or probe.get('display_name')}{' (on this weapon)' if probe.get('weapon_local') else ''}"
+                f" → Damage {float(probe.get('offense_percent') or 0):+.1f}%"
                 f" · EHP {float(probe.get('ehp_percent') or 0):+.1f}% · Build Value {float(probe.get('score_delta') or 0):+.1f}"
             )
+        elif probe.get("error") == "MAIN_SKILL_CHANGED":
+            lines.append(f"{probe.get('line') or probe.get('display_name')} → not used: it changed the main skill")
     for tier in ("required", "high_value", "useful", "low_value", "avoid"):
         names = ", ".join(str(row.get("display_name") or row.get("stat") or "?") for row in intent.get(tier) or []) or "—"
         lines.append(f"Search Intent {tier}: {names}")
@@ -496,7 +525,7 @@ def build_slot_view(result: Mapping[str, Any], slot: Mapping[str, Any]) -> dict[
                 useful.append(name)
     measured = [line for line in (_measured_line(p) for p in slot.get("probes") or [] if p.get("status") == "ok" and p.get("slot_compatible")) if line]
     return {
-        "slot": slot_label(slot.get("product_slot")),
+        "slot": slot_row_label(slot),
         "item_name": str(item.get("name") or "") or "Unnamed item",
         "item_base": str(item.get("base_name") or ""),
         # The band is an ordering detail (measurement details); only the exceptional state is said up front.
@@ -505,9 +534,34 @@ def build_slot_view(result: Mapping[str, Any], slot: Mapping[str, Any]) -> dict[
         "why_more": [text for text in why_all if text not in why],
         "useful_stats": useful[:_MAX_SLOT_STATS],
         "measured": measured[:_MAX_SLOT_STATS],
-        "limitations": [_LIMITED] if limited else [],
+        "limitations": [str(slot.get("limited_reason") or _LIMITED)] if limited else [],
         "details": _slot_details(result, slot),
     }
+
+
+#: The Upgrades slot check's "room" reading counts only when the mod-less same-base weapon kept most of the build's
+#: damage: if PoB's test item lost a skill the weapon grants ("Grants Skill"), the reading is about another build.
+UPGRADES_KEPT_DAMAGE_BELOW = 99.5
+
+
+def upgrades_room_line(slot: Mapping[str, Any], slot_check: Mapping[str, Any] | None) -> str:
+    """Weapon analysis stage 3: the Upgrades slot check's room for this weapon, worded as what it measured (a
+    same-base weapon), or "" when there is none or it cannot be trusted. Pure; reads the cached check, no PoB."""
+    if not slot.get("weapon") or slot.get("weapon_set_active") is False or not slot_check:
+        return ""
+    if str(slot_check.get("status") or "") not in {"DONE", "STOPPED"}:
+        return ""
+    from exilelens.upgrade.slot_map import STAND_OUT_ROOM
+
+    for row in [*(slot_check.get("first") or []), *(slot_check.get("nothing") or [])]:
+        if row.get("slot") != slot.get("pob_slot") or int(row.get("weapon_set") or 1) != int(slot.get("weapon_set") or 1):
+            continue
+        chart = row.get("chart") or {}
+        kept = float(chart.get("current_damage") or 0.0) < UPGRADES_KEPT_DAMAGE_BELOW
+        if row.get("kind") != STAND_OUT_ROOM or not kept or not row.get("title"):
+            return ""
+        return f"A same-base weapon (Upgrades check): {row['title']}. {row.get('detail') or ''}".strip()
+    return ""
 
 
 def progress_text(payload: Mapping[str, Any], labels: Mapping[str, str] | None = None) -> str:

@@ -28,7 +28,15 @@ from PySide6.QtWidgets import (
 )
 
 from exilelens.analysis.catalog import ProbeCatalog
-from exilelens.analysis.view import build_analysis_view, build_slot_view, display_name, progress_text, slot_row_texts
+from exilelens.analysis.view import (
+    all_slot_rows,
+    build_analysis_view,
+    build_slot_view,
+    display_name,
+    progress_text,
+    slot_row_texts,
+    upgrades_room_line,
+)
 from exilelens.ui import theme
 import re
 
@@ -385,7 +393,7 @@ class AnalysisWindow(ColumnPage):
                 signal.connect(lambda *_args: self._refresh_chrome())
         slot_map_changed = getattr(controller, "upgrade_slot_map_changed", None)
         if slot_map_changed is not None:
-            slot_map_changed.connect(lambda *_args: self._render_upgrades_line())
+            slot_map_changed.connect(lambda *_args: self._on_slot_map_changed())
         self._render_upgrades_line()
         self._refresh_chrome()
 
@@ -505,7 +513,7 @@ class AnalysisWindow(ColumnPage):
         self._run_id = run_id
         self._result = result
         self._view = build_analysis_view(result)
-        self._slots = list(result.get("slots") or [])
+        self._slots = list(all_slot_rows(result))  # the other weapon sets' weapons follow the active set's slots
         self._render_overview_cards()
         self._render_strongest()
         self._render_health()
@@ -537,6 +545,19 @@ class AnalysisWindow(ColumnPage):
 
     def upgrades_line(self) -> str:
         return self._upgrades_line.text()
+
+    def _on_slot_map_changed(self) -> None:
+        self._render_upgrades_line()
+        if self._slot_selected:  # a weapon's "FROM UPGRADES" line may have appeared
+            self._show_slot(self._list.currentRow())
+
+    def _slot_check(self) -> dict[str, Any]:
+        """The cached Upgrades slot check (weapon analysis stage 3); empty without the Upgrades runtime."""
+        getter = getattr(self.controller, "slot_check_state", None)
+        try:
+            return dict((getter() or {}).get("slots") or {}) if callable(getter) else {}
+        except Exception:  # noqa: BLE001 - a test double without the Upgrades runtime
+            return {}
 
     def _render_upgrades_line(self) -> None:
         getter = getattr(self.controller, "slot_check_state", None)
@@ -717,6 +738,7 @@ class AnalysisWindow(ColumnPage):
             self._section("WHY THIS SLOT MATTERS", view["why"]),
             self._section("USEFUL STATS", [" · ".join(view["useful_stats"])] if view["useful_stats"] else [], bullets=False),
             self._section("MEASURED ON THIS SLOT", view["measured"]),
+            self._section("FROM UPGRADES", [line] if (line := upgrades_room_line(slot, self._slot_check())) else [], bullets=False),
             self._section("LIMITATIONS", view["limitations"], bullets=False),
         ]
         if self._details_toggle.isChecked():

@@ -417,3 +417,86 @@ class ProbeCatalog:
 
     def is_unsupported(self, probe_id: str) -> bool:
         return probe_id in UNSUPPORTED_PROBE_IDS or probe_id not in self._probes
+
+
+# ----------------------------------------------------------------------------------------------- weapon-local tests
+#
+# Analyze Build weapon analysis (stage 2). These run only on the equipped weapon, in the weapon set it belongs to,
+# and are never reused from the global (carrier) results: a local weapon line ("Adds 10 to 18 Physical Damage",
+# "10% increased Attack Speed") changes that weapon's own damage, so the same line on a ring means something else.
+# They live outside `default_catalog()` so no armour/jewellery loop, FILTER catalog or sensitivity stage sees them.
+# Which test may run on which base is decided by PoB's mod groups (`slot_compat.weapon_probe_rolls_on_base`).
+# The magnitude is a mid roll of the matching PoB mod; flat damage is the average hit and doubles as the size key.
+
+
+def _flat_damage(element: str) -> Callable[[float], str]:
+    def line(average: float) -> str:
+        if element == "Lightning":
+            return f"Adds 1 to {max(2, int(round(average * 2 - 1)))} Lightning Damage"
+        return f"Adds {max(1, int(round(average * 5 / 7)))} to {max(2, int(round(average * 9 / 7)))} {element} Damage"
+
+    return line
+
+
+def _plus_levels(kind: str) -> Callable[[float], str]:
+    return lambda mag: f"+{int(mag)} to Level of all {kind} Skills"
+
+
+def _plus_pct(stat: str) -> Callable[[float], str]:
+    return lambda mag: f"+{int(mag) if mag == int(mag) else mag}% to {stat}"
+
+
+def _more(stat: str) -> Callable[[float], str]:
+    return lambda mag: f"{int(mag)}% more {stat}"
+
+
+#: probe id -> (one-hand magnitude, two-hand magnitude). Two-hand flat damage rolls about 1.5x the one-hand value.
+WEAPON_MAGNITUDES: dict[str, tuple[float, float]] = {
+    "WEAPON_ADDED_PHYSICAL": (14.0, 21.0),
+    "WEAPON_PHYSICAL_PERCENT": (40.0, 40.0),
+    "WEAPON_ADDED_FIRE": (11.0, 16.0),
+    "WEAPON_ADDED_COLD": (10.0, 15.0),
+    "WEAPON_ADDED_LIGHTNING": (13.0, 19.0),
+    "WEAPON_ATTACK_SPEED": (10.0, 10.0),
+    "WEAPON_CRIT_CHANCE": (25.0, 25.0),
+    "WEAPON_CRIT_DAMAGE": (15.0, 15.0),
+    "WEAPON_MELEE_LEVELS": (1.0, 1.0),
+    "WEAPON_PROJECTILE_LEVELS": (1.0, 1.0),
+    "WEAPON_SPELL_MORE": (20.0, 32.0),
+    "WEAPON_CAST_SPEED": (15.0, 15.0),
+    "WEAPON_SPELL_LEVELS": (1.0, 1.0),
+    "WEAPON_MINION_LEVELS": (1.0, 1.0),
+}
+
+
+def weapon_probe_definitions() -> dict[str, ProbeDefinition]:
+    def define(probe_id: str, label: str, unit: str, line_fn: Callable[[float], str], confidence: str = "high") -> ProbeDefinition:
+        one, two = WEAPON_MAGNITUDES[probe_id]
+        return ProbeDefinition(probe_id, "weapon", label, unit, tuple(dict.fromkeys((one, two))), one, line_fn, confidence,
+                               notes="weapon-local: measured on the equipped weapon in its own weapon set")
+
+    defs = [
+        define("WEAPON_ADDED_PHYSICAL", "Added Physical Damage", "flat", _flat_damage("Physical")),
+        define("WEAPON_PHYSICAL_PERCENT", "Increased Physical Damage", "percent", _pct_inc("Physical Damage")),
+        define("WEAPON_ADDED_FIRE", "Added Fire Damage", "flat", _flat_damage("Fire")),
+        define("WEAPON_ADDED_COLD", "Added Cold Damage", "flat", _flat_damage("Cold")),
+        define("WEAPON_ADDED_LIGHTNING", "Added Lightning Damage", "flat", _flat_damage("Lightning")),
+        define("WEAPON_ATTACK_SPEED", "Weapon Attack Speed", "percent", _pct_inc("Attack Speed")),
+        define("WEAPON_CRIT_CHANCE", "Weapon Critical Hit Chance", "percent", _pct_inc("Critical Hit Chance")),
+        define("WEAPON_CRIT_DAMAGE", "Weapon Critical Damage Bonus", "percent", _plus_pct("Critical Damage Bonus")),
+        define("WEAPON_MELEE_LEVELS", "Melee Skill Levels", "levels", _plus_levels("Melee")),
+        define("WEAPON_PROJECTILE_LEVELS", "Projectile Skill Levels", "levels", _plus_levels("Projectile")),
+        define("WEAPON_SPELL_MORE", "More Spell Damage", "percent", _more("Spell Damage")),
+        define("WEAPON_CAST_SPEED", "Cast Speed", "percent", _pct_inc("Cast Speed")),
+        define("WEAPON_SPELL_LEVELS", "Spell Skill Levels", "levels", _plus_levels("Spell")),
+        define("WEAPON_MINION_LEVELS", "Minion Skill Levels", "levels", _plus_levels("Minion")),
+    ]
+    return {item.probe_id: item for item in defs}
+
+
+WEAPON_PROBES: dict[str, ProbeDefinition] = weapon_probe_definitions()
+
+
+def weapon_magnitude(probe_id: str, *, two_handed: bool) -> float:
+    one, two = WEAPON_MAGNITUDES[probe_id]
+    return two if two_handed else one

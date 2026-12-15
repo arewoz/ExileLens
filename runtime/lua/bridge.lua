@@ -4513,6 +4513,110 @@ local function run_item_variant_evaluation(slots, item_raws, params)
 	}
 end
 
+-- evaluate_candidate in the active weapon set (the logical Weapon 1/2 slots resolve to it).
+local function evaluate_candidate_request(params)
+	local slot = params.slot
+	local item_raw = params.item_raw
+	if not slot then error({ code = "SLOT_INVALID", message = "slot is required" }) end
+	if not item_raw then error({ code = "ITEM_PARSE_FAILED", message = "item_raw is required" }) end
+	if params.context and params.context ~= STATE.context then
+		STATE.context = params.context
+		apply_context(params.context)
+	end
+
+	-- PERF-01: this used to also test fingerprint_components().equipment[slot], which
+	-- serialised every slot's raw item text and the whole allocated tree just to
+	-- answer one nil question. That test could never fire independently: the
+	-- equipment table is built from slot_names(), i.e. exactly the keys of
+	-- build.itemsTab.slots, and an empty slot is stored as "" rather than nil. So
+	-- equipment[slot] == nil holds if and only if slots[slot] == nil. Same
+	-- "slot populated / slot missing" semantics, no serialisation.
+	if build.itemsTab.slots[slot] == nil then
+		error({ code = "SLOT_INVALID", message = "slot not present in build", details = { slot = slot } })
+	end
+	local slot_item = slot_item_summary(slot)
+	local tx = run_equipment_transaction({ { slot = slot, raw = item_raw } }, params)
+	local candidate = tx.candidate
+	candidate.equipment = candidate.fingerprint.equipment
+	candidate.item_present = normalize_raw(candidate.equipment[slot]) == normalize_raw(item_raw)
+	tx.baseline.slot_item = slot_item
+	return {
+		slot = slot,
+		context = STATE.context,
+		perf = tx.perf,
+		baseline = tx.baseline,
+		candidate = candidate,
+		restored = tx.restored,
+		restore_status = tx.restore,
+	}
+end
+
+-- Analyze Build weapon analysis: evaluate_candidate with an explicit `weapon_set` that is not the active one. Same
+-- bridge-owned switch/restore envelope as `read_effect_in_weapon_context`: settle into the requested set (the
+-- logical Weapon 1/2 slots then resolve to it and PoB re-pins the main skill to a group of that set), run the plain
+-- transaction there (its own baseline, candidate and restore inside the set), switch back and verify that skills,
+-- equipment and metrics equal the state before the request. A set PoB will not activate is UNAVAILABLE, never zero.
+local function evaluate_candidate_in_weapon_set(params, target_set)
+	local original_set = weapon_set_number()
+	local original_snap = snapshot_skill_state()
+	local original_semantic = semantic_state()
+	local original_metrics = collect_metrics()
+	local original_equipment = equipment_snapshot()
+	local frames = { context_settle = 0, restore_settle = 0 }
+	local function restore_original()
+		local restore_ok, restore_err = pcall(function()
+			apply_weapon_set(original_set)
+			restore_skill_state(original_snap)
+			recalc()
+		end)
+		frames.restore_settle = frames.restore_settle + 1
+		if not restore_ok then
+			STATE.healthy = false
+			error({ code = "RESTORE_FAILED", message = tostring(restore_err),
+				details = { reason = "CONTEXT_RESTORE_EXCEPTION" } })
+		end
+	end
+	local activated, settles = settle_weapon_set(target_set)
+	frames.context_settle = frames.context_settle + settles
+	if not activated then
+		local actual = weapon_set_number()
+		restore_original()
+		return {
+			status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", slot = params.slot,
+			requested_weapon_set = target_set, actual_weapon_set = actual, frames = frames,
+			restore = { status = "OK", pass = true },
+		}
+	end
+	local active = weapon_set_context()
+	local ok, result = pcall(evaluate_candidate_request, params)
+	restore_original()
+	local semantic_error = compare_semantic(original_semantic, semantic_state())
+	local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), original_equipment)
+	local metrics_ok, bad_metric, restored_value, baseline_value =
+		metrics_equal(collect_metrics(), original_metrics, params.tolerance or 0.5)
+	if semantic_error or not eq_ok or not metrics_ok then
+		STATE.healthy = false
+		error({ code = "RESTORE_FAILED",
+			message = "weapon set switch did not restore the original calculation",
+			details = {
+				reason = semantic_error
+					or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH")
+					or "CONTEXT_RESTORE_METRICS_MISMATCH",
+				bad_slot = bad_slot, bad_metric = bad_metric,
+				baseline_value = baseline_value, restored_value = restored_value,
+			},
+		})
+	end
+	if not ok then
+		if type(result) == "table" and result.code then error(result) end
+		error({ code = "CALC_FAILED", message = "weapon set evaluation failed: " .. tostring(result) })
+	end
+	result.weapon_context = active
+	result.requested_weapon_set = target_set
+	result.frames = frames
+	return result
+end
+
 local function evaluate_tree_path(params)
 	local spec = build.spec
 	local target_id = tonumber(params.target_id or (params.node_ids and params.node_ids[#params.node_ids]))
@@ -4949,6 +5053,20 @@ function M.dispatch(req)
 			equipment[slot_name] = slot_item_raw_physical(slot_name) or ""
 		end
 		ctx.physical_weapons = equipment
+		-- Analyze Build weapon analysis: what each physical weapon slot holds (no active-set redirect), so the
+		-- caller can measure every weapon set's items by their own base.
+		local items = {}
+		for _, slot_name in ipairs(physical_weapon_slot_names()) do
+			local slot = build.itemsTab.slots[slot_name]
+			local item = slot and slot.selItemId and build.itemsTab.items[slot.selItemId]
+			if item then
+				items[slot_name] = {
+					slot = slot_name, equipped = true, name = item.name, base_name = item.baseName,
+					rarity = item.rarity, type = item.type, raw = item.raw,
+				}
+			end
+		end
+		ctx.physical_weapon_items = items
 		ctx.fingerprint = M.fingerprint_components()
 		return ctx
 	end
@@ -5111,40 +5229,13 @@ function M.dispatch(req)
 	end
 
 	if method == "evaluate_candidate" then
-		local slot = params.slot
-		local item_raw = params.item_raw
-		if not slot then error({ code = "SLOT_INVALID", message = "slot is required" }) end
-		if not item_raw then error({ code = "ITEM_PARSE_FAILED", message = "item_raw is required" }) end
-		if params.context and params.context ~= STATE.context then
-			STATE.context = params.context
-			apply_context(params.context)
+		-- Optional `weapon_set` (1, 2 or 3): measure in that set without leaving the build switched. Absent or the
+		-- active set: today's behaviour, no extra frames.
+		local target = check_weapon_set_param(params.weapon_set)
+		if target ~= nil and target ~= weapon_set_number() then
+			return evaluate_candidate_in_weapon_set(params, target)
 		end
-
-		-- PERF-01: this used to also test fingerprint_components().equipment[slot], which
-		-- serialised every slot's raw item text and the whole allocated tree just to
-		-- answer one nil question. That test could never fire independently: the
-		-- equipment table is built from slot_names(), i.e. exactly the keys of
-		-- build.itemsTab.slots, and an empty slot is stored as "" rather than nil. So
-		-- equipment[slot] == nil holds if and only if slots[slot] == nil. Same
-		-- "slot populated / slot missing" semantics, no serialisation.
-		if build.itemsTab.slots[slot] == nil then
-			error({ code = "SLOT_INVALID", message = "slot not present in build", details = { slot = slot } })
-		end
-		local slot_item = slot_item_summary(slot)
-		local tx = run_equipment_transaction({ { slot = slot, raw = item_raw } }, params)
-		local candidate = tx.candidate
-		candidate.equipment = candidate.fingerprint.equipment
-		candidate.item_present = normalize_raw(candidate.equipment[slot]) == normalize_raw(item_raw)
-		tx.baseline.slot_item = slot_item
-		return {
-			slot = slot,
-			context = STATE.context,
-			perf = tx.perf,
-			baseline = tx.baseline,
-			candidate = candidate,
-			restored = tx.restored,
-			restore_status = tx.restore,
-		}
+		return evaluate_candidate_request(params)
 	end
 
 	if method == "evaluate_slot_cleared" then

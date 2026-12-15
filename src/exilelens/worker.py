@@ -122,6 +122,9 @@ def decorate_gear_plan_evaluation(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def decorate_evaluation(result: dict[str, Any]) -> dict[str, Any]:
+    if result.get("status") == "UNAVAILABLE":
+        # A weapon set PoB would not activate (evaluate_candidate with ``weapon_set``): nothing was measured.
+        return result
     baseline_raw = result["baseline"]["metrics"]
     candidate_raw = result["candidate"]["metrics"]
     restored_raw = result["restored"]["metrics"]
@@ -417,12 +420,15 @@ class WorkerSession:
         context: str | None = None,
         tolerance: float = 0.5,
         component_keys: list[str] | None = None,
+        weapon_set: int | None = None,
     ) -> dict[str, Any]:
         params: dict[str, Any] = {"slot": slot, "item_raw": item_raw, "tolerance": tolerance}
         if context:
             params["context"] = context
         if component_keys:
             params["component_keys"] = component_keys
+        if weapon_set is not None:
+            params["weapon_set"] = int(weapon_set)
         if perf_enabled():
             # Diagnostic only: makes the Lua side return its per-stage breakdown.
             params["perf"] = True

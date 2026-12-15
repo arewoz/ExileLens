@@ -608,16 +608,25 @@ class Engine:
         context: str | None = None,
         test_fault: str | None = None,
         component_keys: list[str] | None = None,
+        weapon_set: int | None = None,
     ) -> dict[str, Any]:
-        """``test_fault`` is a test-only hook (e.g. ``"corrupt_restore"``) for recovery tests."""
+        """``test_fault`` is a test-only hook (e.g. ``"corrupt_restore"``) for recovery tests.
+
+        ``weapon_set`` (1, 2 or 3) measures with that weapon set active (Analyze Build weapon analysis): the bridge
+        switches, measures, switches back and verifies the restore. A set PoB will not activate returns
+        ``{"status": "UNAVAILABLE", "reason": "NOT_VALID_IN_CONTEXT"}`` instead of measurements."""
+        if weapon_set is not None and int(weapon_set) not in (1, 2, 3):
+            raise ValueError("weapon_set must be 1, 2 or 3")
         session = self._session
         if isinstance(session, WorkerSession) and not test_fault:
             return self._guard_restore(lambda: session.evaluate_candidate(
-                slot, item_raw, context=context, component_keys=component_keys,
+                slot, item_raw, context=context, component_keys=component_keys, weapon_set=weapon_set,
             ))
         params: dict[str, Any] = {"slot": slot, "item_raw": item_raw}
         if context:
             params["context"] = context
+        if weapon_set is not None:
+            params["weapon_set"] = int(weapon_set)
         if test_fault:
             params["test_fault"] = test_fault
         if component_keys:
