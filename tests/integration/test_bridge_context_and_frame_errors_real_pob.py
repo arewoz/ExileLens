@@ -20,7 +20,10 @@ from exilelens.errors import BuildParseFailed, CalcFailed
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "fixtures" / "builds" / "core04_player_ring.xml"
-CANDIDATE = (ROOT / "fixtures" / "items" / "core04_offense_ring.txt").read_text(encoding="utf-8")
+# The build wears an "Arcane Loop" already; the injected errors must hit the candidate only.
+CANDIDATE = (ROOT / "fixtures" / "items" / "core04_offense_ring.txt").read_text(encoding="utf-8").replace(
+    "Arcane Loop", "Fault Loop"
+)
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob, pytest.mark.itemcheck]
 
 MAIN, ALT = "Main {Main}", "Alt {Alt}"
@@ -138,7 +141,7 @@ end
 _CANDIDATE_IN_RING_1 = """
     local slot = build.itemsTab.slots["Ring 1"]
     local item = build.itemsTab.items[slot.selItemId]
-    return item ~= nil and item.title == "Arcane Loop"
+    return item ~= nil and item.title == "Fault Loop"
 """
 
 
