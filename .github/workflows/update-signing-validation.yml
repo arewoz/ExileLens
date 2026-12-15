@@ -34,7 +34,14 @@ jobs:
 
       - name: Install signing dependencies
         shell: pwsh
-        run: python -m pip install --disable-pip-version-check "cryptography==50.0.0"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Only what signing needs, with the versions and hashes of the release lock. A dependency missing here stops pip.
+          $lock = Join-Path $env:RUNNER_TEMP 'signing-requirements.lock'
+          python scripts/lock_release_deps.py --extract $lock cryptography cffi pycparser
+          if ($LASTEXITCODE -ne 0) { throw 'Could not take the signing dependencies from the release lock.' }
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --requirement $lock
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the hash-locked signing dependencies.' }
 
       - name: Sign and verify sample update manifest with the TEST key
         shell: pwsh
@@ -67,6 +74,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Manifest verification (test profile) failed.' }
           python .\scripts\verify_signed_update_manifest.py $signedPath --trust-profile production
           if ($LASTEXITCODE -eq 0) { throw 'Production trust profile accepted a test-signed manifest.' }
+          # The non-zero exit code above is the expected refusal; clear it so the pwsh wrapper passes.
+          $global:LASTEXITCODE = 0
 
   # Production-key validation: only from main, only inside the reviewer-gated environment, and only when explicitly requested.
   validate-production-signing:
@@ -91,7 +100,14 @@ jobs:
 
       - name: Install signing dependencies
         shell: pwsh
-        run: python -m pip install --disable-pip-version-check "cryptography==50.0.0"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Only what signing needs, with the versions and hashes of the release lock. A dependency missing here stops pip.
+          $lock = Join-Path $env:RUNNER_TEMP 'signing-requirements.lock'
+          python scripts/lock_release_deps.py --extract $lock cryptography cffi pycparser
+          if ($LASTEXITCODE -ne 0) { throw 'Could not take the signing dependencies from the release lock.' }
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --requirement $lock
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the hash-locked signing dependencies.' }
 
       - name: Materialize signing key from secret
         shell: pwsh

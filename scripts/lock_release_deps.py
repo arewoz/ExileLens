@@ -11,6 +11,10 @@ Usage:
     py -3.12 scripts/lock_release_deps.py --check    # offline drift/hash check
     py -3.12 scripts/lock_release_deps.py --resolve  # re-resolve RESOLVED, then
                                                      # refresh the lock (network)
+    py -3.12 scripts/lock_release_deps.py --extract OUT NAME [NAME ...]
+                                                     # offline: copy these lock
+                                                     # entries to OUT, for a job
+                                                     # that needs only them
 
 Design:
     * `packaging/requirements-release.txt` stays the readable set of direct
@@ -212,6 +216,22 @@ def render_lock(python_version: str,
     return "\n".join(lines)
 
 
+def extract(out: Path, names: list[str]) -> int:
+    """Copy the named lock entries, with all their hashes, to `out`. Dependencies are not added: pip's
+    --require-hashes refuses to install one that is missing."""
+    locked = parse_lock(LOCK_FILE)
+    wanted = [normalize(n) for n in names]
+    unusable = sorted(n for n in wanted if not locked.get(n, {}).get("hashes"))
+    if unusable or not wanted:
+        print(f"lock extract FAILED: no hash-locked entry for {unusable or 'an empty list'}", file=sys.stderr)
+        return 1
+    lines = [" \\\n    ".join([f"{n}=={locked[n]['version']}", *(f"--hash=sha256:{h}" for h in locked[n]["hashes"])])
+             for n in wanted]
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"wrote {out} ({len(wanted)} packages)")
+    return 0
+
+
 # --- --resolve: recompute RESOLVED from `pip install --dry-run --report` ------------------
 
 _EXACT_VERSION_RE = re.compile(r"^[A-Za-z0-9_.\-+!]+$")
@@ -384,11 +404,13 @@ def resolve(release_python: str, direct: dict[str, str], current: dict[str, str]
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["--extract"] and len(argv) >= 2:
+        return extract(Path(argv[1]), argv[2:])
     check_only = "--check" in argv
     resolve_first = "--resolve" in argv
     unknown = [a for a in argv if a not in ("--check", "--resolve")]
     if unknown or (check_only and resolve_first):
-        print("usage: lock_release_deps.py [--check | --resolve]", file=sys.stderr)
+        print("usage: lock_release_deps.py [--check | --resolve | --extract OUT NAME...]", file=sys.stderr)
         return 2
     release_python = read_release_python()
     direct = parse_direct_pins(DIRECT_REQUIREMENTS)
