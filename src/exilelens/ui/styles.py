@@ -241,12 +241,34 @@ QPushButton#weaponSetTab[verdictClass="tradeoff"] {
 QPushButton#weaponSetTab:hover:enabled {
     background: rgba(255,255,255,8);
 }
+QPushButton#weaponSetTab[recommended="true"] {
+    background: rgba(219,167,72,34);
+}
 QPushButton#weaponSetTab:checked {
     background: rgba(255,255,255,14);
     border-left: 3px solid #dba748;
 }
 QPushButton#weaponSetTab:disabled {
     color: #5d5b58;
+}
+QPushButton#weaponSetTab[pending="true"] {
+    color: #8a877f;
+    font-style: italic;
+}
+QPushButton#weaponSetHint {
+    color: #dba748;
+    background: transparent;
+    border: none;
+    padding: 1px 0 3px 0;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+}
+QPushButton#weaponSetHint[verdictClass="upgrade"] {
+    color: #7dcf7d;
+}
+QPushButton#weaponSetHint:hover {
+    color: #f5f3ee;
 }
 QWidget#overlayFooter {
     background: transparent;

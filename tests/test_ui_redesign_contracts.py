@@ -47,7 +47,7 @@ QPushButton#overlaySearchLineOpen:hover {
 }
 """
 # The second approved overlay addition: the Item Check Set I / II / III tabs left of the tooltip (owner request
-# 2026-12-16, branch fix/item-check-weapon-sets). Its rules only style its own `weaponSetTab*` widgets.
+# 2026-12-16, branch fix/item-check-weapon-sets). Its rules only style its own `weaponSetTab*` / `weaponSetHint` widgets.
 OVERLAY_WEAPON_SET_TAB_RULES = """QWidget#weaponSetTabs {
     background: rgba(0,0,0,40);
     border-right: 1px solid rgba(255,255,255,14);
@@ -80,6 +80,9 @@ QPushButton#weaponSetTab[verdictClass="tradeoff"] {
 QPushButton#weaponSetTab:hover:enabled {
     background: rgba(255,255,255,8);
 }
+QPushButton#weaponSetTab[recommended="true"] {
+    background: rgba(219,167,72,34);
+}
 QPushButton#weaponSetTab:checked {
     background: rgba(255,255,255,14);
     border-left: 3px solid #dba748;
@@ -87,9 +90,28 @@ QPushButton#weaponSetTab:checked {
 QPushButton#weaponSetTab:disabled {
     color: #5d5b58;
 }
+QPushButton#weaponSetTab[pending="true"] {
+    color: #8a877f;
+    font-style: italic;
+}
+QPushButton#weaponSetHint {
+    color: #dba748;
+    background: transparent;
+    border: none;
+    padding: 1px 0 3px 0;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+}
+QPushButton#weaponSetHint[verdictClass="upgrade"] {
+    color: #7dcf7d;
+}
+QPushButton#weaponSetHint:hover {
+    color: #f5f3ee;
+}
 """
-OVERLAY_STYLESHEET_SHA256 = "1216abe0617d5d0a46efcfd0788a7be891380efec14de4ac3aef183b036a66a8"
-OVERLAY_STYLESHEET_1X_SHA256 = "1a8cb67b94ea8efab22dc0268d5b22a26fe95dfba3c3d3c5f14f10378c0e4cd1"
+OVERLAY_STYLESHEET_SHA256 = "ff2c4662761a7385d6d195d31f5fcf8bdb4e00ac80405705e2aac247f010e0e4"
+OVERLAY_STYLESHEET_1X_SHA256 = "f4a06d384e6258a276e11d66fcf42c9c1302d654d0f1a1f01de0ba093049f600"
 
 
 def _sha(text: str) -> str:

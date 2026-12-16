@@ -14,7 +14,7 @@ import pytest
 from exilelens.errors import CalcFailed
 from exilelens.items.evaluation import evaluate_item
 from exilelens.items.value_profiles import ValueProfile
-from exilelens.items.weapon_sets import attach_weapon_set_views
+from exilelens.items.weapon_sets import attach_weapon_set_views, measure_weapon_set_views, plan_weapon_set_views
 from exilelens.tree.graph import get_frontier_nodes
 from exilelens.tree.models import TreeBaseline, snapshot_from_payload
 from exilelens.tree.weapon_set_values import evaluate_node_per_weapon_set, weapon_set_pool
@@ -108,6 +108,29 @@ def test_item_check_measures_every_weapon_set_and_restores_the_build(real_pob_en
         assert int(views["results"][str(other)]["build"]["weapon_set"]) == other
     assert views["recommended"] in {n for n, tab in tabs.items() if tab["status"] == "OK"}
     assert _state(real_pob_engine) == before
+
+
+def test_the_tooltip_plan_touches_no_set_and_a_stop_in_an_open_view_restores_the_build(real_pob_engine) -> None:
+    real_pob_engine.load_build(WEAPON_SWAP_BUILD)
+    before = _state(real_pob_engine)
+    active, other = before[1], _other(before[1])
+    candidate = before[2].get(_PHYSICAL[active]) or ""
+
+    def evaluate() -> dict:
+        return evaluate_item(candidate, real_pob_engine, build_path=str(WEAPON_SWAP_BUILD))
+
+    main = evaluate()
+    planned = plan_weapon_set_views(main, real_pob_engine)
+    assert planned is not None and planned["pending"] is True
+    assert {tab["weapon_set"]: tab["status"] for tab in planned["tabs"]}[other] == "PENDING"
+    assert _state(real_pob_engine) == before
+
+    answers = iter([False, True])  # go into the other set, then a newer Item Check arrives once its view is open
+    views = measure_weapon_set_views(planned, main, real_pob_engine, evaluate, should_stop=lambda: next(answers, True))
+    tab = {tab["weapon_set"]: tab for tab in views["tabs"]}[other]
+    assert tab["status"] in {"SKIPPED", "UNAVAILABLE", "NOT_COMPATIBLE"}, tab
+    assert _state(real_pob_engine) == before
+    assert real_pob_engine.weapon_set_view(None)["status"] == "IDLE"
 
 
 def test_tree_snapshot_reports_the_weapon_set_point_pool(real_pob_engine) -> None:

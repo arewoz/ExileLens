@@ -120,6 +120,16 @@ class ItemOverlayPanel(QWidget):
         self._score_headline.setObjectName("scoreHeadline")
         self._score_headline.setWordWrap(True)
         self._score_headline.hide()
+        # Item Check per weapon set: "Better in Set I: Meaningful Upgrade ›" when the item does best in a set other
+        # than the one on screen (the tooltip stays where it opened; a click shows that set).
+        self._weapon_set_hint = QPushButton("")
+        self._weapon_set_hint.setObjectName("weaponSetHint")
+        self._weapon_set_hint.setFlat(True)
+        self._weapon_set_hint.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._weapon_set_hint.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._weapon_set_hint_number = 0
+        self._weapon_set_hint.clicked.connect(self._on_weapon_set_hint)
+        self._weapon_set_hint.hide()
         self._compared_with = QLabel("")
         self._compared_with.setObjectName("compactNote")
         self._compared_with.setWordWrap(True)
@@ -364,6 +374,7 @@ class ItemOverlayPanel(QWidget):
         root.addLayout(header)
         root.addWidget(self._base)
         root.addWidget(self._score_headline)
+        root.addWidget(self._weapon_set_hint, 0, Qt.AlignmentFlag.AlignLeft)
         root.addWidget(self._compared_with)
         root.addWidget(self._profile_line)
         root.addWidget(self._baseline_strip)
@@ -514,7 +525,8 @@ class ItemOverlayPanel(QWidget):
         layout = self._weapon_set_tab_layout
         for index, tab in enumerate(tabs):
             number = int(tab.get("weapon_set") or 0)
-            ok = str(tab.get("status") or "") == "OK"
+            status = str(tab.get("status") or "")
+            ok = status == "OK"
             button = QPushButton(_ROMAN_SET.get(number, str(number)))
             button.setObjectName("weaponSetTab")
             button.setCheckable(True)
@@ -524,6 +536,7 @@ class ItemOverlayPanel(QWidget):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setProperty("verdictClass", VERDICT_CLASS.get(str(tab.get("verdict") or ""), "neutral") if ok else "none")
             button.setProperty("recommended", "true" if number == recommended and ok else "false")
+            button.setProperty("pending", "true" if status == "PENDING" else "false")
             button.setToolTip(weapon_set_tab_tooltip(tab, recommended=number == recommended))
             button.setAccessibleName(f"Weapon {str(tab.get('label') or '').lower()}")
             button.clicked.connect(lambda _checked=False, n=number: self._on_weapon_set_tab(n))
@@ -537,6 +550,30 @@ class ItemOverlayPanel(QWidget):
             button.deleteLater()
         self._weapon_set_buttons = {}
         self._weapon_set_tabs.hide()
+        self.set_weapon_set_hint(None)
+
+    def set_weapon_set_hint(self, hint: dict[str, Any] | None) -> None:
+        """The "Better in Set I: …" line (``weapon_sets.weapon_set_hint``); None hides it."""
+        if not hint:
+            self._weapon_set_hint_number = 0
+            self._weapon_set_hint.setText("")
+            self._weapon_set_hint.hide()
+            return
+        self._weapon_set_hint_number = int(hint.get("weapon_set") or 0)
+        self._weapon_set_hint.setText(f"{hint.get('text') or ''}  ›")
+        self._weapon_set_hint.setProperty("verdictClass", VERDICT_CLASS.get(str(hint.get("verdict") or ""), "neutral"))
+        self._weapon_set_hint.style().unpolish(self._weapon_set_hint)
+        self._weapon_set_hint.style().polish(self._weapon_set_hint)
+        self._weapon_set_hint.setToolTip("Show the Item Check of that weapon set")
+        self._weapon_set_hint.show()
+
+    @property
+    def weapon_set_hint_text(self) -> str:
+        return self._weapon_set_hint.text() if self._weapon_set_hint.isVisibleTo(self) else ""
+
+    def _on_weapon_set_hint(self) -> None:
+        if self._weapon_set_hint_number:
+            self._on_weapon_set_tab(self._weapon_set_hint_number)
 
     def select_weapon_set_tab(self, number: int) -> None:
         for tab_number, button in self._weapon_set_buttons.items():

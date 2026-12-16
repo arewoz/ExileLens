@@ -27,7 +27,7 @@ from exilelens.items.build_intel.item_semantics import parse_item_semantics
 from exilelens.items.build_intel.relevance import rank_groups_for_decomposition
 from exilelens.items.build_intel.models import BuildMod
 from exilelens.items.raw_input import ItemInputSource
-from exilelens.items.weapon_sets import attach_weapon_set_views
+from exilelens.items.weapon_sets import measure_weapon_set_views, plan_weapon_set_views
 from exilelens.upgrade.service import UpgradeSearchCache, measure_context, measure_slot
 from exilelens.upgrade.slot_map import primary_fields
 from exilelens.analysis.cache import ProbeCache
@@ -222,6 +222,24 @@ class BuildDecompRequest:
 
 
 @dataclass
+class WeaponSetsRequest:
+    """Item Check's other weapon sets, measured after the main set's result is on screen (the Set tabs fill in)."""
+
+    request_id: int
+    #: The Item Check whose tabs this fills.
+    parent_request_id: int
+    content_hash: str
+    item_raw: str
+    #: The planned views (other sets PENDING) and the main set's slot comparisons, copied on the UI thread.
+    planned: dict[str, Any]
+    main_snapshot: dict[str, Any]
+    baseline_generation: int = 0
+    presentation_generation: int = 0
+    kind: str = "weapon_sets"
+    priority: int = 85
+
+
+@dataclass
 class UpgradeSearchRequest:
     """UF-01: PoB's trade query generator for one slot. Explicit (the Search button); never runs on Item Check."""
 
@@ -288,6 +306,7 @@ class _EvaluationWorker(QObject):
     build_decomp = Signal(object)
     upgrade_search = Signal(object)
     upgrade_recheck = Signal(object)
+    weapon_sets = Signal(object)
     finished_eval = Signal(int, object, object)  # request_id, (result, timing)|None, error|None
     finished_analysis = Signal(int, object, object)
     finished_market = Signal(int, object, object)
@@ -298,6 +317,7 @@ class _EvaluationWorker(QObject):
     finished_build_decomp = Signal(int, object, object)
     finished_upgrade_search = Signal(int, object, object)
     finished_upgrade_recheck = Signal(int, object, object)
+    finished_weapon_sets = Signal(int, object, object)  # request_id, {parent_request_id, views, ...}|None, error|None
     analysis_progress = Signal(object)
     market_progress = Signal(object)
     gear_progress = Signal(object)
@@ -342,6 +362,7 @@ class _EvaluationWorker(QObject):
         self.build_decomp.connect(self.run_build_decomp)
         self.upgrade_search.connect(self.run_upgrade_search)
         self.upgrade_recheck.connect(self.run_upgrade_recheck)
+        self.weapon_sets.connect(self.run_weapon_sets)
 
     def request_yield(self) -> None:
         self._yield_analysis = True
@@ -541,25 +562,68 @@ class _EvaluationWorker(QObject):
             terminal_error = exc
 
         if payload is not None:
-            self._attach_weapon_set_views(request.raw_text, payload[0], eval_kwargs)
+            self._plan_weapon_set_views(payload[0])
 
         self.finished_eval.emit(request.request_id, payload, terminal_error)
 
-    def _attach_weapon_set_views(self, raw_text: str, result: dict[str, Any], eval_kwargs: dict[str, Any]) -> None:
-        """Item Check's Set I / II / III tabs: the same Item Check in the build's other weapon sets.
-
-        Runs after the main result was restored and verified, so nothing here can taint it. The coverage audit of the
-        main set is not reused (each set has its own main skill); every evaluation restores before returning."""
+    def _plan_weapon_set_views(self, result: dict[str, Any]) -> None:
+        """Item Check's Set I / II / III tabs, planned only (one cheap bridge call after the restore): the other
+        sets are measured by a later WeaponSetsRequest, so the main set's result is not held back."""
         engine = self._engine
         if engine is None:
             return
-        kwargs = dict(eval_kwargs)
-        kwargs["offense_coverage"] = None
         try:
-            attach_weapon_set_views(result, engine, lambda: evaluate_item(raw_text, engine, **kwargs))
+            planned = plan_weapon_set_views(result, engine)
         except Exception:  # noqa: BLE001 - the main result stands; the tabs are an addition
             logger.exception("weapon set tabs unavailable; Item Check shows the main skill's set only")
-            result.pop("weapon_set_views", None)
+            planned = None
+        if planned is not None:
+            result["weapon_set_views"] = planned
+
+    def run_weapon_sets(self, request: WeaponSetsRequest) -> None:
+        """Measure the other weapon sets of one Item Check. Stops between steps when a newer Item Check or a build
+        load waits for the lane: the views then say ``cancelled`` and the skipped sets are measured on a later copy."""
+        engine = self._engine
+        try:
+            if engine is None:
+                raise WorkerUnhealthy("PoB worker is not ready.")
+            kwargs: dict[str, Any] = {
+                "build_path": self._build_path,
+                "context": self._context,
+                "source": ItemInputSource.CLIPBOARD,
+                "cache": self._cache,
+                "debug": False,
+                "value_profile": self._value_profile,
+                "loadout": self._loadout,
+                "item_set": self._item_set,
+                "item_check_pro": self._item_check_pro,
+                # Each set has its own main skill: the main set's coverage audit does not apply there.
+                "offense_coverage": None,
+            }
+
+            def should_stop() -> bool:
+                probe = self.yield_probe
+                return bool(probe is not None and probe())
+
+            views = measure_weapon_set_views(
+                request.planned, request.main_snapshot, engine,
+                lambda: evaluate_item(request.item_raw, engine, **kwargs),
+                should_stop=should_stop,
+            )
+            self.finished_weapon_sets.emit(
+                request.request_id,
+                {
+                    "parent_request_id": request.parent_request_id,
+                    "content_hash": request.content_hash,
+                    "views": views,
+                    "presentation_generation": request.presentation_generation,
+                    "baseline_generation": request.baseline_generation,
+                },
+                None,
+            )
+        except Exception as exc:  # noqa: BLE001 - every lane request needs a terminal signal
+            logger.exception("weapon set tabs could not be measured")
+            self.finished_weapon_sets.emit(request.request_id, None, exc)
 
     def _finalize_deferred_restore(self) -> None:
         """Complete the restore + verification parked by a deferred evaluation.

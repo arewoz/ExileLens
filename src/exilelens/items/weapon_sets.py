@@ -4,8 +4,12 @@ PoB calculates a build in ONE weapon set: the set of its main skill. Ordinary It
 only with that set. For a weapon-family candidate on a build with more than one weapon set, this module runs the
 same ordinary Item Check once more inside every other set that holds weapons: the bridge opens a verified weapon-set
 view (`Engine.weapon_set_view`), the whole pipeline runs there unchanged (main skill, baseline, slots, ranking,
-presentation all of that set), and the view is closed and verified before the next set. The tooltip then shows one
-tab per set and opens on the set where the item does best.
+presentation all of that set), and the view is closed and verified before the next set.
+
+Two steps, so the main set's result is never slower than before: :func:`plan_weapon_set_views` (one cheap bridge
+call, on the Item Check path) gives the tabs with the other sets PENDING; :func:`measure_weapon_set_views` (a later,
+low-priority lane request) fills them and stops between steps when a newer Item Check is waiting. The tooltip stays
+on the set PoB calculates in and marks the set where the item does best.
 
 Safety: a failed restore (closing the view, or the evaluation inside it) never touches the main result, which was
 measured and verified before any view was opened; the engine forgets the build so the next request reloads it, and
@@ -34,6 +38,8 @@ STATUS_NOT_COMPATIBLE = "NOT_COMPATIBLE"
 STATUS_UNAVAILABLE = "UNAVAILABLE"
 STATUS_FAILED = "FAILED"
 STATUS_SKIPPED = "SKIPPED"
+#: Planned, not measured yet: the tab fills in when the other sets' lane request finishes.
+STATUS_PENDING = "PENDING"
 
 _FATAL = (RestoreFailed, WorkerUnhealthy, EvaluationInvalidBuildState)
 
@@ -100,44 +106,79 @@ def _recommended(tabs: list[dict[str, Any]], results: dict[int, dict[str, Any]],
     return min(ranked, key=lambda row: (row[0][:-1], row[1] != active, row[1]))[1]
 
 
-def attach_weapon_set_views(
-    result: dict[str, Any],
-    engine: Any,
-    evaluate: Callable[[], dict[str, Any]],
-) -> dict[str, Any]:
-    """Measure the item in the build's other weapon sets and add ``result["weapon_set_views"]``.
+def plan_weapon_set_views(result: dict[str, Any], engine: Any) -> dict[str, Any] | None:
+    """The tabs Item Check shows right away, before any other weapon set is measured (one cheap bridge call).
 
-    ``result`` is the ordinary Item Check of the set PoB calculates in, already restored and verified.
-    ``evaluate()`` runs that same Item Check again (never deferred) on whatever weapon set the engine is in.
-    Returns ``result``; unchanged when the item is no weapon or the build has a single weapon set.
+    The set PoB calculates in carries ``result``'s outcome; a set without weapons is EMPTY; every other set is PENDING
+    until :func:`measure_weapon_set_views` fills it. None when the item is no weapon or the build has one weapon set.
     """
     if not is_weapon_candidate(result) or not hasattr(engine, "weapon_set_view"):
-        return result
-    started = time.perf_counter()
+        return None
     try:
         context = engine.get_weapon_set_context() or {}
     except EngineError:
         logger.exception("weapon set context unavailable; Item Check shows the main skill's set only")
-        return result
+        return None
     count = int(context.get("weapon_set_count") or 1)
     active = int(context.get("weapon_set") or (result.get("build") or {}).get("weapon_set") or 1)
     if count < 2:
-        return result
-    item_raw = str((result.get("raw_input") or {}).get("raw_text") or "")
-
+        return None
     tabs: list[dict[str, Any]] = []
-    results: dict[int, dict[str, Any]] = {active: result}
-    broken = False
     for number in range(1, count + 1):
         weapons = _weapons_of_set(context, number)
         if number == active:
             tabs.append(_tab_from_result(number, result, weapons))
-            continue
-        if broken:
-            tabs.append(_tab(number, STATUS_SKIPPED, "Not checked: the previous weapon set could not be restored.", weapons))
-            continue
-        if not weapons:
+        elif not weapons:
             tabs.append(_tab(number, STATUS_EMPTY, f"No weapons in weapon {set_label(number).lower()}.", weapons))
+        else:
+            tabs.append(_tab(number, STATUS_PENDING, f"Checking weapon {set_label(number).lower()}…", weapons))
+    return {
+        "active": active,
+        # Until the other sets are measured, the set PoB calculates in is the only one known.
+        "recommended": active,
+        "tabs": tabs,
+        "results": {},
+        "pending": any(tab["status"] == STATUS_PENDING for tab in tabs),
+        "cancelled": False,
+        "elapsed_ms": 0.0,
+    }
+
+
+def measure_weapon_set_views(
+    planned: dict[str, Any],
+    main_result: dict[str, Any],
+    engine: Any,
+    evaluate: Callable[[], dict[str, Any]],
+    *,
+    should_stop: Callable[[], bool] | None = None,
+) -> dict[str, Any]:
+    """Measure the PENDING sets of ``planned`` and return the complete views (``planned`` itself is not changed).
+
+    ``main_result`` is the ordinary Item Check of the set PoB calculates in, already restored and verified (only its
+    slot comparisons and raw text are read). ``evaluate()`` runs that same Item Check again (never deferred) on
+    whatever weapon set the engine is in. ``should_stop()`` is asked before each step that touches PoB: once it says
+    yes (a newer Item Check is waiting) the open view is closed and the remaining sets are SKIPPED, and the views
+    say ``cancelled`` so nobody keeps them as final.
+    """
+    started = time.perf_counter()
+    stop = should_stop or (lambda: False)
+    active = int(planned.get("active") or 1)
+    item_raw = str((main_result.get("raw_input") or {}).get("raw_text") or "")
+    tabs = [dict(tab) for tab in planned.get("tabs") or []]
+    results: dict[int, dict[str, Any]] = {active: main_result}
+    broken = False
+    stopped = False
+    for index, tab in enumerate(tabs):
+        if tab.get("status") != STATUS_PENDING:
+            continue
+        number = int(tab["weapon_set"])
+        weapons = list(tab.get("weapons") or [])
+        if broken:
+            tabs[index] = _tab(number, STATUS_SKIPPED, "Not checked: the previous weapon set could not be restored.", weapons)
+            continue
+        if stopped or stop():
+            stopped = True
+            tabs[index] = _tab(number, STATUS_SKIPPED, "Not checked: a newer Item Check came first.", weapons)
             continue
         try:
             fits = engine.resolve_compatible_slots(item_raw, weapon_set=number) if item_raw else {}
@@ -145,56 +186,117 @@ def attach_weapon_set_views(
             logger.exception("weapon set %s slot check failed", number)
             fits = {}
         if not [slot for slot in (fits.get("compatible_slots") or []) if slot in WEAPON_SLOTS]:
-            tabs.append(_tab(number, STATUS_NOT_COMPATIBLE,
-                             f"This item does not fit the weapons of {set_label(number).lower()}.", weapons))
+            tabs[index] = _tab(number, STATUS_NOT_COMPATIBLE,
+                               f"This item does not fit the weapons of {set_label(number).lower()}.", weapons)
             continue
-        tab, measured, broken = _measure_in_set(engine, evaluate, number, weapons)
-        tabs.append(tab)
+        measured_tab, measured, broken, stopped = _measure_in_set(engine, evaluate, number, weapons, stop)
+        tabs[index] = measured_tab
         if measured is not None:
             results[number] = measured
 
-    recommended = _recommended(tabs, results, active)
-    result["weapon_set_views"] = {
-        "active": active,
-        "recommended": recommended,
+    views = dict(planned)
+    views.update({
+        "recommended": _recommended(tabs, results, active),
         "tabs": tabs,
         # The other sets' complete Item Check results, keyed by set number as text (JSON-safe). The active set's
-        # result is ``result`` itself and is not repeated here.
+        # result is the main result itself and is not repeated here.
         "results": {str(number): value for number, value in results.items() if number != active},
+        "pending": False,
+        "cancelled": stopped,
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
-    }
+    })
+    return views
+
+
+def attach_weapon_set_views(
+    result: dict[str, Any],
+    engine: Any,
+    evaluate: Callable[[], dict[str, Any]],
+    *,
+    should_stop: Callable[[], bool] | None = None,
+) -> dict[str, Any]:
+    """Plan and measure in one go: ``result["weapon_set_views"]`` with every set measured.
+
+    Returns ``result``; unchanged when the item is no weapon or the build has a single weapon set. The app plans on
+    the Item Check path and measures in a later lane request; this is the same thing, synchronously.
+    """
+    planned = plan_weapon_set_views(result, engine)
+    if planned is None:
+        return result
+    result["weapon_set_views"] = (
+        measure_weapon_set_views(planned, result, engine, evaluate, should_stop=should_stop)
+        if planned["pending"] else planned
+    )
     return result
 
 
+def merge_weapon_set_views(result: dict[str, Any], views: dict[str, Any]) -> bool:
+    """Put the measured ``views`` into a result that still waits for them, keeping the set the player looks at.
+
+    False (nothing changed) when ``result`` waits for nothing: no tabs, or already complete.
+    """
+    current = result.get("weapon_set_views")
+    if not isinstance(current, dict) or not current.get("pending"):
+        return False
+    merged = dict(views)
+    if current.get("shown") is not None:
+        merged["shown"] = current["shown"]
+    result["weapon_set_views"] = merged
+    return True
+
+
+def weapon_set_hint(views: dict[str, Any] | None, shown: int | None) -> dict[str, Any] | None:
+    """The "Better in Set I: Meaningful Upgrade" line: the recommended set when the player looks at another one."""
+    if not views or views.get("pending"):
+        return None
+    recommended = int(views.get("recommended") or 0)
+    if not recommended or recommended == int(shown or views.get("active") or 0):
+        return None
+    tab = next((tab for tab in views.get("tabs") or [] if int(tab.get("weapon_set") or 0) == recommended), None)
+    if tab is None or tab.get("status") != STATUS_OK:
+        return None
+    verdict = str(tab.get("verdict_label") or "").strip()
+    text = f"Better in {set_label(recommended)}" + (f": {verdict}" if verdict else "")
+    return {"weapon_set": recommended, "text": text, "verdict": str(tab.get("verdict") or "")}
+
+
 def _measure_in_set(
-    engine: Any, evaluate: Callable[[], dict[str, Any]], number: int, weapons: list[str],
-) -> tuple[dict[str, Any], dict[str, Any] | None, bool]:
-    """One other set: open the view, run Item Check, close and verify. Returns (tab, result or None, broken)."""
+    engine: Any, evaluate: Callable[[], dict[str, Any]], number: int, weapons: list[str], should_stop: Callable[[], bool],
+) -> tuple[dict[str, Any], dict[str, Any] | None, bool, bool]:
+    """One other set: open the view, run Item Check, close and verify.
+
+    Returns (tab, result or None, broken, stopped): ``stopped`` when a newer Item Check came while the view was open
+    (the view is closed without measuring)."""
     try:
         opened = engine.weapon_set_view(number) or {}
     except _FATAL:
         logger.exception("weapon set %s could not be opened and the build was not restored", number)
         engine.invalidate_build()
-        return _tab(number, STATUS_FAILED, "PoB could not switch weapon sets safely.", weapons), None, True
+        return _tab(number, STATUS_FAILED, "PoB could not switch weapon sets safely.", weapons), None, True, False
     except EngineError:
         logger.exception("weapon set %s could not be opened", number)
-        return _tab(number, STATUS_UNAVAILABLE, f"PoB could not switch to weapon {set_label(number).lower()}.", weapons), None, False
+        return _tab(number, STATUS_UNAVAILABLE, f"PoB could not switch to weapon {set_label(number).lower()}.", weapons), None, False, False
     if opened.get("status") == "UNAVAILABLE":
         return _tab(number, STATUS_UNAVAILABLE,
-                    f"PoB does not calculate any skill in weapon {set_label(number).lower()}.", weapons), None, False
+                    f"PoB does not calculate any skill in weapon {set_label(number).lower()}.", weapons), None, False, False
 
     measured: dict[str, Any] | None = None
     tab: dict[str, Any]
     broken = False
+    stopped = False
     try:
-        measured = evaluate()
-        calc_set = int((measured.get("build") or {}).get("weapon_set") or 0)
-        if calc_set != number:
-            # The build was reloaded during the evaluation (e.g. saved in PoB): this is not that set's result.
-            measured = None
-            tab = _tab(number, STATUS_FAILED, "The build changed while this weapon set was checked.", weapons)
+        if should_stop():
+            stopped = True
+            tab = _tab(number, STATUS_SKIPPED, "Not checked: a newer Item Check came first.", weapons)
         else:
-            tab = _tab_from_result(number, measured, weapons)
+            measured = evaluate()
+            calc_set = int((measured.get("build") or {}).get("weapon_set") or 0)
+            if calc_set != number:
+                # The build was reloaded during the evaluation (e.g. saved in PoB): this is not that set's result.
+                measured = None
+                tab = _tab(number, STATUS_FAILED, "The build changed while this weapon set was checked.", weapons)
+            else:
+                tab = _tab_from_result(number, measured, weapons)
     except _FATAL:
         logger.exception("Item Check in weapon set %s left the build unverified", number)
         measured = None
@@ -221,7 +323,7 @@ def _measure_in_set(
     if broken and measured is not None:
         # Measured fine, but the switch back failed: the numbers stand, the build will be reloaded.
         tab = _tab_from_result(number, measured, weapons)
-    return tab, measured, broken
+    return tab, measured, broken, stopped
 
 
 def weapon_set_result(result: dict[str, Any], number: int) -> dict[str, Any]:
@@ -239,9 +341,9 @@ def weapon_set_result(result: dict[str, Any], number: int) -> dict[str, Any]:
 
 
 def shown_weapon_set_result(result: dict[str, Any]) -> dict[str, Any]:
-    """The Item Check the overlay shows (``weapon_set_views["shown"]``, set by the overlay; the recommended set until
-    the player picks another tab). Pinning takes this one, so a pinned item compares what was on screen."""
+    """The Item Check the overlay shows (``weapon_set_views["shown"]``, set by the overlay; the set PoB calculates in
+    until the player picks another tab). Pinning takes this one, so a pinned item compares what was on screen."""
     views = result.get("weapon_set_views") or {}
     if not views:
         return result
-    return weapon_set_result(result, int(views.get("shown") or views.get("recommended") or views.get("active") or 1))
+    return weapon_set_result(result, int(views.get("shown") or views.get("active") or 1))

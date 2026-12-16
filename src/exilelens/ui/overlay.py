@@ -14,7 +14,7 @@ from exilelens.items.presentation import (
     build_presentation,
 )
 from exilelens.items.presentation import has_passive_detail_drawer
-from exilelens.items.weapon_sets import weapon_set_result
+from exilelens.items.weapon_sets import merge_weapon_set_views, weapon_set_hint, weapon_set_result
 from exilelens.ui.overlay_aux_companion import AuxEdgeCompanion
 from exilelens.ui.overlay_aux_policy import (
     apply_aux_companion_policy,
@@ -525,8 +525,8 @@ class OverlayWindow(QWidget):
     # --- Item Check per weapon set -------------------------------------------------------------------------------------
 
     def _show_weapon_set(self, result: dict[str, Any], *, keep_selection: bool) -> dict[str, Any]:
-        """Remember ``result`` and return the Item Check to show: the recommended set's, or (a rescore of the same
-        result) the set the player picked."""
+        """Remember ``result`` and return the Item Check to show: the set PoB calculates in, or (a rescore of the same
+        result) the set the player picked. The set where the item does best is marked, never switched to."""
         views = result.get("weapon_set_views") or {}
         previous = self._weapon_set_shown if keep_selection else None
         self._weapon_set_result = result if views.get("tabs") else None
@@ -534,7 +534,7 @@ class OverlayWindow(QWidget):
             self._weapon_set_shown = None
             return result
         available = {int(tab["weapon_set"]) for tab in views["tabs"] if tab.get("status") == "OK"}
-        number = previous if previous in available else int(views.get("recommended") or views.get("active") or 1)
+        number = previous if previous in available else int(views.get("active") or 1)
         self._weapon_set_shown = number
         views["shown"] = number
         return weapon_set_result(result, number)
@@ -548,6 +548,20 @@ class OverlayWindow(QWidget):
         self._panel.set_weapon_set_tabs(
             list(views["tabs"]), int(self._weapon_set_shown or 1), int(views.get("recommended") or 1),
         )
+        self._panel.set_weapon_set_hint(weapon_set_hint(views, self._weapon_set_shown))
+
+    def update_weapon_set_views(self, request_id: int, views: dict[str, Any]) -> None:
+        """The other weapon sets of the Item Check on screen were measured: fill in its tabs where they are.
+
+        The set on screen stays; only the tabs and the "Better in Set …" line change."""
+        result = self._weapon_set_result
+        if result is None or not self._visibility.requested_visible or not self.isVisible():
+            return
+        if int((result.get("request_meta") or {}).get("request_id") or 0) != int(request_id):
+            return
+        merge_weapon_set_views(result, views)
+        self._sync_weapon_set_tabs()
+        self._schedule_layout_refresh(request_id)
 
     def _on_weapon_set_selected(self, number: int) -> None:
         result = self._weapon_set_result
