@@ -237,15 +237,6 @@ def test_a_loadout_switch_runs_on_the_lane_and_applies_behind_the_generation(con
     assert controller.baseline_state.loadout_name == "Boss"
 
 
-def test_the_synchronous_load_is_unchanged(controller_and_engine) -> None:
-    controller, engine, tmp_path = controller_and_engine
-    build = tmp_path / "ring.xml"
-    _write_build(build, "ring")
-    controller.load_build(str(build))
-    assert controller.build_info.state is BuildState.READY       # returned with the build loaded
-    assert engine.load_threads == [threading.main_thread().name]  # and on the calling thread
-
-
 # --- Shift+C after saving the build in PoB: the reload is non-blocking and ordered ----------------------------------
 
 

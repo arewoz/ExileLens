@@ -31,7 +31,7 @@ invalidation, loadout-API compat in `e5d14bd`) remain effective.
   `bridge.lua` failed-parse branch sets `loaded=false, healthy=false`).
   Controller additionally keeps the last-good build for same-path reloads
   (`_keep_last_good_build`) and replays last-good bytes after engine-level
-  rejection (`_restore_last_good_build`); otherwise `_fail_baseline` marks
+  rejection (the `rollback` of the baseline job in `load_build_async`); otherwise `_fail_baseline` marks
   `FAILED` -- stale state is never presented as newly loaded.
 - Loading another build after import: new identity, generation +1, both
   per-build component caches cleared.

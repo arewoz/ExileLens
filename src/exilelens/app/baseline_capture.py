@@ -5,9 +5,8 @@ the Qt UI thread, so every load froze the application for as long as PoB needed 
 4+ s on a heavy one) -- at startup, with the tray already visible, and on every build switch.
 
 The round trips are collected here into one function that touches **no** controller state: it takes plain
-inputs, talks to the engine only, and returns a plain :class:`BaselineCapture`. The controller runs it either
-inline (the synchronous API, unchanged) or on the PoB lane (the interactive paths) and then applies the capture
-on the UI thread behind a baseline-generation check, so a result for a build that has since been replaced is
+inputs, talks to the engine only, and returns a plain :class:`BaselineCapture`. The controller runs it on the
+PoB lane and then applies the capture on the UI thread behind a baseline-generation check, so a result for a build that has since been replaced is
 dropped instead of shown.
 
 The call sequence and the exception behaviour below are exactly those of the former

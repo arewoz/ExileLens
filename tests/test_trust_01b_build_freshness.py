@@ -113,7 +113,8 @@ def test_controller_failed_reload_reports_using_last_good_until_a_good_reload(tm
         _settle(controller)
         assert controller.build_freshness()["state"] == USING_LAST_GOOD
         engine.reject.clear()
-        controller.reload_build()
+        controller.load_build_async(controller.build_info.path, context=controller.build_info.context)
+        _settle(controller)
         assert controller.build_freshness()["state"] == CURRENT
     finally:
         controller.shutdown()

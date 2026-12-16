@@ -262,7 +262,6 @@ class EvaluationController(
         self._baseline_build_info: dict[str, Any] | None = None
         self._prices: dict[tuple[str, str], ManualPrice] = {}
         self._market_capture_cancelled = False
-        self._baseline_wait_loop = None
         self._baseline_jobs: dict[int, _BaselineLoadJob] = {}
         #: (path, context) to reload once the replacement worker of a crash recovery is up.
         self._recovery_reload: tuple[str, str] | None = None
@@ -316,21 +315,21 @@ class EvaluationController(
         self.item_dismiss = ItemDismissController(self)
         self.price_check_hotkey = PriceCheckHotkeyController(
             self,
-            hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
-            release_wait_ms=int(getattr(settings, "price_check_release_wait_ms", 500) or 500),
+            hotkey=str(settings.price_check_hotkey or DEFAULT_PRICE_CHECK_HOTKEY),
+            release_wait_ms=int(settings.price_check_release_wait_ms or 500),
         )
         # "Check copied item": one key press reads the clipboard once; nothing is sent to the game.
         self.copied_item_hotkey = CopiedItemHotkeyController(
             self,
-            hotkey=str(getattr(settings, "copied_item_hotkey", DEFAULT_COPIED_ITEM_HOTKEY) or DEFAULT_COPIED_ITEM_HOTKEY),
-            item_check_hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
+            hotkey=str(settings.copied_item_hotkey or DEFAULT_COPIED_ITEM_HOTKEY),
+            item_check_hotkey=str(settings.price_check_hotkey or DEFAULT_PRICE_CHECK_HOTKEY),
         )
         self.refine_price_hotkey = RefinePriceHotkeyController(
             self,
-            hotkey=str(getattr(settings, "price_check_refine_hotkey", "ctrl+shift+r") or "ctrl+shift+r"),
-            price_check_hotkey=str(getattr(settings, "price_check_hotkey", DEFAULT_PRICE_CHECK_HOTKEY) or DEFAULT_PRICE_CHECK_HOTKEY),
+            hotkey=str(settings.price_check_refine_hotkey or "ctrl+shift+r"),
+            price_check_hotkey=str(settings.price_check_hotkey or DEFAULT_PRICE_CHECK_HOTKEY),
         )
-        timeout_ms = int(getattr(settings, "price_check_capture_timeout_ms", 600) or 600)
+        timeout_ms = int(settings.price_check_capture_timeout_ms or 600)
         self.price_check_capture = PriceCheckCaptureCoordinator(self, timeout_ms=timeout_ms)
         from exilelens.price_check.market_policy import register_settings_reader
 

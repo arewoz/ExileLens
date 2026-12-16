@@ -243,7 +243,7 @@ def run_startup_once(build: str, stall_ms: float) -> dict[str, Any]:
 
     for name in ("_compose_primary_ui", "_show_tray", "_wire_signals", "_start_engine", "_on_engine_ready"):
         wrap(rec, ExileLensApp, name, f"app.{name}")
-    wrap(rec, controller_module.EvaluationController, "load_build", "ctrl.load_build")
+    wrap(rec, controller_module.EvaluationController, "load_build", "ctrl.load_build")  # older trees only
     wrap(rec, controller_module.EvaluationController, "_capture_ready_baseline", "ctrl._capture_ready_baseline")
     for optional in ("load_build_async", "_apply_baseline_capture", "_settle_baseline_job", "_begin_build_load"):
         if hasattr(controller_module.EvaluationController, optional):
@@ -537,8 +537,8 @@ def run_session(args: argparse.Namespace) -> dict[str, Any]:
         rec.phase = f"load:{build}"
         t_load = rec.now()
         if previous is None:
-            # The shipped startup path; falls back to the blocking load on a tree without the async API.
-            loader = getattr(controller, "load_build_async", controller.load_build)
+            # The shipped startup path; falls back to the blocking load on an older tree without the async API.
+            loader = getattr(controller, "load_build_async", None) or controller.load_build
             loader(path, context=controller.settings.context)
         else:
             controller.change_build(path)
