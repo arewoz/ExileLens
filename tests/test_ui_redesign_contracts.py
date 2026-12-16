@@ -46,8 +46,50 @@ QPushButton#overlaySearchLineOpen:hover {
     color: #f5f3ee;
 }
 """
-OVERLAY_STYLESHEET_SHA256 = "859fe4aeb70f53a2cb55884b3e56b5b1335123d84a30ed4709ef8ab0e2bcadd0"
-OVERLAY_STYLESHEET_1X_SHA256 = "58cc00a96dd70c50fa855327a5553a2fc5f24374ea26ba5ac751bff88813c88c"
+# The second approved overlay addition: the Item Check Set I / II / III tabs left of the tooltip (owner request
+# 2026-12-16, branch fix/item-check-weapon-sets). Its rules only style its own `weaponSetTab*` widgets.
+OVERLAY_WEAPON_SET_TAB_RULES = """QWidget#weaponSetTabs {
+    background: rgba(0,0,0,40);
+    border-right: 1px solid rgba(255,255,255,14);
+}
+QLabel#weaponSetTabsCaption {
+    color: #726f6c;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding-bottom: 2px;
+}
+QPushButton#weaponSetTab {
+    color: #b2b0ab;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 9px 0;
+    border: none;
+    border-left: 3px solid transparent;
+}
+QPushButton#weaponSetTab[verdictClass="upgrade"] {
+    color: #7dcf7d;
+}
+QPushButton#weaponSetTab[verdictClass="downgrade"] {
+    color: #d97b7b;
+}
+QPushButton#weaponSetTab[verdictClass="tradeoff"] {
+    color: #e0a040;
+}
+QPushButton#weaponSetTab:hover:enabled {
+    background: rgba(255,255,255,8);
+}
+QPushButton#weaponSetTab:checked {
+    background: rgba(255,255,255,14);
+    border-left: 3px solid #dba748;
+}
+QPushButton#weaponSetTab:disabled {
+    color: #5d5b58;
+}
+"""
+OVERLAY_STYLESHEET_SHA256 = "1216abe0617d5d0a46efcfd0788a7be891380efec14de4ac3aef183b036a66a8"
+OVERLAY_STYLESHEET_1X_SHA256 = "1a8cb67b94ea8efab22dc0268d5b22a26fe95dfba3c3d3c5f14f10378c0e4cd1"
 
 
 def _sha(text: str) -> str:
@@ -57,11 +99,12 @@ def _sha(text: str) -> str:
 def test_overlay_stylesheets_are_byte_identical_to_the_pre_redesign_overlay() -> None:
     sheet = styles.OVERLAY_STYLESHEET
     assert sheet.count(OVERLAY_SEARCH_LINE_RULES) == 1
-    pre_redesign = sheet.replace(OVERLAY_SEARCH_LINE_RULES, "")
+    assert sheet.count(OVERLAY_WEAPON_SET_TAB_RULES) == 1
+    pre_redesign = sheet.replace(OVERLAY_SEARCH_LINE_RULES, "").replace(OVERLAY_WEAPON_SET_TAB_RULES, "")
     assert _sha(pre_redesign) == PRE_REDESIGN_OVERLAY_STYLESHEET_SHA256
     assert _sha(pre_redesign + styles.OVERLAY_THEME_INDEPENDENCE_STYLESHEET) == PRE_REDESIGN_OVERLAY_STYLESHEET_1X_SHA256
     assert _sha(styles.OVERLAY_THEME_INDEPENDENCE_STYLESHEET) == OVERLAY_INDEPENDENCE_SHA256
-    # The shipped overlay = pre-redesign overlay + the search line rules at their place, nothing else.
+    # The shipped overlay = pre-redesign overlay + the search line and Set tab rules at their place, nothing else.
     assert _sha(sheet) == OVERLAY_STYLESHEET_SHA256
     assert _sha(styles.overlay_stylesheet(1.0)) == OVERLAY_STYLESHEET_1X_SHA256
 

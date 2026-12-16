@@ -209,6 +209,45 @@ QLabel#slotVerdictLine {
     font-size: 12px;
     font-weight: 600;
 }
+QWidget#weaponSetTabs {
+    background: rgba(0,0,0,40);
+    border-right: 1px solid rgba(255,255,255,14);
+}
+QLabel#weaponSetTabsCaption {
+    color: #726f6c;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding-bottom: 2px;
+}
+QPushButton#weaponSetTab {
+    color: #b2b0ab;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 9px 0;
+    border: none;
+    border-left: 3px solid transparent;
+}
+QPushButton#weaponSetTab[verdictClass="upgrade"] {
+    color: #7dcf7d;
+}
+QPushButton#weaponSetTab[verdictClass="downgrade"] {
+    color: #d97b7b;
+}
+QPushButton#weaponSetTab[verdictClass="tradeoff"] {
+    color: #e0a040;
+}
+QPushButton#weaponSetTab:hover:enabled {
+    background: rgba(255,255,255,8);
+}
+QPushButton#weaponSetTab:checked {
+    background: rgba(255,255,255,14);
+    border-left: 3px solid #dba748;
+}
+QPushButton#weaponSetTab:disabled {
+    color: #5d5b58;
+}
 QWidget#overlayFooter {
     background: transparent;
 }
@@ -1167,6 +1206,8 @@ QPushButton#pinAffordanceButton:hover:enabled {
 
 UI_SCALE_CHOICES = (0.8, 1.0, 1.2, 1.4, 1.6)
 OVERLAY_COMPACT_WIDTH_BASE = 408
+#: Item Check per weapon set: the Set I / II / III column on the overlay's left edge (inside the compact width).
+WEAPON_SET_TAB_WIDTH = 34
 # P1.1b: was 380 (clamped 340-430) -- screenshots with More Info open showed a
 # very wide two-column surface (~790px total). The drawer only ever holds text
 # lines/short tables, not anything that needs 380px+; narrowed toward the

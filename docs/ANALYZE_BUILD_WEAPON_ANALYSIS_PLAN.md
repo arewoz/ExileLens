@@ -80,7 +80,8 @@ and the active weapon set. In Phase 5A every weapon slot was therefore switched 
   (current damage share below 99.5%), so a weapon whose granted skill vanishes on the test item shows nothing.
 
 ## Stays limited (honest text)
-- Third weapon set active: "Weapon analysis does not cover a third weapon set yet." (matches Item Check).
+- Third weapon set active: "Weapon analysis does not cover a third weapon set yet." (Item Check covers all three sets
+  since its Set I / II / III tabs; Analyze Build still does not.)
 - The inactive weapon set is not analysed.
 - A weapon whose tests PoB does not apply (canary fails): unavailable.
 - Update the coverage note (`analysis/actionable.py:402`) and the tests that pin today's text

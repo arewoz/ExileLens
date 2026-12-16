@@ -27,6 +27,7 @@ from exilelens.items.build_intel.item_semantics import parse_item_semantics
 from exilelens.items.build_intel.relevance import rank_groups_for_decomposition
 from exilelens.items.build_intel.models import BuildMod
 from exilelens.items.raw_input import ItemInputSource
+from exilelens.items.weapon_sets import attach_weapon_set_views
 from exilelens.upgrade.service import UpgradeSearchCache, measure_context, measure_slot
 from exilelens.upgrade.slot_map import primary_fields
 from exilelens.analysis.cache import ProbeCache
@@ -461,19 +462,22 @@ class _EvaluationWorker(QObject):
             if coverage is None and request.coverage_inputs is not None:
                 audited = self._audit_offense_coverage(request.coverage_inputs)
                 coverage = audited
+            eval_kwargs: dict[str, Any] = {
+                "build_path": self._build_path,
+                "context": self._context,
+                "source": ItemInputSource.CLIPBOARD,
+                "cache": self._cache,
+                "debug": False,
+                "value_profile": self._value_profile,
+                "loadout": self._loadout,
+                "item_set": self._item_set,
+                "item_check_pro": self._item_check_pro,
+                "offense_coverage": coverage,
+            }
             result = evaluate_item(
                 request.raw_text,
                 self._engine,
-                build_path=self._build_path,
-                context=self._context,
-                source=ItemInputSource.CLIPBOARD,
-                cache=self._cache,
-                debug=False,
-                value_profile=self._value_profile,
-                loadout=self._loadout,
-                item_set=self._item_set,
-                item_check_pro=self._item_check_pro,
-                offense_coverage=coverage,
+                **eval_kwargs,
                 # PERF-02: this is the delivery path the restore is moved off. Safe here
                 # and only here, because _finalize_deferred_restore below runs before
                 # this slot returns, and this thread processes one request at a time --
@@ -536,7 +540,26 @@ class _EvaluationWorker(QObject):
             payload = None
             terminal_error = exc
 
+        if payload is not None:
+            self._attach_weapon_set_views(request.raw_text, payload[0], eval_kwargs)
+
         self.finished_eval.emit(request.request_id, payload, terminal_error)
+
+    def _attach_weapon_set_views(self, raw_text: str, result: dict[str, Any], eval_kwargs: dict[str, Any]) -> None:
+        """Item Check's Set I / II / III tabs: the same Item Check in the build's other weapon sets.
+
+        Runs after the main result was restored and verified, so nothing here can taint it. The coverage audit of the
+        main set is not reused (each set has its own main skill); every evaluation restores before returning."""
+        engine = self._engine
+        if engine is None:
+            return
+        kwargs = dict(eval_kwargs)
+        kwargs["offense_coverage"] = None
+        try:
+            attach_weapon_set_views(result, engine, lambda: evaluate_item(raw_text, engine, **kwargs))
+        except Exception:  # noqa: BLE001 - the main result stands; the tabs are an addition
+            logger.exception("weapon set tabs unavailable; Item Check shows the main skill's set only")
+            result.pop("weapon_set_views", None)
 
     def _finalize_deferred_restore(self) -> None:
         """Complete the restore + verification parked by a deferred evaluation.

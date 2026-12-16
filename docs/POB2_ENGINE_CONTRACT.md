@@ -134,7 +134,7 @@ Phase 2 engine methods:
 | Method | Description |
 |---|---|
 | `parse_item(item_raw)` | PoB parse + compatible slots for loaded build |
-| `resolve_compatible_slots(item_raw)` | Slot resolution only |
+| `resolve_compatible_slots(item_raw, weapon_set=None)` | Slot resolution only. With `weapon_set` 1/2/3: only `Weapon 1`/`Weapon 2` of that set, checked against its physical slots (`Weapon 1 Swap`, `Weapon 1 Set 3`, ...); nothing switches. Set 3 needs a build with three weapon sets (`CALC_FAILED` otherwise) |
 
 ## Phase 5A probes
 
@@ -147,9 +147,16 @@ Product analysis methods (Python, not extra Lua verbs): `analyze_build`, `analyz
 | Method | Description |
 |---|---|
 | `get_tree_snapshot` | Graph metadata, allocation, tree set (no XML write) |
-| `evaluate_tree_path(node_ids)` | Undo snapshot → `AllocNode` complete path → recalc → `RestoreUndoState` → fingerprint |
+| `evaluate_tree_path(node_ids, alloc_mode=None)` | Undo snapshot → `AllocNode` complete path → recalc → `RestoreUndoState` → fingerprint. `alloc_mode` 0 allocates with shared points, 1/2/3 with that weapon set's points (PoB `spec.allocMode`, restored with the tree); empty `node_ids` lets PoB find the path in that mode (`GetAllocationPath(target, alloc_mode)`) |
 
 Tree probes are in-memory only. Restore failure marks the worker unhealthy.
+
+`get_tree_snapshot().stats.weapon_sets` (when PoB reports it): `count` (2, or 3 with a third set or set-3 passives),
+`calc_weapon_set` (the set PoB calculates in: the main skill's set), `points_max` (weapon set points per set,
+`build.maxWeaponSets` + `PassivePointsToWeaponSetPoints`) and `used` (nodes allocated per set, as
+`PassiveSpec:CountAllocNodes`). Each node keeps `alloc_mode` (0 shared, 1/2/3 a set's points). Tree Tools values are
+for `calc_weapon_set`; "Values per weapon set" measures one node per set inside `weapon_set_view` with `alloc_mode` N
+(`tree/weapon_set_values.py`).
 
 Python: `get_frontier_nodes`, `get_targets_within_cost`, `rank_next_passive_points`, `rank_targets`. CLI: `tree-info`, `next-passive`, `tree-targets`, `evaluate-node`.
 
@@ -467,6 +474,7 @@ them and pays zero extra frames):
 | `read_effect_metrics(reference, weapon_set=1\|2)` | One component under one weapon set; `UNAVAILABLE`/`NOT_VALID_IN_CONTEXT` where PoB has no valid calculation, never a synthetic zero |
 | `evaluate_effect_candidate(reference, weapon_set, physical_slot, item_raw)` | Baseline + candidate + same-component delta for one component with a candidate in one exact physical slot; proves the opposite set byte-identical and restores everything exactly |
 | `get_weapon_set_context()` | Current weapon-set context plus the four physical weapon raws (diagnostic) |
+| `weapon_set_view(weapon_set=1\|2\|3)` / `weapon_set_view()` | Item Check Set tabs and Tree Tools per-set values: opens a persistent view of one weapon set (snapshot of set, skills, semantic state, metrics and equipment, then PoB's own switch). Ordinary requests then run in that set. `{}` closes it: original set and skills back, recalc, then semantic state, equipment and metrics verified (`RESTORE_FAILED` + unhealthy worker on any mismatch). Already in that set: `OK`, nothing opened. PoB will not calculate in that set: `UNAVAILABLE` / `NOT_VALID_IN_CONTEXT`, already restored, nothing to close. A second open while one is open: `CALC_FAILED`. A build load or unload drops the view |
 
 `fingerprint_components`, the semantic restore comparator (full and
 structural), `build_info`, and the evaluation context identity all carry

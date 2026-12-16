@@ -97,6 +97,16 @@ def analyze_tree(
             "pob_recalc": False,
         }
 
+    if chosen == "weapon_sets":
+        from exilelens.tree.weapon_set_values import evaluate_node_per_weapon_set
+
+        target = next(iter(visible_node_ids or []), None)
+        progress("weapon_sets", node_id=target)
+        result = evaluate_node_per_weapon_set(engine, snapshot, int(target or 0), profile=selected, context=context)
+        result["scope"] = "weapon_sets"
+        result["generation"] = generation
+        return result
+
     common = dict(
         profile=selected,
         primary_field=primary_field,

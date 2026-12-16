@@ -349,7 +349,7 @@ class AnalysisFeature(QObject):
             scope=scope,
             node_ids=node_ids,
         )
-        if task != "tree_snapshot":
+        if task != "tree_snapshot" and scope != "weapon_sets":
             if node_ids:
                 self.tree_view_model.mark_pending(node_ids)
             elif self.tree_view_model._frontier_valid:
@@ -390,6 +390,13 @@ class AnalysisFeature(QObject):
         meta = payload.get("request_meta") or {}
         if meta.get("baseline_generation", self._build.baseline_generation) != self._build.baseline_generation:
             self.analysis_stale.emit()
+            return
+        if payload.get("kind") == "tree_weapon_sets":
+            # One node's values per weapon set: a side result, not an analysis (keeps the last analysis intact).
+            self._analysis_resume = None
+            self.tree_view_model.ingest_weapon_set_values(payload)
+            self.progress.finish("tree", status=OperationStatus.COMPLETE)
+            self.analysis_finished.emit(payload)
             return
         baseline = payload.get("baseline") or {}
         self._build.note_analysis_tree_set(payload.get("tree_set") or {}, baseline.get("tree_set"))
