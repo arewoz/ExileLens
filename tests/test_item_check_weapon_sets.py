@@ -252,6 +252,22 @@ def _app():
     return QApplication.instance() or QApplication([])
 
 
+@pytest.fixture
+def widgets():
+    """Widgets a test creates; closed and deleted afterwards, so no timer of theirs fires in a later test."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    _app()
+    made: list[Any] = []
+    yield made
+    for widget in made:
+        if hasattr(widget, "dismiss"):
+            widget.dismiss()
+        widget.close()
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 def _views() -> dict[str, Any]:
     return {
         "active": 1, "recommended": 2,
@@ -268,11 +284,11 @@ def _views() -> dict[str, Any]:
     }
 
 
-def test_the_panel_shows_one_tab_per_set_on_the_left_and_disables_sets_without_a_result() -> None:
-    _app()
+def test_the_panel_shows_one_tab_per_set_on_the_left_and_disables_sets_without_a_result(widgets) -> None:
     from exilelens.ui.overlay_presentation import ItemOverlayPanel
 
     panel = ItemOverlayPanel()
+    widgets.append(panel)
     picked: list[int] = []
     panel.weapon_set_selected.connect(picked.append)
     views = _views()
@@ -294,20 +310,21 @@ def test_the_panel_shows_one_tab_per_set_on_the_left_and_disables_sets_without_a
     assert panel.weapon_set_tab_numbers == [] and panel._weapon_set_tabs.isHidden()
 
 
-def test_one_set_gets_no_tabs() -> None:
-    _app()
+def test_one_set_gets_no_tabs(widgets) -> None:
     from exilelens.ui.overlay_presentation import ItemOverlayPanel
 
     panel = ItemOverlayPanel()
+    widgets.append(panel)
     panel.set_weapon_set_tabs(_views()["tabs"][:1], selected=1, recommended=1)
     assert panel.weapon_set_tab_numbers == [] and panel._weapon_set_tabs.isHidden()
 
 
-def _overlay(monkeypatch):
+def _overlay(monkeypatch, widgets):
     from exilelens.app.settings import AppSettings
     from exilelens.ui.overlay import OverlayWindow
 
     overlay = OverlayWindow(AppSettings())
+    widgets.append(overlay)
     rendered: list[dict[str, Any]] = []
     monkeypatch.setattr(overlay, "_resolve_presentation", lambda result, meta: {"for": result})
     monkeypatch.setattr(overlay, "_render_presentation", lambda model, result=None: rendered.append(result))
@@ -316,9 +333,8 @@ def _overlay(monkeypatch):
     return overlay, rendered
 
 
-def test_the_overlay_stays_on_the_main_set_marks_the_best_one_and_a_click_shows_it(monkeypatch) -> None:
-    _app()
-    overlay, rendered = _overlay(monkeypatch)
+def test_the_overlay_stays_on_the_main_set_marks_the_best_one_and_a_click_shows_it(monkeypatch, widgets) -> None:
+    overlay, rendered = _overlay(monkeypatch, widgets)
     main = {"build": {"weapon_set": 1}, "request_meta": {"request_id": 9}, "weapon_set_views": _views()}
 
     overlay.show_result(9, main)
@@ -354,9 +370,8 @@ def _pending_views() -> dict[str, Any]:
     return views
 
 
-def test_the_tabs_fill_in_where_they_are_when_the_other_sets_arrive(monkeypatch) -> None:
-    _app()
-    overlay, rendered = _overlay(monkeypatch)
+def test_the_tabs_fill_in_where_they_are_when_the_other_sets_arrive(monkeypatch, widgets) -> None:
+    overlay, rendered = _overlay(monkeypatch, widgets)
     monkeypatch.setattr(overlay._visibility, "_requested_visible", True)     # _position_and_show is stubbed
     main = {"build": {"weapon_set": 1}, "request_meta": {"request_id": 9}, "weapon_set_views": _pending_views()}
     overlay.show_result(9, main)
