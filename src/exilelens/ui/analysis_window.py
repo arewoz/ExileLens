@@ -662,8 +662,20 @@ class AnalysisWindow(ColumnPage):
         return self._upgrades_line.text()
 
     def enable_slot_links(self) -> None:
-        """Build › Summary: the Slots tab sits next door, so actions and slots link to it (E3)."""
+        """Build › Summary: the Slots tab sits next door, so actions and slots link to it (E3), and what that tab
+        already shows leaves the Summary (E4): the item ring and item card, the slot list with its Open Upgrades line,
+        and Strongest measured responses (What moves your build charts the same measurements). The slot list and its
+        details move into Evidence & limitations: they still hold the per-slot and weapon-set measurements."""
         self._slot_links = True
+        self._charts.set_items_shown(False)
+        # The charts now follow the actions and Where to look first: a section gap above their heading.
+        self._charts_host.layout().setContentsMargins(0, theme.SECTION_GAP, 0, 0)
+        self._upgrade_heading.setText("Measurements by slot")
+        self._upgrades_host.setVisible(False)
+        self.column.removeWidget(self._body)
+        self._measurement_details.add_widget(self._body)
+        self._refresh_chrome()
+        self._render_strongest()
         self._render_where_to_look()
         if self._result is not None and self._view.get("has_actionable"):
             self._render_overview_cards()
@@ -757,7 +769,7 @@ class AnalysisWindow(ColumnPage):
         else:
             text = "Upgrades shows which slots are worth a trade search."
         self._upgrades_line.setText(text)
-        self._upgrades_host.setVisible(bool(getter) and self._navigate is not None)
+        self._upgrades_host.setVisible(bool(getter) and self._navigate is not None and not self._slot_links)
 
     def _render_strongest(self) -> None:
         tiles = self._view.get("tiles") or []
@@ -771,7 +783,7 @@ class AnalysisWindow(ColumnPage):
                 row.set_tile(tiles[index])
         self._strongest_note.setText("Measured in PoB at the tested amounts; in-game results may differ.")
         self._strongest_note.setToolTip(f"{self._view.get('basis')} {self._view.get('caveat')}".strip())
-        self._strongest_host.setVisible(bool(tiles))
+        self._strongest_host.setVisible(bool(tiles) and not self._slot_links)
 
     def _render_health(self) -> None:
         rows = self._view.get("health") or []
