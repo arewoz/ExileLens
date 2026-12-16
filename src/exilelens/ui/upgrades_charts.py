@@ -201,6 +201,10 @@ class RoomRing(QWidget):
             return QBrush(_color(theme.TEXT, 82))
         return QBrush(_color(theme.TEXT, 33))
 
+    def _picked_word(self, seg: dict[str, Any], roomy: list[dict[str, Any]]) -> str:
+        """The line under the picked slot's name in the ring's centre."""
+        return "most room" if roomy and roomy[0]["slot"] == seg["slot"] else str(seg["word"]).lower()
+
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -250,7 +254,7 @@ class RoomRing(QWidget):
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, str(seg["label"]))
             painter.setFont(_font(self, 12))
             painter.setPen(_color(theme.TEXT_MUTED))
-            word = "most room" if roomy and roomy[0]["slot"] == seg["slot"] else str(seg["word"]).lower()
+            word = self._picked_word(seg, roomy)
             painter.drawText(QRectF(centre.x() - inner + 6, centre.y() + 2, 2 * inner - 12, head * 2),
                              Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, word)
         if self.hasFocus():
@@ -292,13 +296,17 @@ class StatChart(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._rows: list[dict[str, Any]] = []
-        self._now = 0.0
+        self._now: float | None = 0.0
+        self._empty = ""
         self.setAccessibleName("Tested stats")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._resize()
 
-    def set_rows(self, rows: list[dict[str, Any]], now_share: float, summary: str = "") -> None:
-        self._rows, self._now = list(rows), max(0.0, min(1.0, float(now_share)))
+    def set_rows(self, rows: list[dict[str, Any]], now_share: float | None, summary: str = "", empty: str = "") -> None:
+        """``now_share`` None draws no dashed line (a chart with nothing to compare against)."""
+        self._rows = list(rows)
+        self._now = None if now_share is None else max(0.0, min(1.0, float(now_share)))
+        self._empty = empty
         lines = "; ".join(f"{row['line']}: {row['text']}" for row in self._rows)
         self.setAccessibleDescription(f"{summary} {lines}".strip())
         self._resize()
@@ -322,7 +330,7 @@ class StatChart(QWidget):
         if not self._rows:
             painter.setPen(_color(theme.TEXT_MUTED))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                             "No tested stat adds anything measurable here.")
+                             self._empty or "No tested stat adds anything measurable here.")
             painter.end()
             return
         row_h = theme.scaled_px(self.ROW)
@@ -341,9 +349,10 @@ class StatChart(QWidget):
             painter.setPen(_color(theme.TEXT))
             text = metrics.elidedText(str(row["line"]), Qt.TextElideMode.ElideRight, text_w)
             painter.drawText(QRectF(0, top, text_w, row_h), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, text)
-            painter.setPen(dash)
-            now_x = track_left + track_w * self._now
-            painter.drawLine(QPointF(now_x, top + 3), QPointF(now_x, top + row_h - 3))
+            if self._now is not None:
+                painter.setPen(dash)
+                now_x = track_left + track_w * self._now
+                painter.drawLine(QPointF(now_x, top + 3), QPointF(now_x, top + row_h - 3))
             end_x = track_left + track_w * float(row["share"])
             painter.setPen(QPen(_color(theme.TEXT_MUTED), 2))
             painter.drawLine(QPointF(track_left, mid), QPointF(end_x, mid))

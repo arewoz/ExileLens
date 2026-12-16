@@ -5,6 +5,7 @@ from typing import Any, Callable
 
 from exilelens.analysis.audit import BuildNeed, build_state_audit
 from exilelens.analysis.cache import ProbeCache
+from exilelens.analysis.chart_model import chart_inputs
 from exilelens.analysis.fingerprint import build_fingerprint, with_probe_signals
 from exilelens.analysis.actionable import build_actionable
 from exilelens.analysis.catalog import WEAPON_PROBES, ProbeCatalog, weapon_magnitude
@@ -814,6 +815,8 @@ def analyze_build(
         "needs": [need.to_dict() if hasattr(need, "to_dict") else need for need in audit.needs],
         "global_probes": global_probes,
         "build_fingerprint": with_probe_signals(base_fingerprint, global_probes),
+        # Analyze Build charts: baseline values the rest of the analysis does not keep (no extra PoB work).
+        "chart_inputs": chart_inputs(raw),
         "slots": ranked,
         "skipped": skipped,
         "performance": {
