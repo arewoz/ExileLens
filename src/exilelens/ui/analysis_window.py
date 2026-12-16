@@ -12,7 +12,7 @@ import json
 import time
 from typing import Any, Callable
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication,
@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from exilelens.analysis.build_slots import WHERE_TO_LOOK_CAPTION, action_links, slot_check_words, slot_gives_words, where_to_look
 from exilelens.analysis.catalog import ProbeCatalog
 from exilelens.analysis.view import (
     all_slot_rows,
@@ -42,7 +43,7 @@ import re
 
 from exilelens.ui.components import Disclosure, StatusValue, ThemedCheckBox, make_button
 from PySide6.QtWidgets import QSizePolicy
-from exilelens.ui.dashboard_widgets import ColumnPage, MeasureRow, SettingsGroup, WrapLabel, set_property
+from exilelens.ui.dashboard_widgets import ColumnPage, MeasureRow, SettingsGroup, SettingsRow, WrapLabel, set_property
 from exilelens.ui.redesign_style import REDESIGN_STYLESHEET
 from exilelens.ui.styles import DASHBOARD_STYLESHEET, apply_exile_lens_chrome
 from exilelens.ui.window_policy import WindowInteractionPolicy, apply_native_extended_style, apply_window_interaction_policy
@@ -131,6 +132,18 @@ class _ActionRow(MeasureRow):
     def text(self) -> str:  # the shipped one-line form, used by tests and accessibility
         return self._plain
 
+    def set_link(self, words: str, label: str, open_slot: Callable[[], None]) -> None:
+        """E3: the slot whose better item serves this action, and its search one click away."""
+        self.link_text = QLabel(words)
+        self.link_text.setObjectName("helperText")
+        self.link_text.setWordWrap(True)
+        self.link_button = make_button(f"Search {label}", "tertiary", compact=True)
+        self.link_button.setAccessibleName(f"Search {label} for this action")
+        self.link_button.clicked.connect(lambda _checked=False: open_slot())
+        text = self.layout().itemAt(1).layout()
+        text.addWidget(self.link_text)
+        text.addWidget(self.link_button, 0, Qt.AlignmentFlag.AlignLeft)
+
 
 class _HealthLine(MeasureRow):
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -143,6 +156,8 @@ class _HealthLine(MeasureRow):
 
 
 class AnalysisWindow(ColumnPage):
+    slot_requested = Signal(str)  # E3: open Build › Slots at this slot ("" = the slot list)
+
     def __init__(
         self,
         controller: Any,
@@ -195,6 +210,11 @@ class AnalysisWindow(ColumnPage):
         status_row.setSpacing(12)
         # The status takes the free width: beside a stretch its wrapping label shrank to two short lines.
         status_row.addWidget(self._status, 1, Qt.AlignmentFlag.AlignVCenter)
+        # D3: the slot check runs on its own after the analysis; its state stays in sight until it ends.
+        self._slot_status = QLabel("")
+        self._slot_status.setObjectName("helperText")
+        self._slot_status.setVisible(False)
+        status_row.addWidget(self._slot_status, 0, Qt.AlignmentFlag.AlignVCenter)
         status_row.addWidget(self._diagnostics_btn, 0, Qt.AlignmentFlag.AlignVCenter)
         self.column.addWidget(status_host)
         self._progress = WrapLabel(_INTRO)
@@ -238,6 +258,7 @@ class AnalysisWindow(ColumnPage):
         self._charts_host.setVisible(False)
         self.column.addWidget(self._charts_host)
         self._passives_running = False
+        self._slot_links = False  # set by the Build page, where the Slots tab exists (E3)
 
         def section(title: str, caption: str = "") -> tuple[QWidget, QVBoxLayout]:
             host = QWidget()
@@ -295,6 +316,27 @@ class AnalysisWindow(ColumnPage):
         self._overview_host.setVisible(False)
         self.column.addWidget(self._overview_host)
 
+        # --- E3: where to look first, from the slot check --------------------------------------------------
+        self._where_host, where_layout = section("Where to look first", WHERE_TO_LOOK_CAPTION)
+        self._where_all = make_button("All slots", "tertiary", compact=True)
+        self._where_all.setAccessibleName("Open all slots")
+        self._where_all.clicked.connect(lambda _checked=False: self.slot_requested.emit(""))
+        heading_row = QHBoxLayout()
+        heading_row.setContentsMargins(0, 0, 0, 0)
+        where_heading = self._where_host.heading  # type: ignore[attr-defined]
+        where_layout.removeWidget(where_heading)
+        heading_row.addWidget(where_heading, 1)
+        heading_row.addWidget(self._where_all, 0, Qt.AlignmentFlag.AlignVCenter)
+        where_layout.insertLayout(0, heading_row)
+        self._where_group = SettingsGroup()
+        where_layout.addWidget(self._where_group)
+        self._where_note = QLabel("")
+        self._where_note.setObjectName("bodyText")
+        self._where_note.setWordWrap(True)
+        where_layout.addWidget(self._where_note)
+        self._where_rows: list[SettingsRow] = []
+        self.column.addWidget(self._where_host)
+
         # --- strongest measured responses ------------------------------------------------------
         self._strongest_host, strongest_layout = section("Strongest measured responses")
         self._strongest_title = self._strongest_host.heading  # type: ignore[attr-defined]
@@ -308,8 +350,10 @@ class AnalysisWindow(ColumnPage):
         strongest_layout.addWidget(self._strongest_note)
         self.column.addWidget(self._strongest_host)
         # Lead with measured responses, then the actionable issue and priorities.
-        self.column.removeWidget(self._overview_host)
-        self.column.addWidget(self._overview_host)
+        # E3 (Build › Summary): what is wrong and what to do first, then where to look, above the charts.
+        for widget in (self._overview_host, self._where_host):
+            self.column.removeWidget(widget)
+            self.column.insertWidget(self.column.indexOf(self._charts_host), widget)
         self._measurement_details = Disclosure("Evidence & limitations")
 
         # --- build health --------------------------------------------------------------------------
@@ -542,6 +586,7 @@ class AnalysisWindow(ColumnPage):
         self._view = build_analysis_view(result)
         self._slots = list(all_slot_rows(result))  # the other weapon sets' weapons follow the active set's slots
         self._render_overview_cards()
+        self._render_where_to_look()
         self._render_strongest()
         self._render_health()
         self._render_coverage()
@@ -616,8 +661,77 @@ class AnalysisWindow(ColumnPage):
     def upgrades_line(self) -> str:
         return self._upgrades_line.text()
 
+    def enable_slot_links(self) -> None:
+        """Build › Summary: the Slots tab sits next door, so actions and slots link to it (E3)."""
+        self._slot_links = True
+        self._render_where_to_look()
+        if self._result is not None and self._view.get("has_actionable"):
+            self._render_overview_cards()
+
+    def _can_open_slots(self) -> bool:
+        return self._slot_links
+
+    def _gives_words(self) -> dict[str, str]:
+        getter = getattr(self.controller, "upgrade_equipment", None)
+        if self._result is None or not callable(getter):
+            return {}
+        from exilelens.upgrade.service import upgrade_slot_rows
+
+        try:
+            return slot_gives_words(self._result, upgrade_slot_rows(getter() or {}))
+        except Exception:  # noqa: BLE001 - a test double without equipment
+            return {}
+
+    def _render_where_to_look(self) -> None:
+        """E3: the slot check's first three slots, what each item gives now, and the way to its search."""
+        for row in self._where_rows:
+            row.setParent(None)
+            row.deleteLater()
+        self._where_rows.clear()
+        run = self._slot_check()
+        words = slot_check_words(run)
+        self._slot_status.setText(words)
+        self._slot_status.setVisible(bool(words) and self._result is not None)
+        if self._result is None or not run or not self._can_open_slots():
+            self._where_host.setVisible(False)
+            return
+        rows = where_to_look(run, self._gives_words())
+        for entry in rows:
+            helper = " · ".join(part for part in (entry["gives"], entry["room"]) if part)
+            widget = SettingsRow(entry["label"], helper)
+            button = make_button("Search", "secondary", compact=True)
+            button.setAccessibleName(f"Search {entry['label']}")
+            button.clicked.connect(lambda _checked=False, slot=entry["slot"]: self.slot_requested.emit(slot))
+            widget.add_control(button)
+            widget.search_button = button  # type: ignore[attr-defined]
+            widget.slot_id = entry["slot"]  # type: ignore[attr-defined]
+            self._where_group.add_row(widget)
+            self._where_rows.append(widget)
+        status = str(run.get("status") or "")
+        if rows:
+            note = ""
+        elif status == "RUNNING":
+            note = f"Checking your slots ({run.get('checked', 0)} of {run.get('total', 0)})…"
+        elif status == "DONE":
+            note = "No slot stands out: a better item anywhere adds little that Path of Building measures."
+        else:
+            note = ""
+        self._where_note.setText(note)
+        self._where_note.setVisible(bool(note))
+        self._where_group.setVisible(bool(rows))
+        self._where_host.setVisible(bool(rows or note))
+
+    def where_rows(self) -> list[SettingsRow]:
+        return list(self._where_rows)
+
+    def slot_check_status(self) -> str:
+        return self._slot_status.text() if not self._slot_status.isHidden() else ""
+
     def _on_slot_map_changed(self) -> None:
         self._render_upgrades_line()
+        self._render_where_to_look()
+        if self._result is not None and self._view.get("has_actionable"):
+            self._render_overview_cards()  # the actions' slot links follow the check
         if self._slot_selected:  # a weapon's "FROM UPGRADES" line may have appeared
             self._show_slot(self._list.currentRow())
 
@@ -710,9 +824,13 @@ class AnalysisWindow(ColumnPage):
         self._focus_detail.setVisible(False)
         self._focus_headline.setToolTip(focus["detail"])
         actions = (view.get("actions") or [])[:3]
-        for action in actions:
+        links = action_links(self._result, self._slot_check()) if self._can_open_slots() else []
+        for index, action in enumerate(actions):
             row = _ActionRow(action["number"], action["title"], action["summary"], bool(action["fix"]))
             row.setObjectName("settingsRow")
+            link = links[index] if index < len(links) else None
+            if link is not None:
+                row.set_link(link["words"], link["label"], lambda slot=link["slot"]: self.slot_requested.emit(slot))
             self._actions_group.add_row(row)
             self._action_labels.append(row)
         if not actions:

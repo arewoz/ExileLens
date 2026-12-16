@@ -378,6 +378,8 @@ class EvaluationController(
         )
         self._chain_signals(self.upgrades)
         self.baseline_state_changed.connect(self.upgrades.on_baseline_changed)
+        # D3: the slot check follows a finished build analysis on its own, queued on the worker behind it.
+        self.analysis.analysis_finished.connect(self.upgrades.on_analysis_finished)
         worker.finished_upgrade_search.connect(self.upgrades.on_upgrade_search_finished)
         worker.finished_upgrade_recheck.connect(self.upgrades.on_upgrade_recheck_finished)
         from exilelens.app.build_sync import BuildSyncService

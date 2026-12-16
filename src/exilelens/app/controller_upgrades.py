@@ -513,6 +513,32 @@ class UpgradesFeature(QObject):
         self.upgrade_slot_map_changed.emit(self.slot_check_state())
         return True
 
+    def on_analysis_finished(self, payload: object) -> None:
+        """A full build analysis finished (tree analyses and partial payloads share the signal): check the slots."""
+        if not isinstance(payload, dict) or "slots" not in payload:
+            return
+        if str(payload.get("kind") or "").startswith("tree") or payload.get("nodes"):
+            return
+        self.auto_slot_check()
+
+    def auto_slot_check(self) -> bool:
+        """D3: after a full analysis the slots are checked on their own, queued on the worker behind it.
+
+        Once per build state: a check of this build that is running, done or stopped by the player is left alone, and
+        a disabled module, a missing build or a missing engine start nothing (and say nothing; no one asked)."""
+        from exilelens.app.modules.registry import is_enabled
+
+        if not is_enabled(FeatureModule.BUILD_ANALYSIS):
+            return False
+        if not self._build.build_info.is_ready or self.lane.engine is None:
+            return False
+        run = self._upgrade_state()["slots"]
+        if run.status == "RUNNING":
+            return False
+        if run.generation == self._build.baseline_generation and run.status in {"DONE", "STOPPED"}:
+            return False
+        return self.start_slot_check()
+
     def stop_slot_check(self, *, jewels: bool = False) -> None:
         run = self._upgrade_state()["jewels" if jewels else "slots"]
         request_id = run.request_id

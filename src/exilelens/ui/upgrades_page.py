@@ -797,6 +797,17 @@ class UpgradesPage(ColumnPage):
         self._jewel_group.setVisible(counts["nothing"] + counts["other"] > 0)
         self._jewel_empty.setVisible(not rows)
 
+    def open_slot_id(self, slot_id: str) -> bool:
+        """E3: open one slot from the Summary as its own Search button would; the list when it is not listed."""
+        if self._view != LIST:
+            self._view = LIST
+        self.refresh()
+        row = next((row for row in self._slot_rows if str(row.slot_data.get("slot") or "") == slot_id), None)  # type: ignore[attr-defined]
+        if row is None:
+            return False
+        row.search_button.click()  # type: ignore[attr-defined]
+        return True
+
     def show_list(self) -> None:
         self._view = LIST
         self.refresh()
