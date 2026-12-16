@@ -17,7 +17,6 @@ def main():
     from exilelens.filters.profiles import FilterProfileName, FilterThemeName
     from exilelens.filters.native_preflight import evaluate, collect_job, registry_audit
     from exilelens.filters.style_coverage import has_required_style
-    from exilelens.filters.serialize import FilterMetadata, FilterSerializer
     from exilelens.filters.rules import GeneratedRule
     from exilelens.filters.native_bases import load_registry
     parser = argparse.ArgumentParser(description=__doc__)

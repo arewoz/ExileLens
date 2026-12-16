@@ -9,7 +9,6 @@ Run with:  python -m pytest tests/test_filter_visual_v3.py -m ""
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -20,8 +19,7 @@ from exilelens.filters.inspector import make_item
 from exilelens.filters.intel_generate import generate
 from exilelens.filters.preview import REAL_GAME_ITEMS, SHOWCASE_ITEMS, PreviewItem, preview_decision, preview_scene_items
 from exilelens.filters.profiles import BaseTier, FilterThemeName
-from exilelens.filters.rules import GeneratedRule
-from exilelens.filters.style_system import (GRADES, HERO_RED, LEVEL_POLICY, LEVELS, ROLE_DESIGNS, SOUND_POLICY, TIER_LEVELS, _rgb, _to_hls,
+from exilelens.filters.style_system import (HERO_RED, LEVEL_POLICY, LEVELS, ROLE_DESIGNS, SOUND_POLICY, TIER_LEVELS, _rgb, _to_hls,
                                             contrast, native_style)
 from exilelens.filters.validation import validate_all
 from exilelens.filters.visual_audit import (MIN_TEXT_CONTRAST, WORLDS, audit_scene, from_style, measure, min_text_contrast,

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from exilelens.items.price import ManualPrice
 from exilelens.items.ranking import enrich_slot_comparison
 from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.value_layer import parse_profile

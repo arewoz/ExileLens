@@ -280,3 +280,67 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python scripts/ci_skip_budget.py --suite unit --junit (Join-Path $env:RUNNER_TEMP 'unit-junit.xml')
           if ($LASTEXITCODE -ne 0) { throw 'A test was skipped that tests/ci_skip_allowlist.json does not allow.' }
+
+  lint:
+    # Ruff with the rules in pyproject.toml: pyflakes (F) in full; bugbear (B) and blind except (BLE) in full for new
+    # files, with a per-file baseline for the files that had findings when the rules came in.
+    name: Lint (ruff)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install the ruff pinned in requirements-ci.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = Select-String -Path packaging/requirements-ci.txt -Pattern '^ruff==' | ForEach-Object { $_.Line.Trim() }
+          python -m pip install --disable-pip-version-check $pin
+          if ($LASTEXITCODE -ne 0) { throw 'Installing ruff failed.' }
+
+      - name: Run ruff
+        shell: pwsh
+        run: |
+          python -m ruff check . --output-format github
+          if ($LASTEXITCODE -ne 0) { throw 'Ruff found problems.' }
+
+  type-check-items:
+    # mypy on exilelens.items (the verdict policy), configured in pyproject.toml. Advisory until it is clean: the mypy
+    # step shows its errors in the log but the job passes. Make it blocking (drop the step's continue-on-error) once
+    # it is clean.
+    name: Type check items (advisory)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up the pinned release Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install the mypy pinned in requirements-ci.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = Select-String -Path packaging/requirements-ci.txt -Pattern '^mypy==' | ForEach-Object { $_.Line.Trim() }
+          python -m pip install --disable-pip-version-check $pin
+          if ($LASTEXITCODE -ne 0) { throw 'Installing mypy failed.' }
+
+      - name: Run mypy on exilelens.items
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python -m mypy
+          if ($LASTEXITCODE -ne 0) { throw 'mypy found problems.' }

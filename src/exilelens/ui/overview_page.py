@@ -18,7 +18,6 @@ import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from exilelens.app.build_state import BuildState
 from exilelens.app.controller import EvaluationController
 from exilelens.app.settings import AppSettings, save_settings
 from exilelens.ui import status_model, theme

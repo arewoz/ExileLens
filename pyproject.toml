@@ -21,7 +21,92 @@ dev = ["pytest>=8.0", "pyinstaller>=6.0", "pillow>=10.0", "ruff>=0.8.0"]
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["F821"]
+# F: all of pyflakes. B (bugbear) and BLE (blind `except Exception`) apply in full to new files.
+select = ["F", "B", "BLE"]
+# zip() without strict=: the code zips sequences of equal length by construction; strict= everywhere is noise.
+ignore = ["B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# Baseline when F/B/BLE came in (review 1.1.6, N5): each file keeps only the codes it already had. Fix a file, then
+# shorten or drop its line. Special cases:
+# - app/controller.py F401: worker request types are imported through the controller by tests (re-exports).
+# - tests F811: the test imports pytest fixtures from another test module, which pyflakes reads as a redefinition.
+"scripts/filter08b_snapshots.py" = ["BLE001"]
+"scripts/filter_style_coverage.py" = ["B007"]
+"scripts/perf01_measure.py" = ["B007"]
+"src/exilelens/analysis/pipeline.py" = ["B007", "BLE001"]
+"src/exilelens/app/build_sync.py" = ["BLE001"]
+"src/exilelens/app/controller.py" = ["BLE001", "F401"]
+"src/exilelens/app/controller_analysis.py" = ["BLE001"]
+"src/exilelens/app/controller_build.py" = ["BLE001"]
+"src/exilelens/app/controller_enrichment.py" = ["BLE001"]
+"src/exilelens/app/controller_items.py" = ["BLE001"]
+"src/exilelens/app/controller_market.py" = ["BLE001"]
+"src/exilelens/app/controller_worker.py" = ["BLE001"]
+"src/exilelens/app/main.py" = ["BLE001"]
+"src/exilelens/app/price_check_capture.py" = ["BLE001"]
+"src/exilelens/app/single_instance.py" = ["BLE001"]
+"src/exilelens/branding.py" = ["BLE001"]
+"src/exilelens/cli.py" = ["BLE001"]
+"src/exilelens/filters/cli.py" = ["B007", "BLE001"]
+"src/exilelens/filters/data_drift.py" = ["BLE001"]
+"src/exilelens/filters/fingerprint.py" = ["BLE001"]
+"src/exilelens/filters/install.py" = ["BLE001"]
+"src/exilelens/filters/preview.py" = ["B023"]
+"src/exilelens/filters/profiles.py" = ["B007"]
+"src/exilelens/filters/test_filters.py" = ["BLE001"]
+"src/exilelens/gear/engine.py" = ["B007"]
+"src/exilelens/gear/optimizer.py" = ["B007"]
+"src/exilelens/gear/transaction.py" = ["BLE001"]
+"src/exilelens/items/contextual_diagnostics.py" = ["BLE001"]
+"src/exilelens/items/evaluation.py" = ["B010", "BLE001"]
+"src/exilelens/items/offense_coverage.py" = ["BLE001"]
+"src/exilelens/items/potential.py" = ["BLE001"]
+"src/exilelens/items/presentation_copy.py" = ["B033"]
+"src/exilelens/items/stonefist.py" = ["B010", "B023"]
+"src/exilelens/items/stonefist_uniques.py" = ["B010"]
+"src/exilelens/market/engine.py" = ["BLE001"]
+"src/exilelens/market_assist/ideal_target.py" = ["BLE001"]
+"src/exilelens/platform/windows/clipboard_identity.py" = ["BLE001"]
+"src/exilelens/platform/windows/elevation.py" = ["BLE001"]
+"src/exilelens/platform/windows/foreground_info.py" = ["BLE001"]
+"src/exilelens/platform/windows/poe_window.py" = ["BLE001"]
+"src/exilelens/price_check/trade2_query_validation.py" = ["BLE001"]
+"src/exilelens/tree/calibration_session.py" = ["BLE001"]
+"src/exilelens/tree/mutations.py" = ["BLE001"]
+"src/exilelens/ui/filters_page.py" = ["BLE001"]
+"src/exilelens/ui/onboarding_dialog.py" = ["BLE001"]
+"src/exilelens/ui/overlay_aux_policy.py" = ["BLE001"]
+"src/exilelens/ui/overlay_geometry.py" = ["BLE001"]
+"src/exilelens/ui/overlay_layout.py" = ["BLE001"]
+"src/exilelens/ui/overlay_positioning.py" = ["BLE001"]
+"src/exilelens/ui/tree_overlay.py" = ["BLE001"]
+"src/exilelens/ui/tree_overlay_calibration.py" = ["BLE001"]
+"src/exilelens/worker.py" = ["BLE001"]
+"tests/integration/test_corpus02c_stonefist.py" = ["B007"]
+"tests/integration/test_weapon_set_component_contexts.py" = ["B017"]
+"tests/test_build_load_state_cleanup.py" = ["F811"]
+"tests/test_build_picker_and_worker_recovery.py" = ["F811"]
+"tests/test_filter08d_data.py" = ["B007"]
+"tests/test_filter_navigation_performance.py" = ["B023"]
+"tests/test_filter_visual_system.py" = ["B007"]
+"tests/test_filter_visual_v3.py" = ["B007"]
+"tests/test_filter_visual_v4.py" = ["B007"]
+"tests/test_gui_blocking.py" = ["F811"]
+"tests/test_p2_build_league.py" = ["F811"]
+"tests/test_pob_build_sync.py" = ["B023", "F811"]
+"tests/test_r2_a_cloud_client.py" = ["B007"]
+"tests/test_release_1_0c_compliance.py" = ["B007"]
+"tests/test_uf_trade_league.py" = ["F811"]
+
+[tool.mypy]
+# CI job "Type check items (advisory)": the verdict policy package only, for now. Imports outside it are read for
+# their types but not reported; third-party packages without type information are treated as Any.
+packages = ["exilelens.items"]
+mypy_path = "src"
+python_version = "3.12"
+follow_imports = "silent"
+ignore_missing_imports = true
 
 [project.scripts]
 exilelens = "exilelens.cli:main"

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from exilelens.analysis.audit import BuildStateAudit
 from exilelens.analysis.cache import ProbeCache
 from exilelens.analysis.catalog import WEAPON_PROBES, ProbeCatalog, ProbeDefinition, UNSUPPORTED_PROBE_IDS
 from exilelens.analysis.identity import AnalysisBaseline

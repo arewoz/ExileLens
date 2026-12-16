@@ -15,7 +15,6 @@ from exilelens.items.contextual_evidence import (
 from exilelens.items.contextual_proof import (
     ContextualRelationship,
     classify_relationship,
-    collect_measurements,
 )
 from exilelens.items.evaluation_identity import candidate_fingerprint
 

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from exilelens.items.raw_input import DetectedFormat, RawItemInput
+from exilelens.items.raw_input import RawItemInput
 
 # PoE2 item clipboard blocks are small; character panel / bulk copies are much larger.
 MAX_CLIPBOARD_CHARS = 16_384

@@ -18,7 +18,7 @@ from unittest.mock import Mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
 from exilelens.app.main import ExileLensApp
@@ -29,7 +29,7 @@ def _app() -> QApplication:
 
 
 def test_on_quit_requested_does_not_shut_down_synchronously() -> None:
-    app = _app()
+    _qt_app = _app()
     fake_self = SimpleNamespace(_setup_dialog=None, shutdown=Mock())
     fake_self._finish_ipc_quit = lambda: ExileLensApp._finish_ipc_quit(fake_self)
 

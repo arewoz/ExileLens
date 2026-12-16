@@ -136,7 +136,6 @@ class _Row:
 
 
 def _health(pob=("Connected", "ok"), build=("Loaded", "ok"), hotkey=("Shift+C", "ok")):
-    from exilelens.ui.health import AppHealth
 
     items = {}
     for key, (value, status) in {"pob": pob, "build": build, "hotkey": hotkey}.items():

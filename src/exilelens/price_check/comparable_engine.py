@@ -19,7 +19,6 @@ from exilelens.price_check.models import (
     LeagueStatus,
     PriceCheckRequest,
     PriceCheckResult,
-    PriceConfidence,
     PriceEstimate,
     PriceSourceKind,
 )

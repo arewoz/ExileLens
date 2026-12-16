@@ -189,7 +189,6 @@ def evidence_for_rule(rule, market: MarketContext, *, skill: str,
     if build and (getattr(rule, "decisions", ()) or getattr(rule, "class_reasons", ())):
         intel = _intel_evidence(rule)
     if intel is not None:
-        from exilelens.filters.build_needs import Coverage
         measured = intel["measured"]
         if category in {"BUILD_WEAPON", "BUILD_OFFHAND"}:
             if skill_mapped:

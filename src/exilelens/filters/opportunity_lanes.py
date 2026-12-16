@@ -23,7 +23,7 @@ reference information for explanations; the generated style does not change and 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 
 from exilelens.filters import crafting_intel as ci

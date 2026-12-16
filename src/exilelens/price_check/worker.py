@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Callable
 
 from exilelens.price_check.models import PriceCheckRequest, PriceCheckResult
 from exilelens.price_check.rate_limit import RateLimiter

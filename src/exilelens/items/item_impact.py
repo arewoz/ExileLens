@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, replace
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Mapping
 
 from exilelens.items.guardrails import ELEMENTAL, RES_MATERIAL_DEFICIT_POINTS
 from exilelens.items.pob_tree import stale_tree_note

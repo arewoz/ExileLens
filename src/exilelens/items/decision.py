@@ -378,7 +378,6 @@ def _cap_breakpoint_reasons(resist: dict[str, Any]) -> list[DecisionReason]:
         state = info.get("state")
         current = _float_or_none(info.get("current"))
         candidate = _float_or_none(info.get("candidate"))
-        cap = _float_or_none(info.get("cap_candidate") or info.get("cap_current"))
         if state == "CAP_LOST":
             reasons.append(
                 DecisionReason(

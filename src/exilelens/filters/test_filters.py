@@ -16,9 +16,7 @@ from exilelens.filters.profiles import (
 )
 from exilelens.filters.priorities import (
     BASE_TIERS,
-    SLOT_EQUIPMENT_CLASSES,
     get_weapon_classes_for_skill,
-    DEFENSIVE_FLOORS,
 )
 from exilelens.filters.rules import RuleGenerator
 from exilelens.filters.serialize import FilterSerializer, FilterMetadata

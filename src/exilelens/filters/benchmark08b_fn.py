@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from exilelens.filters.benchmark08b import PROFILES, build_tags, decision_summary, evaluate, item_summary
 from exilelens.filters.benchmark_corpus import LOOT_CASES

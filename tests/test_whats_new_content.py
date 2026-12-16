@@ -285,7 +285,6 @@ def test_a_failed_write_does_not_raise() -> None:
      ("pob-missing", trigger.DEFER), ("disconnected", trigger.DEFER), ("build-failed", trigger.DEFER)],
 )
 def test_status_gate(state, expected, monkeypatch) -> None:
-    import sys
     from types import SimpleNamespace
 
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))

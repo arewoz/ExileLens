@@ -5,17 +5,12 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
     QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMessageBox,
     QPlainTextEdit,
-    QPushButton,
-    QScrollArea,
     QSizePolicy,
     QTextEdit,
     QVBoxLayout,
@@ -47,7 +42,6 @@ from exilelens.ui.dashboard_widgets import (
 )
 from exilelens.ui.overlay import OverlayWindow
 from exilelens.ui.ui_icons import outline_icon
-from exilelens.ui.styles import apply_scroll_area_theme
 
 
 class HotkeyCaptureDialog(QDialog):
@@ -853,8 +847,6 @@ class SettingsPage(ColumnPage):
 
     def _load_build_from_path(self, path: str) -> None:
         """Validate the picked build file, then load it (or save it, while Path of Building is not running)."""
-        from pathlib import Path
-
         from exilelens.app.setup_status import check_build_file
 
         path = path.strip()
@@ -1476,8 +1468,6 @@ class DiagnosticsPage(ColumnPage):
         self._report_status.setVisible(bool(text))
 
     def _export_support_bundle(self) -> None:
-        from pathlib import Path
-
         from PySide6.QtWidgets import QFileDialog
 
         from exilelens.diagnostics.bundle import SupportBundleError, write_support_bundle

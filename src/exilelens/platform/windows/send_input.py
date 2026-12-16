@@ -10,7 +10,7 @@ from exilelens.platform.windows.foreground_info import (
     evaluate_poe_foreground_match,
     get_foreground_window_info,
 )
-from exilelens.platform.windows.keyboard_state import is_shift_physically_down, keyboard_modifier_snapshot
+from exilelens.platform.windows.keyboard_state import keyboard_modifier_snapshot
 from exilelens.platform.windows.low_level_keyboard import EXILELENS_INJECT_TAG
 
 user32 = ctypes.windll.user32 if sys.platform == "win32" else None

@@ -14,7 +14,7 @@ unlocked (meaningful / high / premium). Nothing here knows about the build, the 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
 

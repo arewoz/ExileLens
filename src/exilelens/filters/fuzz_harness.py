@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
 from exilelens.filters import benchmark08b as bm
-from exilelens.filters.build_needs import BuildNeedsSnapshot, NeedSignal, Relevance, SkillContext
+from exilelens.filters.build_needs import BuildNeedsSnapshot, Relevance, SkillContext
 from exilelens.filters.data_drift import DataState, DataStatus
 from exilelens.filters.intel_generate import GenerationResult, filter_body_sha256, fingerprint_from_needs, generate
 from exilelens.filters.legal_corpus import CorpusCase, Legality

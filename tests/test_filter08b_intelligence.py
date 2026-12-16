@@ -14,11 +14,10 @@ import pytest
 
 from exilelens.filters import affix_pools, benchmark08b as bm, benchmark08b_fn as fn, skill_facts
 from exilelens.filters.benchmark_corpus import LOOT_CASES
-from exilelens.filters.build_needs import BuildNeedsSnapshot, Coverage, NeedSignal, Relevance
+from exilelens.filters.build_needs import BuildNeedsSnapshot, Coverage, Relevance
 from exilelens.filters.intel_fixtures import synthetic_analysis
 from exilelens.filters.intel_generate import generate
 from exilelens.filters.opportunity import BuildOpportunityModel, EvidenceKind
-from exilelens.filters.preview import PreviewItem, preview_decision
 from exilelens.filters.profile_oracle import matrix_hides
 from exilelens.filters.priorities import SLOT_EQUIPMENT_CLASSES
 from exilelens.filters.profiles import FilterProfileName, FilterThemeName, ProductSlot

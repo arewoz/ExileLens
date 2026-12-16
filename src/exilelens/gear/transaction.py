@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from exilelens.gear.models import GearPlan, GearPlanEvaluation, GearPlanReplacement
+from exilelens.gear.models import GearPlan, GearPlanEvaluation
 from exilelens.items.primary_metric import resolve_primary_metric
 from exilelens.items.ranking import enrich_slot_comparison
 from exilelens.items.value_layer import parse_profile

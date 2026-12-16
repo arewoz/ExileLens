@@ -7,7 +7,6 @@ or a shape, never colour alone.
 
 from __future__ import annotations
 
-from typing import Iterable
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen

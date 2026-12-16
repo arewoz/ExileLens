@@ -549,13 +549,13 @@ def _select_secondary_dimensions(
         ("EnergyShield", "ENERGY_SHIELD", "Energy Shield", 8.0),
         ("Mana", "MANA", "Mana", 15.0),
     ]
-    for field, probe_id, label, min_loss in mapping:
+    for raw_key, probe_id, label, min_loss in mapping:
         evidence = str((offense_coverage or {}).get("dimension_evidence", {}).get(probe_id) or PotentialDimensionEvidence.SUPPORTED.value)
         eligibility.append({"probe_id": probe_id, "evidence": evidence, "reason": ""})
         if probe_id in repaired_ids:
             continue
-        before = float(baseline_raw.get(field) or 0)
-        after = float(candidate_raw.get(field) or 0)
+        before = float(baseline_raw.get(raw_key) or 0)
+        after = float(candidate_raw.get(raw_key) or 0)
         loss = before - after
         blocker = blocker_by_probe.get(probe_id)
         if loss >= min_loss and blocker is not None:

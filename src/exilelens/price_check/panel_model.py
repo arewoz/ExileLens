@@ -25,9 +25,9 @@ Pure and offline: no Qt, no network, no clock.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from exilelens.price_check.base_value import BaseValueProfile, CraftingMode
 from exilelens.price_check.comparable_features import normalize_mod_text

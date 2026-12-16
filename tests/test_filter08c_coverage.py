@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from exilelens.filters import benchmark08b as bm, benchmark08b_fn as fn, skill_facts
+from exilelens.filters import benchmark08b as bm, skill_facts
 from exilelens.filters.build_needs import BuildNeedsSnapshot
 from exilelens.filters.intel_generate import generate
 from exilelens.filters.opportunity import ROLE_BY_CLASS, BuildOpportunityModel, EvidenceKind
@@ -110,9 +110,7 @@ def test_curated_swords_and_axes_aliases_expand_to_native_classes():
 
 
 # --- retired legacy map, offhand families, defence direction ---------------------------------------------------------------------------
-from dataclasses import replace  # noqa: E402
 
-from exilelens.filters.build_needs import NeedSignal, Relevance  # noqa: E402
 from exilelens.filters.priorities import SKILL_WEAPON_CLASSES  # noqa: E402
 
 SPARK_08B = bm.NEEDS_DIR / "spark_fixture.json" if hasattr(bm, "NEEDS_DIR") else None

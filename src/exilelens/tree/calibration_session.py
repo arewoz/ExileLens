@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from exilelens.tree.build_path import MIN_ANCHOR_SEPARATION, anchors_too_close, layout_identity, tree_distance
+from exilelens.tree.build_path import anchors_too_close, layout_identity, tree_distance
 from exilelens.tree.models import NodeType, PassiveTreeSnapshot, TreeNode
 from exilelens.tree.transform import (
     TreeOverlayCalibration,

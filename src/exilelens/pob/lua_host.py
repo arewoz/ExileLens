@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import ctypes
 import os
-import sys
 from contextlib import contextmanager
 from ctypes import c_size_t, c_void_p
 from pathlib import Path

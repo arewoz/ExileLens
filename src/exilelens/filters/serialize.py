@@ -9,7 +9,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List
 
 from exilelens.filters.rules import GeneratedRule
 from exilelens.filters.profiles import FilterProfile, BuildFingerprint
@@ -76,9 +76,9 @@ class FilterSerializer:
             if rule.category != current_category:
                 if current_category is not None:
                     lines.append("")
-                lines.append(f"#===============================================================================================================")
+                lines.append("#===============================================================================================================")
                 lines.append(f"# [[{rule.category}]]")
-                lines.append(f"#===============================================================================================================")
+                lines.append("#===============================================================================================================")
                 lines.append("")
                 current_category = rule.category
 
@@ -107,7 +107,7 @@ class FilterSerializer:
         generated_utc = self.metadata.generated_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
         lines = [
             "#===============================================================================================================",
-            f"# ExileLens Build-Aware Loot Filter",
+            "# ExileLens Build-Aware Loot Filter",
             f"# Build: {self.metadata.build_name} ({self.metadata.class_name}/{self.metadata.ascendancy})",
             f"# Main Skill: {self.metadata.main_skill}",
             f"# Profile: {self.metadata.profile_name}",

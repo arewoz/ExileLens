@@ -255,7 +255,6 @@ def current_display_env(screen: Any | None = None) -> dict[str, Any]:
     if screen is None:
         return {"display_id": "unknown", "geometry": (0, 0, 0, 0), "dpi": 1.0}
     geo = screen.geometry()
-    handle = getattr(screen, "handle", None)
     ratio = float(screen.devicePixelRatio()) if hasattr(screen, "devicePixelRatio") else 1.0
     name = str(screen.name() if hasattr(screen, "name") else "primary")
     return {

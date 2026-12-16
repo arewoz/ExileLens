@@ -8,7 +8,6 @@ from exilelens.filters.profiles import BaseTier, DefenseLayer, FilterProfileName
 from exilelens.filters.rules import RuleGenerator
 from exilelens.filters.priorities import BASE_TIERS, CATALOG_AUDIT
 from exilelens.filters.verified_bases import FILTER_TO_POB_CLASS, load_verified_bases, load_base_properties
-from pathlib import Path
 import hashlib
 import pytest
 from exilelens.filters.preview import PREVIEW_ITEMS, PreviewItem, preview_decision, preview_scene_items, visible_preview_entries
@@ -382,7 +381,7 @@ def test_ground_preview_content_width_and_nonoverlap(monkeypatch):
     from PySide6.QtWidgets import QApplication
     from exilelens.ui.filters_page import LootGroundScene, _ground_label, _ground_layout, _ground_positions
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    app = QApplication.instance() or QApplication([])
+    _qt_app = QApplication.instance() or QApplication([])
     scene = LootGroundScene()
     rules = _sample_rules(FilterProfileName.RECOMMENDED, FilterThemeName.VOID_GOLD)
     decision = preview_decision(rules, PREVIEW_ITEMS[0])
@@ -434,14 +433,13 @@ def test_ground_layout_uses_available_width_without_fixed_three_item_rows():
 
 
 def test_dashboard_preview_controls_change_rendered_labels(monkeypatch, tmp_path):
-    from datetime import datetime
     from types import SimpleNamespace
     from PySide6.QtCore import QObject, Signal
     from PySide6.QtWidgets import QApplication, QLabel
     from exilelens.ui.filters_page import FiltersPage
 
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    app = QApplication.instance() or QApplication([])
+    _qt_app = QApplication.instance() or QApplication([])
 
     class Controller(QObject):
         build_changed = Signal()

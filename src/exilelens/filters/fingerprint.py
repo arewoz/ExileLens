@@ -6,11 +6,10 @@ for use in filter generation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 import re
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Any
 
 from exilelens.engine import Engine
 from exilelens.filters.profiles import (

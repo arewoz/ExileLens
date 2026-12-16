@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from exilelens.tree.build_path import BuildPathModel, build_path_from_snapshot
+from exilelens.tree.build_path import build_path_from_snapshot
 from exilelens.tree.heatmap import BAND_FILL_HEX, BAND_LABEL
 from exilelens.tree.models import HeatmapBand
 from exilelens.tree.overlay_mode import OverlayMode
@@ -129,9 +129,6 @@ def compose_overlay_frame(
     inside = 0
     outside = 0
     nxt = model.best_next() if model is not None else None
-    best_id = None
-    if nxt:
-        best_id = int(nxt.get("node_id") or 0) or None
     label = ""
     if mode is OverlayMode.BUILD_PATH:
         label = "PoB BUILD PATH"
@@ -260,7 +257,7 @@ def compose_overlay_frame(
     }
     misalignment = ""
     if transform is not None and mode is OverlayMode.BUILD_PATH and path.allocated_count and inside == 0:
-        misalignment = f"0 build nodes inside overlay bounds\nLIKELY MISALIGNMENT"
+        misalignment = "0 build nodes inside overlay bounds\nLIKELY MISALIGNMENT"
     if calibration_status == "REQUIRED":
         status = "PoB BUILD PATH · ALIGNMENT REQUIRED"
     elif mode is OverlayMode.BUILD_PATH:

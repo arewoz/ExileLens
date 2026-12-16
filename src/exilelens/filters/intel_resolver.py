@@ -10,8 +10,7 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 
 from exilelens.filters.build_needs import BuildNeedsSnapshot
-from exilelens.filters.opportunity import (ROLE_BY_CLASS, BuildOpportunityModel, EvidenceKind,
-                                           global_quality_tier)
+from exilelens.filters.opportunity import (ROLE_BY_CLASS, BuildOpportunityModel, global_quality_tier)
 from exilelens.filters.priorities import (EXTENDED_OFFHAND_CLASSES, EXTENDED_WEAPON_CLASSES, SLOT_EQUIPMENT_CLASSES,
                                            SlotPriorityResolver)
 from exilelens.filters.profiles import BaseTier, BuildFingerprint, ProductSlot, SlotPriority

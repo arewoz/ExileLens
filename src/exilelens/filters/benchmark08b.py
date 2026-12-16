@@ -7,13 +7,11 @@ is attributable to the build evidence and not to the items.
 from __future__ import annotations
 
 import json
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass
-from itertools import combinations
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Mapping, Sequence
 
-from exilelens.filters.benchmark_corpus import LOOT_CASES, LootCase
 from exilelens.filters.build_needs import BuildNeedsSnapshot, Relevance
 from exilelens.filters.intel_generate import GenerationResult, generate
 from exilelens.filters.opportunity import ROLE_BY_CLASS

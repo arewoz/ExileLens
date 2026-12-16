@@ -25,7 +25,6 @@ from tests.corpus_coverage.taxonomy import (
     EvaluationDepth,
     ExpectedResult,
     FunctionalMeasurement,
-    UncertaintyAudit,
 )
 
 MANIFEST_PATH = Path(__file__).resolve().parents[2] / "fixtures" / "builds" / "public_corpus" / "manifest.json"

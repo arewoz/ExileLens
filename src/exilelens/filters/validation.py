@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
-from typing import List, Dict, Set, Tuple, Optional
+from typing import List, Dict, Set, Tuple
 from collections import defaultdict
 
 
@@ -364,7 +364,6 @@ def validate_profile_hierarchy(
 
     # Check Strict hides are also hidden in Recommended (or shown)
     strict_hides = _parse_hide_bases(strict_text)
-    recommended_hides = _parse_hide_bases(recommended_text)
 
     for base in strict_hides:
         if base in recommended_shows:

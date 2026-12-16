@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, TYPE_CHECKING
 
-from exilelens.price_check.market_drivers import EstimateState, PriceCheckHypothesis
+from exilelens.price_check.market_drivers import PriceCheckHypothesis
 from exilelens.price_check.network_withhold import NetworkWithhold, PipelineContinuation
 
 

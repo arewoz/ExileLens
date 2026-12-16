@@ -4,8 +4,6 @@ Run with:  python -m pytest tests/test_filter_native_basetype.py -m ""
 """
 from __future__ import annotations
 
-import json
-import random
 import re
 import subprocess
 import sys
