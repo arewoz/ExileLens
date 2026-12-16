@@ -37,7 +37,8 @@ from exilelens.upgrade.search_intent import (
     MODES,
     next_smaller_search,
 )
-from exilelens.ui.upgrades_charts import UpgradeCharts
+from exilelens.analysis.build_slots import gives_ring, slot_detail, slot_gives_words
+from exilelens.ui.upgrades_charts import SlotCards, UpgradeCharts
 from exilelens.upgrade.chart_model import chart_model
 from exilelens.upgrade.learned_weights import refine
 from exilelens.upgrade.service import (
@@ -202,6 +203,8 @@ class UpgradesPage(ColumnPage):
         # Layer D: weights refined from the listings Item Check judged in this search (None = Item Check aligned).
         self._learned: dict[str, Any] | None = None
         self._refine_candidate: dict[str, Any] | None = None
+        # E2: what each equipped item gives now, from the last analysis of this build (slot id -> words).
+        self._gives_words: dict[str, str] = {}
 
         # --- header: mode switch -------------------------------------------------------------
         self._mode_switch = SegmentedControl([(mode, MODE_LABELS[mode]) for mode in MODES])
@@ -311,6 +314,10 @@ class UpgradesPage(ColumnPage):
         self._notice_button.clicked.connect(self._on_notice_action)
         self._slot_notice.add_action(self._notice_button)
         slot_layout.addWidget(self._slot_notice)
+
+        # E2: the analysis of this slot's item and the slot check's profile, above the search.
+        self._slot_cards = SlotCards()
+        slot_layout.addWidget(self._slot_cards)
 
         # --- copied items for the active search (UF-02, boards D and E) ------------------------------
         self._session_host = QWidget()
@@ -601,7 +608,11 @@ class UpgradesPage(ColumnPage):
         item = slot.get("item_name") or "Empty"
         if int(slot.get("weapon_set") or 1) == 2:
             item = f"{item} · weapon set II"
-        widget = SettingsRow(title or str(slot.get("label") or ""), helper or item)
+        helper = helper or item
+        gives = self._gives_words.get(str(slot.get("slot") or ""))
+        if gives:
+            helper = f"{helper} · {gives}"  # E2: what the item gives now, next to its room
+        widget = SettingsRow(title or str(slot.get("label") or ""), helper)
         button = make_button(action, "secondary", compact=True)
         button.setAccessibleName(f"{action} {slot.get('label') or ''}".strip())
         button.clicked.connect(lambda _checked=False, data=dict(slot), m=mode: self.open_slot(data, mode=m or None))
@@ -656,13 +667,24 @@ class UpgradesPage(ColumnPage):
             other += 1
         return {"first": first, "nothing": nothing, "other": other}
 
+    def _analysis_result(self) -> dict[str, Any] | None:
+        """The last analysis when it belongs to the build loaded now (E2), else None."""
+        if not self._context().get("analysis_current"):
+            return None
+        getter = getattr(self.controller, "last_analysis", None)
+        result = getter() if callable(getter) else None
+        return dict(result) if isinstance(result, dict) else None
+
     def _render_map(self) -> None:
         equipment = self._equipment()
         state = self._map_state()
         run = dict(state.get("slots") or {})
         status = str(run.get("status") or "IDLE")
         self._clear_rows(self._slot_rows)
-        counts = self._render_run(run, upgrade_slot_rows(equipment), first_group=self._first_group,
+        rows = upgrade_slot_rows(equipment)
+        analysis = self._analysis_result()
+        self._gives_words = slot_gives_words(analysis, rows)
+        counts = self._render_run(run, rows, first_group=self._first_group,
                                   other_group=self._gear_group, nothing_group=self._nothing_group,
                                   store=self._slot_rows)
         supported = callable(getattr(self.controller, "start_slot_check", None))
@@ -678,16 +700,35 @@ class UpgradesPage(ColumnPage):
         self._map_status.setText(text)
         self._map_button.setText(button)
         self._map_button.setVisible(bool(button))
-        self._render_charts(run, equipment)
+        self._render_charts(run, equipment, analysis)
         self._render_jewels(equipment, dict(state.get("jewels") or {}))
+        self._render_slot_cards()
 
-    def _render_charts(self, run: dict[str, Any], equipment: Any) -> None:
-        """Charts once the check stops (done or stopped): a half-drawn ring while slots still run would jump about."""
-        model = None
-        if str(run.get("status") or "IDLE") in {"DONE", "STOPPED"}:
-            model = chart_model(run, order=[row["slot"] for row in upgrade_slot_rows(equipment)])
-        self._charts.set_model(model)
-        self._charts.setVisible(model is not None)
+    def _room_model(self, run: dict[str, Any] | None = None, equipment: Any = None) -> dict[str, Any] | None:
+        """The slot check's charts once it stops (done or stopped): a half-drawn ring would jump about."""
+        run = dict(self._map_state().get("slots") or {}) if run is None else run
+        if str(run.get("status") or "IDLE") not in {"DONE", "STOPPED"}:
+            return None
+        equipment = self._equipment() if equipment is None else equipment
+        return chart_model(run, order=[row["slot"] for row in upgrade_slot_rows(equipment)])
+
+    def _render_charts(self, run: dict[str, Any], equipment: Any, analysis: dict[str, Any] | None = None) -> None:
+        """One ring, two lenses (D4): room a better item has (the slot check), what the item gives (the analysis)."""
+        self._charts.set_model(self._room_model(run, equipment))
+        self._charts.set_gives(gives_ring(analysis, upgrade_slot_rows(equipment)))
+        self._charts.setVisible(self._charts.has_data())
+
+    def _render_slot_cards(self) -> None:
+        if self._slot is None:
+            self._slot_cards.set_slot(None, None)
+            return
+        model = self._room_model() or {}
+        detail = slot_detail(self._analysis_result(), self._slot)
+        self._slot_cards.set_slot(detail, (model.get("slots") or {}).get(str(self._slot.get("slot") or "")),
+                                  model.get("radar_caption", ""))
+
+    def slot_cards(self) -> SlotCards:
+        return self._slot_cards
 
     def charts(self) -> UpgradeCharts:
         return self._charts
@@ -791,6 +832,7 @@ class UpgradesPage(ColumnPage):
         self._beat_switch.setAccessibleName(self._beat_row.label.text())
         self._max_weights = None
         self._learned = None
+        self._render_slot_cards()
         self._render_session(self._controller_session())
         self.search()
 
@@ -902,6 +944,8 @@ class UpgradesPage(ColumnPage):
         self.refresh()
 
     def _on_analysis_finished(self, _payload: object = None) -> None:
+        if self._build_ready():
+            self._render_map()  # E2: the slot list and the ring say what each item gives
         if self._view == SLOT and self._mode == "FIX_MY_BUILD" and self._state == FAILED and getattr(self, "_notice_key", "") == "NOT_ANALYZED":
             self.search()
 
