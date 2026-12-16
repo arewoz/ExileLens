@@ -19,6 +19,7 @@ from exilelens.platform.windows.dark_titlebar import apply_dark_title_bar
 from exilelens.ui.fonts import register_bundled_fonts
 from exilelens.ui import theme
 from exilelens.ui.analysis_window import AnalysisWindow
+from exilelens.ui.build_page import SLOTS, SUMMARY, BuildPage
 from exilelens.ui.components import make_button
 from exilelens.ui.dashboard_pages import DiagnosticsPage, SettingsPage
 from exilelens.ui.gear_optimizer_page import GearOptimizerPage
@@ -34,11 +35,11 @@ from exilelens.ui.whats_new_flow import ReleaseNotesFlow
 from exilelens.ui.update_actions import restart_and_update, update_notice_view
 from exilelens.ui.window_policy import WindowInteractionPolicy, apply_native_extended_style
 
-#: Canonical navigation, in rail order. ``build_analysis`` is the Analyze Build page.
+#: Canonical navigation, in rail order. ``build_analysis`` is the Build page: Analyze Build (Summary tab) and
+#: Upgrades (Slots & upgrades tab) on one page. The id stays so shortcuts, What's New and saved pages keep working.
 PAGE_IDS = (
     "overview",
     "build_analysis",
-    "upgrades",
     "filters",
     "settings",
     "diagnostics",
@@ -51,7 +52,22 @@ PAGE_ALIASES = {
     "items": "overview",
     "analyze": "build_analysis",
     "analysis": "build_analysis",
-    "upgrade_finder": "upgrades",
+    "build_summary": "build_analysis",
+    "build_slots": "build_analysis",
+    "upgrades": "build_analysis",
+    "upgrade_finder": "build_analysis",
+}
+
+#: Which Build tab a link opens. Analyze links open Summary; Upgrades links open Slots & upgrades. The rail's
+#: Build entry passes no tab and keeps the one the player left open.
+PAGE_TABS = {
+    "build_analysis": SUMMARY,
+    "build_summary": SUMMARY,
+    "analyze": SUMMARY,
+    "analysis": SUMMARY,
+    "build_slots": SLOTS,
+    "upgrades": SLOTS,
+    "upgrade_finder": SLOTS,
 }
 
 #: Ctrl+N shortcut -> page. Ctrl+, opens Settings (the Windows convention).
@@ -148,6 +164,11 @@ class DashboardWindow(ManagedToolWindow):
         self._upgrades = (
             UpgradesPage(controller, navigate=self.navigate) if is_enabled(FeatureModule.BUILD_ANALYSIS) else None
         )
+        # E1: one Build page, Analyze Build as its Summary tab and Upgrades as its Slots & upgrades tab.
+        self._build_page = (
+            BuildPage(self._analysis, self._upgrades)
+            if self._analysis is not None and self._upgrades is not None else None
+        )
         # Load offline filter snapshots only when the user opens the feature.
         self._filters_page = None
         self._filters_placeholder = QWidget()
@@ -160,8 +181,7 @@ class DashboardWindow(ManagedToolWindow):
         self._diagnostics = DiagnosticsPage(controller, settings, self.update_service, navigate=self.navigate)
         for page_id, widget in (
             ("overview", self._overview),
-            ("build_analysis", self._analysis),
-            ("upgrades", self._upgrades),
+            ("build_analysis", self._build_page),
             ("filters", self._filters_placeholder),
             ("market", self._market),
             ("tree", self._tree),
@@ -177,9 +197,7 @@ class DashboardWindow(ManagedToolWindow):
         # --- status rail ---------------------------------------------------------------
         from exilelens._version import __version__
 
-        primary = [("overview", "Overview", "home"), ("build_analysis", "Analyze Build", "chart")]
-        if "upgrades" in self._pages:
-            primary.append(("upgrades", "Upgrades", "up"))
+        primary = [("overview", "Overview", "home"), ("build_analysis", "Build", "chart")]
         primary.append(("filters", "Loot Filters", "filter"))
         for page_id, label in (("market", "Market"), ("tree", "Tree"), ("gear_optimizer", "Gear Optimizer")):
             if page_id in self._pages:  # parked modules: only present when explicitly unparked
@@ -194,7 +212,7 @@ class DashboardWindow(ManagedToolWindow):
             open_issues=self._open_github_issues,
             version_text=f"ExileLens {__version__}",
         )
-        self._rail.navigate_requested.connect(self.navigate)
+        self._rail.navigate_requested.connect(lambda page_id: self.navigate(page_id, tab=""))
         self._rail.update_action_requested.connect(self._rail_update_action)
         self._rail.whats_new_requested.connect(self.release_notes.show_manual)
         self._sync_whats_new_entry()
@@ -255,7 +273,10 @@ class DashboardWindow(ManagedToolWindow):
 
     # --- navigation ---------------------------------------------------------------------
 
-    def navigate(self, page_id: str) -> None:
+    def navigate(self, page_id: str, *, tab: str | None = None) -> None:
+        """Show a page. ``tab`` picks the Build tab; None takes it from the id, "" keeps the current one."""
+        if tab is None:
+            tab = PAGE_TABS.get(page_id, "")
         page_id = PAGE_ALIASES.get(page_id, page_id)
         if page_id not in self._pages:
             page_id = PAGE_IDS[0]
@@ -267,13 +288,15 @@ class DashboardWindow(ManagedToolWindow):
             self._filters_placeholder.deleteLater()
             self._stack.insertWidget(index, self._filters_page)
             self._pages["filters"] = self._filters_page
+        if tab and page_id == "build_analysis" and self._build_page is not None:
+            self._build_page.set_tab(tab)  # the page hook below refreshes the shown tab once
         self._stack.setCurrentWidget(self._pages[page_id])
         self._rail.set_current(page_id)
         self.settings.dashboard_last_page = page_id
         if page_id == "filters":
             self._filters_page.on_page_shown()
-        if page_id == "upgrades" and self._upgrades is not None:
-            self._upgrades.on_page_shown()
+        if page_id == "build_analysis" and self._build_page is not None:
+            self._build_page.on_page_shown()
         if page_id == "tree" and self._tree is not None:
             self._tree.on_page_shown()
         if page_id == "diagnostics":
@@ -311,7 +334,7 @@ class DashboardWindow(ManagedToolWindow):
         for sequence, page_id in _PAGE_SHORTCUTS:
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
-            shortcut.activated.connect(lambda pid=page_id: self.navigate(pid))
+            shortcut.activated.connect(lambda pid=page_id: self.navigate(pid, tab=""))  # like a rail click
             self._shortcuts.append(shortcut)
         refresh = QShortcut(QKeySequence("F5"), self)
         refresh.setContext(Qt.ShortcutContext.WindowShortcut)
@@ -383,7 +406,6 @@ class DashboardWindow(ManagedToolWindow):
         visible = {
             "overview": True,
             "build_analysis": is_enabled(FeatureModule.BUILD_ANALYSIS),
-            "upgrades": is_enabled(FeatureModule.BUILD_ANALYSIS),
             "market": is_enabled(FeatureModule.MARKET) or is_enabled(FeatureModule.MARKET_ASSISTANT),
             "tree": is_enabled(FeatureModule.TREE_TOOLS),
             "gear_optimizer": is_enabled(FeatureModule.GEAR_OPTIMIZER),
