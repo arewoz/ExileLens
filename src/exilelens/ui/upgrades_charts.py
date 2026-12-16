@@ -15,11 +15,14 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPainte
 from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from exilelens.ui import theme
-from exilelens.ui.components import make_button
+from exilelens.ui.components import SegmentedControl, make_button
 from exilelens.upgrade.chart_model import LIMITED, NOW_RING, OTHER, ROOM
 
 #: Below this width the radar and the ring stack instead of standing side by side.
 STACK_BELOW = 660
+#: The ring's two lenses (Build page decision D4): room a better item has, or what the item gives now.
+ROOM_LENS, GIVES_LENS = "room", "gives"
+LENSES = ((ROOM_LENS, "Room to improve"), (GIVES_LENS, "What it gives"))
 
 
 def _color(hex_or_name: str, alpha: int = 255) -> QColor:
@@ -41,6 +44,7 @@ class RadarChart(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._axes: list[dict[str, Any]] = []
+        self._empty = ""
         self.setAccessibleName("Build profile")
         self.setMinimumSize(theme.scaled_px(240), theme.scaled_px(260))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -48,8 +52,10 @@ class RadarChart(QWidget):
     def sizeHint(self) -> QSize:  # noqa: N802
         return QSize(theme.scaled_px(330), theme.scaled_px(260))
 
-    def set_axes(self, axes: list[dict[str, Any]], summary: str = "") -> None:
+    def set_axes(self, axes: list[dict[str, Any]], summary: str = "", empty: str = "") -> None:
+        """``empty``: the sentence painted instead of a radar with fewer than three measured axes."""
         self._axes = [axis for axis in axes if axis.get("measured")]
+        self._empty = empty
         self.setAccessibleDescription(summary)
         self.update()
 
@@ -67,7 +73,7 @@ class RadarChart(QWidget):
             painter.setPen(_color(theme.TEXT_MUTED))
             painter.setFont(_font(self, 13))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                             "Path of Building measured too few axes for this slot.")
+                             self._empty or "Path of Building measured too few axes for this slot.")
             painter.end()
             return
         count = len(self._axes)
@@ -128,6 +134,7 @@ class RoomRing(QWidget):
         self._segments: list[dict[str, Any]] = []
         self._selected = ""
         self._centre_word = ""
+        self.own_words = False  # True: the centre shows the picked segment's own word (the "What it gives" lens)
         self.setAccessibleName("Room by slot")
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
@@ -203,6 +210,8 @@ class RoomRing(QWidget):
 
     def _picked_word(self, seg: dict[str, Any], roomy: list[dict[str, Any]]) -> str:
         """The line under the picked slot's name in the ring's centre."""
+        if self.own_words:
+            return str(seg["word"])
         return "most room" if roomy and roomy[0]["slot"] == seg["slot"] else str(seg["word"]).lower()
 
     def paintEvent(self, event) -> None:  # noqa: N802
@@ -404,17 +413,25 @@ class UpgradeCharts(QWidget):
         super().__init__(parent)
         self.setObjectName("upgradeCharts")
         self._model: dict[str, Any] | None = None
+        self._gives: dict[str, Any] | None = None
+        self._chosen = ROOM_LENS  # the player's pick; shown whenever its data exists
+        self._lens = ROOM_LENS  # the lens on screen
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(theme.SPACE_MD)
         self._top = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self._top.setSpacing(theme.SPACE_MD)
         radar_card, radar_layout, _h, self._radar_note = _card("Build profile", "")
+        self.radar_card = radar_card
         self.radar = RadarChart()
         radar_layout.addWidget(self.radar)
         self.radar_legend = _caption()
         radar_layout.addWidget(self.radar_legend)
-        ring_card, ring_layout, _h2, _n2 = _card("Room by slot", "pick a slot")
+        ring_card, ring_layout, self.ring_heading, _n2 = _card("Room by slot", "pick a slot")
+        self.lens_switch = SegmentedControl(list(LENSES))
+        self.lens_switch.setAccessibleName("Ring shows")
+        self.lens_switch.set_current_value(self._lens)
+        self.lens_switch.changed.connect(self.set_lens)
         self.ring = RoomRing()
         self.ring.picked.connect(self._show_slot)
         ring_layout.addWidget(self.ring)
@@ -422,6 +439,12 @@ class UpgradeCharts(QWidget):
         ring_layout.addWidget(self.ring_caption)
         self._top.addWidget(radar_card, 1)
         self._top.addWidget(ring_card, 1)
+        # Above both cards: inside the ring card the switch would set the narrowest width the cards can stack at.
+        lens_row = QHBoxLayout()
+        lens_row.setContentsMargins(0, 0, 0, 0)
+        lens_row.addStretch(1)
+        lens_row.addWidget(self.lens_switch)
+        root.addLayout(lens_row)
         root.addLayout(self._top)
         stats_card, stats_layout, self.stats_heading, _n3 = _card("", "each stat tested alone")
         self.stats = StatChart()
@@ -439,22 +462,70 @@ class UpgradeCharts(QWidget):
         root.addWidget(stats_card)
 
     def set_model(self, model: dict[str, Any] | None) -> None:
+        """The finished slot check (the "Room to improve" lens), or None."""
         self._model = model
-        if not model:
-            self.ring.set_segments([])
-            return
-        keep = self.ring.selected() if self.ring.selected() in model["slots"] else model["selected"]
-        self.ring_caption.setText(model["ring_caption"])
-        self.ring.set_segments(model["segments"], keep, model["ring_summary"])
-        self._show_slot(self.ring.selected())
+        self._render()
+
+    def set_gives(self, gives: dict[str, Any] | None) -> None:
+        """What each equipped item gives now, from the last analysis (the "What it gives" lens), or None."""
+        self._gives = gives
+        self._render()
 
     def model(self) -> dict[str, Any] | None:
         return self._model
+
+    def gives(self) -> dict[str, Any] | None:
+        return self._gives
+
+    def has_data(self) -> bool:
+        return bool(self._model or self._gives)
+
+    def lens(self) -> str:
+        return self._lens
+
+    def set_lens(self, lens: str) -> None:
+        if lens in dict(LENSES):
+            self._chosen = lens
+        self._render()
+
+    def _render(self) -> None:
+        available = {ROOM_LENS: bool(self._model), GIVES_LENS: bool(self._gives)}
+        for button in self.lens_switch.buttons():
+            button.setEnabled(available[str(button.property("value"))])
+        self._lens = self._chosen if available[self._chosen] else next(
+            (lens for lens, _label in LENSES if available[lens]), self._chosen)
+        self.lens_switch.set_current_value(self._lens)
+        self.lens_switch.setVisible(all(available.values()))
+        self.radar_card.setVisible(available[ROOM_LENS])  # the profile comes from the slot check only
+        keep = self.ring.selected()
+        if self._lens == GIVES_LENS and self._gives:
+            gives = self._gives
+            self.ring_heading.setText("What it gives")
+            self.ring.setAccessibleName("What your items give")
+            self.ring.own_words = True
+            self.ring_caption.setText(f"{gives['summary']} {gives['caption']}")
+            slots = {seg["slot"] for seg in gives["segments"]}
+            self.ring.set_segments(gives["segments"], keep if keep in slots else gives["selected"], gives["summary"])
+        elif self._model:
+            model = self._model
+            self.ring_heading.setText("Room by slot")
+            self.ring.setAccessibleName("Room by slot")
+            self.ring.own_words = False
+            self.ring_caption.setText(model["ring_caption"])
+            self.ring.set_segments(model["segments"], keep if keep in model["slots"] else model["selected"],
+                                   model["ring_summary"])
+        else:
+            self.ring.set_segments([])
+            return
+        self._show_slot(self.ring.selected())
 
     def pick(self, slot: str) -> None:
         self.ring.set_selected(slot)
 
     def _show_slot(self, slot: str) -> None:
+        if self._lens == GIVES_LENS and self._gives:
+            self._show_gives(slot)
+            return
         view = (self._model or {}).get("slots", {}).get(slot)
         if not view:
             label = next((seg["label"] for seg in (self._model or {}).get("segments", []) if seg["slot"] == slot), slot)
@@ -477,6 +548,31 @@ class UpgradeCharts(QWidget):
         self.now_label.setText(f"Dashed line · {view['now_text']}")
         self.search_button.setAccessibleName(f"Search {view['label']}")
 
+    def _show_gives(self, slot: str) -> None:
+        """The picked item: what its mods give, every stat tested alone in its slot, and the slot's profile."""
+        detail = self._gives["slots"].get(slot) if self._gives else None
+        label = next((seg["label"] for seg in (self._gives or {}).get("segments", []) if seg["slot"] == slot), slot)
+        view = (self._model or {}).get("slots", {}).get(slot)
+        if view:
+            self.radar.set_axes(view["axes"], view["radar_summary"])
+            self._radar_note.setText(view["label"])
+            self.radar_legend.setText((self._model or {}).get("radar_caption", ""))
+        else:
+            words = f"The slot check has not measured {label} yet."
+            self.radar.set_axes([], words, empty=words)
+            self._radar_note.setText("")
+            self.radar_legend.setText("")
+        if detail is None:
+            self.stats_heading.setText(f"{label} · not measured")
+            self.stats.set_rows([], None, empty="The analysis did not measure this item.")
+            self.now_label.setText("")
+        else:
+            base = f" · {detail['base']}" if detail["base"] else ""
+            self.stats_heading.setText(f"{label} · {detail['item_name']}{base}")
+            self.stats.set_rows(detail["rows"], None, f"{label}.", empty=detail["empty"])
+            self.now_label.setText(detail["gives_text"])
+        self.search_button.setAccessibleName(f"Search {label}")
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         direction = QBoxLayout.Direction.TopToBottom if self.width() < theme.scaled_px(STACK_BELOW) else (
             QBoxLayout.Direction.LeftToRight)
@@ -485,3 +581,65 @@ class UpgradeCharts(QWidget):
             self.updateGeometry()  # stacked cards need twice the height: tell the page's layout
         super().resizeEvent(event)
 
+
+
+class SlotCards(QWidget):
+    """The open slot's two cards (Build page E2): what its item gives now, and what a better one adds.
+
+    "What it gives now" comes from the last analysis, "What a better one adds" from the slot check; a card without
+    data is hidden, and the whole row is hidden when neither has any.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("slotCards")
+        self._row = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._row.setContentsMargins(0, 0, 0, 0)
+        self._row.setSpacing(theme.SPACE_MD)
+        self.gives_card, gives, self.gives_heading, _n = _card("What it gives now", "each stat tested alone")
+        self.gives_text = _caption()
+        self.gives_text.setObjectName("bodyText")
+        gives.addWidget(self.gives_text)
+        gives.addSpacing(4)
+        self.stats = StatChart()
+        self.stats.setAccessibleName("Measured stats of this item")
+        gives.addWidget(self.stats)
+        self.stats_empty = _caption()  # wraps: the chart paints its empty line on one row and a half card clips it
+        gives.addWidget(self.stats_empty)
+        gives.addStretch(1)
+        self.adds_card, adds, _h, self.adds_note = _card("What a better one adds", "")
+        self.radar = RadarChart()
+        adds.addWidget(self.radar)
+        self.radar_legend = _caption()
+        adds.addWidget(self.radar_legend)
+        adds.addStretch(1)
+        self._row.addWidget(self.gives_card, 1)
+        self._row.addWidget(self.adds_card, 1)
+        self.set_slot(None, None)
+
+    def set_slot(self, detail: dict[str, Any] | None, view: dict[str, Any] | None, radar_caption: str = "") -> None:
+        """``detail``: `analysis.build_slots.slot_detail`; ``view``: the slot's entry in the slot check's chart model."""
+        self.gives_card.setVisible(detail is not None)
+        if detail is not None:
+            self.gives_text.setText(detail["gives_text"])
+            self.stats.set_rows(detail["rows"], None, f"{detail['label']}.", empty=detail["empty"])
+            self.stats.setVisible(bool(detail["rows"]))
+            self.stats_empty.setText(detail["empty"])
+            self.stats_empty.setVisible(not detail["rows"])
+        self.adds_card.setVisible(bool(view))
+        if view:
+            line = view.get("stat_line") or ""
+            self.radar.set_axes(view["axes"], view["radar_summary"])
+            self.adds_note.setText(f"with {line}" if line else "")
+            self.radar_legend.setText(
+                (f"Solid: your build now. Dashed: {view['label']} holding “{line}” instead of your item. "
+                 if line else "Solid: your build now. ") + radar_caption)
+        self.setVisible(detail is not None or bool(view))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        direction = QBoxLayout.Direction.TopToBottom if self.width() < theme.scaled_px(STACK_BELOW) else (
+            QBoxLayout.Direction.LeftToRight)
+        if self._row.direction() != direction:
+            self._row.setDirection(direction)
+            self.updateGeometry()
+        super().resizeEvent(event)

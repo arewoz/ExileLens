@@ -94,6 +94,31 @@ def _build_slots(kind: str):
     return build
 
 
+def _build_slots_measured(*, check: bool, open_slot: str = ""):
+    """Build › Slots & upgrades with gear, a current analysis and (``check``) a finished slot check (E2)."""
+    def build(h):
+        _analysis("results")(h)
+        from tests.test_build_slots import _controller
+
+        fake = _controller(check=check)
+        controller = h.controller
+        context = controller.upgrade_context
+        controller.upgrade_equipment = fake.upgrade_equipment  # type: ignore[method-assign]
+        controller.upgrade_context = lambda: {**context(), "analysis_current": True}  # type: ignore[method-assign]
+        controller.last_analysis = lambda: fake.result  # type: ignore[method-assign]
+        controller.slot_check_state = fake.slot_check_state  # type: ignore[method-assign]
+        controller.submit_upgrade_search = lambda *_a, **_k: 1  # type: ignore[method-assign]  # measuring, never answers
+        page = h.window._upgrades
+        page.show_list()
+        h.window.navigate("build_slots")
+        if open_slot:
+            row = next(row for row in page.slot_rows() if row.slot_data["slot"] == open_slot)
+            row.search_button.click()
+        h.app.processEvents()
+        page.scroll.verticalScrollBar().setValue(0)
+    return build
+
+
 import time as _time
 
 _GRACE_UNTIL = int(_time.mktime((2026, 10, 10, 12, 0, 0, 0, 0, -1)))
@@ -162,4 +187,7 @@ STATE_REGISTRY = {
     "analyze-error": _analysis("error"),
     "build-slots-empty": _build_slots("empty"),
     "build-slots": _build_slots("analyzed"),
+    "build-slots-gives": _build_slots_measured(check=False),
+    "build-slots-checked": _build_slots_measured(check=True),
+    "build-slot-open": _build_slots_measured(check=True, open_slot="Ring 1"),
 }

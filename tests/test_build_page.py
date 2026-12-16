@@ -158,8 +158,14 @@ def test_compact_reaches_both_tabs(harness) -> None:
     assert window._analysis._compact and window._upgrades._compact
 
 
-@pytest.mark.parametrize("state", ["build-slots", "build-slots-empty"])
+@pytest.mark.parametrize("state", ["build-slots", "build-slots-empty", "build-slots-gives", "build-slots-checked",
+                                   "build-slot-open"])
 def test_build_slots_qa_states_render(harness, state) -> None:
     harness.states[state](harness)
     _settle(harness)
     assert harness.window._build_page.current_tab() == "slots"
+    page = harness.window._upgrades
+    if state != "build-slots-empty" and state != "build-slots":
+        assert page.charts().gives() is not None  # E2: the analysis reaches the Slots tab
+    if state == "build-slot-open":
+        assert page.view() == "SLOT" and page.slot_cards().isVisibleTo(page)
