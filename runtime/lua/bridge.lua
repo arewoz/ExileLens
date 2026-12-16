@@ -79,6 +79,11 @@ local PLAYER_AILMENT_FIELDS = {
 
 local MODE_OUTPUT_FIELDS = { "ChannelTime", "Time" }
 
+-- Analyze Build charts: the main skill's average hit per damage type (after PoB's own enemy mitigation). A spell writes
+-- them on the skill output itself, an attack on each hand's pass output; the main hand is read then. Display only:
+-- never compared on restore and never used for a decision.
+local HIT_TYPE_FIELDS = { "PhysicalHitAverage", "FireHitAverage", "ColdHitAverage", "LightningHitAverage", "ChaosHitAverage" }
+
 -- PoB-native evidence retained for later proof work.  These are copied values,
 -- never interpreted or composed by the bridge.
 local EFFECT_INVARIANT_FIELDS = {
@@ -984,6 +989,12 @@ local function collect_metrics()
 	end
 	for _, k in ipairs(MODE_OUTPUT_FIELDS) do
 		if type(out[k]) == "number" then raw[k] = out[k] end
+	end
+	local hand = type(out.MainHand) == "table" and out.MainHand or nil
+	for _, k in ipairs(HIT_TYPE_FIELDS) do
+		local value = out[k]
+		if type(value) ~= "number" and hand then value = hand[k] end
+		if type(value) == "number" and value == value then raw[k] = value end
 	end
 	-- TRUST-01A: the loaded character's level (PoB build state), for item level-requirement checks.
 	if type(build.characterLevel) == "number" then raw.CharacterLevel = build.characterLevel end

@@ -65,9 +65,10 @@ def _analysis(kind: str):
         page._set_state(IDLE)
         controller.last_analysis = lambda: None  # type: ignore[method-assign]
         if kind != "empty":
+            from tests.test_analysis_charts import chart_analysis
             from tests.test_r1_analyze_build_ui import realistic_analysis
 
-            result = realistic_analysis()
+            result = chart_analysis() if kind == "charts" else realistic_analysis()
             controller.last_analysis = lambda: result  # type: ignore[method-assign]
             controller.analysis_finished.emit(result)
             if kind == "stale":
@@ -145,6 +146,7 @@ STATE_REGISTRY = {
     "diagnostics-healthy-advanced": _diagnostics("ready", advanced=True, scroll="__bottom__"),
     "analyze-empty": _analysis("empty"),
     "analyze-results": _analysis("results"),
+    "analyze-charts": _analysis("charts"),
     "analyze-stale": _analysis("stale"),
     "analyze-running": _analysis("running"),
     "analyze-error": _analysis("error"),

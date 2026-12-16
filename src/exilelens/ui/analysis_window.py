@@ -12,7 +12,7 @@ import json
 import time
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication,
@@ -37,6 +37,7 @@ from exilelens.analysis.view import (
     upgrades_room_line,
 )
 from exilelens.ui import theme
+from exilelens.ui.analysis_charts import AnalysisCharts
 import re
 
 from exilelens.ui.components import Disclosure, StatusValue, ThemedCheckBox, make_button
@@ -219,6 +220,24 @@ class AnalysisWindow(ColumnPage):
         empty.addWidget(self._empty_btn, 0, Qt.AlignmentFlag.AlignLeft)
         self._empty.setVisible(False)
         self.column.addWidget(self._empty)
+
+        # --- build at a glance: the charts, open, under the header -------------------------------------------
+        self._charts_host = QWidget()
+        charts_layout = QVBoxLayout(self._charts_host)
+        charts_layout.setContentsMargins(0, 0, 0, 0)
+        charts_layout.setSpacing(0)
+        charts_heading = QLabel("Build at a glance")
+        charts_heading.setObjectName("sectionHeading")
+        charts_layout.addWidget(charts_heading)
+        charts_layout.addSpacing(8)
+        self._charts = AnalysisCharts()
+        self._charts.item_picked.connect(self._on_chart_item_picked)
+        self._charts.passives_requested.connect(self._find_passives)
+        self._charts.open_tree_requested.connect(lambda: self._navigate("tree") if self._navigate else None)
+        charts_layout.addWidget(self._charts)
+        self._charts_host.setVisible(False)
+        self.column.addWidget(self._charts_host)
+        self._passives_running = False
 
         def section(title: str, caption: str = "") -> tuple[QWidget, QVBoxLayout]:
             host = QWidget()
@@ -466,6 +485,7 @@ class AnalysisWindow(ColumnPage):
         self._progress.setVisible(bool(self._progress.text()))
         self._status.setVisible(state != RUNNING)
         self._body.setVisible(self._result is not None)
+        self._charts_host.setVisible(self._result is not None)
         first_run = state not in (RUNNING, CURRENT, STALE, ERROR) and ready and self._result is None
         self._empty.setVisible(first_run)
         self._analyze_btn.setVisible(not first_run)  # one primary action: the page's own while it is empty
@@ -492,6 +512,9 @@ class AnalysisWindow(ColumnPage):
             self._progress.setText(self._with_previous_note(progress_text(payload, self._probe_labels)))
 
     def _on_error(self, message: str) -> None:
+        if self._passives_running:
+            self._passives_running = False  # the tree check failed or was cancelled; the button comes back
+            self._refresh_passives()
         if self._state != RUNNING:
             return  # an error from another kind of analysis is not this page's failure
         self._set_state(ERROR, str(message or "").strip().rstrip("."))
@@ -503,8 +526,13 @@ class AnalysisWindow(ColumnPage):
     # --- rendering ---------------------------------------------------------------
 
     def show_result(self, result: dict[str, Any]) -> None:
-        if not isinstance(result, dict) or str(result.get("kind") or "").startswith("tree") or "slots" not in result:
-            return  # tree analyses share the signal; they are not a build analysis
+        if isinstance(result, dict) and (str(result.get("kind") or "").startswith("tree") or result.get("nodes")):
+            # A tree analysis shares the signal: it is not a build analysis, but it feeds Best next passives.
+            self._passives_running = False
+            self._refresh_passives()
+            return
+        if not isinstance(result, dict) or "slots" not in result:
+            return
         # A profile change re-emits the same analysis rescored: it is not a new run, so the time stays.
         run_id = (result.get("request_meta") or {}).get("request_id")
         if self._result is None or run_id is None or run_id != self._run_id or self._state != CURRENT:
@@ -517,6 +545,8 @@ class AnalysisWindow(ColumnPage):
         self._render_strongest()
         self._render_health()
         self._render_coverage()
+        # Rebuilding the list moves its current row through stale indexes: no slot pick may leak out of that.
+        blocker = QSignalBlocker(self._list)
         self._list.clear()
         self._has_priorities = bool(self._view["has_priorities"])
         # Row map: the priorities summary, then a heading, then one row per slot in the existing opportunity order.
@@ -537,10 +567,51 @@ class AnalysisWindow(ColumnPage):
         for index, text in enumerate(slot_row_texts(self._slots)):
             self._list.addItem(QListWidgetItem(text))
             self._rows.append(index)
+        blocker.unblock()
         self._export_btn.setEnabled(True)
+        self._charts.set_result(result)
+        self._refresh_passives()
         if self._rows:
             self._list.setCurrentRow(0 if self._has_priorities else 1)  # priorities first, else the first slot
+        else:
+            self._show_slot(-1)
         self._set_state(CURRENT)
+
+    # --- charts ------------------------------------------------------------------------------------------------
+
+    def _passives_available(self) -> bool:
+        from exilelens.app.modules.registry import FeatureModule, is_enabled
+
+        return (is_enabled(FeatureModule.TREE_TOOLS) and callable(getattr(self.controller, "submit_tree_analysis", None))
+                and getattr(self.controller, "tree_view_model", None) is not None)
+
+    def _refresh_passives(self) -> None:
+        available = self._passives_available()
+        ranked: list[dict[str, Any]] = []
+        if available:
+            try:
+                ranked = list(self.controller.tree_view_model.ranked_rows())
+            except Exception:  # noqa: BLE001 - a tree model without a snapshot yet has nothing to rank
+                ranked = []
+        self._charts.set_passives(ranked, available=available, running=self._passives_running)
+
+    def _find_passives(self) -> None:
+        if not self._passives_available():
+            return
+        if self.controller.submit_tree_analysis(scope="frontier") is not None:
+            self._passives_running = True
+            self._refresh_passives()
+
+    def _on_chart_item_picked(self, index: int) -> None:
+        """The item ring's pick moves the slot list below to the same item."""
+        for row, slot_index in enumerate(self._rows):
+            if slot_index == index:
+                if self._list.currentRow() != row:
+                    self._list.setCurrentRow(row)
+                return
+
+    def charts(self) -> AnalysisCharts:
+        return self._charts
 
     def upgrades_line(self) -> str:
         return self._upgrades_line.text()
@@ -756,6 +827,8 @@ class AnalysisWindow(ColumnPage):
             return
         self._set_copy_available(True)
         self._detail.setHtml(self._slot_html(self._slots[index]))
+        if self._charts.selected_index() != index:
+            self._charts.pick(index)  # the item ring follows the list's pick
 
     def _current_intent(self) -> dict[str, Any]:
         index = self._slot_index(self._list.currentRow())
