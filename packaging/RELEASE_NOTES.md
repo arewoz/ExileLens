@@ -1,24 +1,32 @@
-# ExileLens 1.1.6
+# ExileLens 1.2.0
 
 Build-aware item analysis for Path of Exile 2. Item Check compares the item you hover against your selected Path of Building for Path of Exile 2 build and shows an upgrade, downgrade, sidegrade or uncertain verdict in an overlay.
 
-## What changed since 1.1.5
+## What changed since 1.1.6
 
-- **Path of Building 0.26.0.** ExileLens now targets Path of Building 0.26.0, which adds the Path of Exile 2 1.0 item data. **Update Path of Building to 0.26.0 or newer**, then restart ExileLens. With an older Path of Building, items with bases that are new in 1.0, such as Bastard Sword, show "Item base not recognized".
-- **Loot filters know the 1.0 bases.** Loot filter base data now comes from Path of Building 0.26.0, so generated filters cover the new 1.0 bases, such as Bastard Sword. Generate and save your filter again after updating.
-- **Clearer Item Check error when the game runs as administrator.** When Shift+C gets no item text and Path of Exile 2 or Steam runs as administrator while ExileLens does not, "Could not read hovered item." now says so. Start both the same way, both as administrator or both normally.
+- **One Build page.** Analyze Build and Upgrades are now one entry in the side rail, **Build**, with two tabs. **Summary** shows what to fix first and where to look. **Slots & upgrades** lists every slot with what its item gives now and how much room a better one has. After an analysis, the slot check starts on its own.
+- **Build at a glance.** Summary opens with charts: resistances against the cap and the largest hit you survive per damage type, what moves your build, and how your main skill's damage splits. Slots & upgrades shows what each equipped item gives, measured in Path of Building.
+- **One Item Check verdict.** The headline, the best slot, the profiles and the badges now always agree. Resistances below the cap are weighed by how much is missing, chaos resistance is weighed on its own, and an item is NOT VIABLE when your mana no longer covers 95% of a skill's cost.
+- **Split Personality.** Item Check now checks Split Personality sockets. When a candidate jewel unallocates passives, the overlay says how many.
+- **Analyze Build measures weapons.** The weapon slots and the off-hand are now measured too, with tests that change the weapon itself.
+- **Steadier Path of Building connection.** Restarting Path of Building and testing the connection no longer freeze the window. If a build stops the Path of Building worker, ExileLens restarts it with the last build that loaded. A notice says when your Path of Building version differs from the one ExileLens targets. One copy of ExileLens runs per Windows user.
+- **Item Check errors you can see.** When Shift+C cannot read an item, the overlay says why. An overlay you closed stays closed.
+- **Loot filters.** Broad Hide rules only apply where they are safe, a filter file you edited is not overwritten, the campaign can be previewed, and the filter page names the connected build.
+- **Upgrades.** Auto-detect no longer replaces the league you picked, and the minimum a listing must beat is one a real item can reach.
+- **Updates and support.** A failed update check says why and keeps an update that was already downloaded. Patreon linking shows the same code in the app and in the browser. A support package may wait at the service for up to 7 days when many arrive on one day; the app says so.
+- **The clipboard notice shows once more.** It now says that items you copy are checked automatically.
 
-Everything from 1.1.5 is included: Copy Item on the in-game market or the trade site opens Item Check again, and Item Check names a non-English game client. From 1.1.4: loot filters that load in Path of Exile 2 1.0 again and the Overview fix after the "Help improve ExileLens?" card. From 1.1.3: the Path of Exile 2 1.0 passive tree, Change build opening your PoB builds folder and no false NOT VIABLE for item-granted skills.
+Everything from 1.1.6 is included: Path of Building 0.26.0 and the 1.0 bases in loot filters. From 1.1.5: Copy Item on the in-game market or the trade site opens Item Check again, and Item Check names a non-English game client. From 1.1.4: loot filters that load in Path of Exile 2 1.0 again. From 1.1.3: the Path of Exile 2 1.0 passive tree and no false NOT VIABLE for item-granted skills.
 
 ## Installation
 
 1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) if you do not have it yet.
-2. Download **ExileLens-v1.1.6-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
+2. Download **ExileLens-v1.2.0-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
 3. On first launch, pick your Path of Building installation and a saved build.
 
 If Windows shows "Windows protected your PC", choose **More info → Run anyway**. ExileLens is not signed with a paid code-signing certificate; download it only from this GitHub page.
 
-Already on 1.0.0, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4 or 1.1.5? Use **Settings → Updates → Check for updates** instead.
+Already on 1.0.0 or a 1.1 version? Use **Settings → Updates → Check for updates** instead.
 
 Versions 1.1.0 and 1.1.1 could send an Upgrades search to the trade site themselves when you clicked "Find and check 20 listings" or "Open on trade site". 1.1.2 turned that off. Until you update, set the Windows environment variable `EXILELENS_TRADE2=0` and restart ExileLens, or do not use those two buttons.
 
@@ -26,7 +34,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 ## Known limitations
 
-- **Upgrades, Loot Filters and Analyze Build are Experimental.** ExileLens does not show prices; the trade site shows them in your browser. Generated loot filters pass offline checks; select or reload the filter in PoE2 yourself.
+- **Build (Summary and Slots & upgrades) and Loot Filters are Experimental.** ExileLens does not show prices; the trade site shows them in your browser. Generated loot filters pass offline checks; select or reload the filter in PoE2 yourself.
 - Some Path of Exile 2 mechanics are not fully modeled by Path of Building or ExileLens, so some results are partial or `UNCERTAIN`.
 - Item Check does not use a build's third weapon set yet.
 - Jewels that change passive-tree connectivity cannot be evaluated.

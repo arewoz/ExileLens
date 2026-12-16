@@ -201,10 +201,11 @@ def test_the_current_public_copy_has_no_ai_marketing_phrases():
         assert not [word for word in banned if word in text], (rel, [word for word in banned if word in text])
 
 
-def test_the_application_version_is_the_1_1_release():
+def test_the_application_version_is_a_1_x_release_after_1_1():
     from exilelens._version import __version__ as version
 
-    assert version.startswith("1.1.")
+    major, minor, _patch = (int(part) for part in version.split("."))
+    assert major == 1 and minor >= 1
 
 
 # ------------------------------------------------------------------------------------------------- 1.0 drafts (not active)
