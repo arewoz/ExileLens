@@ -55,6 +55,16 @@ def _configure_std_streams_utf8() -> None:
             pass
 
 
+
+def allowed_test_fault(test_fault: str) -> str:
+    """``test_fault`` makes the bridge break its own restore on purpose, for recovery tests. The packaged app refuses it."""
+    from exilelens._paths import is_frozen
+
+    if is_frozen():
+        raise ValueError("test_fault is not available in the packaged app")
+    return test_fault
+
+
 def decorate_build_result(result: dict[str, Any]) -> dict[str, Any]:
     if "fingerprint" in result:
         result["fingerprint_hash"] = fingerprint_hash(result["fingerprint"])
@@ -392,7 +402,7 @@ class WorkerSession:
             "item_raw": str(item_raw),
         }
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         return decorate_contextual_effect_result(self.request("evaluate_effect_candidate", params))
 
     def apply_live_equipment(self, equipment: list[dict[str, Any]]) -> dict[str, Any]:
@@ -469,7 +479,7 @@ class WorkerSession:
         if defer_restore:
             params["defer_restore"] = True
         if test_fault:
-            params["test_fault"] = test_fault
+            params["test_fault"] = allowed_test_fault(test_fault)
         if baseline_overrides:
             params["baseline_overrides"] = dict(baseline_overrides)
         if perf_enabled():

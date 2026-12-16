@@ -19,7 +19,12 @@ def test_pyproject_dynamic_version_matches_canonical() -> None:
 
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert "exilelens._version.__version__" in pyproject
-    assert __version__ == "1.1.6"
+    # The release notes, the changelog and the newest What's New entry name the same version, so a version bump
+    # changes them together instead of a literal in this test.
+    notes = (ROOT / "packaging" / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()[0]
+    assert notes == f"# ExileLens {__version__}"
+    changelog = (ROOT / "packaging" / "CHANGELOG.txt").read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert f"\n{__version__}\n" in changelog
 
 
 def test_generate_packaging_version_info_check_passes() -> None:

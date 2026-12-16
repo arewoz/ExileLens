@@ -45,11 +45,13 @@ def history() -> content.Catalog:
 
 
 # ------------------------------------------------------------------------------------------------ the packaged file
-def test_packaged_file_loads_and_has_real_1_1_6_content() -> None:
+def test_packaged_file_loads_and_has_real_content_for_the_running_version() -> None:
+    from exilelens._version import __version__
+
     catalog = content.load_catalog()
     assert catalog is not None
-    release = catalog.get(V("1.1.6"))
-    assert release is not None and release.previous == V("1.1.5")
+    release = catalog.get(V(__version__))
+    assert release is not None and catalog.get(release.previous) is not None
     assert catalog.get(V("1.1.5")).previous == V("1.1.4")
     assert catalog.get(V("1.1.4")).previous == V("1.1.3")
     assert catalog.get(V("1.1.3")).previous == V("1.1.2")
@@ -58,9 +60,9 @@ def test_packaged_file_loads_and_has_real_1_1_6_content() -> None:
     assert catalog.get(V("1.1.0")).previous == V("1.0.0")
     assert catalog.get(V("1.0.0")) is not None and catalog.get(V("1.0.0")).previous == V("0.6.0")
     assert 1 <= len(release.highlights) <= 4 and len(release.minor) <= 6
-    assert content.lint_catalog(catalog, V("1.1.6")) == []
-    summary = content.automatic_summary(catalog, V("1.1.6"), V("1.1.5"))  # a 1.1.5 player sees the 1.1.6 notes once
-    assert summary is not None and summary.version == V("1.1.6") and summary.highlights
+    assert content.lint_catalog(catalog, V(__version__)) == []
+    summary = content.automatic_summary(catalog, V(__version__), release.previous)  # a player of the previous release sees the notes once
+    assert summary is not None and summary.version == V(__version__) and summary.highlights
 
 
 def test_every_packaged_link_is_an_allowlisted_destination() -> None:

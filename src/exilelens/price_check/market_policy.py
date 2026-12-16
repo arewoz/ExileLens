@@ -163,8 +163,10 @@ def _env_flag(name: str) -> str:
     return os.environ.get(name, "").strip().lower()
 
 
-def _is_pytest_runtime() -> bool:
-    return bool(os.environ.get("PYTEST_CURRENT_TEST"))
+def _is_test_runtime() -> bool:
+    from exilelens.runtime_mode import is_test_runtime
+
+    return is_test_runtime()
 
 
 def resolve_live_market_mode(settings_mode: str | None = None) -> LiveMarketMode:
@@ -186,7 +188,7 @@ def is_live_market_enabled(settings_mode: str | None = None) -> bool:
 
 
 def resolve_strict_live(settings_strict: bool | None = None) -> bool:
-    """Strict live is ON by default for owner/dev/frozen builds; tests opt out via pytest or env."""
+    """Strict live is ON by default for owner/dev/frozen builds; the test suite opts out (exilelens.runtime_mode) or the env does."""
     env = _env_flag("POE2VALUE_LIVE_TRADE2_STRICT")
     if env in {"0", "false", "no", "off"}:
         return False
@@ -194,7 +196,7 @@ def resolve_strict_live(settings_strict: bool | None = None) -> bool:
         return True
     if settings_strict is not None:
         return bool(settings_strict)
-    if _is_pytest_runtime():
+    if _is_test_runtime():
         return False
     return True
 

@@ -355,9 +355,23 @@ def test_nothing_that_reads_input_starts_before_the_notice_was_confirmed() -> No
     assert "_set_item_check_active(" not in run and "price_check_hotkey.start(" not in run
     assert "if input_notice_required(self.settings):" in run and "self._begin_item_check_session()" in run
     assert "price_check_hotkey.start(" not in inspect.getsource(Application._wire_signals)
-    confirm = inspect.getsource(Application._confirm_input_notice)
-    assert confirm.index("self._user_quit()") < confirm.index("acknowledge_input_notice(") < confirm.index(
-        "self._begin_item_check_session()")
+
+
+@pytest.mark.parametrize("confirmed", [False, True])
+def test_the_confirmation_step_starts_input_only_after_the_notice_was_stored(confirmed, monkeypatch) -> None:
+    """Declined: the app quits and nothing is stored or started. Confirmed: stored first, then the session starts."""
+    from exilelens.app import main as module
+    from exilelens.ui import input_notice_dialog
+
+    calls: list[str] = []
+    shell = module.ExileLensApp.__new__(module.ExileLensApp)
+    shell.settings, shell.dashboard = AppSettings(), None
+    shell._user_quit = lambda: calls.append("quit")
+    shell._begin_item_check_session = lambda: calls.append("begin")
+    monkeypatch.setattr(input_notice_dialog, "confirm_input_notice", lambda settings, parent=None: calls.append("ask") or confirmed)
+    monkeypatch.setattr(module, "acknowledge_input_notice", lambda settings: calls.append("store"))
+    shell._confirm_input_notice()
+    assert calls == (["ask", "store", "begin"] if confirmed else ["ask", "quit"])
 
 
 @pytest.mark.parametrize("confirmed", [True, False])
