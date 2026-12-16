@@ -291,10 +291,9 @@ def test_analysis_window_shows_the_upgrades_room_for_the_selected_weapon() -> No
     result = analyze_build(engine, build_path="b.xml")
     window.show_result(result)
     weapon_index = next(i for i, s in enumerate(window._slots) if s.get("weapon"))
-    window._list.setCurrentRow(window._rows.index(weapon_index))
-    assert "FROM UPGRADES" not in window._detail.toPlainText()
+    assert "FROM UPGRADES" not in window.slot_text(weapon_index)
     controller.check = _room_check(current_damage=30.0)
     controller.upgrade_slot_map_changed.emit(controller.slot_check_state())
-    text = window._detail.toPlainText()
+    text = window.slot_text(weapon_index)
     assert "FROM UPGRADES" in text and "A same-base weapon (Upgrades check)" in text
     assert "(on this weapon)" in text

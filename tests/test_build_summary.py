@@ -281,21 +281,20 @@ def test_build_summary_leaves_what_the_slots_tab_shows(qapp) -> None:
 
     summary.show_result(_analysis(needs=[CHAOS_NEED], chaos=42.0, slots=[dict(SLOT_ROW)]))
     assert summary.strongest_text() and not summary._strongest_host.isVisibleTo(summary)  # What moves your build charts it
-    assert not summary._upgrades_host.isVisibleTo(summary)  # no "Open Upgrades": the search is in the slot
     charts = summary.charts()
     assert not charts.items_shown() and not charts._items_card.isVisibleTo(summary)
     assert not charts._detail_card.isVisibleTo(summary)
     assert charts._top.indexOf(charts._damage_card) >= 0  # Damage composition moves up beside Defences
-    # The slot list and its details stay, folded into Evidence & limitations.
-    assert summary._body.parentWidget() is not summary.column.parentWidget()
-    assert summary._upgrade_heading.text() == "Measurements by slot"
+    # Each slot's measurements stay readable in Evidence & limitations; there is no slot list to pick from.
+    assert not summary._slots_host.isVisibleTo(summary)  # folded until the player opens Evidence & limitations
     summary._measurement_details.set_expanded(True)
-    assert summary._body.isVisibleTo(summary) and summary._list.count() > 0
+    assert summary._slots_host.isVisibleTo(summary) and summary.slot_titles() == ["Ring"]
+    assert summary._priorities_host.isVisibleTo(summary) and "STAT PRIORITIES" in summary.overview_text()
 
     alone = AnalysisWindow(_controller(RUN), embedded=True)
     alone.show_result(_analysis(needs=[CHAOS_NEED], chaos=42.0, slots=[dict(SLOT_ROW)]))
     assert alone.charts().items_shown() and alone._strongest_host.isVisibleTo(alone)
-    assert alone._upgrade_heading.text() == "Upgrade opportunities"
+    assert alone.slot_titles() == ["Ring"]
 
 
 def test_the_charts_can_take_the_items_back(qapp) -> None:

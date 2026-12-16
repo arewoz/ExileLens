@@ -225,17 +225,15 @@ def test_charts_appear_open_with_the_first_analysis() -> None:
     page.close()
 
 
-def test_item_ring_and_slot_list_follow_each_other() -> None:
+def test_the_item_ring_pick_shows_that_item() -> None:
     page, controller = _page()
     controller.analysis_finished.emit(chart_analysis())
     charts = page.charts()
     charts.ring.set_selected("1")  # Belt, as a click would
-    assert page._rows[page._list.currentRow()] == 1
     assert charts.detail_heading.text().startswith("Belt")
-    row_of_gloves = page._rows.index(0)
-    page._list.setCurrentRow(row_of_gloves)
+    charts.ring.set_selected("0")
     assert charts.ring.selected() == "0" and charts.detail_heading.text().startswith("Gloves")
-    page._list.setCurrentRow(0)  # the Overview row is not an item: the ring keeps its pick
+    page._details_toggle.setChecked(True)  # the evidence below never moves the ring's pick
     assert charts.ring.selected() == "0"
 
 
