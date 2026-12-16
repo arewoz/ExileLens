@@ -125,10 +125,10 @@ def test_the_tabs_follow_the_arrow_keys(harness) -> None:
     assert window._build_page.current_tab() == "summary"
 
 
-def test_open_upgrades_and_fix_first_go_to_slots(harness, monkeypatch) -> None:
+def test_all_slots_and_fix_first_go_to_slots(harness, monkeypatch) -> None:
     window = harness.window
     harness.states["analyze-results"](harness)
-    window._analysis._open_upgrades_btn.click()
+    window._analysis._where_all.click()  # "All slots" beside Where to look first
     assert window._build_page.current_tab() == "slots"
     window.navigate("overview")
     window._overview._fix_link.click()

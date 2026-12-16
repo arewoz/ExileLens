@@ -1,7 +1,8 @@
 """Analyze Build page: what the loaded PoB build responds to, at a glance.
 
-Reading order is the product order: which build and how fresh, the current focus and the next actions, the strongest
-measured responses, then build health, stat priorities and per-slot detail. All wording comes from `analysis.view`; this module only lays it out.
+Reading order is the product order: which build and how fresh, the current focus and the next actions, where to look,
+the charts, then Evidence & limitations (build health, coverage, stat priorities and what was measured on each slot).
+All wording comes from `analysis.view`; this module only lays it out.
 The analysis itself is explicit (the button) and asynchronous; nothing here runs on Item Check.
 """
 
@@ -12,16 +13,12 @@ import json
 import time
 from typing import Any, Callable
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
-    QSplitter,
-    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -34,7 +31,7 @@ from exilelens.analysis.view import (
     build_slot_view,
     display_name,
     progress_text,
-    slot_row_texts,
+    slot_row_text,
     upgrades_room_line,
 )
 from exilelens.ui import theme
@@ -145,6 +142,44 @@ class _ActionRow(MeasureRow):
         text.addWidget(self.link_button, 0, Qt.AlignmentFlag.AlignLeft)
 
 
+def _plain(html_text: str) -> str:
+    document = QTextDocument()
+    document.setHtml(html_text)
+    return document.toPlainText()
+
+
+class _RichText(WrapLabel):
+    """Read-only formatted text that grows with its content: no inner scroll area, no horizontal scrollbar."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__("", parent)
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.setObjectName("bodyText")
+
+    def plain_text(self) -> str:
+        return _plain(self.text())
+
+
+class _SlotSection(Disclosure):
+    """One slot's measurements in Evidence & limitations: closed by default, its name and item in the title."""
+
+    def __init__(self, title: str, copy: Callable[[], None], parent: QWidget | None = None) -> None:
+        super().__init__(title, parent)
+        self.title = title
+        self.content.layout().setContentsMargins(theme.SPACE_MD, theme.SPACE_SM, 0, theme.SPACE_SM)  # under its name
+        self.body = self.add_widget(_RichText())
+        self.copy_button = make_button("Copy search details", "tertiary", compact=True)
+        self.copy_button.setAccessibleName(f"Copy search details for {title}")
+        self.copy_button.clicked.connect(lambda _checked=False: copy())
+        self.copy_button.setVisible(False)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.copy_button, 0, Qt.AlignmentFlag.AlignLeft)
+        row.addStretch(1)
+        self.add_layout(row)
+
+
 class _HealthLine(MeasureRow):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("", "", "", "", lead_width=132, value_width=170, parent=parent)
@@ -180,9 +215,6 @@ class AnalysisWindow(ColumnPage):
         self._result: dict[str, Any] | None = None
         self._view: dict[str, Any] = {}
         self._slots: list[dict[str, Any]] = []
-        self._rows: list[int] = []
-        # M5.3: row 0 is the Build Priorities summary when present; slot rows follow.
-        self._has_priorities = False
         self._state = IDLE
         self._analyzed_at: float | None = None
         self._run_id: Any = None
@@ -251,7 +283,6 @@ class AnalysisWindow(ColumnPage):
         charts_layout.addWidget(charts_heading)
         charts_layout.addSpacing(8)
         self._charts = AnalysisCharts()
-        self._charts.item_picked.connect(self._on_chart_item_picked)
         self._charts.passives_requested.connect(self._find_passives)
         self._charts.open_tree_requested.connect(lambda: self._navigate("tree") if self._navigate else None)
         charts_layout.addWidget(self._charts)
@@ -371,78 +402,43 @@ class AnalysisWindow(ColumnPage):
         coverage_layout.addLayout(self._coverage_lines)
         self._measurement_details.add_widget(self._coverage_host)
 
-        # --- upgrade opportunities and details ------------------------------------------------------------
-        self._list = QListWidget()
-        self._list.setAccessibleName("Upgrade opportunities")
-        self._list.setWordWrap(True)
-        self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._list.setMinimumWidth(190)
-        self._detail = QTextEdit()
-        self._detail.setAccessibleName("Upgrade opportunity details")
-        self._detail.setReadOnly(True)
-        # Text wraps to the pane; the page never needs a horizontal scrollbar.
-        self._detail.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
-        self._detail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        splitter = QSplitter()
-        splitter.addWidget(self._list)
-        splitter.addWidget(self._detail)
-        splitter.setStretchFactor(0, 1)
-        splitter.setStretchFactor(1, 3)
-        splitter.setChildrenCollapsible(False)
-        splitter.setFixedHeight(380)
+        # --- the whole build's stat priorities, then each slot's measurements -------------------------------
+        # These replaced the slot list and its detail pane: the Slots tab is where a slot is chosen and searched;
+        # here every measurement stays readable, weapon sets included, with nothing to pick first.
+        self._priorities_host = QWidget()
+        priorities_layout = QVBoxLayout(self._priorities_host)
+        priorities_layout.setContentsMargins(0, theme.SECTION_GAP, 0, 0)
+        priorities_layout.setSpacing(0)
+        self._priorities = _RichText()
+        self._priorities.setAccessibleName("Stat priorities")
+        priorities_layout.addWidget(self._priorities)
+        self._priorities_host.setVisible(False)
+        self._measurement_details.add_widget(self._priorities_host)
+        self._slots_host, slots_layout = section("Measurements by slot", "What Path of Building measured on each item.")
+        self._slots_layout = slots_layout
+        self._slot_sections: list[_SlotSection] = []
+        self._measurement_details.add_widget(self._slots_host)
 
-        # Advanced actions: quiet by default, and the two exports only appear with the measurement details.
-        self._slot_selected = False
+        # Advanced: the raw measurement lines, and the exports, only with "Show measurement details".
         self._details_toggle = ThemedCheckBox("Show measurement details")
         self._details_toggle.setObjectName("advancedToggle")
         self._details_toggle.toggled.connect(self._on_details_toggled)
-        self._copy_btn = make_button("Copy search details", "tertiary", compact=True)
-        self._copy_btn.clicked.connect(self._copy_intent)
         self._export_btn = make_button("Export as JSON", "tertiary", compact=True)
         self._export_btn.clicked.connect(self._export_json)
         self._export_btn.setEnabled(False)
-        footer = QHBoxLayout()
-        footer.setContentsMargins(0, 0, 0, 0)
+        self._footer = QWidget()
+        footer = QHBoxLayout(self._footer)
+        footer.setContentsMargins(0, theme.SPACE_SM, 0, 0)
         footer.setSpacing(theme.SPACE_SM)
         footer.addWidget(self._details_toggle)
         footer.addStretch(1)
-        footer.addWidget(self._copy_btn)
         footer.addWidget(self._export_btn)
-        self._set_copy_available(False)
-
-        # Nothing to browse before the first analysis: no empty list, no empty detail pane.
-        self._body = QWidget()
-        body = QVBoxLayout(self._body)
-        body.setContentsMargins(0, theme.SECTION_GAP, 0, 0)
-        body.setSpacing(0)
-        self._upgrade_heading = QLabel("Upgrade opportunities")
-        self._upgrade_heading.setObjectName("sectionHeading")
-        body.addWidget(self._upgrade_heading)
-        body.addSpacing(8)
-        # UF-05 (board F 1): one line from the Upgrades slot map, and the way there.
-        self._upgrades_line = QLabel("")
-        self._upgrades_line.setObjectName("bodyText")
-        self._upgrades_line.setWordWrap(True)
-        self._open_upgrades_btn = make_button("Open Upgrades", "secondary", compact=True)
-        self._open_upgrades_btn.clicked.connect(lambda: self._navigate("upgrades") if self._navigate else None)
-        upgrades_row = QHBoxLayout()
-        upgrades_row.setContentsMargins(0, 0, 0, 0)
-        upgrades_row.setSpacing(theme.SPACE_SM)
-        upgrades_row.addWidget(self._upgrades_line, 1)
-        upgrades_row.addWidget(self._open_upgrades_btn, 0, Qt.AlignmentFlag.AlignTop)
-        self._upgrades_host = QWidget()
-        self._upgrades_host.setLayout(upgrades_row)
-        body.addWidget(self._upgrades_host)
-        body.addSpacing(8)
-        body.addWidget(splitter)
-        body.addSpacing(8)
-        body.addLayout(footer)
-        self._body.setVisible(False)
-        self.column.addWidget(self._body)
+        self._footer.setVisible(False)
+        self._measurement_details.add_widget(self._footer)
         self.column.addWidget(self._measurement_details)
         self.finish()
+        self._refresh_advanced()
 
-        self._list.currentRowChanged.connect(self._show_slot)
         started = getattr(controller, "build_analysis_started", None) or controller.analysis_started
         started.connect(self._on_started)
         controller.analysis_progress.connect(self._on_progress)
@@ -456,7 +452,6 @@ class AnalysisWindow(ColumnPage):
         slot_map_changed = getattr(controller, "upgrade_slot_map_changed", None)
         if slot_map_changed is not None:
             slot_map_changed.connect(lambda *_args: self._on_slot_map_changed())
-        self._render_upgrades_line()
         self._refresh_chrome()
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -528,7 +523,7 @@ class AnalysisWindow(ColumnPage):
             self._progress.setText(_INTRO if ready else "Choose a build on the Overview page first.")
         self._progress.setVisible(bool(self._progress.text()))
         self._status.setVisible(state != RUNNING)
-        self._body.setVisible(self._result is not None)
+        self._footer.setVisible(self._result is not None)
         self._charts_host.setVisible(self._result is not None)
         first_run = state not in (RUNNING, CURRENT, STALE, ERROR) and ready and self._result is None
         self._empty.setVisible(first_run)
@@ -590,36 +585,11 @@ class AnalysisWindow(ColumnPage):
         self._render_strongest()
         self._render_health()
         self._render_coverage()
-        # Rebuilding the list moves its current row through stale indexes: no slot pick may leak out of that.
-        blocker = QSignalBlocker(self._list)
-        self._list.clear()
-        self._has_priorities = bool(self._view["has_priorities"])
-        # Row map: the priorities summary, then a heading, then one row per slot in the existing opportunity order.
-        self._rows = []
-        if self._has_priorities:
-            self._list.addItem(QListWidgetItem("Overview"))  # stat priorities and focus for the whole build
-            self._rows.append(-1)
-        if self._slots:
-            heading = QListWidgetItem("UPGRADE OPPORTUNITIES")
-            heading.setFlags(Qt.ItemFlag.NoItemFlags)
-            font = heading.font()
-            font.setPointSizeF(max(font.pointSizeF() - 1.5, 6.0))
-            font.setBold(True)
-            heading.setFont(font)
-            heading.setForeground(QColor(theme.TEXT_MUTED))
-            self._list.addItem(heading)
-            self._rows.append(-2)
-        for index, text in enumerate(slot_row_texts(self._slots)):
-            self._list.addItem(QListWidgetItem(text))
-            self._rows.append(index)
-        blocker.unblock()
+        self._build_slot_sections()
+        self._render_evidence()
         self._export_btn.setEnabled(True)
         self._charts.set_result(result)
         self._refresh_passives()
-        if self._rows:
-            self._list.setCurrentRow(0 if self._has_priorities else 1)  # priorities first, else the first slot
-        else:
-            self._show_slot(-1)
         self._set_state(CURRENT)
 
     # --- charts ------------------------------------------------------------------------------------------------
@@ -647,33 +617,17 @@ class AnalysisWindow(ColumnPage):
             self._passives_running = True
             self._refresh_passives()
 
-    def _on_chart_item_picked(self, index: int) -> None:
-        """The item ring's pick moves the slot list below to the same item."""
-        for row, slot_index in enumerate(self._rows):
-            if slot_index == index:
-                if self._list.currentRow() != row:
-                    self._list.setCurrentRow(row)
-                return
-
     def charts(self) -> AnalysisCharts:
         return self._charts
 
-    def upgrades_line(self) -> str:
-        return self._upgrades_line.text()
-
     def enable_slot_links(self) -> None:
         """Build › Summary: the Slots tab sits next door, so actions and slots link to it (E3), and what that tab
-        already shows leaves the Summary (E4): the item ring and item card, the slot list with its Open Upgrades line,
-        and Strongest measured responses (What moves your build charts the same measurements). The slot list and its
-        details move into Evidence & limitations: they still hold the per-slot and weapon-set measurements."""
+        already shows leaves the Summary (E4): the item ring and item card, and Strongest measured responses (What moves
+        your build charts the same measurements)."""
         self._slot_links = True
         self._charts.set_items_shown(False)
         # The charts now follow the actions and Where to look first: a section gap above their heading.
         self._charts_host.layout().setContentsMargins(0, theme.SECTION_GAP, 0, 0)
-        self._upgrade_heading.setText("Measurements by slot")
-        self._upgrades_host.setVisible(False)
-        self.column.removeWidget(self._body)
-        self._measurement_details.add_widget(self._body)
         self._refresh_chrome()
         self._render_strongest()
         self._render_where_to_look()
@@ -740,12 +694,10 @@ class AnalysisWindow(ColumnPage):
         return self._slot_status.text() if not self._slot_status.isHidden() else ""
 
     def _on_slot_map_changed(self) -> None:
-        self._render_upgrades_line()
         self._render_where_to_look()
         if self._result is not None and self._view.get("has_actionable"):
             self._render_overview_cards()  # the actions' slot links follow the check
-        if self._slot_selected:  # a weapon's "FROM UPGRADES" line may have appeared
-            self._show_slot(self._list.currentRow())
+            self._render_evidence()  # a weapon's "FROM UPGRADES" line may have appeared
 
     def _slot_check(self) -> dict[str, Any]:
         """The cached Upgrades slot check (weapon analysis stage 3); empty without the Upgrades runtime."""
@@ -754,22 +706,6 @@ class AnalysisWindow(ColumnPage):
             return dict((getter() or {}).get("slots") or {}) if callable(getter) else {}
         except Exception:  # noqa: BLE001 - a test double without the Upgrades runtime
             return {}
-
-    def _render_upgrades_line(self) -> None:
-        getter = getattr(self.controller, "slot_check_state", None)
-        try:
-            run = dict((getter() or {}).get("slots") or {}) if callable(getter) else {}
-        except Exception:  # noqa: BLE001 - a test double without the Upgrades runtime
-            run = {}
-        status = str(run.get("status") or "")
-        if status == "DONE" and run.get("summary"):
-            text = str(run["summary"])
-        elif status == "RUNNING":
-            text = f"Upgrades is checking your slots ({run.get('checked', 0)} of {run.get('total', 0)})."
-        else:
-            text = "Upgrades shows which slots are worth a trade search."
-        self._upgrades_line.setText(text)
-        self._upgrades_host.setVisible(bool(getter) and self._navigate is not None and not self._slot_links)
 
     def _render_strongest(self) -> None:
         tiles = self._view.get("tiles") or []
@@ -887,11 +823,12 @@ class AnalysisWindow(ColumnPage):
             out.append(self._heading("STAT PRIORITIES", "strongest measured responses, each at its tested amount"))
         for ladder in view.get("ladders") or []:
             out.append(f"<p style='margin:6px 0 1px 0;color:{muted};font-weight:700'>{_esc(ladder['title'])}</p>")
-            out.append("<table cellspacing='0' cellpadding='2' width='100%'>")
+            # Fixed column widths: a label sizes each table to its own text, and the results must line up across ladders.
+            out.append("<table cellspacing='0' cellpadding='2'>")
             for row in ladder["rows"]:
                 curve = f"<span style='color:{muted}'>{_esc(row['curve'])}</span>" if row.get("curve") else ""
                 out.append(
-                    f"<tr><td width='18' style='color:{muted}'>{row['position']}.</td><td style='color:{text}'>{_esc(row['change'])}</td>"
+                    f"<tr><td width='18' style='color:{muted}'>{row['position']}.</td><td width='300' style='color:{text}'>{_esc(row['change'])}</td>"
                     f"<td align='right' width='64'><b style='color:{good}'>{_esc(row['response'])}</b></td>"
                     f"<td style='padding-left:10px'>{curve}</td></tr>"
                 )
@@ -912,10 +849,6 @@ class AnalysisWindow(ColumnPage):
                 out.append(f"<p style='margin:0 0 3px 0;color:{muted}'>{_esc(line)}</p>")
         out.append(f"<p style='margin:14px 0 0 0;color:{muted}'>{_esc(view.get('coverage_basis'))}</p>")
         return "".join(out)
-
-    def _slot_index(self, row: int) -> int:
-        """Slot index for a list row, or -1 for the priorities summary, the heading, or no row."""
-        return self._rows[row] if 0 <= row < len(self._rows) and self._rows[row] >= 0 else -1
 
     def _section(self, title: str, lines: list[str], *, muted: bool = False, bullets: bool = True) -> str:
         if not lines:
@@ -945,50 +878,67 @@ class AnalysisWindow(ColumnPage):
             out.append(self._section("MEASUREMENT DETAILS", view["details"], muted=True, bullets=False))
         return "".join(out)
 
-    def _show_slot(self, row: int) -> None:
-        if 0 <= row < len(self._rows) and self._rows[row] == -1:
-            self._set_copy_available(False)
-            self._detail.setHtml(self._priorities_html())
-            return
-        index = self._slot_index(row)
-        if index < 0:
-            self._set_copy_available(False)
-            self._detail.clear()
-            return
-        self._set_copy_available(True)
-        self._detail.setHtml(self._slot_html(self._slots[index]))
-        if self._charts.selected_index() != index:
-            self._charts.pick(index)  # the item ring follows the list's pick
+    def _build_slot_sections(self) -> None:
+        """One closed section per analysed slot, in the analysis order (the other weapon sets' weapons last)."""
+        opened = {section.title for section in self._slot_sections if section.is_expanded()}
+        for section in self._slot_sections:
+            section.setParent(None)
+            section.deleteLater()
+        self._slot_sections = []
+        for index, slot in enumerate(self._slots):
+            title = slot_row_text(slot)
+            section = _SlotSection(title, lambda index=index: self.copy_slot_intent(index))
+            section.set_expanded(title in opened)
+            self._slots_layout.addWidget(section)
+            self._slot_sections.append(section)
+        self._slots_host.setVisible(bool(self._slots))
 
-    def _current_intent(self) -> dict[str, Any]:
-        index = self._slot_index(self._list.currentRow())
-        return (self._slots[index].get("search_intent") or {}) if index >= 0 else {}
+    def _render_evidence(self) -> None:
+        """Stat priorities and every slot's measurements; the raw lines follow "Show measurement details"."""
+        if self._result is None:
+            return
+        self._priorities.setText(self._priorities_html())
+        self._priorities_host.setVisible(True)
+        for slot, section in zip(self._slots, self._slot_sections):
+            section.body.setText(self._slot_html(slot))
+        self._refresh_advanced()
+
+    def overview_text(self) -> str:
+        """The whole build's evidence as plain text: what changed, stat priorities, stat focus, coverage basis."""
+        return self._priorities.plain_text() if self._result is not None else ""
+
+    def slot_titles(self) -> list[str]:
+        return [section.title for section in self._slot_sections]
+
+    def slot_text(self, index: int) -> str:
+        return self._slot_sections[index].body.plain_text() if 0 <= index < len(self._slot_sections) else ""
+
+    def slot_sections(self) -> list[_SlotSection]:
+        return list(self._slot_sections)
+
+    def slot_intent(self, index: int) -> dict[str, Any]:
+        return dict(self._slots[index].get("search_intent") or {}) if 0 <= index < len(self._slots) else {}
 
     def _notify(self, text: str) -> None:
         self._progress.setText(text)
         self._progress.setVisible(True)
 
     def _on_details_toggled(self, _checked: bool) -> None:
+        self._render_evidence()
         self._refresh_advanced()
-        self._show_slot(self._list.currentRow())
 
     def _refresh_advanced(self) -> None:
-        """Copy Search Intent and Export JSON are advanced: offered only alongside the measurement details."""
+        """Copy search details and Export JSON are advanced: offered only alongside the measurement details."""
         advanced = self._details_toggle.isChecked()
         for row in self._tiles:
             row.note.setVisible(advanced and bool(row.note.text()))
         self._focus_detail.setVisible(advanced and bool(self._focus_detail.text()))
-        self._copy_btn.setVisible(advanced and self._slot_selected)
+        for section in self._slot_sections:
+            section.copy_button.setVisible(advanced)  # Search Intent belongs to a slot
         self._export_btn.setVisible(advanced)
 
-    def _set_copy_available(self, available: bool) -> None:
-        self._slot_selected = available  # Search Intent belongs to a slot, not to the priorities row
-        self._copy_btn.setEnabled(available)
-        self._refresh_advanced()
-
-    def _copy_intent(self) -> None:
-        intent = self._current_intent()
-        QApplication.clipboard().setText(json.dumps(intent, indent=2))
+    def copy_slot_intent(self, index: int) -> None:
+        QApplication.clipboard().setText(json.dumps(self.slot_intent(index), indent=2))
         self._notify("Search Intent copied to the clipboard.")
 
     def _export_json(self) -> None:

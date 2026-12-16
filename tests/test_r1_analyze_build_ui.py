@@ -129,13 +129,13 @@ def _window() -> tuple[AnalysisWindow, Controller]:
 
 
 def _full_detail(window) -> str:
-    """Details pane plus the page's own Build health and Coverage sections (they used to live in the pane)."""
-    return "\n".join([window._detail.toPlainText(), "BUILD HEALTH", *window.health_text(), "ANALYSIS COVERAGE", *window.coverage_text()])
+    """The whole build's evidence plus the page's own Build health and Coverage sections."""
+    return "\n".join([window.overview_text(), "BUILD HEALTH", *window.health_text(), "ANALYSIS COVERAGE", *window.coverage_text()])
 
 
 def _page_text(window: AnalysisWindow) -> str:
     return "\n".join([window._header.text(), window._status.text(), window._progress.text(), *window.strongest_text(),
-                      *window.focus_text(), *window.actions_text(), window._detail.toPlainText()])
+                      *window.focus_text(), *window.actions_text(), window.overview_text()])
 
 
 # ------------------------------------------------------------------------ view model
@@ -226,18 +226,18 @@ def test_fix_first_panel_and_empty_lanes_leave_no_empty_shells() -> None:
     assert window.focus_text()[:2] == ["CURRENT FOCUS", "Improve Effective health"]
     assert window.focus_text()[2].startswith("No critical issue detected. Life gives")
     assert window.actions_text() == ["1. Improve EHP — Life · +50 Life → +2.4%"]
-    detail = window._detail.toPlainText()
+    detail = window.overview_text()
     assert "Effective health" in detail and "DAMAGE" not in detail and "MOVEMENT" not in detail and "MAX HIT" not in detail
     window.show_result(_analysis([]))
-    assert "No measured response among the tested stats." in window._detail.toPlainText()
+    assert "No measured response among the tested stats." in window.overview_text()
 
 
 def test_measurement_details_are_behind_a_toggle() -> None:
     window, _controller = _window()
     window.show_result(_analysis())
-    assert "MEASUREMENT DETAILS" not in window._detail.toPlainText()
+    assert "MEASUREMENT DETAILS" not in window.overview_text()
     window._details_toggle.setChecked(True)
-    detail = window._detail.toPlainText()
+    detail = window.overview_text()
     assert "MEASUREMENT DETAILS" in detail and "22 Path of Building calculations" in detail
 
 
@@ -264,7 +264,7 @@ def test_stale_state_keeps_the_old_analysis_readable_but_marked() -> None:
     controller.analysis_stale.emit()
     assert window.state == PAGE_STALE and "Analysis outdated" in window._status.text()
     assert "does not use it" in window._progress.text() and window._analyze_btn.text() == "Re-analyze"
-    assert window.strongest_text() and "+1 to Level of all Spell Skills" in window._detail.toPlainText()
+    assert window.strongest_text() and "+1 to Level of all Spell Skills" in window.overview_text()
 
 
 def test_error_state_explains_and_offers_retry_without_an_empty_window() -> None:
@@ -280,24 +280,20 @@ def test_error_state_explains_and_offers_retry_without_an_empty_window() -> None
     assert controller.submitted == 2 and window.state == RUNNING
 
 
-def test_slot_entries_search_intent_and_indexing_are_unchanged() -> None:
+def test_slot_sections_search_intent_and_indexing_are_unchanged() -> None:
     window, _controller = _window()
     window.show_result(_analysis())
-    assert [window._list.item(i).text() for i in range(window._list.count())] == [
-        "Overview", "UPGRADE OPPORTUNITIES", "Ring"]
-    assert window._list.currentRow() == 0 and window._current_intent() == {} and not window._copy_btn.isEnabled()
-    window._list.setCurrentRow(1)  # the heading is not an entry
-    assert window._current_intent() == {}
-    window._list.setCurrentRow(2)
-    assert "CURRENT ITEM" in window._detail.toPlainText()
-    assert window._current_intent() == {"slot": "RING"} and window._copy_btn.isEnabled()
-    window._copy_intent()
+    assert window.slot_titles() == ["Ring"]
+    assert "CURRENT ITEM" in window.slot_text(0) and "CURRENT ITEM" not in window.overview_text()
+    assert window.slot_intent(0) == {"slot": "RING"} and window.slot_intent(1) == {}
+    window.copy_slot_intent(0)
     assert json.loads(QApplication.clipboard().text()) == {"slot": "RING"}
-    # A single-slot analysis has no priorities entry: the heading is row 0 and the slot is selected.
+    # A section opened by the player stays open across a re-analysis.
+    window.slot_sections()[0].set_expanded(True)
     slot_only = {"baseline": {"build_name": "T"}, "slots": [dict(SLOT_ROW)], "needs": []}
     window.show_result(slot_only)
-    assert window._list.count() == 2 and window._current_intent() == {"slot": "RING"}
-    assert "CURRENT ITEM" in window._detail.toPlainText() and not window.strongest_text()
+    assert window.slot_titles() == ["Ring"] and window.slot_sections()[0].is_expanded()
+    assert "CURRENT ITEM" in window.slot_text(0) and not window.strongest_text()
 
 
 def test_tree_results_and_rescores_do_not_disturb_the_page() -> None:
@@ -306,7 +302,7 @@ def test_tree_results_and_rescores_do_not_disturb_the_page() -> None:
     stamp = window._analyzed_at
     controller.analysis_finished.emit({"kind": "tree", "nodes": [], "slots": []})
     controller.analysis_finished.emit({"kind": "tree_snapshot", "graph": {}})
-    assert window._list.count() == 3 and window.state == CURRENT
+    assert window.slot_titles() == ["Ring"] and window.state == CURRENT
     controller.analysis_finished.emit(_analysis(request_id=5, profile="MAPPING"))  # profile change: same run, rescored
     assert window._analyzed_at == stamp
 
@@ -416,11 +412,9 @@ INTERNAL = ("LOW_CHAOS_RES", "marginal", "Build Value", "Search Intent", "Search
 
 
 def _all_default_text(window: AnalysisWindow) -> str:
-    parts = [window._header.text(), *window.strongest_text(), *window.focus_text(), *window.actions_text()]
-    for row in range(window._list.count()):
-        parts.append(window._list.item(row).text())
-        window._list.setCurrentRow(row)
-        parts.append(window._detail.toPlainText())
+    parts = [window._header.text(), *window.strongest_text(), *window.focus_text(), *window.actions_text(), window.overview_text()]
+    for index, title in enumerate(window.slot_titles()):
+        parts.extend((title, window.slot_text(index)))
     return "\n".join(parts)
 
 
@@ -436,24 +430,24 @@ def test_default_view_has_no_internal_language_scores_or_file_path() -> None:
     assert window._header.text() == "Spark Stormweaver · Default loadout · Enemy: Map" and window._header.toolTip() == WINDOWS_PATH
 
 
-def test_slot_list_is_framed_as_upgrade_opportunities_in_the_same_order() -> None:
+def test_slots_keep_the_analysis_order_in_evidence_and_limitations() -> None:
+    from PySide6.QtWidgets import QListWidget, QTextEdit
+
     window, _controller = _window()
     window.show_result(realistic_analysis())
-    assert [window._list.item(i).text() for i in range(window._list.count())] == [
-        "Overview", "UPGRADE OPPORTUNITIES", "Gloves", "Belt", "Weapon 1 — Limited analysis"]
-    # Overview row = stat priorities for the whole build; health and coverage have their own page sections.
-    assert window._list.currentRow() == 0 and "STAT PRIORITIES" in window._detail.toPlainText()
+    assert window.slot_titles() == ["Gloves", "Belt", "Weapon 1 — Limited analysis"]
+    assert not window.findChildren(QListWidget) and not window.findChildren(QTextEdit)  # nothing to pick first
+    # Stat priorities for the whole build; health and coverage have their own sections beside them.
+    assert "STAT PRIORITIES" in window.overview_text() and "DAMAGE" in window.overview_text()
+    assert "CURRENT ITEM" not in window.overview_text()
     assert any("coverage" in line.lower() for line in window.coverage_text())
-    window._list.setCurrentRow(2)
-    window._list.setCurrentRow(0)
-    assert "DAMAGE" in window._detail.toPlainText() and "CURRENT ITEM" not in window._detail.toPlainText()
+    assert not any(section.is_expanded() for section in window.slot_sections())  # closed until the player opens one
 
 
 def test_selected_slot_reads_as_guidance_built_from_existing_data() -> None:
     window, _controller = _window()
     window.show_result(realistic_analysis())
-    window._list.setCurrentRow(2)
-    detail = window._detail.toPlainText()
+    detail = window.slot_text(0)
     for expected in ("CURRENT ITEM", "Viper Grasp", "Sectioned Bracers", "WHY THIS SLOT MATTERS", "Can help cap Chaos Resistance",
                      "Life is among this build's strongest measured EHP / Max Hit responses", "Your current item adds little damage",
                      "USEFUL STATS", "Chaos Resistance · Life · Cast Speed · Strength", "MEASURED ON THIS SLOT",
@@ -461,15 +455,13 @@ def test_selected_slot_reads_as_guidance_built_from_existing_data() -> None:
         assert expected.replace("EHP", "Effective health") in detail, expected
     assert "Mana" not in detail and "+0.0" not in detail and "Fire Resistance" not in detail  # no wall of zero responses
     assert "LIMITATIONS" not in detail
-    window._list.setCurrentRow(3)
-    assert "This slot already performs well" in window._detail.toPlainText()
+    assert "This slot already performs well" in window.slot_text(1)
 
 
 def test_limited_weapon_slot_uses_player_language() -> None:
     window, _controller = _window()
     window.show_result(realistic_analysis())
-    window._list.setCurrentRow(4)
-    detail = window._detail.toPlainText()
+    detail = window.slot_text(2)
     assert "Dread Song" in detail and "LIMITATIONS" in detail and "Weapon analysis is currently limited." in detail
     assert "WHY THIS SLOT MATTERS" not in detail and "Phase" not in detail and "trustworthy" not in detail
 
@@ -477,21 +469,20 @@ def test_limited_weapon_slot_uses_player_language() -> None:
 def test_technical_values_remain_available_behind_measurement_details() -> None:
     window, _controller = _window()
     window.show_result(realistic_analysis())
-    window._list.setCurrentRow(2)
-    assert window._copy_btn.isHidden() and window._export_btn.isHidden()  # advanced actions stay out of the way
+    copy = window.slot_sections()[0].copy_button
+    assert copy.isHidden() and window._export_btn.isHidden()  # advanced actions stay out of the way
+    assert "MEASUREMENT DETAILS" not in window.slot_text(0)
     window._details_toggle.setChecked(True)
-    detail = window._detail.toPlainText()
+    detail = window.slot_text(0)
     for expected in ("MEASUREMENT DETAILS", "Opportunity ordering: MEDIUM 57", "Driver: addresses LOW_CHAOS_RES",
                      "+50 to maximum Mana → Damage +0.0% · EHP +0.0% · Build Value +0.0", "Build Value +6.7",
                      "Search Intent required: chaos_res", "Search Intent low_value: Mana", f"Build file: {WINDOWS_PATH}"):
         assert expected.replace("EHP", "Effective health") in detail, expected
-    assert not window._copy_btn.isHidden() and not window._export_btn.isHidden()
-    window._copy_intent()
+    assert not copy.isHidden() and not window._export_btn.isHidden()
+    copy.click()  # Search Intent belongs to a slot: each slot has its own copy
     assert json.loads(QApplication.clipboard().text())["slot"] == "GLOVES"
-    window._list.setCurrentRow(0)
-    assert window._copy_btn.isHidden() and not window._export_btn.isHidden()  # Search Intent belongs to a slot
     window._details_toggle.setChecked(False)
-    assert window._export_btn.isHidden()
+    assert copy.isHidden() and window._export_btn.isHidden() and "MEASUREMENT DETAILS" not in window.slot_text(0)
 
 
 def test_strongest_cards_are_concise_and_an_empty_multi_impact_is_not_an_error() -> None:
@@ -503,16 +494,13 @@ def test_strongest_cards_are_concise_and_an_empty_multi_impact_is_not_an_error()
 
 
 def test_page_never_needs_a_horizontal_scrollbar() -> None:
-    from PySide6.QtCore import Qt
-
     window, _controller = _window()
     window.resize(760, 520)
     window.show_result(realistic_analysis())
-    for widget in (window._list, window._detail):
-        assert widget.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
     window._details_toggle.setChecked(True)
-    window._list.setCurrentRow(2)
-    assert window._detail.document().idealWidth() <= max(window._detail.viewport().width(), 1) + 1
+    # The evidence is word-wrapped text in the page itself: no inner pane that could scroll sideways.
+    texts = [window._priorities, *(section.body for section in window.slot_sections())]
+    assert texts and all(text.wordWrap() for text in texts)
 
 
 # ------------------------------------------------------------ final polish: navigation
@@ -571,11 +559,10 @@ def test_why_this_slot_matters_shows_at_most_four_distinct_reasons_by_importance
 def test_remaining_reasons_and_the_full_driver_set_are_in_measurement_details() -> None:
     window, _controller = _window()
     window.show_result(_analysis(needs=[CHAOS_NEED], slots=(_slot("AMULET", "MEDIUM", AMULET_DRIVERS),)))
-    window._list.setCurrentRow(2)
-    default = window._detail.toPlainText()
+    default = window.slot_text(0)
     assert default.count("•") == 4 and "MORE REASONS" not in default and "Mana is valuable" not in default
     window._details_toggle.setChecked(True)
-    detail = window._detail.toPlainText()
+    detail = window.slot_text(0)
     assert "MORE REASONS" in detail and "Mana is valuable for this build" in detail
     assert "Cast Speed is among this build's strongest measured damage responses" in detail
     assert detail.count("Driver: ") == len(AMULET_DRIVERS)  # the complete underlying set
@@ -614,7 +601,7 @@ def test_overview_answers_what_is_wrong_what_to_do_and_what_matters() -> None:
     for hidden in ("of the first step", "HOLDS", "NEEDS_ATTENTION", "HIGH", "score"):
         assert hidden not in detail
     window._details_toggle.setChecked(True)
-    technical = window._detail.toPlainText()
+    technical = window.overview_text()
     assert "second step +7.8% = 0.90 of the first step." in technical and "Chaos Resistance: 42% → 75% · 33% needed" in technical
 
 
@@ -627,7 +614,7 @@ def test_what_changed_appears_only_when_a_comparable_previous_analysis_differs()
     after["actionable"]["changes"] = diff_actionable(before["actionable"], after["actionable"])
     window, _controller = _window()
     window.show_result(after)
-    detail = window._detail.toPlainText()
+    detail = window.overview_text()
     assert "WHAT CHANGED" in detail and "✓ Chaos Resistance is no longer a priority." in detail
     assert window.health_text()  # build health is its own section now, not part of the details pane
     assert window.focus_text()[1] == "Improve Max Hit" and window.focus_text()[2].startswith("No critical issue detected.")
@@ -639,7 +626,7 @@ def test_overview_cards_do_not_claim_a_damage_stat_the_coverage_cannot_support()
     window, _controller = _window()
     window.show_result(actionable_analysis(confidence="LOW", slots=[]))
     assert all("Damage" not in line for line in window.actions_text())
-    detail = " ".join([window._detail.toPlainText(), *window.health_text(), *window.coverage_text()])
+    detail = " ".join([window.overview_text(), *window.health_text(), *window.coverage_text()])
     assert "Limited analysis" in detail and "Limited confidence in this build's damage number." in detail
     assert "Damage could not be established reliably" in detail
 
@@ -685,10 +672,10 @@ def test_hybrid_overlap_is_not_rendered_as_a_duplicate_package_and_raw_data_is_i
     result = actionable_analysis(_spark_like(), slots=[])
     result["performance"] = {"elapsed_ms": 1000, "pob_recalcs": 20, "cache": {}}
     window.show_result(result)
-    detail = window._detail.toPlainText()
+    detail = window.overview_text()
     assert "DEFENCE FOCUS" in detail and "HYBRID FOCUS" not in detail
     assert "+50 to maximum Energy Shield · Max Hit +1.8% · Effective health +1.8% · also moves Damage and Mana" in detail
     assert detail.count("+50 to maximum Energy Shield · ") == 1  # once, under Defence
     window._details_toggle.setChecked(True)
-    technical = window._detail.toPlainText()
+    technical = window.overview_text()
     assert "Hybrid Focus (all multi-impact stats): +50 to maximum Energy Shield → Damage +3.2% · Effective health +1.8% · Max Hit +1.8% · Mana +1.8%" in technical
