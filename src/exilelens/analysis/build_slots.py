@@ -113,3 +113,96 @@ def gives_ring(result: Mapping[str, Any] | None, rows: Iterable[Mapping[str, Any
         "summary": summary,
         "caption": GIVES_CAPTION,
     }
+
+
+# ------------------------------------------------------------------------------------------- E3: the Summary tab
+
+WHERE_TO_LOOK_CAPTION = ("Each slot: what your item gives now, and how much room a better one has. Path of Building "
+                         "measures the room with one good stat at a time.")
+
+
+def _run_rows(run: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Every checked slot of the slot check, in its own order: the stand-outs first, then the rest."""
+    run = run or {}
+    return [dict(row) for row in [*(run.get("first") or []), *(run.get("nothing") or [])] if row.get("slot")]
+
+
+def where_to_look(run: Mapping[str, Any] | None, gives: Mapping[str, str] | None = None, *, limit: int = 3) -> list[dict[str, Any]]:
+    """The slot check's first slots for the Summary: label, what the item gives now, the room a better one has."""
+    gives = gives or {}
+    rows = []
+    for row in list((run or {}).get("first") or [])[:limit]:
+        slot = str(row.get("slot") or "")
+        if not slot:
+            continue
+        rows.append({"slot": slot, "label": str(row.get("label") or slot), "gives": str(gives.get(slot) or ""),
+                     "room": str(row.get("title") or ""), "action": str(row.get("action") or "Search")})
+    return rows
+
+
+def slot_check_words(run: Mapping[str, Any] | None) -> str:
+    """The slot check's state in a few words for the Summary status line; empty before it ever ran."""
+    run = run or {}
+    status = str(run.get("status") or "")
+    if status == "RUNNING":
+        return f"Slot check {int(run.get('checked') or 0)} of {int(run.get('total') or 0)}…"
+    if status == "DONE":
+        return "Slot check done"
+    if status == "STOPPED":
+        return "Slot check stopped"
+    if status == "FAILED" or run.get("failure_state"):
+        return "Slot check couldn't run"
+    return ""
+
+
+def _is_ehp(row: Mapping[str, Any]) -> bool:
+    return str(row.get("title") or "").endswith("EHP from one stat")
+
+
+def action_slots(action: Mapping[str, Any], run: Mapping[str, Any] | None, *, limit: int = 2) -> list[dict[str, Any]]:
+    """The slots where a better item serves one action of the analysis' plan, best first.
+
+    A resistance or attribute fix: the slots whose new item can close that gap (the slot check measured the headroom).
+    An improvement: the slots with room for that axis, by their measured room. Anything else has no slot.
+    """
+    from exilelens.upgrade.slot_map import STAND_OUT_ROOM
+
+    rows = _run_rows(run)
+    kind = str(action.get("kind") or "")
+    subject = str(action.get("subject") or "")
+    if kind == "FIX" and action.get("fix_kind") == "RESISTANCE_CAP" and subject:
+        word = f"{subject.split(' ')[0]} resistance".lower()
+        picked = [row for row in rows if word in str(row.get("gap_key") or "").lower()]
+    elif kind == "FIX" and action.get("fix_kind") == "ATTRIBUTE_REQUIREMENT" and subject:
+        picked = [row for row in rows if subject.lower() in str(row.get("gap_key") or "").lower()]
+    elif kind == "IMPROVE":
+        ehp = str(action.get("axis") or "") in {"ehp", "max_hit"}
+        picked = sorted((row for row in rows if row.get("kind") == STAND_OUT_ROOM and _is_ehp(row) == ehp),
+                        key=lambda row: -float(row.get("rank") or 0.0))
+    else:
+        picked = []
+    return [{"slot": str(row["slot"]), "label": str(row.get("label") or row["slot"])} for row in picked[:limit]]
+
+
+def _names(labels: list[str]) -> str:
+    return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} and {labels[-1]}"
+
+
+def action_links(result: Mapping[str, Any] | None, run: Mapping[str, Any] | None) -> list[dict[str, Any] | None]:
+    """Per action of the analysis' plan (same order as its Next actions): the sentence naming the slots and the
+    first slot's id, or None when no checked slot serves it."""
+    plan = ((result or {}).get("actionable") or {}).get("action_plan") or []
+    links: list[dict[str, Any] | None] = []
+    for action in plan:
+        slots = action_slots(action, run)
+        if not slots:
+            links.append(None)
+            continue
+        labels = [slot["label"] for slot in slots]
+        if action.get("kind") == "IMPROVE":
+            axis = "damage" if str(action.get("axis") or "") == "damage" else "EHP"
+            words = f"{_names(labels)} {'has' if len(labels) == 1 else 'have'} the most room for {axis}."
+        else:
+            words = f"A new item in {_names(labels)} can close it."
+        links.append({"words": words, "slot": slots[0]["slot"], "label": slots[0]["label"]})
+    return links

@@ -94,6 +94,22 @@ def _build_slots(kind: str):
     return build
 
 
+def _build_summary_checked(h):
+    """Build › Summary after the analysis and the slot check: Where to look first and the actions' slot links (E3)."""
+    _analysis("results")(h)
+    from tests.test_build_slots import EQUIPMENT
+    from tests.test_build_summary import RUN, _actionable
+
+    controller = h.controller
+    controller.upgrade_equipment = lambda: EQUIPMENT  # type: ignore[method-assign]
+    controller.slot_check_state = lambda: {"slots": RUN, "jewels": {}}  # type: ignore[method-assign]
+    page = h.window._analysis
+    page.show_result(_actionable())
+    h.window.navigate("build_summary")
+    h.app.processEvents()
+    page.scroll.verticalScrollBar().setValue(0)
+
+
 def _build_slots_measured(*, check: bool, open_slot: str = ""):
     """Build › Slots & upgrades with gear, a current analysis and (``check``) a finished slot check (E2)."""
     def build(h):
@@ -187,6 +203,7 @@ STATE_REGISTRY = {
     "analyze-error": _analysis("error"),
     "build-slots-empty": _build_slots("empty"),
     "build-slots": _build_slots("analyzed"),
+    "build-summary-checked": _build_summary_checked,
     "build-slots-gives": _build_slots_measured(check=False),
     "build-slots-checked": _build_slots_measured(check=True),
     "build-slot-open": _build_slots_measured(check=True, open_slot="Ring 1"),

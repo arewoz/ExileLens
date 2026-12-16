@@ -158,6 +158,14 @@ def test_compact_reaches_both_tabs(harness) -> None:
     assert window._analysis._compact and window._upgrades._compact
 
 
+def test_build_summary_qa_state_renders(harness) -> None:
+    harness.states["build-summary-checked"](harness)
+    _settle(harness)
+    summary = harness.window._analysis
+    assert harness.window._build_page.current_tab() == "summary"
+    assert len(summary.where_rows()) == 3 and summary.slot_check_status() == "Slot check done"
+
+
 @pytest.mark.parametrize("state", ["build-slots", "build-slots-empty", "build-slots-gives", "build-slots-checked",
                                    "build-slot-open"])
 def test_build_slots_qa_states_render(harness, state) -> None:

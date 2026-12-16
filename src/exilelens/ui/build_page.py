@@ -103,6 +103,21 @@ class BuildPage(QWidget):
             self._stack.addWidget(page)
         outer.addWidget(self._stack, 1)
         self.tabs.set_current(SUMMARY)
+        requested = getattr(summary, "slot_requested", None)
+        if requested is not None:
+            requested.connect(self.open_slot)
+            enable = getattr(summary, "enable_slot_links", None)
+            if callable(enable):
+                enable()
+
+    def open_slot(self, slot_id: str = "") -> None:
+        """E3: a Summary link: the Slots tab, at that slot's search when one is named, else at the slot list."""
+        self.show_tab(SLOTS)
+        opener = getattr(self._slots, "open_slot_id", None)
+        if slot_id and callable(opener):
+            opener(slot_id)
+        elif callable(getattr(self._slots, "show_list", None)):
+            self._slots.show_list()
 
     def current_tab(self) -> str:
         return SLOTS if self._stack.currentWidget() is self._slots else SUMMARY
