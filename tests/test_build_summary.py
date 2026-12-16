@@ -267,3 +267,44 @@ def test_the_slots_page_opens_a_slot_by_its_id(qapp) -> None:
     assert page.open_slot_id("Nowhere") is False and page.view() == "LIST"
     assert page.open_slot_id("Gloves") is True
     assert page.view() == "SLOT" and page._slot["slot"] == "Gloves"
+
+
+# ------------------------------------------------------------------------------- E4: no duplicates in Summary
+
+
+def test_build_summary_leaves_what_the_slots_tab_shows(qapp) -> None:
+    from exilelens.ui.analysis_window import AnalysisWindow
+    from tests.test_r1_analyze_build_ui import SLOT_ROW
+
+    page, summary, _slots, _controller_ = _build_page(qapp)
+    from tests.test_r1_5_actionable import CHAOS_NEED, _analysis
+
+    summary.show_result(_analysis(needs=[CHAOS_NEED], chaos=42.0, slots=[dict(SLOT_ROW)]))
+    assert summary.strongest_text() and not summary._strongest_host.isVisibleTo(summary)  # What moves your build charts it
+    assert not summary._upgrades_host.isVisibleTo(summary)  # no "Open Upgrades": the search is in the slot
+    charts = summary.charts()
+    assert not charts.items_shown() and not charts._items_card.isVisibleTo(summary)
+    assert not charts._detail_card.isVisibleTo(summary)
+    assert charts._top.indexOf(charts._damage_card) >= 0  # Damage composition moves up beside Defences
+    # The slot list and its details stay, folded into Evidence & limitations.
+    assert summary._body.parentWidget() is not summary.column.parentWidget()
+    assert summary._upgrade_heading.text() == "Measurements by slot"
+    summary._measurement_details.set_expanded(True)
+    assert summary._body.isVisibleTo(summary) and summary._list.count() > 0
+
+    alone = AnalysisWindow(_controller(RUN), embedded=True)
+    alone.show_result(_analysis(needs=[CHAOS_NEED], chaos=42.0, slots=[dict(SLOT_ROW)]))
+    assert alone.charts().items_shown() and alone._strongest_host.isVisibleTo(alone)
+    assert alone._upgrade_heading.text() == "Upgrade opportunities"
+
+
+def test_the_charts_can_take_the_items_back(qapp) -> None:
+    from exilelens.ui.analysis_charts import AnalysisCharts
+
+    charts = AnalysisCharts()
+    charts.set_items_shown(False)
+    charts.set_items_shown(False)  # twice changes nothing
+    assert charts._top.indexOf(charts._damage_card) >= 0 and charts._bottom.indexOf(charts._damage_card) < 0
+    charts.set_items_shown(True)
+    assert charts._bottom.indexOf(charts._damage_card) >= 0 and charts._top.indexOf(charts._damage_card) < 0
+    assert charts._items_card.isVisibleTo(charts)

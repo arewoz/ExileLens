@@ -334,6 +334,7 @@ class AnalysisCharts(QWidget):
         items.addStretch(1)
         self._top.addWidget(defence_card, 1)
         self._top.addWidget(items_card, 1)
+        self._items_card = items_card
         root.addLayout(self._top)
 
         # The picked item, its own analysis.
@@ -347,6 +348,7 @@ class AnalysisCharts(QWidget):
         self.detail_stats.setAccessibleName("Measured stats of the picked item")
         detail.addWidget(self.detail_stats)
         root.addWidget(detail_card)
+        self._detail_card = detail_card
 
         # Row 2: what moves the build | damage composition.
         self._bottom = QBoxLayout(QBoxLayout.Direction.LeftToRight)
@@ -370,6 +372,8 @@ class AnalysisCharts(QWidget):
         damage.addStretch(1)
         self._bottom.addWidget(responses_card, 1)
         self._bottom.addWidget(damage_card, 1)
+        self._damage_card = damage_card
+        self._items_shown = True
         root.addLayout(self._bottom)
 
         # Best next passives (Tree Tools).
@@ -386,6 +390,24 @@ class AnalysisCharts(QWidget):
         passives.addLayout(_row(self.passives_caption, self.find_passives_button, self.open_tree_button))
         self.passives_card.setVisible(False)
         root.addWidget(self.passives_card)
+
+    def set_items_shown(self, shown: bool) -> None:
+        """E4: on Build › Summary the items have their own tab (Slots: one ring with two lenses, a panel per slot),
+        so the item ring and the picked item's card leave; Damage composition moves up beside Defences."""
+        if shown == self._items_shown:
+            return
+        self._items_shown = shown
+        self._items_card.setVisible(shown)
+        self._detail_card.setVisible(shown)
+        if shown:
+            self._top.removeWidget(self._damage_card)
+            self._bottom.addWidget(self._damage_card, 1)
+        else:
+            self._bottom.removeWidget(self._damage_card)
+            self._top.addWidget(self._damage_card, 1)
+
+    def items_shown(self) -> bool:
+        return self._items_shown
 
     # --- data ----------------------------------------------------------------------------------------------------
 
