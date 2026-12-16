@@ -83,6 +83,16 @@ def _analysis(kind: str):
     return build
 
 
+def _build_slots(kind: str):
+    """Build › Slots & upgrades, after an analysis ("analyzed") or before one ("empty")."""
+    def build(h):
+        _analysis("results" if kind == "analyzed" else "empty")(h)
+        h.window.navigate("build_slots")
+        h.app.processEvents()
+        h.window._upgrades.scroll.verticalScrollBar().setValue(0)
+    return build
+
+
 import time as _time
 
 _GRACE_UNTIL = int(_time.mktime((2026, 10, 10, 12, 0, 0, 0, 0, -1)))
@@ -148,4 +158,6 @@ STATE_REGISTRY = {
     "analyze-stale": _analysis("stale"),
     "analyze-running": _analysis("running"),
     "analyze-error": _analysis("error"),
+    "build-slots-empty": _build_slots("empty"),
+    "build-slots": _build_slots("analyzed"),
 }

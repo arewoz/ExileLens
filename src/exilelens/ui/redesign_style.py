@@ -74,6 +74,15 @@ _TEMPLATE = """
 /* ---------------- content ---------------- */
 @ROOT@ QWidget#contentPane, @ROOT@ QWidget#pageBody, @ROOT@ QWidget#pageColumn, @ROOT@ QStackedWidget { background: @BG@; }
 @ROOT@ QWidget#pageHeader { background: @BG@; border-bottom: 1px solid @HAIRLINE@; }
+@ROOT@ QWidget#pageHeader[tabbed="true"] { border-bottom: 0; }
+@ROOT@ QWidget#pageTabs { background: @BG@; border-bottom: 1px solid @HAIRLINE@; }
+@ROOT@ QPushButton#pageTab {
+    background: transparent; border: 2px solid transparent; border-bottom: 2px solid transparent; border-radius: 0;
+    color: @TEXT_MUTED@; font-size: 14px; font-weight: 500; padding: 8px 2px;
+}
+@ROOT@ QPushButton#pageTab:hover { color: @TEXT@; }
+@ROOT@ QPushButton#pageTab:checked { color: @TEXT@; font-weight: 600; border-bottom: 2px solid @ACCENT@; }
+@ROOT@ QPushButton#pageTab:focus { border: 2px solid @FOCUS@; border-radius: @R4@px; }
 @ROOT@ QLabel#pageTitle { font-size: 20px; font-weight: 600; color: @TEXT@; }
 @ROOT@ QLabel#pageSubtitle { font-size: 13px; color: @TEXT_MUTED@; }
 @ROOT@ QLabel#sectionHeading { font-size: 15px; font-weight: 600; color: @TEXT@; }
