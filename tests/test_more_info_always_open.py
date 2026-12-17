@@ -291,7 +291,7 @@ def test_a_rescore_of_the_same_check_reopens_it_like_a_new_tooltip(widgets) -> N
     assert overlay.width() == overlay._expansion_plan.expanded_width_logical
 
 
-# --- the supporter zone (Settings › Updates › Seamless updates) -------------------------------------------------
+# --- the supporter zone (Settings › Updates › Supporter perks) --------------------------------------------------
 # Owner, after testing the exe: the switch belongs in the Patreon zone with the other supporter perks, not under
 # Overlay. Same gate, same locked look.
 
@@ -404,3 +404,19 @@ def test_a_broken_link_check_keeps_it_locked(settings_page, tmp_path) -> None:
     hooks.register(_Cloud(link))
     zone = make()._patreon_panel
     assert not zone.more_info_allowed() and zone.more_info_always_open.is_locked()
+
+
+def test_the_zone_is_titled_supporter_perks_and_its_description_names_every_perk(settings_page) -> None:
+    from PySide6.QtWidgets import QLabel
+
+    from exilelens.ui.patreon_panel import ZONE_DESCRIPTION, ZONE_TITLE
+
+    _controller, make = settings_page
+    hooks.register(None)
+    zone = make()._patreon_panel
+    labels = [label.text() for label in zone.findChildren(QLabel)]
+    assert ZONE_TITLE == "Supporter perks" and ZONE_TITLE in labels and ZONE_DESCRIPTION in labels
+    assert "Seamless updates" not in labels                          # the old heading is gone
+    for perk in ("download verified updates automatically", "install them when ExileLens closes", "More info"):
+        assert perk in ZONE_DESCRIPTION
+    assert zone.accessibleName() == "Supporter perks, Patreon supporter features"

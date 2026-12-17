@@ -2,7 +2,7 @@
 
 The current update state and its manual actions are always usable by everyone, never tinted, and stay visually
 primary whenever an update is available. One explanatory sentence appears only when it changes what the player
-should understand (the pre-release case). Seamless updates, a Patreon supporter feature, live in their own zone
+should understand (the pre-release case). Seamless updates, a Patreon supporter feature, live in their own zone (Supporter perks)
 (``patreon_panel.PatreonPanel``) directly beneath this panel.
 """
 

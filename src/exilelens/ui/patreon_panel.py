@@ -1,4 +1,4 @@
-"""Settings → Updates › Seamless updates: the canonical home of everything Patreon.
+"""Settings → Updates › Supporter perks: the canonical home of everything Patreon.
 
 One supporter zone holds the supporter switches (the two update switches and "Always open More info"), the link
 state, Link Patreon and Support on Patreon. Patreon is optional and never needed for any ExileLens feature; every non-active state says
@@ -34,8 +34,12 @@ PRIVACY_LINE = (
     "keeps only what it needs to confirm supporter status, separate from usage stats and error reports."
 )
 FREE_LINE = "Manual updates and all core features stay free."
-ZONE_TITLE = "Seamless updates"
-ZONE_DESCRIPTION = "Supporters can download verified updates automatically and install them when ExileLens closes."
+ZONE_TITLE = "Supporter perks"
+# One sentence for the three switches below it, in their order.
+ZONE_DESCRIPTION = (
+    "Supporters can download verified updates automatically, install them when ExileLens closes, and open Item Check "
+    "with More info already expanded."
+)
 SUPPORT_HELP = "Help fund development and get seamless automatic updates."
 LOCKED_TIP = "Needs an active Patreon link."
 AUTO_DOWNLOAD_LABEL = "Automatically download updates"
@@ -129,7 +133,7 @@ class PatreonPanel(QFrame):
         super().__init__(parent)
         self.setObjectName("supporterZone")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setAccessibleName("Seamless updates, a Patreon supporter feature")
+        self.setAccessibleName("Supporter perks, Patreon supporter features")
         self.settings = settings
         self.cloud = cloud if cloud is not None else hooks.get()
         self.link = self.cloud.patreon if self.cloud is not None else None

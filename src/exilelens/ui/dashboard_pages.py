@@ -117,7 +117,7 @@ class SettingsPage(ColumnPage):
     """One scrolling page, in the shipped section order. Settings apply immediately.
 
     Top to bottom: the Path of Building setup card, Hotkey, Item evaluation, Overlay, Updates (the free manual flow,
-    then the Seamless updates supporter zone), Privacy, and the page foot (Reset, with a pointer to
+    then the Supporter perks zone), Privacy, and the page foot (Reset, with a pointer to
     Diagnostics). There is no Advanced section: the folder and build pickers live on the card, logs and reports
     live on Diagnostics.
     """
@@ -186,7 +186,7 @@ class SettingsPage(ColumnPage):
         self.scroll.verticalScrollBar().setValue(self._updates_section.y())
 
     def focus_supporter(self) -> None:
-        """Reveal the Seamless updates supporter zone and put keyboard focus on its first action (the rail's
+        """Reveal the Supporter perks zone and put keyboard focus on its first action (the rail's
         "Support ExileLens"). Nothing external opens here."""
         self._reveal_supporter_zone()
         # The page may only just have been shown, so measure again once the layout has settled.
