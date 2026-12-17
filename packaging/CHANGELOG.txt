@@ -1,6 +1,22 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.0
+-------
+
+- **One Build page:** Analyze Build and Upgrades are one rail entry, Build, with the tabs Summary and Slots & upgrades. Slots & upgrades says what each equipped item gives now next to how much room a better one has. After an analysis, the slot check starts on its own.
+- **Build at a glance:** Summary opens with charts for resistances against the cap, the largest hit per damage type, what moves your build and how your main skill's damage splits.
+- **One Item Check verdict:** the headline, best slot, profiles and badges always agree. Missing resistance is weighed by how much is missing, chaos resistance on its own, and an item is NOT VIABLE when your mana no longer covers 95% of a skill's cost.
+- **Every weapon set:** Item Check compares a weapon in every weapon set; the main set shows at once, the Set I-III tabs fill in and the best set is marked. Tree Tools and the tree overlay name the weapon set, mark weapon-set passives and show a passive's value per set.
+- **Split Personality:** Item Check checks Split Personality sockets and says how many passives a candidate unallocates.
+- **Analyze Build measures weapons:** the weapon slots and the off-hand are measured too.
+- **Path of Building connection:** restart and connection test no longer freeze the window; after a worker crash ExileLens restarts with the last build that loaded; a notice names a different Path of Building version; one copy runs per Windows user.
+- **Item Check errors:** a failed Shift+C read says why, and an overlay you closed stays closed.
+- **Loot filters:** broad Hide rules only where safe, an edited filter file is kept, campaign preview, and the page names the connected build.
+- **Upgrades:** Auto-detect keeps the league you picked; the minimum a listing must beat is reachable.
+- **Updates and support:** a failed update check says why and keeps a downloaded update; Patreon linking shows a code in the app and the browser; a support package may wait at the service for up to 7 days.
+- **Clipboard notice:** it shows once more and says that copied items are checked automatically.
+
 1.1.6
 -------
 

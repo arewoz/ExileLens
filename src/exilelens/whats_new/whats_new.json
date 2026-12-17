@@ -2,6 +2,90 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.0",
+      "released": "2026-12-17",
+      "previous": "1.1.6",
+      "highlights": [
+        {
+          "id": "build-page",
+          "title": "One Build page",
+          "text": "Analyze Build and Upgrades are now one page, Build, with the tabs Summary and Slots & upgrades. After an analysis, the slot check starts on its own.",
+          "introduced": "1.2.0",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "build-at-a-glance",
+          "title": "Build at a glance",
+          "text": "Charts for your resistances, the largest hit per damage type, what moves your build and what each equipped item gives, measured in Path of Building.",
+          "introduced": "1.2.0",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "weapon-sets",
+          "title": "Every weapon set",
+          "text": "Item Check compares a weapon in every weapon set: the main set shows at once, the Set I-III tabs fill in and the best set is marked. The tree shows weapon-set passives.",
+          "introduced": "1.2.0",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "one-item-check-verdict",
+          "title": "One Item Check verdict",
+          "text": "The headline, the best slot, the profiles and the badges now always agree. Missing resistance is weighed by how much is missing.",
+          "introduced": "1.2.0",
+          "priority": 4,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "analyze-build-weapons",
+          "text": "Analyze Build now measures the weapon slots and the off-hand.",
+          "introduced": "1.2.0"
+        },
+        {
+          "id": "split-personality",
+          "text": "Item Check now checks Split Personality sockets and says how many passives a candidate jewel unallocates.",
+          "introduced": "1.2.0"
+        },
+        {
+          "id": "pob-connection-steadier",
+          "text": "Restarting Path of Building no longer freezes the window, and after a worker crash ExileLens restarts with the last build that loaded.",
+          "introduced": "1.2.0"
+        },
+        {
+          "id": "shift-c-errors-shown",
+          "text": "When Shift+C cannot read an item, the overlay says why. An overlay you closed stays closed.",
+          "introduced": "1.2.0"
+        },
+        {
+          "id": "filters-hardening",
+          "text": "Loot filters keep a filter file you edited, apply broad Hide rules only where safe and can preview the campaign.",
+          "introduced": "1.2.0"
+        },
+        {
+          "id": "update-check-reason",
+          "text": "A failed update check says why and keeps an update that was already downloaded.",
+          "introduced": "1.2.0"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.1.6",
       "released": "2026-12-14",
       "previous": "1.1.5",

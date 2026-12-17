@@ -1,4 +1,4 @@
-EXILELENS 1.1.6
+EXILELENS 1.2.0
 =================
 
 Build-aware item analysis for Path of Exile 2.
