@@ -833,6 +833,7 @@ class ExileLensApp:
         self.controller.presentation_invalidated.connect(self._on_presentation_invalidated)
         self.controller.last_result_rescored.connect(self._on_result_rescored)
         self.controller.upgrade_path_updated.connect(self._on_upgrade_path_updated)
+        self.controller.weapon_set_views_ready.connect(self._on_weapon_set_views_ready)
         self.controller.market_evidence_updated.connect(self._on_market_evidence_updated)
         self.controller.tree_overlay_show_requested.connect(self._on_tree_overlay_show)
         self.controller.tree_overlay_calibrate_requested.connect(self._on_tree_overlay_calibrate)
@@ -1175,6 +1176,12 @@ class ExileLensApp:
         self.overlay.update_result_in_place(request_id, result)
         if self.controller:
             self.controller.refresh_pinned_results(result)
+
+    def _on_weapon_set_views_ready(self, request_id: int, views: dict) -> None:
+        """Item Check's other weapon sets arrived: the open overlay fills in its Set tabs (no reopen, no reposition)."""
+        if not self.settings.overlay_enabled or not self.overlay:
+            return
+        self.overlay.update_weapon_set_views(request_id, views)
 
     def _on_market_evidence_updated(self, request_id: int, result: dict) -> None:
         """R5-C: market evidence arrived for the CURRENT Item Check. Re-renders the open overlay in place (no reopen, no reposition, no focus

@@ -14,6 +14,8 @@ MIN_ZOOM = 0.04
 MAX_ZOOM = 8.0
 LABEL_LOD = 1.15
 DOT_LOD = 0.18
+WEAPON_SET_OUTLINE = "#dba748"  # gold, as the Item Check Set tabs and the live overlay's set marks
+_SET_ROMAN = {1: "I", 2: "II", 3: "III"}
 
 
 def _qcolor(hex_color: str, alpha: int = 255) -> QColor:
@@ -140,8 +142,15 @@ class TreeGraphItem(QGraphicsItem):
             outline = QPen(_qcolor("#1a1814"), 1.0)
             if node.allocated:
                 outline = QPen(_qcolor("#f6edd4"), 2.2)
+            if node.weapon_set:
+                # Taken with a weapon set's points: counts only while PoB calculates in that set.
+                outline = QPen(_qcolor(WEAPON_SET_OUTLINE), 2.6)
             painter.setPen(outline)
             painter.drawEllipse(QPointF(node.x, node.y), radius, radius)
+            if node.weapon_set and lod >= 0.45:
+                painter.setFont(QFont("Segoe UI", 7, QFont.Weight.Bold))
+                painter.setPen(_qcolor(WEAPON_SET_OUTLINE))
+                painter.drawText(QPointF(node.x + radius + 2, node.y + radius + 8), _SET_ROMAN.get(node.weapon_set, ""))
 
             if node.frontier and not node.allocated and lod >= 0.3:
                 painter.setBrush(Qt.BrushStyle.NoBrush)

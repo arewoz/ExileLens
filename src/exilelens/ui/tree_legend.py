@@ -36,6 +36,12 @@ class _Swatch(QWidget):
             painter.setBrush(QColor("#e8dcc4"))
             painter.setPen(QColor("#f6edd4"))
             painter.drawEllipse(1, 1, 12, 12)
+        elif self._kind == "weapon_set":
+            from PySide6.QtGui import QPen
+
+            painter.setBrush(QColor("#e8dcc4"))
+            painter.setPen(QPen(QColor("#dba748"), 2.0))
+            painter.drawEllipse(2, 2, 10, 10)
         else:
             painter.drawEllipse(1, 1, 12, 12)
 
@@ -70,5 +76,16 @@ class TreeLegendWidget(QWidget):
         brk = QLabel("Breakpoint")
         brk.setObjectName("compactNote")
         row.addWidget(brk)
+        # Shown only when the build has passives taken with a weapon set's points (set_weapon_sets_visible).
+        self._weapon_set_swatch = _Swatch("#e8dcc4", "weapon_set")
+        self._weapon_set_label = QLabel("Weapon set passive (I / II / III)")
+        self._weapon_set_label.setObjectName("compactNote")
+        row.addWidget(self._weapon_set_swatch)
+        row.addWidget(self._weapon_set_label)
+        self.set_weapon_sets_visible(False)
         row.addStretch(1)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+
+    def set_weapon_sets_visible(self, visible: bool) -> None:
+        self._weapon_set_swatch.setVisible(bool(visible))
+        self._weapon_set_label.setVisible(bool(visible))

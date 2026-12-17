@@ -20,6 +20,7 @@ class BuildPathNode:
     notable: bool
     keystone: bool
     unsupported: bool
+    weapon_set: int = 0  # PoB alloc_mode: 0 shared, 1/2/3 taken with that weapon set's points
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ def _usable_allocated(node: TreeNode) -> BuildPathNode | None:
         notable=node.type is NodeType.NOTABLE,
         keystone=node.type is NodeType.KEYSTONE,
         unsupported=unsupported,
+        weapon_set=node.alloc_mode if node.alloc_mode in (1, 2, 3) else 0,
     )
 
 

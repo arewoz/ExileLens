@@ -93,6 +93,8 @@ class EvaluationController(
     loadouts_changed = Signal(object)
     evaluation_started = Signal(int)
     evaluation_finished = Signal(int, object)
+    #: Item Check's Set tabs filled in: (Item Check request id, complete weapon_set_views).
+    weapon_set_views_ready = Signal(int, object)
     evaluation_error = Signal(int, str)
     # LANG-01: errors that need their own headline instead of "Could not analyze".
     evaluation_titled_error = Signal(int, str, str)
@@ -219,6 +221,7 @@ class EvaluationController(
         self._result_cache = EvaluationResultCache()
         worker = self.lane.worker
         worker.finished_eval.connect(self._on_worker_finished)
+        worker.finished_weapon_sets.connect(self._on_weapon_sets_finished)
         worker.finished_baseline.connect(self._on_baseline_finished)
         worker.finished_prewarm.connect(self._on_prewarm_finished)
         self.lane.thread.start()

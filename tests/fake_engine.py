@@ -245,7 +245,7 @@ class FakeEngine:
     def parse_item(self, item_raw: str) -> dict[str, Any]:
         return self._replay("parse_item")
 
-    def resolve_compatible_slots(self, item_raw: str) -> dict[str, Any]:
+    def resolve_compatible_slots(self, item_raw: str, *, weapon_set: int | None = None) -> dict[str, Any]:
         return self._replay("resolve_compatible_slots")
 
     def evaluate_candidate(
@@ -299,6 +299,10 @@ class FakeEngine:
     def get_weapon_set_context(self) -> dict[str, Any]:
         return self._replay("get_weapon_set_context")
 
+    def weapon_set_view(self, weapon_set: int | None) -> dict[str, Any]:
+        self.calls.append(f"weapon_set_view:{weapon_set}")
+        return self._replay("weapon_set_view")
+
     def evaluate_effect_candidate(
         self, reference: dict[str, Any] | Any, *, weapon_set: int, physical_slot: str, item_raw: str,
         test_fault: str | None = None,
@@ -318,6 +322,7 @@ class FakeEngine:
 
     def evaluate_tree_path(
         self, node_ids: list[int], *, target_id: int | None = None, context: str | None = None,
+        alloc_mode: int | None = None,
     ) -> dict[str, Any]:
         return self._evaluate("evaluate_tree_path", self.evaluate_error)
 

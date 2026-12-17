@@ -104,6 +104,10 @@ class HistoryFeature(QObject):
         last_result = self._items.last_result
         if not last_result:
             return None
+        from exilelens.items.weapon_sets import shown_weapon_set_result
+
+        # Item Check per weapon set: pin the set the overlay shows, not always the main skill's set.
+        last_result = shown_weapon_set_result(last_result)
         entry = self._pin_compare.pin(
             str((last_result.get("raw_input") or {}).get("content_hash") or "item"),
             last_result,

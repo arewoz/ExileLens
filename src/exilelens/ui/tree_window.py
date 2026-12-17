@@ -33,6 +33,7 @@ from exilelens.app.settings import save_settings
 from exilelens.tree.models import HeatmapMetric, RankingMode
 from exilelens.tree.overlay_mode import OverlayMode
 from exilelens.tree.view_model import TreeCoachFilters
+from exilelens.tree.weapon_set_values import weapon_set_mark, weapon_set_pool, weapon_set_value_lines
 from exilelens.ui.styles import TREE_COACH_STYLESHEET
 from exilelens.ui.tree_graphics import TreeCoachView
 from exilelens.ui.tree_legend import TreeLegendWidget
@@ -206,7 +207,12 @@ class TreeWorkspace(QWidget):
         self._progress.setObjectName("analyzingLabel")
         self._btn_cancel = QPushButton("Cancel")
         self._btn_cancel.clicked.connect(lambda: self._note_input("button.clicked") or self.controller.cancel_tree_analysis())
+        # P1: which weapon set the values belong to, and the weapon-set point pool (builds with set passives only).
+        self._weapon_set_caption = QLabel("")
+        self._weapon_set_caption.setObjectName("compactNote")
+        self._weapon_set_caption.setVisible(False)
         status_row.addWidget(self._coverage)
+        status_row.addWidget(self._weapon_set_caption)
         status_row.addWidget(self._progress, 1)
         status_row.addWidget(self._stale)
         status_row.addWidget(self._btn_cancel)
@@ -232,7 +238,20 @@ class TreeWorkspace(QWidget):
         detail_panel = QWidget()
         detail_l = QVBoxLayout(detail_panel)
         detail_l.setContentsMargins(0, 0, 0, 0)
-        detail_l.addWidget(QLabel("Selected Node"))
+        detail_head = QHBoxLayout()
+        detail_head.addWidget(QLabel("Selected Node"))
+        detail_head.addStretch(1)
+        # P3: the selected node's value taken with each weapon set's points, measured in that set.
+        self._btn_weapon_sets = QPushButton("Values per weapon set")
+        self._btn_weapon_sets.setToolTip(
+            "Measure this node as a weapon set point in every weapon set (one PoB calculation per set)."
+        )
+        self._btn_weapon_sets.clicked.connect(
+            lambda: self._note_input("button.clicked") or self._analyze_weapon_sets()
+        )
+        self._btn_weapon_sets.setVisible(False)
+        detail_head.addWidget(self._btn_weapon_sets)
+        detail_l.addLayout(detail_head)
         detail_l.addWidget(self._detail)
         bottom_split = QSplitter(Qt.Orientation.Horizontal)
         bottom_split.addWidget(rec_panel)
@@ -365,7 +384,16 @@ class TreeWorkspace(QWidget):
         cov = self.model.coverage()
         if cov.frontier_total or self.model.snapshot is not None:
             self._coverage.setText(f"Next points {cov.frontier_done} / {cov.frontier_total}")
+        self._refresh_weapon_set_caption()
         self._refresh_tracked_labels()
+
+    def _refresh_weapon_set_caption(self) -> None:
+        caption = self.model.weapon_set_caption()
+        pool = self.model.weapon_set_pool_line()
+        text = "   ".join(part for part in (caption, pool) if part)
+        self._weapon_set_caption.setText(text)
+        self._weapon_set_caption.setVisible(bool(text))
+        self._legend.set_weapon_sets_visible(bool(caption))
 
     def _refresh_tracked_labels(self) -> None:
         baseline = self.controller.resolved_baseline()
@@ -492,6 +520,12 @@ class TreeWorkspace(QWidget):
         save_settings(self.controller.settings)
         self.controller.submit_tree_analysis(scope=scope)
 
+    def _analyze_weapon_sets(self) -> None:
+        node_id = self.view.selected_id
+        if node_id is None:
+            return
+        self.controller.submit_tree_analysis(scope="weapon_sets", node_ids=[int(node_id)])
+
     def _analyze_visible(self) -> None:
         ids = self.view.visible_node_ids()
         self.controller.submit_tree_analysis(scope="visible", node_ids=ids)
@@ -502,7 +536,9 @@ class TreeWorkspace(QWidget):
         stage = str(payload.get("stage") or "")
         done = payload.get("done")
         total = payload.get("total")
-        if stage == "frontier":
+        if stage == "weapon_sets":
+            label = "Measuring the node in every weapon set…"
+        elif stage == "frontier":
             label = "Analyzing next passive points…"
         elif str(payload.get("scope")) == "radius5" or payload.get("max_points") == 5:
             label = "Nearby ≤5"
@@ -516,6 +552,12 @@ class TreeWorkspace(QWidget):
             self._progress.setText(label)
 
     def _on_analysis(self, result: dict[str, Any]) -> None:
+        if result.get("kind") == "tree_weapon_sets":
+            # The controller already stored the rows in the view model.
+            self._progress.setText("")
+            if self.view.selected_id is not None:
+                self._render_detail(self.view.selected_id)
+            return
         if result.get("kind") not in {"tree", "tree_snapshot"} and not result.get("nodes"):
             return
         if result.get("nodes") or result.get("graph") or result.get("kind") == "tree_snapshot":
@@ -624,12 +666,17 @@ class TreeWorkspace(QWidget):
         self._render_detail(None if node_id is None else int(node_id))
 
     def _render_detail(self, node_id: int | None) -> None:
+        self._btn_weapon_sets.setVisible(False)
         if node_id is None:
             self._detail.setPlainText("Select a node")
             return
         detail = self.model.selected_detail(node_id)
         if not detail:
             return
+        pool = weapon_set_pool(self.model.snapshot)
+        self._btn_weapon_sets.setVisible(
+            pool is not None and not detail.get("unsupported") and detail.get("role") != "allocated"
+        )
         if detail.get("unsupported"):
             self._detail.setPlainText(f"{detail['name']}\n\nAnalysis not supported for this node type yet.")
             return
@@ -639,6 +686,11 @@ class TreeWorkspace(QWidget):
             f"Role: {detail['role']}",
             f"Status: {detail['status']}",
         ]
+        if detail.get("weapon_set"):
+            lines.append(f"Weapon set passive: {weapon_set_mark(detail['weapon_set'])} (counts only in that set)")
+        caption = self.model.weapon_set_caption()
+        if caption and detail.get("role") != "allocated":
+            lines.append(caption)
         if self._debug:
             lines.append(f"Node ID: {detail['node_id']}")
         cost = detail.get("cost")
@@ -667,6 +719,7 @@ class TreeWorkspace(QWidget):
             lines.append(f"Confidence: {detail['confidence']}")
         if detail.get("path"):
             lines.append(f"Path: {detail['path']}")
+        lines.extend(weapon_set_value_lines(detail.get("weapon_set_values")))
         session = self.controller.calibration_session
         if session.anchor_a and session.anchor_a.node_id == node_id:
             lines.append("Calibration Anchor A")

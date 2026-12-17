@@ -51,7 +51,7 @@ class EvaluationContextIdentity:
     loadout: str = ""
     item_set: str = ""
     calculation_context: str = "MAP"
-    #: Slice 3: the PoB weapon set (1 or 2) this identity was observed under.
+    #: Slice 3: the PoB weapon set (1, 2 or 3) this identity was observed under.
     #: Folded in so a set-1 observation can never serve a set-2 request.
     weapon_set: int = 1
     #: Active PoB skill-set id. Slice 3 evaluates only the currently active
@@ -110,7 +110,7 @@ def identity_from_state(
         resolved_weapon_set = int(raw_weapon_set)
     except (TypeError, ValueError):
         resolved_weapon_set = 1
-    if resolved_weapon_set not in (1, 2):
+    if resolved_weapon_set not in (1, 2, 3):  # set 3: PoB 0.25+ with "Gain an additional Weapon Set"
         resolved_weapon_set = 1
     if active_skill_set_id is not None:
         resolved_skill_set = str(active_skill_set_id or "")

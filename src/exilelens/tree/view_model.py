@@ -130,6 +130,7 @@ class NodePresentation:
     size_class: str
     visible: bool = True
     pending: bool = False
+    weapon_set: int = 0  # allocated with weapon set 1/2/3's points; 0 = shared or not allocated
 
 
 @dataclass
@@ -238,6 +239,8 @@ class TreeCoachViewModel:
         self.tree_analysis_generation: int = 0
         self.tracking_snapshot: PassiveTreeSnapshot | None = None
         self.tracking_geometry: dict[int, tuple[float, float]] = {}
+        # node id -> per-weapon-set values (tree/weapon_set_values.py), for the baseline they were measured on
+        self.weapon_set_values: dict[int, dict[str, Any]] = {}
 
     def graph_snapshot(self) -> PassiveTreeSnapshot | None:
         return self.tracking_snapshot or self.snapshot
@@ -262,6 +265,7 @@ class TreeCoachViewModel:
             self.evaluations.clear()
             self.analyzed_scopes.clear()
             self.pending_ids.clear()
+            self.weapon_set_values.clear()
             self.stale = False
         self.snapshot = snapshot
         self.geometry = dict(prepared.geometry)
@@ -279,6 +283,7 @@ class TreeCoachViewModel:
         self.evaluations.clear()
         self.analyzed_scopes.clear()
         self.pending_ids.clear()
+        self.weapon_set_values.clear()
         self.stale = False
         self._frontier_ids.clear()
         self._frontier_valid.clear()
@@ -298,6 +303,30 @@ class TreeCoachViewModel:
 
     def mark_stale(self) -> None:
         self.stale = True
+
+    def ingest_weapon_set_values(self, result: dict[str, Any]) -> bool:
+        """Keep one node's per-weapon-set values; False when they belong to another baseline."""
+        if self.snapshot is None:
+            return False
+        baseline = result.get("baseline")
+        if baseline and is_tree_stale(baseline, self.snapshot.baseline):
+            return False
+        try:
+            node_id = int(result["node_id"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        self.weapon_set_values[node_id] = result
+        return True
+
+    def weapon_set_caption(self) -> str:
+        from exilelens.tree.weapon_set_values import tree_set_caption
+
+        return tree_set_caption(self.snapshot)
+
+    def weapon_set_pool_line(self) -> str:
+        from exilelens.tree.weapon_set_values import pool_line
+
+        return pool_line(self.snapshot)
 
     def ingest_analysis(self, result: dict[str, Any], *, scope: str | None = None) -> None:
         if self.snapshot is None:
@@ -506,6 +535,7 @@ class TreeCoachViewModel:
             size_class=_size_class(node.type.value),
             visible=visible,
             pending=pending and not evaluated,
+            weapon_set=node.alloc_mode if node.allocated and node.alloc_mode in (1, 2, 3) else 0,
         )
 
     def _node_visible(self, *, allocated: bool, frontier: bool, evaluated: bool, ntype: str) -> bool:
@@ -665,4 +695,6 @@ class TreeCoachViewModel:
             "unsupported": pres.unsupported,
             "stale": self.stale,
             "path_includes_travel": int(pres.cost or 0) > 1,
+            "weapon_set": pres.weapon_set,
+            "weapon_set_values": self.weapon_set_values.get(int(node_id)),
         }

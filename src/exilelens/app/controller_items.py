@@ -5,6 +5,7 @@ worker result delivery, value profile and manual price.
 
 from __future__ import annotations
 
+from copy import deepcopy
 import logging
 import time
 from dataclasses import replace
@@ -42,7 +43,9 @@ from exilelens.platform.windows.cursor import get_cursor_pos_physical
 from exilelens.app.controller_worker import (
     EvaluationRequest,
     EvaluationTiming,
+    WeaponSetsRequest,
 )
+from exilelens.items.weapon_sets import merge_weapon_set_views
 
 # Same logger name as before the split: log records and filters stay unchanged.
 logger = logging.getLogger("exilelens.app.controller")
@@ -514,6 +517,9 @@ class ItemCheckMixin:
         self.lane.heartbeat_state.note_pending(request_id)
         self._begin_eval_feedback(request_id)
 
+        # An older item's queued Set tabs would only delay this one: its cache entry keeps them pending, so a later
+        # copy of that item measures them again. (One that is already running stops between steps on its own.)
+        self.lane.scheduler.discard_queued_kind("weapon_sets")
         self.lane.scheduler.submit(request)
         active_kind = str(getattr(self.lane.scheduler.active, "kind", "gameplay"))
         if active_kind not in {"gameplay", "baseline"}:
@@ -909,10 +915,64 @@ class ItemCheckMixin:
         self._pob_warm = True
         self._note_successful_item_check()
         self._item_check_lifecycle.advance(request_id, ItemCheckPhase.TERMINAL_PAINT, slot=slot)
+        self._maybe_schedule_weapon_sets(request_id, result)
         self.enrichment.maybe_schedule_upgrade_path(request_id, result, pro)
         self.enrichment.maybe_schedule_build_decomp(request_id, result)
         self.enrichment.maybe_schedule_market_evidence(request_id, result)
         self.analysis.resubmit_interrupted()
+
+    # --- Item Check per weapon set: the Set tabs fill in after the main set's result --------------------------------
+
+    def _maybe_schedule_weapon_sets(self, request_id: int, result: dict[str, Any]) -> None:
+        """The tooltip shows the main set at once; the other weapon sets are measured by one low-priority lane request
+        that yields to a newer Item Check or a build load between steps."""
+        views = result.get("weapon_set_views") or {}
+        if not views.get("pending") or not self.lane.engine:
+            return
+        raw_input = result.get("raw_input") or {}
+        raw_text = str(raw_input.get("raw_text") or "")
+        if not raw_text:
+            return
+        meta = result.get("request_meta") or {}
+        self.lane.scheduler.discard_queued_kind("weapon_sets")
+        self.lane.scheduler.submit(WeaponSetsRequest(
+            request_id=self.lane.next_request_id(),
+            parent_request_id=request_id,
+            content_hash=str(raw_input.get("content_hash") or meta.get("content_hash") or ""),
+            item_raw=raw_text,
+            # Copies: the worker thread reads them while the UI thread keeps working on the result.
+            planned=deepcopy(views),
+            main_snapshot={
+                "slot_comparisons": deepcopy(result.get("slot_comparisons") or []),
+                "build": dict(result.get("build") or {}),
+                "raw_input": {"raw_text": raw_text},
+            },
+            baseline_generation=self._baseline_generation,
+            presentation_generation=int(meta.get("presentation_generation") or 0),
+        ))
+
+    def _on_weapon_sets_finished(self, request_id: int, payload: object, error: Exception | None) -> None:
+        self.lane.scheduler.complete_by_id(request_id)
+        self.lane.sync_pending_request_id()
+        if error is not None or not isinstance(payload, dict):
+            return
+        if payload.get("baseline_generation") != self._baseline_generation:
+            return  # measured on a build that is gone
+        views = payload.get("views") or {}
+        parent = int(payload.get("parent_request_id") or 0)
+        last = self._last_result
+        if last and int((last.get("request_meta") or {}).get("request_id") or 0) == parent:
+            if merge_weapon_set_views(last, views):
+                self.weapon_set_views_ready.emit(parent, last["weapon_set_views"])
+        if views.get("cancelled"):
+            return  # never cached as final: a later copy of the item measures the skipped sets
+        content_hash = str(payload.get("content_hash") or "")
+        if not content_hash:
+            return
+        key = self._evaluation_cache_key(content_hash)
+        cached = self._result_cache.get(key)
+        if cached is not None and merge_weapon_set_views(cached, views):
+            self._result_cache.put(key, cached)
 
     def set_value_profile(self, profile: str) -> dict[str, Any] | None:
         self.settings.value_profile = profile

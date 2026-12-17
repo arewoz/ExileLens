@@ -11,6 +11,7 @@ from exilelens.tree.models import HeatmapBand
 from exilelens.tree.overlay_mode import OverlayMode
 from exilelens.tree.transform import TreeScreenTransform
 from exilelens.tree.view_model import TreeCoachViewModel
+from exilelens.tree.weapon_set_values import tree_set_caption
 
 PATH_FILL = "#7EF0FF"
 NEXT_FILL = "#FFD27A"
@@ -41,6 +42,7 @@ class OverlayMarker:
     name: str = ""
     kind: str = "path"
     size_class: str = "small"
+    weapon_set: int = 0  # 1/2/3: a node taken with that weapon set's points, drawn with a set mark
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -57,6 +59,7 @@ class OverlayMarker:
             "name": self.name,
             "kind": self.kind,
             "size_class": self.size_class,
+            "weapon_set": self.weapon_set,
         }
 
 
@@ -161,6 +164,7 @@ def compose_overlay_frame(
                         name=node.name,
                         kind="path",
                         size_class=size,
+                        weapon_set=node.weapon_set,
                     )
                 )
         if preview:
@@ -244,6 +248,7 @@ def compose_overlay_frame(
                     name=pres.name,
                     kind="heatmap",
                     size_class=pres.size_class,
+                    weapon_set=pres.weapon_set,
                 )
             )
         if nxt:
@@ -267,6 +272,11 @@ def compose_overlay_frame(
         )
     else:
         status = f"{mode.value.replace('_', ' ')} · {inside} visible"
+        caption = tree_set_caption(model.snapshot) if model is not None else ""
+        if caption:
+            status = f"{status} · {caption}"
+    if mode is OverlayMode.BUILD_PATH and any(node.weapon_set for node in path.nodes):
+        status = f"{status} · weapon set passives marked I / II / III"
     dbg = dict(debug or {})
     dbg.update(
         {

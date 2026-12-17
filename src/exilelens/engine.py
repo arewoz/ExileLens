@@ -955,7 +955,10 @@ class Engine:
         *,
         target_id: int | None = None,
         context: str | None = None,
+        alloc_mode: int | None = None,
     ) -> dict[str, Any]:
+        """``alloc_mode``: 0 allocates with shared passive points, 1/2/3 with that weapon set's points (PoB's
+        ``spec.allocMode``); None keeps PoB's current mode. Empty ``node_ids`` lets PoB find the path in that mode."""
         from exilelens.tree.mutations import decorate_tree_evaluation
 
         params: dict[str, Any] = {"node_ids": [int(n) for n in node_ids]}
@@ -963,6 +966,10 @@ class Engine:
             params["target_id"] = int(target_id)
         if context:
             params["context"] = context
+        if alloc_mode is not None:
+            if alloc_mode not in (0, 1, 2, 3):
+                raise ValueError(f"alloc_mode must be 0, 1, 2 or 3, not {alloc_mode!r}")
+            params["alloc_mode"] = int(alloc_mode)
         session = self._session
         if isinstance(session, WorkerSession):
             result = session.request("evaluate_tree_path", params)
@@ -973,8 +980,26 @@ class Engine:
     def parse_item(self, item_raw: str) -> dict[str, Any]:
         return self._call("parse_item", {"item_raw": item_raw})
 
-    def resolve_compatible_slots(self, item_raw: str) -> dict[str, Any]:
-        return self._call("resolve_compatible_slots", {"item_raw": item_raw})
+    def resolve_compatible_slots(self, item_raw: str, *, weapon_set: int | None = None) -> dict[str, Any]:
+        """``weapon_set``: only the weapon slots of that set the item fits, by its physical slots; nothing switches."""
+        params: dict[str, Any] = {"item_raw": item_raw}
+        if weapon_set is not None:
+            params["weapon_set"] = int(weapon_set)
+        return self._call("resolve_compatible_slots", params)
+
+    def weapon_set_view(self, weapon_set: int | None) -> dict[str, Any]:
+        """Item Check's weapon-set tabs: hold PoB in ``weapon_set`` (1, 2 or 3) across requests; ``None`` closes the view.
+
+        Opening a set PoB will not calculate in returns ``status == "UNAVAILABLE"`` with the build untouched. Closing
+        verifies skills, equipment and metrics against the state before the view; a mismatch raises ``RestoreFailed``
+        and forgets the loaded build, so the next request reloads it.
+        """
+        params: dict[str, Any] = {}
+        if weapon_set is not None:
+            if int(weapon_set) not in (1, 2, 3):
+                raise ValueError("weapon_set must be 1, 2 or 3")
+            params["weapon_set"] = int(weapon_set)
+        return self._guard_restore(lambda: self._call("weapon_set_view", params))
 
     def get_metrics(self, context: str | None = None) -> dict[str, Any]:
         session = self._session

@@ -893,24 +893,37 @@ local function parse_item_object(item_raw)
 	return item
 end
 
-local function resolve_compatible_slots_for_item(item)
+-- `weapon_set` (1, 2 or 3; nil = the set PoB calculates with): the weapon slots of that set the item fits, by its
+-- physical slots and without switching anything (Item Check's rows for the other weapon sets). Non-weapon slots are
+-- not part of a weapon set and are left out then.
+local function resolve_compatible_slots_for_item(item, weapon_set)
 	if not STATE.loaded then
 		error({ code = "NO_BUILD_LOADED", message = "load_build must be called first" })
 	end
 	if item.type == "Jewel" then
 		return resolve_compatible_jewel_sockets_for_item(item)
 	end
+	if weapon_set ~= nil then
+		weapon_set = tonumber(weapon_set)
+		if weapon_set ~= 1 and weapon_set ~= 2 and not (weapon_set == 3 and weapon_set_count() >= 3) then
+			error({ code = "CALC_FAILED", message = "weapon_set is not a weapon set of this build",
+				details = { weapon_set = weapon_set, weapon_set_count = weapon_set_count() } })
+		end
+	end
 	local slots = {}
 	local weapon_slots = {}
 	for _, slot_name in ipairs(slot_names()) do
-		if is_evaluable_slot(slot_name) then
+		local is_weapon = slot_name == "Weapon 1" or slot_name == "Weapon 2"
+		if is_evaluable_slot(slot_name) and (weapon_set == nil or is_weapon) then
 			-- Check validity against the slot PoB is ACTUALLY using (see
 			-- `active_weapon_slot`): e.g. PoB's own offhand-vs-twohand check for
 			-- "Weapon 2 Swap" inspects "Weapon 1 Swap"'s selected item, not
 			-- "Weapon 1"'s -- checking the untranslated logical name here would
 			-- validate an offhand candidate against whichever weapon set is
 			-- currently INACTIVE.
-			local valid = build.itemsTab:IsItemValidForSlot(item, active_weapon_slot(slot_name))
+			local physical = (weapon_set ~= nil and is_weapon) and weapon_set_slot_name(slot_name, weapon_set)
+				or active_weapon_slot(slot_name)
+			local valid = build.itemsTab.slots[physical] ~= nil and build.itemsTab:IsItemValidForSlot(item, physical)
 			if valid then
 				slots[#slots + 1] = slot_name
 				if slot_name == "Weapon 1" or slot_name == "Weapon 2" then
@@ -935,6 +948,7 @@ local function resolve_compatible_slots_for_item(item)
 		compatible_slots = slots,
 		weapon_layout = layout,
 		weapon_layout_reason = layout_reason,
+		weapon_set = weapon_set,
 	}
 end
 
@@ -1218,6 +1232,22 @@ local function collect_tree_snapshot()
 		end
 	end
 	local set = active_tree_set()
+	-- Weapon set passive points, as PoB's own progress estimate counts them (Build.lua EstimatePlayerProgress):
+	-- each set has its own pool of `max` points; `used[n]` are the nodes allocated with set n's points.
+	local weapon_sets = nil
+	if spec.CountAllocNodes then
+		local count_ok, _u, _a, _s, _k, set1, set2, set3 = pcall(spec.CountAllocNodes, spec)
+		if count_ok then
+			local output = build.calcsTab and build.calcsTab.mainOutput or {}
+			local extra = tonumber(output.PassivePointsToWeaponSetPoints) or 0
+			weapon_sets = {
+				count = math.max(weapon_set_count(), (tonumber(set3) or 0) > 0 and 3 or 2),
+				calc_weapon_set = weapon_set_number(),
+				points_max = (tonumber(build.maxWeaponSets) or 0) + extra,
+				used = { tonumber(set1) or 0, tonumber(set2) or 0, tonumber(set3) or 0 },
+			}
+		end
+	end
 	return {
 		tree_set = set,
 		class = class_name,
@@ -1233,6 +1263,7 @@ local function collect_tree_snapshot()
 			types = type_counts,
 			support = support_counts,
 			subgraph_count = subgraph_count,
+			weapon_sets = weapon_sets,
 		},
 	}
 end
@@ -3331,6 +3362,76 @@ local function in_weapon_set(target_set, frames, body, restore_items, test_fault
 	return { activated = true, result = result, context = context, restore = verified }
 end
 
+-- Item Check's weapon-set tabs: hold the build in another weapon set ACROSS requests, so the caller can run the
+-- ordinary Item Check there (build info, main skill, baseline, measurement and restore checks all of that set). Unlike
+-- `in_weapon_set` this leaves the switch open: `{weapon_set = N}` opens a view, `{}` closes it and verifies skills,
+-- equipment and metrics against the state before it was opened (RESTORE_FAILED and an unhealthy worker otherwise, so
+-- the caller reloads). A full reload or unload forgets the view. A set PoB will not calculate in is never left open.
+-- A table field, not a local: the main chunk is close to Lua's 200-local limit and M.dispatch to its 60-upvalue one.
+function M.weapon_set_view(params)
+	local function close(view)
+		local restored, restore_err = pcall(function()
+			apply_weapon_set(view.weapon_set)
+			restore_skill_state(view.skills)
+			recalc()
+		end)
+		if not restored then
+			STATE.healthy = false
+			error({ code = "RESTORE_FAILED", message = error_text(restore_err),
+				details = { reason = "WEAPON_SET_VIEW_RESTORE_EXCEPTION" } })
+		end
+		local semantic_error = compare_semantic(view.semantic, semantic_state())
+		local eq_ok, bad_slot = equipment_equal(equipment_snapshot(), view.equipment)
+		local metrics_ok, bad_metric, restored_value, baseline_value = metrics_equal(collect_metrics(), view.metrics)
+		if semantic_error or not eq_ok or not metrics_ok then
+			STATE.healthy = false
+			error({ code = "RESTORE_FAILED", message = "weapon set view did not restore the original calculation",
+				details = {
+					reason = semantic_error or ((not eq_ok) and "RESTORE_EQUIPMENT_MISMATCH") or "CONTEXT_RESTORE_METRICS_MISMATCH",
+					bad_slot = bad_slot, bad_metric = bad_metric,
+					baseline_value = baseline_value, restored_value = restored_value,
+				},
+			})
+		end
+		return { status = "OK", pass = true, weapon_set = weapon_set_number(), fingerprint = M.fingerprint_components() }
+	end
+
+	local view = STATE.weapon_set_view
+	if params.weapon_set == nil then
+		if not view then
+			return { status = "IDLE", weapon_set = weapon_set_number() }
+		end
+		STATE.weapon_set_view = nil
+		return close(view)
+	end
+	if view then
+		error({ code = "CALC_FAILED", message = "a weapon set view is already open",
+			details = { weapon_set = view.target, requested = params.weapon_set } })
+	end
+	local target = check_weapon_set_param(params.weapon_set)
+	local original = {
+		weapon_set = weapon_set_number(),
+		target = target,
+		skills = snapshot_skill_state(),
+		semantic = semantic_state(),
+		metrics = collect_metrics(),
+		equipment = equipment_snapshot(),
+	}
+	if target == original.weapon_set then
+		return { status = "OK", activated = true, opened = false, weapon_set = target, context = weapon_set_context() }
+	end
+	local activated, settles = enter_weapon_set(target, original.weapon_set, original.skills)
+	if not activated then
+		local actual = weapon_set_number()
+		local restore = close(original)
+		return { status = "UNAVAILABLE", reason = "NOT_VALID_IN_CONTEXT", activated = false, opened = false,
+			requested_weapon_set = target, actual_weapon_set = actual, restore = restore, frames = settles }
+	end
+	STATE.weapon_set_view = original
+	return { status = "OK", activated = true, opened = true, weapon_set = weapon_set_number(),
+		context = weapon_set_context(), frames = settles }
+end
+
 local function read_effect_in_weapon_context(reference, target_set, opts)
 	local frames = { context_settle = 0, restore_settle = 0 }
 	local run = in_weapon_set(target_set, frames, function() return read_effect_metrics(reference, opts) end)
@@ -4596,12 +4697,19 @@ local function evaluate_candidate_in_weapon_set(params, target_set)
 	return result
 end
 
+-- `params.alloc_mode` (0 = shared points, 1/2/3 = that weapon set's points): allocate the path as PoB does with that
+-- allocation mode selected, so a weapon-set node only counts when PoB calculates in that set. Restored with the tree.
 local function evaluate_tree_path(params)
 	local spec = build.spec
 	local target_id = tonumber(params.target_id or (params.node_ids and params.node_ids[#params.node_ids]))
 	local provided = params.node_ids
 	local status = "VALID"
 	local path_ids = {}
+	local original_alloc_mode = spec.allocMode or 0
+	local alloc_mode = tonumber(params.alloc_mode) or original_alloc_mode
+	if alloc_mode ~= 0 and alloc_mode ~= 1 and alloc_mode ~= 2 and alloc_mode ~= 3 then
+		error({ code = "CALC_FAILED", message = "alloc_mode must be 0, 1, 2 or 3", details = { alloc_mode = params.alloc_mode } })
+	end
 	local undo = spec:CreateUndoState()
 	-- Tree nodes can grant skills ("Tree:<node>" groups) just like items do.
 	local skill_snapshot = snapshot_skill_state()
@@ -4612,6 +4720,7 @@ local function evaluate_tree_path(params)
 	local candidate_fp = nil
 
 	local function restore()
+		spec.allocMode = original_alloc_mode
 		spec:RestoreUndoState(undo)
 		restore_skill_state(skill_snapshot)
 		recalc()
@@ -4656,7 +4765,7 @@ local function evaluate_tree_path(params)
 			end
 			path_nodes = converted
 		else
-			path_nodes = spec:GetAllocationPath(target, spec.allocMode or 0) or target.path
+			path_nodes = spec:GetAllocationPath(target, alloc_mode) or (alloc_mode == 0 and target.path or nil)
 		end
 		if not path_nodes or #path_nodes == 0 then
 			status = "UNREACHABLE"
@@ -4675,7 +4784,9 @@ local function evaluate_tree_path(params)
 			target.path = path_nodes
 		end
 		mutated = true
+		spec.allocMode = alloc_mode
 		spec:AllocNode(target, path_nodes)
+		spec.allocMode = original_alloc_mode
 		recalc()
 		candidate_metrics = collect_metrics()
 		candidate_fp = M.fingerprint_components()
@@ -4891,6 +5002,7 @@ function M.dispatch(req)
 
 	if method == "unload_build" then
 		STATE.pending = nil
+		STATE.weapon_set_view = nil
 		STATE.loaded = false
 		STATE.build_path = nil
 		STATE.revision = nil
@@ -4941,6 +5053,7 @@ function M.dispatch(req)
 		end
 		STATE.loaded = true
 		STATE.healthy = true
+		STATE.weapon_set_view = nil
 		STATE.build_path = path
 		STATE.revision = requested_revision
 		STATE.active_loadout = active_loadout_name()
@@ -5054,6 +5167,10 @@ function M.dispatch(req)
 
 	if method == "evaluate_effect_candidate" then
 		return evaluate_effect_candidate_in_context(params)
+	end
+
+	if method == "weapon_set_view" then
+		return M.weapon_set_view(params)
 	end
 
 	if method == "get_weapon_set_context" then
@@ -5179,12 +5296,13 @@ function M.dispatch(req)
 			error({ code = "ITEM_PARSE_FAILED", message = "item_raw is required" })
 		end
 		local item = parse_item_object(item_raw)
-		local resolution = resolve_compatible_slots_for_item(item)
+		local resolution = resolve_compatible_slots_for_item(item, params.weapon_set)
 		return {
 			item = item_summary(item),
 			compatible_slots = resolution.compatible_slots,
 			weapon_layout = resolution.weapon_layout,
 			weapon_layout_reason = resolution.weapon_layout_reason,
+			weapon_set = resolution.weapon_set,
 			allocated_jewel_socket_count = resolution.allocated_jewel_socket_count,
 			excluded_connectivity_risky_socket_count = resolution.excluded_connectivity_risky_socket_count,
 		}

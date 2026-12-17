@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 OUTER_STROKE = QColor(8, 10, 16, 255)
 INNER_PATH = QColor(126, 240, 255, 255)
+WEAPON_SET_MARK = QColor(219, 167, 72, 255)  # gold, as the Item Check Set tabs
 TEST_YELLOW = QColor(255, 220, 40, 255)
 TEST_TEXT = QColor(255, 255, 255, 255)
 
@@ -199,6 +200,13 @@ class LiveTreeOverlayWindow(QWidget):
         if marker.kind.startswith("anchor"):
             label = "A" if marker.kind.endswith("a") else "B"
             self._paint_outlined_text(painter, origin.x() + int(radius) + 4, origin.y() - 4, label, inner)
+        elif marker.weapon_set in (1, 2, 3):
+            # A passive taken with a weapon set's points: the player allocates it with that set selected.
+            mark = {1: "I", 2: "II", 3: "III"}[marker.weapon_set]
+            self._paint_outlined_text(
+                painter, origin.x() + int(radius) + 3, origin.y() - int(radius) + 2, mark, self._alpha(WEAPON_SET_MARK),
+                point=10,
+            )
 
     def _draw_star(self, painter: QPainter, origin: QPoint, size: float, outer: QColor, inner: QColor) -> None:
         from math import cos, pi, sin

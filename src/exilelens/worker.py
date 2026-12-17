@@ -514,8 +514,11 @@ class WorkerSession:
     def parse_item(self, item_raw: str) -> dict[str, Any]:
         return self.request("parse_item", {"item_raw": item_raw})
 
-    def resolve_compatible_slots(self, item_raw: str) -> dict[str, Any]:
-        return self.request("resolve_compatible_slots", {"item_raw": item_raw})
+    def resolve_compatible_slots(self, item_raw: str, *, weapon_set: int | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {"item_raw": item_raw}
+        if weapon_set is not None:
+            params["weapon_set"] = int(weapon_set)
+        return self.request("resolve_compatible_slots", params)
 
     def shutdown(self) -> None:
         try:
