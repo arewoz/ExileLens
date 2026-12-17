@@ -541,7 +541,7 @@ def test_locked_switch_and_zone_controls_have_accessible_names(harness) -> None:
     zone = harness.window._settings_page._patreon_panel
     assert zone.auto_download.accessibleName() == "Automatically download updates"
     assert zone.install_on_exit.accessibleName() == "Install when ExileLens closes"
-    assert zone.accessibleName().startswith("Seamless updates")
+    assert zone.accessibleName().startswith("Supporter perks")
     assert zone.state_label.text()                                   # state always carries a word
 
 

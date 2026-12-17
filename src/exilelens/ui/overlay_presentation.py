@@ -592,6 +592,11 @@ class ItemOverlayPanel(QWidget):
         return self._detail_expanded
 
     @property
+    def more_info_offered(self) -> bool:
+        """The More info control is part of this result (it has sections and the compact footer is shown)."""
+        return not self._more_info.isHidden()
+
+    @property
     def drawer_layout_mode(self) -> str:
         return self._drawer_mode
 
