@@ -15,6 +15,7 @@ EXILELENS CHANGELOG
 - **Loot filters:** broad Hide rules only where safe, an edited filter file is kept, campaign preview, and the page names the connected build.
 - **Upgrades:** Auto-detect keeps the league you picked; the minimum a listing must beat is reachable.
 - **Updates and support:** a failed update check says why and keeps a downloaded update; Patreon linking shows a code in the app and the browser; a support package may wait at the service for up to 7 days.
+- **Supporter perks:** Patreon supporters can have Item Check open with More info expanded (Settings > Updates > Supporter perks).
 - **Clipboard notice:** it shows once more and says that copied items are checked automatically.
 
 1.1.6

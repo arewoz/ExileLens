@@ -66,8 +66,8 @@
           "introduced": "1.2.0"
         },
         {
-          "id": "update-check-reason",
-          "text": "A failed update check says why and keeps an update that was already downloaded.",
+          "id": "supporter-more-info",
+          "text": "Patreon supporters can have Item Check open with More info expanded: Settings, Updates, Supporter perks.",
           "introduced": "1.2.0"
         }
       ],

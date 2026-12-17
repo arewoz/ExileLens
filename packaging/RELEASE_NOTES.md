@@ -15,6 +15,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 - **Loot filters.** Broad Hide rules only apply where they are safe, a filter file you edited is not overwritten, the campaign can be previewed, and the filter page names the connected build.
 - **Upgrades.** Auto-detect no longer replaces the league you picked, and the minimum a listing must beat is one a real item can reach.
 - **Updates and support.** A failed update check says why and keeps an update that was already downloaded. Patreon linking shows the same code in the app and in the browser. A support package may wait at the service for up to 7 days when many arrive on one day; the app says so.
+- **Supporter perks.** Patreon supporters can have every Item Check open with More info already expanded. Turn it on under Settings, Updates, **Supporter perks**, next to the seamless update switches.
 - **The clipboard notice shows once more.** It now says that items you copy are checked automatically.
 
 Everything from 1.1.6 is included: Path of Building 0.26.0 and the 1.0 bases in loot filters. From 1.1.5: Copy Item on the in-game market or the trade site opens Item Check again, and Item Check names a non-English game client. From 1.1.4: loot filters that load in Path of Exile 2 1.0 again. From 1.1.3: the Path of Exile 2 1.0 passive tree and no false NOT VIABLE for item-granted skills.
