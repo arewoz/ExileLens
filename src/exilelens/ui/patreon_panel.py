@@ -1,7 +1,7 @@
 """Settings → Updates › Seamless updates: the canonical home of everything Patreon.
 
-One supporter zone holds the two supporter switches, the link state, Link Patreon and
-Support on Patreon. Patreon is optional and never needed for any ExileLens feature; every non-active state says
+One supporter zone holds the supporter switches (the two update switches and "Always open More info"), the link
+state, Link Patreon and Support on Patreon. Patreon is optional and never needed for any ExileLens feature; every non-active state says
 that manual updates still work. The panel never shows a Patreon name, email, avatar or tier because the app never
 receives one.
 
@@ -40,6 +40,8 @@ SUPPORT_HELP = "Help fund development and get seamless automatic updates."
 LOCKED_TIP = "Needs an active Patreon link."
 AUTO_DOWNLOAD_LABEL = "Automatically download updates"
 INSTALL_ON_EXIT_LABEL = "Install when ExileLens closes"
+MORE_INFO_ALWAYS_OPEN_LABEL = "Always open More info"
+MORE_INFO_ALWAYS_OPEN_HELPER = "Item Check opens with the details pane already expanded."
 
 
 def describe_view(view: PatreonView, *, available: bool) -> str:
@@ -164,16 +166,20 @@ class PatreonPanel(QFrame):
         description.setContentsMargins(42, 2, 16, 8)   # aligned to the title, past the mark
         layout.addWidget(description)
 
-        # --- the two supporter switches ----------------------------------------------------------------------
+        # --- the supporter switches --------------------------------------------------------------------------
         self.auto_download = ThemedSwitch(AUTO_DOWNLOAD_LABEL)
         self.install_on_exit = ThemedSwitch(INSTALL_ON_EXIT_LABEL)
+        self.more_info_always_open = ThemedSwitch(MORE_INFO_ALWAYS_OPEN_LABEL)
         self.seamless_host = SettingsGroup()
         self._auto_row = SettingsRow(AUTO_DOWNLOAD_LABEL, h_pad=16)
         self._auto_row.add_control(self.auto_download)
         self._exit_row = SettingsRow(INSTALL_ON_EXIT_LABEL, "ExileLens never restarts by itself.", h_pad=16)
         self._exit_row.add_control(self.install_on_exit)
+        self._more_info_row = SettingsRow(MORE_INFO_ALWAYS_OPEN_LABEL, MORE_INFO_ALWAYS_OPEN_HELPER, h_pad=16)
+        self._more_info_row.add_control(self.more_info_always_open)
         self.seamless_host.add_row(self._auto_row)
         self.seamless_host.add_row(self._exit_row)
+        self.seamless_host.add_row(self._more_info_row)
         layout.addWidget(self.seamless_host)
 
         # --- footer: one sentence, then the actions that apply to the state ---------------------------------
@@ -207,6 +213,7 @@ class PatreonPanel(QFrame):
         self.disconnect_button.clicked.connect(self._disconnect)
         self.auto_download.toggled.connect(self._toggle_auto_download)
         self.install_on_exit.toggled.connect(self._toggle_install_on_exit)
+        self.more_info_always_open.toggled.connect(self._toggle_more_info_always_open)
         self._bridge = _Bridge(self)
         self._bridge.changed.connect(lambda _view: self.render())
         if self.link is not None:
@@ -219,6 +226,15 @@ class PatreonPanel(QFrame):
 
     def available(self) -> bool:
         return self.link is not None and self.link.available()
+
+    def more_info_allowed(self) -> bool:
+        """The overlay's gate for "Always open More info": a verified supporter lease, valid now. Fails closed."""
+        if self.link is None:
+            return False
+        try:
+            return bool(self.link.supporter_allowed())
+        except Exception:  # noqa: BLE001
+            return False
 
     def current_state(self) -> str:
         view = self.link.view() if self.link is not None else PatreonView(PatreonState.NOT_CONNECTED)
@@ -268,6 +284,16 @@ class PatreonPanel(QFrame):
             box.setToolTip("" if supporter else LOCKED_TIP)
         self._auto_row.set_disabled_look(not supporter)
         self._exit_row.set_disabled_look(not supporter)
+        # "Always open More info" has no capability of its own: any supporter lease unlocks it (the gate the overlay
+        # asks on every Item Check), so a lease with only automatic_pob_sync unlocks it while the update switches stay
+        # locked. The stored choice is kept while locked.
+        perk = self.more_info_allowed()
+        with QSignalBlocker(self.more_info_always_open):
+            self.more_info_always_open.setChecked(bool(getattr(self.settings, "overlay_more_info_always_open", False)) and perk)
+        self.more_info_always_open.setEnabled(perk)
+        self.more_info_always_open.set_locked(not perk)
+        self.more_info_always_open.setToolTip("" if perk else LOCKED_TIP)
+        self._more_info_row.set_disabled_look(not perk)
         self.footer.reflow()
         self.view_rendered.emit(state.value)
 
@@ -309,4 +335,8 @@ class PatreonPanel(QFrame):
 
     def _toggle_install_on_exit(self, on: bool) -> None:
         self.settings.updates_install_on_exit = bool(on)
+        save_settings(self.settings)
+
+    def _toggle_more_info_always_open(self, on: bool) -> None:
+        self.settings.overlay_more_info_always_open = bool(on)
         save_settings(self.settings)

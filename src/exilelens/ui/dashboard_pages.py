@@ -106,9 +106,6 @@ PASSIVE_CAPTURE_HELPER = (
     "it changes, from any program, and checks it if it is a Path of Exile 2 item."
 )
 INPUT_NOTICE_BUTTON = "What ExileLens reads"
-MORE_INFO_ALWAYS_OPEN_LABEL = "Always open More info — Supporter"
-MORE_INFO_ALWAYS_OPEN_HELPER = "Item Check opens with the details pane already expanded."
-MORE_INFO_ALWAYS_OPEN_LOCKED = "For Patreon supporters: link Patreon under Updates."
 
 MARKET_PRICES_COPY = (
     "Market prices sends the item's searchable properties and your selected league to the market provider to find comparable "
@@ -168,11 +165,8 @@ class SettingsPage(ColumnPage):
         if finished is not None:
             finished.connect(self._on_build_load_finished)
         controller.build_sync.changed.connect(self._refresh_build_sync)
-        # Every Patreon render (link, unlink, lease refresh, the 60 s tick) re-checks the supporter lock.
-        self._patreon_panel.view_rendered.connect(lambda _state: self._refresh_more_info_lock())
         self.refresh_setup_status()
         self._refresh_build_sync()
-        self._refresh_more_info_lock()
 
     # --- page API ---------------------------------------------------------------------
 
@@ -268,10 +262,6 @@ class SettingsPage(ColumnPage):
         self._show_hints = ThemedSwitch("Show hotkey hints")
         self._show_hints.setChecked(bool(settings.show_hotkey_hints))
         self._show_hints.toggled.connect(self._on_show_hints_changed)
-
-        # Supporter perk: shown to everyone, usable only with a supporter lease (locked otherwise).
-        self._more_info_always_open = ThemedSwitch(MORE_INFO_ALWAYS_OPEN_LABEL)
-        self._more_info_always_open.toggled.connect(self._on_more_info_always_open_changed)
 
         self._ignore_socketed_mods = ThemedSwitch("Ignore socketed Runes")
         self._ignore_socketed_mods.setToolTip(
@@ -522,9 +512,6 @@ class SettingsPage(ColumnPage):
         row = SettingsRow("Show hotkey hints")
         row.add_control(self._show_hints)
         section.add_row(row)
-        self._more_info_row = SettingsRow(MORE_INFO_ALWAYS_OPEN_LABEL, MORE_INFO_ALWAYS_OPEN_HELPER)
-        self._more_info_row.add_control(self._more_info_always_open)
-        section.add_row(self._more_info_row)
         return section
 
     def _build_hotkey_section(self):
@@ -925,7 +912,6 @@ class SettingsPage(ColumnPage):
         privacy_panel = getattr(self, "_privacy_panel", None)
         if privacy_panel is not None:
             privacy_panel.refresh()
-        self._refresh_more_info_lock()
         BuildCache().clear_active()
         self._set_pob_path(self.settings.pob_path)
         self._set_build_path("")
@@ -1016,38 +1002,6 @@ class SettingsPage(ColumnPage):
         self.settings.show_hotkey_hints = bool(enabled)
         if enabled:
             self.settings.hotkey_hints_dismissed = False
-        save_settings(self.settings)
-
-    def _more_info_supporter(self) -> bool:
-        """The same gate the overlay asks: a verified supporter lease, valid now. Fails closed."""
-        from exilelens.cloud import hooks as cloud_hooks
-
-        cloud = cloud_hooks.get()
-        if cloud is None:
-            return False
-        try:
-            return bool(cloud.patreon.supporter_allowed())
-        except Exception:  # noqa: BLE001
-            return False
-
-    def _refresh_more_info_lock(self) -> None:
-        """Supporter: a normal switch showing the stored choice. Otherwise visibly locked (dashed, off) with the
-        short Patreon note; the stored choice is kept for when the lease is back."""
-        from exilelens.ui.patreon_panel import LOCKED_TIP
-
-        supporter = self._more_info_supporter()
-        switch = self._more_info_always_open
-        with QSignalBlocker(switch):
-            switch.setChecked(bool(self.settings.overlay_more_info_always_open) and supporter)
-        switch.setEnabled(supporter)
-        switch.set_locked(not supporter)
-        switch.setToolTip("" if supporter else LOCKED_TIP)
-        helper = MORE_INFO_ALWAYS_OPEN_HELPER if supporter else f"{MORE_INFO_ALWAYS_OPEN_HELPER} {MORE_INFO_ALWAYS_OPEN_LOCKED}"
-        self._more_info_row.set_helper(helper)
-        self._more_info_row.set_disabled_look(not supporter)
-
-    def _on_more_info_always_open_changed(self, enabled: bool) -> None:
-        self.settings.overlay_more_info_always_open = bool(enabled)
         save_settings(self.settings)
 
     def _on_ignore_socketed_mods_changed(self, enabled: bool) -> None:

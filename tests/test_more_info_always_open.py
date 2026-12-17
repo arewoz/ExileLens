@@ -1,4 +1,4 @@
-"""Supporter perk "Always open More info": the gate, the expanded start, and its Settings row.
+"""Supporter perk "Always open More info": the gate, the expanded start, and its switch in the supporter zone.
 
 Owner decision 2026-12-17: the perk needs no capability of its own. Any verified lease that grants at least one
 known capability unlocks it (the same supporter who has Seamless updates); a linked account without a paid tier
@@ -291,7 +291,9 @@ def test_a_rescore_of_the_same_check_reopens_it_like_a_new_tooltip(widgets) -> N
     assert overlay.width() == overlay._expansion_plan.expanded_width_logical
 
 
-# --- the Settings row ---------------------------------------------------------------------------------------------
+# --- the supporter zone (Settings › Updates › Seamless updates) -------------------------------------------------
+# Owner, after testing the exe: the switch belongs in the Patreon zone with the other supporter perks, not under
+# Overlay. Same gate, same locked look.
 
 
 class _Cloud:
@@ -324,40 +326,81 @@ def settings_page(controller_and_engine):  # noqa: F811 (the imported fixture)
         hooks.register(saved)
 
 
-def test_without_a_supporter_lease_the_row_is_shown_locked_with_the_patreon_note(settings_page) -> None:
-    from exilelens.ui.dashboard_pages import MORE_INFO_ALWAYS_OPEN_LOCKED
+def _switch_names(widget) -> list[str]:
+    from exilelens.ui.dashboard_widgets import ThemedSwitch
 
+    return [switch.accessibleName() for switch in widget.findChildren(ThemedSwitch)]
+
+
+def test_the_switch_lives_in_the_supporter_zone_after_the_update_switches(settings_page) -> None:
+    from exilelens.ui.dashboard_widgets import SettingsSection
+
+    _controller, make = settings_page
+    hooks.register(None)
+    page = make()
+    zone = page._patreon_panel
+    switch = zone.more_info_always_open
+    assert zone.isAncestorOf(switch) and zone.isAncestorOf(zone._more_info_row)
+    assert _switch_names(zone) == ["Automatically download updates", "Install when ExileLens closes", "Always open More info"]
+    overlay = next(section for section in page.findChildren(SettingsSection) if section.title() == "Overlay")
+    assert not any("More info" in name for name in _switch_names(overlay))
+    assert not hasattr(page, "_more_info_always_open")
+    assert zone._more_info_row.label.text() == "Always open More info"
+    assert zone._more_info_row.helper.text() == "Item Check opens with the details pane already expanded."
+
+
+def test_without_a_supporter_lease_it_is_locked_like_the_other_supporter_switches(settings_page) -> None:
     controller, make = settings_page
     hooks.register(None)
     controller.settings.overlay_more_info_always_open = True    # a lapsed supporter's stored choice
     page = make()
-    switch = page._more_info_always_open
-    assert not page._more_info_row.isHidden()
-    assert page._more_info_row.label.text() == "Always open More info — Supporter"
-    assert switch.is_locked() and not switch.isEnabled() and not switch.isChecked()
-    assert switch.toolTip() == "Needs an active Patreon link."
-    assert MORE_INFO_ALWAYS_OPEN_LOCKED in page._more_info_row.helper.text()
-    assert "Patreon supporters" in page._more_info_row.helper.text()
+    zone = page._patreon_panel
+    for switch in (zone.auto_download, zone.install_on_exit, zone.more_info_always_open):
+        assert switch.is_locked() and not switch.isEnabled() and not switch.isChecked()
+        assert switch.toolTip() == "Needs an active Patreon link."
+    assert zone._more_info_row.property("disabledRow") is True
+    assert "Manual updates still work." in zone.status.text()      # the zone's one reason line covers all three
     assert controller.settings.overlay_more_info_always_open is True  # kept for when the lease is back
 
 
 def test_a_supporter_can_turn_it_on_and_the_choice_is_saved(settings_page, tmp_path, _trust) -> None:
-    from exilelens.ui.dashboard_pages import MORE_INFO_ALWAYS_OPEN_LOCKED
-
     controller, make = settings_page
     link = _link(tmp_path)
     link.store.save_lease(sign(make_lease()))
     hooks.register(_Cloud(link))
     page = make()
-    switch = page._more_info_always_open
+    zone = page._patreon_panel
+    switch = zone.more_info_always_open
     assert switch.isEnabled() and not switch.is_locked() and not switch.isChecked()
-    assert MORE_INFO_ALWAYS_OPEN_LOCKED not in page._more_info_row.helper.text()
+    assert zone._more_info_row.property("disabledRow") is not True
     switch.setChecked(True)
     assert controller.settings.overlay_more_info_always_open is True
     assert load_settings().overlay_more_info_always_open is True
 
     link.store.save_lease(sign(make_lease(caps=())))              # membership lapsed: locked at the next render
-    page._patreon_panel.render()
+    zone.render()
     assert switch.is_locked() and not switch.isChecked()
     assert controller.settings.overlay_more_info_always_open is True
 
+
+def test_any_supporter_capability_unlocks_it_even_where_the_update_switches_stay_locked(settings_page, tmp_path, _trust) -> None:
+    _controller, make = settings_page
+    link = _link(tmp_path)
+    link.store.save_lease(sign(make_lease(caps=(entitlement.CAP_AUTOMATIC_POB_SYNC,))))
+    hooks.register(_Cloud(link))
+    zone = make()._patreon_panel
+    assert zone.more_info_always_open.isEnabled() and not zone.more_info_always_open.is_locked()
+    assert zone.auto_download.is_locked() and zone.install_on_exit.is_locked()
+
+
+def test_a_broken_link_check_keeps_it_locked(settings_page, tmp_path) -> None:
+    _controller, make = settings_page
+    link = _link(tmp_path)
+
+    def broken(now=None) -> bool:
+        raise OSError("lease file unreadable")
+
+    link.supporter_allowed = broken  # type: ignore[method-assign]
+    hooks.register(_Cloud(link))
+    zone = make()._patreon_panel
+    assert not zone.more_info_allowed() and zone.more_info_always_open.is_locked()

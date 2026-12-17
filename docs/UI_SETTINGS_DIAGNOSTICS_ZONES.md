@@ -40,8 +40,9 @@ foot (**Reset configuration** and a pointer to Diagnostics).
   check reports a problem. Only one button on the page is primary: Reconnect, Change folder (PoB not found), Choose
   build / Change build (build missing or failed) or Reload (build stale), in that order of precedence.
 * **Updates.** The free manual row (`UpdatesPanel`) is never tinted. Directly beneath it, `PatreonPanel` is the
-  **supporter zone**: header (the Patreon mark once, "Seamless updates", state word), one description, the two
-  supporter switches, and a footer with one sentence and the actions for the state. The old "Support ExileLens" section
+  **supporter zone**: header (the Patreon mark once, "Seamless updates", state word), one description, the
+  supporter switches (the two update switches, then "Always open More info", which any supporter lease unlocks), and a
+  footer with one sentence and the actions for the state. The old "Support ExileLens" section
   is merged into it; "Manual updates and all core features stay free." sits under the zone, outside it. Unlinked or
   ineligible switches are disabled and **locked** (dashed track, no fill, tooltip "Needs an active Patreon link."); the
   reason is said once, in the footer. *Link Patreon* links; *Support on Patreon* opens the Patreon page.

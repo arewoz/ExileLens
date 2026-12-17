@@ -172,8 +172,6 @@ STATE_REGISTRY = {
     "settings-patreon-reconnect": _settings("Updates", patreon=("reconnect_required",)),
     "settings-patreon-unavailable": _settings("Updates", patreon=("service_unavailable",)),
     "settings-supporter": _settings("__supporter__"),
-    "settings-overlay": _settings("Overlay"),
-    "settings-overlay-supporter": _settings("Overlay", patreon=("active",)),
     "settings-supporter-unavailable": _settings("__supporter__", linking=False),
     "settings-updates-top": _settings("Updates", update=("ahead", _OLDER)),
     "settings-supporter-active": _settings("__supporter__", update=("ahead", _OLDER), patreon=("active",)),
