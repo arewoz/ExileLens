@@ -136,6 +136,9 @@ class PobLane:
         if kind == "build_decomp":
             self.worker.build_decomp.emit(request)
             return
+        if kind == "weapon_sets":
+            self.worker.weapon_sets.emit(request)
+            return
         if kind == "upgrade_search":
             self.worker.upgrade_search.emit(request)
             return

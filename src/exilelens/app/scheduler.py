@@ -8,6 +8,8 @@ T = TypeVar("T")
 KIND_PRIORITY = {
     "gameplay": 100,
     "price_check": 90,
+    # Item Check's other weapon sets: the tooltip on screen waits for them, so they come before background work.
+    "weapon_sets": 85,
     "baseline": 95,
     "tree_node": 80,
     "tree_visible": 70,
@@ -152,6 +154,14 @@ class BoundedEvaluationScheduler(Generic[T]):
                 dropped += 1
             else:
                 kept.append(item)
+        self._queue = kept
+        self.metrics.cancelled_queued += dropped
+        return dropped
+
+    def discard_queued_kind(self, kind: str) -> int:
+        """Drop queued requests of one kind (never the active one, which yields on its own)."""
+        kept = [item for item in self._queue if request_kind(item) != kind]
+        dropped = len(self._queue) - len(kept)
         self._queue = kept
         self.metrics.cancelled_queued += dropped
         return dropped

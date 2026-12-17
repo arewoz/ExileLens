@@ -503,6 +503,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # Analyze Build weapon rows (stage 2): weapon-local probes, weapon-set restore, Item Check agreement; its one
         # Item Check call only cross-checks the probe direction, so it adds no verdict/coverage case.
         "tests/integration/test_analyze_weapon_stage2_real_pob.py": "Analyze Build weapon analysis contract, not a ratchet case",
+        # Item Check Set tabs and Tree Tools per-weapon-set values: the weapon-set view restores the build exactly and
+        # the other sets are measured with the ordinary Item Check; it adds no verdict/coverage case of its own.
+        "tests/integration/test_item_check_weapon_sets_real_pob.py": "Item Check weapon-set view contract, not a ratchet case",
         # Analyze Build charts: the hit split and max hit PoB reports for the charts; no verdict/coverage case.
         "tests/integration/test_analysis_charts_real_pob.py": "Analyze Build chart inputs contract, not a ratchet case",
         # PoE2 1.0 readiness P4: checks that an unparsed mod line is counted and disclosed; no verdict/coverage case.

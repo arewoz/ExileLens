@@ -14,6 +14,7 @@ from exilelens.items.presentation import (
     build_presentation,
 )
 from exilelens.items.presentation import has_passive_detail_drawer
+from exilelens.items.weapon_sets import merge_weapon_set_views, weapon_set_hint, weapon_set_result
 from exilelens.ui.overlay_aux_companion import AuxEdgeCompanion
 from exilelens.ui.overlay_aux_policy import (
     apply_aux_companion_policy,
@@ -111,6 +112,10 @@ class OverlayWindow(QWidget):
         self._panel.hint_dismissed.connect(self._on_hint_dismissed)
         self._panel.close_clicked.connect(self.dismiss)
         self._panel.search_results_clicked.connect(self.open_upgrade_results.emit)
+        self._panel.weapon_set_selected.connect(self._on_weapon_set_selected)
+        # Item Check per weapon set: the delivered result (all sets) and the set whose Item Check is shown.
+        self._weapon_set_result: dict[str, Any] | None = None
+        self._weapon_set_shown: int | None = None
         # WindowShortcut only: ApplicationShortcut steals P/Esc from other ExileLens
         # widgets, and neither fires while Path of Exile is the foreground app.
         self._esc_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
@@ -481,8 +486,10 @@ class OverlayWindow(QWidget):
         self._price_check_panel.hide()
         self._panel.show()
         self._panel.reset_detail_drawer()
-        presentation = self._resolve_presentation(result, meta)
-        self._render_presentation(presentation, result=result)
+        shown = self._show_weapon_set(result, keep_selection=False)
+        presentation = self._resolve_presentation(shown, meta)
+        self._render_presentation(presentation, result=shown)
+        self._sync_weapon_set_tabs()
         self._sync_hotkey_hint()
         if self._geometry_transient or self._expansion_plan is None or self._geometry_request_id != request_id:
             self._geometry_transient = False
@@ -508,9 +515,65 @@ class OverlayWindow(QWidget):
         meta = result.get("request_meta") or {}
         if meta.get("request_id") and meta["request_id"] < self._latest_item_request_id:
             return
-        presentation = self._resolve_presentation(result, meta)
-        self._render_presentation(presentation, result=result)
+        shown = self._show_weapon_set(result, keep_selection=True)
+        presentation = self._resolve_presentation(shown, meta)
+        self._render_presentation(presentation, result=shown)
+        self._sync_weapon_set_tabs()
         self._schedule_layout_refresh(request_id)
+        self._reset_auto_hide()
+
+    # --- Item Check per weapon set -------------------------------------------------------------------------------------
+
+    def _show_weapon_set(self, result: dict[str, Any], *, keep_selection: bool) -> dict[str, Any]:
+        """Remember ``result`` and return the Item Check to show: the set PoB calculates in, or (a rescore of the same
+        result) the set the player picked. The set where the item does best is marked, never switched to."""
+        views = result.get("weapon_set_views") or {}
+        previous = self._weapon_set_shown if keep_selection else None
+        self._weapon_set_result = result if views.get("tabs") else None
+        if self._weapon_set_result is None:
+            self._weapon_set_shown = None
+            return result
+        available = {int(tab["weapon_set"]) for tab in views["tabs"] if tab.get("status") == "OK"}
+        number = previous if previous in available else int(views.get("active") or 1)
+        self._weapon_set_shown = number
+        views["shown"] = number
+        return weapon_set_result(result, number)
+
+    def _sync_weapon_set_tabs(self) -> None:
+        result = self._weapon_set_result
+        if result is None:
+            self._panel.clear_weapon_set_tabs()
+            return
+        views = result["weapon_set_views"]
+        self._panel.set_weapon_set_tabs(
+            list(views["tabs"]), int(self._weapon_set_shown or 1), int(views.get("recommended") or 1),
+        )
+        self._panel.set_weapon_set_hint(weapon_set_hint(views, self._weapon_set_shown))
+
+    def update_weapon_set_views(self, request_id: int, views: dict[str, Any]) -> None:
+        """The other weapon sets of the Item Check on screen were measured: fill in its tabs where they are.
+
+        The set on screen stays; only the tabs and the "Better in Set …" line change."""
+        result = self._weapon_set_result
+        if result is None or not self._visibility.requested_visible or not self.isVisible():
+            return
+        if int((result.get("request_meta") or {}).get("request_id") or 0) != int(request_id):
+            return
+        merge_weapon_set_views(result, views)
+        self._sync_weapon_set_tabs()
+        self._schedule_layout_refresh(request_id)
+
+    def _on_weapon_set_selected(self, number: int) -> None:
+        result = self._weapon_set_result
+        if result is None or number == self._weapon_set_shown or not self.isVisible():
+            return
+        self._weapon_set_shown = int(number)
+        result["weapon_set_views"]["shown"] = int(number)
+        shown = weapon_set_result(result, int(number))
+        meta = result.get("request_meta") or {}
+        self._render_presentation(self._resolve_presentation(shown, meta), result=shown)
+        self._sync_weapon_set_tabs()
+        self._schedule_layout_refresh(self._latest_request_id)
         self._reset_auto_hide()
 
     def _render_presentation(self, model: dict[str, Any], *, result: dict[str, Any] | None = None) -> None:

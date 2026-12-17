@@ -13,12 +13,39 @@ from exilelens.branding import APP_NAME
 from exilelens.items.evaluation_outcome import potential_suffix
 from exilelens.items.presentation import SurfaceMode
 from exilelens.ui.styles import (
+    WEAPON_SET_TAB_WIDTH,
     CAP_STATE_COLOR,
     EMPHASIS_DELTA_COLOR,
     RARITY_COLOR,
     VERDICT_CLASS,
     VERDICT_COLOR,
 )
+
+
+_ROMAN_SET = {1: "I", 2: "II", 3: "III"}
+
+
+def weapon_set_tab_tooltip(tab: dict[str, Any], *, recommended: bool) -> str:
+    """Hover text of one Set tab: the set's main skill and weapons, and how the item does there (or why it was not
+    checked)."""
+    label = str(tab.get("label") or "")
+    lines = [f"Weapon {label.lower()}" + (" · best for this item" if recommended else "")]
+    skill = str(tab.get("skill") or "").strip()
+    if skill:
+        lines.append(f"Main skill: {skill}")
+    weapons = [name for name in (tab.get("weapons") or []) if name]
+    if weapons:
+        lines.append("Weapons: " + ", ".join(weapons))
+    if str(tab.get("status") or "") == "OK":
+        verdict = str(tab.get("verdict_label") or "").strip()
+        slot = str(tab.get("best_slot") or "").strip()
+        if verdict:
+            lines.append(f"{verdict}" + (f" in {slot}" if slot else ""))
+    else:
+        message = str(tab.get("message") or "").strip()
+        if message:
+            lines.append(message)
+    return "\n".join(lines)
 
 
 class ItemOverlayPanel(QWidget):
@@ -32,6 +59,8 @@ class ItemOverlayPanel(QWidget):
     ring_choice_changed = Signal(int)
     #: UF-02 board H: "Open results" on the search line.
     search_results_clicked = Signal()
+    #: Item Check per weapon set: the player picked another Set I / II / III tab.
+    weapon_set_selected = Signal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -91,6 +120,16 @@ class ItemOverlayPanel(QWidget):
         self._score_headline.setObjectName("scoreHeadline")
         self._score_headline.setWordWrap(True)
         self._score_headline.hide()
+        # Item Check per weapon set: "Better in Set I: Meaningful Upgrade ›" when the item does best in a set other
+        # than the one on screen (the tooltip stays where it opened; a click shows that set).
+        self._weapon_set_hint = QPushButton("")
+        self._weapon_set_hint.setObjectName("weaponSetHint")
+        self._weapon_set_hint.setFlat(True)
+        self._weapon_set_hint.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._weapon_set_hint.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._weapon_set_hint_number = 0
+        self._weapon_set_hint.clicked.connect(self._on_weapon_set_hint)
+        self._weapon_set_hint.hide()
         self._compared_with = QLabel("")
         self._compared_with.setObjectName("compactNote")
         self._compared_with.setWordWrap(True)
@@ -335,6 +374,7 @@ class ItemOverlayPanel(QWidget):
         root.addLayout(header)
         root.addWidget(self._base)
         root.addWidget(self._score_headline)
+        root.addWidget(self._weapon_set_hint, 0, Qt.AlignmentFlag.AlignLeft)
         root.addWidget(self._compared_with)
         root.addWidget(self._profile_line)
         root.addWidget(self._baseline_strip)
@@ -454,7 +494,98 @@ class ItemOverlayPanel(QWidget):
         self._drawer_divider.hide()
         self._drawer = DetailAnalysisDrawer(self)
         self._drawer.ring_choice_changed.connect(self.ring_choice_changed.emit)
+        self._build_weapon_set_tabs()
+        self._outer.addWidget(self._weapon_set_tabs, 0)
         self._outer.addWidget(self._compact_column, 0)
+
+    # --- Item Check per weapon set: Set I / II / III tabs on the left edge --------------------------------------------
+
+    def _build_weapon_set_tabs(self) -> None:
+        self._weapon_set_tabs = QWidget()
+        self._weapon_set_tabs.setObjectName("weaponSetTabs")
+        self._weapon_set_tabs.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._weapon_set_tabs.setFixedWidth(WEAPON_SET_TAB_WIDTH)
+        layout = QVBoxLayout(self._weapon_set_tabs)
+        layout.setContentsMargins(0, 14, 0, 14)
+        layout.setSpacing(2)
+        caption = QLabel("SET")
+        caption.setObjectName("weaponSetTabsCaption")
+        caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        layout.addWidget(caption)
+        self._weapon_set_tab_layout = layout
+        self._weapon_set_buttons: dict[int, QPushButton] = {}
+        layout.addStretch(1)
+        self._weapon_set_tabs.hide()
+
+    def set_weapon_set_tabs(self, tabs: list[dict[str, Any]], selected: int, recommended: int) -> None:
+        """One button per weapon set of the build; ``selected`` is the set whose Item Check is shown."""
+        self.clear_weapon_set_tabs()
+        if len(tabs) < 2:
+            return
+        layout = self._weapon_set_tab_layout
+        for index, tab in enumerate(tabs):
+            number = int(tab.get("weapon_set") or 0)
+            status = str(tab.get("status") or "")
+            ok = status == "OK"
+            button = QPushButton(_ROMAN_SET.get(number, str(number)))
+            button.setObjectName("weaponSetTab")
+            button.setCheckable(True)
+            button.setChecked(number == selected)
+            button.setEnabled(ok)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setProperty("verdictClass", VERDICT_CLASS.get(str(tab.get("verdict") or ""), "neutral") if ok else "none")
+            button.setProperty("recommended", "true" if number == recommended and ok else "false")
+            button.setProperty("pending", "true" if status == "PENDING" else "false")
+            button.setToolTip(weapon_set_tab_tooltip(tab, recommended=number == recommended))
+            button.setAccessibleName(f"Weapon {str(tab.get('label') or '').lower()}")
+            button.clicked.connect(lambda _checked=False, n=number: self._on_weapon_set_tab(n))
+            layout.insertWidget(1 + index, button)
+            self._weapon_set_buttons[number] = button
+        self._weapon_set_tabs.show()
+
+    def clear_weapon_set_tabs(self) -> None:
+        for button in self._weapon_set_buttons.values():
+            self._weapon_set_tab_layout.removeWidget(button)
+            button.deleteLater()
+        self._weapon_set_buttons = {}
+        self._weapon_set_tabs.hide()
+        self.set_weapon_set_hint(None)
+
+    def set_weapon_set_hint(self, hint: dict[str, Any] | None) -> None:
+        """The "Better in Set I: …" line (``weapon_sets.weapon_set_hint``); None hides it."""
+        if not hint:
+            self._weapon_set_hint_number = 0
+            self._weapon_set_hint.setText("")
+            self._weapon_set_hint.hide()
+            return
+        self._weapon_set_hint_number = int(hint.get("weapon_set") or 0)
+        self._weapon_set_hint.setText(f"{hint.get('text') or ''}  ›")
+        self._weapon_set_hint.setProperty("verdictClass", VERDICT_CLASS.get(str(hint.get("verdict") or ""), "neutral"))
+        self._weapon_set_hint.style().unpolish(self._weapon_set_hint)
+        self._weapon_set_hint.style().polish(self._weapon_set_hint)
+        self._weapon_set_hint.setToolTip("Show the Item Check of that weapon set")
+        self._weapon_set_hint.show()
+
+    @property
+    def weapon_set_hint_text(self) -> str:
+        return self._weapon_set_hint.text() if self._weapon_set_hint.isVisibleTo(self) else ""
+
+    def _on_weapon_set_hint(self) -> None:
+        if self._weapon_set_hint_number:
+            self._on_weapon_set_tab(self._weapon_set_hint_number)
+
+    def select_weapon_set_tab(self, number: int) -> None:
+        for tab_number, button in self._weapon_set_buttons.items():
+            button.setChecked(tab_number == number)
+
+    @property
+    def weapon_set_tab_numbers(self) -> list[int]:
+        return list(self._weapon_set_buttons)
+
+    def _on_weapon_set_tab(self, number: int) -> None:
+        self.select_weapon_set_tab(number)
+        self.weapon_set_selected.emit(number)
 
     @property
     def detail_expanded(self) -> bool:
@@ -1018,6 +1149,8 @@ class ItemOverlayPanel(QWidget):
         self._notes_host.show()
 
     def _set_result_chrome_visible(self, visible: bool) -> None:
+        if not visible:
+            self.clear_weapon_set_tabs()
         self._verdict_band.setVisible(visible)
         self._explain.setVisible(visible)
         self._value_caption.setVisible(visible)
