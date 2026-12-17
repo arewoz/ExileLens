@@ -140,8 +140,11 @@ def test_unavailable_build_shows_the_agreed_neutral_hierarchy(harness) -> None:
     zone.render()
     _settle(harness)
     labels = [l.text() for l in zone.findChildren(QLabel) if l.isVisibleTo(zone) and l.text()]
-    assert "Seamless updates" in labels
-    assert "Supporters can download verified updates automatically and install them when ExileLens closes." in labels
+    assert "Supporter perks" in labels
+    assert (
+        "Supporters can download verified updates automatically, install them when ExileLens closes, and open Item Check "
+        "with More info already expanded."
+    ) in labels
     assert zone.state_label.text() == "Unavailable in this build" and zone.state_label.objectName() == "secondaryText"  # muted, not an error
     assert zone.status.text() == "Patreon linking isn't available in this build. Manual updates still work."
     assert zone.auto_download.is_locked() and zone.install_on_exit.is_locked()
