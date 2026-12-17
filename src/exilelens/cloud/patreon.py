@@ -253,6 +253,12 @@ class PatreonLink:
     def automatic_pob_sync_allowed(self, now: float | None = None) -> bool:
         return CAP_AUTOMATIC_POB_SYNC in self.capabilities(now)
 
+    def supporter_allowed(self, now: float | None = None) -> bool:
+        """Any supporter perk without a capability of its own ("Always open More info"): a verified lease that grants
+        at least one known capability. A linked account without a paid tier gets a valid lease with none, so it is
+        not a supporter here."""
+        return bool(self.capabilities(now))
+
     def view(self, now: float | None = None) -> PatreonView:
         now = self._clock() if now is None else now
         with self._lock:

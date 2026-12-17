@@ -154,6 +154,9 @@ class FakePatreon:
         for listener in list(self._listeners):
             listener(self.view())
 
+    def supporter_allowed(self, now=None) -> bool:
+        return bool(self.view().capabilities)
+
     def start_link(self) -> None: ...
     def cancel_link(self) -> None: ...
     def refresh(self) -> None: ...

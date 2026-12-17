@@ -391,6 +391,9 @@ class ExileLensApp:
             # Entitlement is only a yes/no gate on automating the existing signed update flow.
             self.dashboard.update_service.set_automation_gate(self.cloud.patreon.seamless_updates_allowed)
             self.controller.build_sync.set_gate(self.cloud.patreon.automatic_pob_sync_allowed)
+            if self.overlay is not None:
+                # "Always open More info": any supporter lease, checked again on every Item Check.
+                self.overlay.set_more_info_gate(self.cloud.patreon.supporter_allowed)
             self.cloud.start(pob_configured=bool(self.settings.pob_path))
             update_service = self.dashboard.update_service
             QTimer.singleShot(5000, lambda: self.cloud.report_startup(update_service))

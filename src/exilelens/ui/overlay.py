@@ -72,6 +72,7 @@ class OverlayWindow(QWidget):
         self._pin_callback: Callable[[], bool] | None = None
         self._can_pin_checker: Callable[[], bool] | None = None
         self._retry_callback: Callable[[], None] | None = None
+        self._more_info_gate: Callable[[], bool] | None = None
         self._layout_refresh_timer = QTimer(self)
         self._layout_refresh_timer.setSingleShot(True)
         self._layout_refresh_timer.setInterval(50)
@@ -160,6 +161,31 @@ class OverlayWindow(QWidget):
 
     def set_retry_handler(self, on_retry: Callable[[], None] | None) -> None:
         self._retry_callback = on_retry
+
+    def set_more_info_gate(self, allowed: Callable[[], bool] | None) -> None:
+        """The supporter check behind "Always open More info" (asked again for every Item Check). None = locked."""
+        self._more_info_gate = allowed
+
+    def more_info_opens_expanded(self) -> bool:
+        """True when this Item Check should open with More info expanded: the player turned the setting on and a
+        verified supporter lease is valid *now*. Fails closed: no gate, or a gate that raises, means no."""
+        if not getattr(self.settings, "overlay_more_info_always_open", False) or self._more_info_gate is None:
+            return False
+        try:
+            return bool(self._more_info_gate())
+        except Exception:  # noqa: BLE001
+            logger.debug("more_info_gate_failed", exc_info=True)
+            return False
+
+    def _open_more_info_if_wanted(self) -> None:
+        """Expand More info exactly as a click on it would (the same toggle signal, so the frozen geometry, the
+        drawer width and the layout refresh all follow the manual path). Only where the More info control is
+        offered, and only once the compact geometry has been placed."""
+        if self._overlay_mode != "build_eval" or self._panel.detail_expanded:
+            return
+        if not self._panel.more_info_offered or not self.more_info_opens_expanded():
+            return
+        self._panel.set_detail_expanded(True)
 
     def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
@@ -498,6 +524,8 @@ class OverlayWindow(QWidget):
             self._position_and_show(request_id, resize=True)
         else:
             self._apply_frozen_geometry(expanded=self._panel.detail_expanded)
+        # After the compact geometry is placed (and frozen), so the expansion grows from it like a click does.
+        self._open_more_info_if_wanted()
         self._schedule_layout_refresh(request_id)
         self._reset_auto_hide()
 
