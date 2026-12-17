@@ -7,6 +7,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 - **One Build page.** Analyze Build and Upgrades are now one entry in the side rail, **Build**, with two tabs. **Summary** shows what to fix first and where to look. **Slots & upgrades** lists every slot with what its item gives now and how much room a better one has. After an analysis, the slot check starts on its own.
 - **Build at a glance.** Summary opens with charts: resistances against the cap and the largest hit you survive per damage type, what moves your build, and how your main skill's damage splits. Slots & upgrades shows what each equipped item gives, measured in Path of Building.
 - **One Item Check verdict.** The headline, the best slot, the profiles and the badges now always agree. Resistances below the cap are weighed by how much is missing, chaos resistance is weighed on its own, and an item is NOT VIABLE when your mana no longer covers 95% of a skill's cost.
+- **Every weapon set.** Item Check compares a weapon in every weapon set of your build. The main set's result shows at once; the Set I, II and III tabs on the left of the tooltip fill in a moment later, and the set where the item does best is marked. Tree Tools and the tree overlay say which weapon set their values are for, mark weapon-set passives I, II and III, and show a selected passive's value in each set.
 - **Split Personality.** Item Check now checks Split Personality sockets. When a candidate jewel unallocates passives, the overlay says how many.
 - **Analyze Build measures weapons.** The weapon slots and the off-hand are now measured too, with tests that change the weapon itself.
 - **Steadier Path of Building connection.** Restarting Path of Building and testing the connection no longer freeze the window. If a build stops the Path of Building worker, ExileLens restarts it with the last build that loaded. A notice says when your Path of Building version differs from the one ExileLens targets. One copy of ExileLens runs per Windows user.
@@ -36,7 +37,6 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - **Build (Summary and Slots & upgrades) and Loot Filters are Experimental.** ExileLens does not show prices; the trade site shows them in your browser. Generated loot filters pass offline checks; select or reload the filter in PoE2 yourself.
 - Some Path of Exile 2 mechanics are not fully modeled by Path of Building or ExileLens, so some results are partial or `UNCERTAIN`.
-- Item Check does not use a build's third weapon set yet.
 - Jewels that change passive-tree connectivity cannot be evaluated.
 - Your Path of Building build is the comparison baseline, not your live in-game gear.
 
