@@ -328,10 +328,14 @@ class ItemCheckMixin:
         self._begin_eval_feedback(request_id)
         return request_id
 
-    def fail_owned_capture(self, capture_id: int | None, message: str) -> int:
-        """An owned Shift+C capture failed: show it as a new Item Check's error. Returns that check's request id."""
+    def fail_owned_capture(self, capture_id: int | None, message: str, *, expected_refusal: bool = True) -> int:
+        """An owned Shift+C capture failed: show it as a new Item Check's error. Returns that check's request id.
+
+        A failed capture is the player's situation (nothing hovered, not an item, the game did not answer the copy,
+        the game window lost focus, the game runs as administrator): the overlay tells them, and the record stays
+        local, never in cloud error reports. Only a fault of ExileLens itself passes ``expected_refusal=False``."""
         request_id = self._begin_failed_capture(capture_id)
-        self._emit_item_check_error(request_id, message)
+        self._emit_item_check_error(request_id, message, expected_refusal=expected_refusal, stage="owned_capture")
         return request_id
 
     def fail_owned_capture_not_item(self, capture_id: int, text: str) -> None:
