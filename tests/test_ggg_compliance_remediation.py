@@ -210,7 +210,7 @@ class _Items:
         self.submitted.append({"text": text, **kwargs})
         return 7
 
-    def fail_owned_capture(self, capture_id: int | None, message: str) -> int:
+    def fail_owned_capture(self, capture_id: int | None, message: str, **_kwargs) -> int:
         self.failed.append((capture_id, message))
         return 3
 

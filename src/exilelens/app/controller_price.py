@@ -825,13 +825,15 @@ class PriceCheckFeature(QObject):
             )
         except Exception as exc:  # noqa: BLE001 - a Qt slot must not raise
             logger.exception("owned Item Check capture routing failed")
-            self.on_capture_failed(
+            # A fault of ExileLens, not of the player's setup: this one is reported.
+            self._items.fail_owned_capture(
                 request_id,
                 f"Could not analyze hovered item: {exc}",
+                expected_refusal=False,
             )
 
     def on_capture_failed(self, request_id: int, message: str) -> None:
-        """Surface owned Shift+C acquisition failures through Item Check only."""
+        """Surface owned Shift+C acquisition failures through Item Check only (local record, not reported)."""
         self._items.fail_owned_capture(request_id, message)
 
     def on_capture_not_item(self, request_id: int, text: str) -> None:
