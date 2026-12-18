@@ -142,25 +142,59 @@ def test_an_unexpected_error_is_logged_with_its_type(make_service, caplog) -> No
     assert "update_check_unexpected_error type=KeyError" in caplog.text
 
 
-def test_error_report_carries_the_reason_and_the_cause_type(monkeypatch) -> None:
+def _attach(monkeypatch, reason: str, cause: BaseException | None):
     from exilelens.cloud import hooks
     from exilelens.diagnostics.wiring import attach_update_diagnostics
 
     forwarded: list[tuple[str, BaseException | None]] = []
     monkeypatch.setattr(hooks, "error_recorded", lambda code, exc=None: forwarded.append((code, exc)))
     slots: list = []
-    cause = urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed"))
     service = SimpleNamespace(
         state_changed=SimpleNamespace(connect=slots.append),
         download_state_changed=SimpleNamespace(connect=lambda _f: None),
         install_outcome=SimpleNamespace(connect=lambda _f: None),
-        last_failure_reason="dns",
+        last_failure_reason=reason,
         last_failure_error=cause,
     )
     store = ErrorContextStore()
     attach_update_diagnostics(service, store)
     slots[0]("failed", "")
+    return store, forwarded
+
+
+def test_error_report_carries_the_reason_and_the_cause_type(monkeypatch) -> None:
+    cause = ValueError("Expecting value: line 1 column 1 (char 0)")
+    store, forwarded = _attach(monkeypatch, "invalid_response", cause)
     report = store.last_error
     assert report is not None and report.code == "EL-UPD-003"
-    assert report.context == {"reason": "dns"}
+    assert report.context == {"reason": "invalid_response"}
     assert forwarded == [("EL-UPD-003", cause)]
+
+
+@pytest.mark.parametrize(
+    "reason", ["timeout", "tls", "dns", "connection", "network", "http_403", "http_429", "http_500", "http_503"]
+)
+def test_a_network_or_github_side_failure_stays_local(monkeypatch, reason) -> None:
+    """No internet, a proxy, GitHub's rate limit or an outage: the player's situation, retried later by itself."""
+    cause = urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed"))
+    store, forwarded = _attach(monkeypatch, reason, cause)
+    report = store.last_error
+    assert report is not None and report.code == "EL-UPD-003"
+    assert report.context == {"reason": reason}  # still kept for the local log and support package
+    assert forwarded == []
+
+
+@pytest.mark.parametrize(
+    "reason", ["invalid_response", "unexpected", "http_404", "no_release_listed", "installed_version_unknown", ""]
+)
+def test_a_failure_exilelens_could_cause_is_still_reported(monkeypatch, reason) -> None:
+    store, forwarded = _attach(monkeypatch, reason, None)
+    assert store.last_error is not None and store.last_error.code == "EL-UPD-003"
+    assert forwarded == [("EL-UPD-003", None)]
+
+
+@pytest.mark.parametrize("reason", ["http_", "http_5xx", "http_600", "http_499", "HTTP_503", "dns "])
+def test_only_exact_network_words_count_as_network(reason) -> None:
+    from exilelens.error_catalog.integration import update_check_failure_is_network
+
+    assert update_check_failure_is_network(reason) is False
