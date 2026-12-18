@@ -37,7 +37,7 @@ retryability, and an allowlisted diagnostic metadata schema.
 |------|---------|---------------|-------------|
 | EL-UPD-001 | Newest release could not be verified | Missing or invalid signed manifest, or a manifest not bound to its release (tag, version, artifact) | Check again later; never install from untrusted sources |
 | EL-UPD-002 | Download failed verification | Size or SHA-256 mismatch against the signed manifest | Cancel and check again |
-| EL-UPD-003 | Update check failed | GitHub unreachable or its answer unusable; `reason` says which: `http_<status>`, `timeout`, `tls`, `dns`, `connection`, `network`, `invalid_response`, `no_release_listed`, `installed_version_unknown` or `unexpected` | Check the network and retry |
+| EL-UPD-003 | Update check failed | GitHub unreachable or its answer unusable; `reason` says which: `http_<status>`, `timeout`, `tls`, `dns`, `connection`, `network`, `invalid_response`, `no_release_listed`, `installed_version_unknown` or `unexpected`. A network or GitHub-side reason (`timeout`, `tls`, `dns`, `connection`, `network`, `http_403`, `http_429`, `http_5xx`) stays local and is never sent as an error report | Check the network and retry |
 | EL-UPD-004 | Update not installed; previous version still in place | External updater: prepare failure, process timeout, swap failure rolled back, or interrupted install recovered | Retry Restart & Update; use GitHub Releases if it repeats |
 | EL-UPD-005 | Update failed and previous version not fully restored | Swap and rollback both failed (recovery material is kept) | Extract the latest release ZIP from GitHub Releases over the install folder |
 

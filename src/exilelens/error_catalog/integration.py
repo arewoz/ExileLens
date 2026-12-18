@@ -124,7 +124,24 @@ def record_update_state(
             subsystem="update",
             context={"reason": sanitize_text(reason)} if reason else {},
         )
-        record_structured_error(store, report, error)
+        record_structured_error(store, report, error, expected_refusal=update_check_failure_is_network(reason))
+
+
+# GitHub could not be reached or refused for a while: the player's network, a proxy, GitHub's rate limit or an
+# outage. The check is retried later and fixes itself, so these stay local and never become cloud error reports.
+_NETWORK_UPDATE_CHECK_FAILURES = frozenset({"timeout", "tls", "dns", "connection", "network", "http_403", "http_429"})
+
+
+def update_check_failure_is_network(reason: str) -> bool:
+    """True when a failed update check (EL-UPD-003) is the network's or GitHub's, not a fault of ExileLens.
+
+    Only an answer ExileLens could not use (``invalid_response``, ``unexpected``, ``http_404``, an empty release
+    list, ...) stays a cloud error report."""
+    word = str(reason or "")
+    if word in _NETWORK_UPDATE_CHECK_FAILURES:
+        return True
+    status = word.removeprefix("http_")
+    return word.startswith("http_") and status.isdigit() and 500 <= int(status) <= 599
 
 
 def record_evaluation_outcome(store: ErrorContextStore, result: dict[str, Any]) -> None:
