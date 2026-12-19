@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from typing import Iterable, Sequence
 
-from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -281,12 +282,16 @@ class SegmentedControl(QWidget):
 
     The selected value is carried on the button as a Qt property, never parsed back
     out of the visible label.
+
+    ``wraps``: a control narrower than its one row stands its segments two to a row instead of holding the page
+    wider than the window (four long labels at a larger Windows text size).
     """
 
     changed = Signal(str)
 
-    def __init__(self, options: Sequence[tuple[str, str]], parent: QWidget | None = None) -> None:
+    def __init__(self, options: Sequence[tuple[str, str]], parent: QWidget | None = None, *, wraps: bool = False) -> None:
         super().__init__(parent)
+        self._wraps = wraps
         self.setObjectName("segmentGroup")
         # A plain QWidget ignores stylesheet background/border without this.
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -294,9 +299,9 @@ class SegmentedControl(QWidget):
         self._group.setExclusive(True)
         self._buttons: dict[str, QPushButton] = {}
 
-        row = QHBoxLayout(self)
-        row.setContentsMargins(2, 2, 2, 2)
-        row.setSpacing(2)
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(2, 2, 2, 2)
+        self._grid.setSpacing(2)
         for value, label in options:
             button = QPushButton(label)
             button.setObjectName("segmentButton")
@@ -307,7 +312,7 @@ class SegmentedControl(QWidget):
             button.clicked.connect(lambda _checked=False, v=value: self._on_clicked(v))
             self._group.addButton(button)
             self._buttons[value] = button
-            row.addWidget(button)
+            self._grid.addWidget(button, 0, self._grid.count())
         # Equal-width segments: without this the control reads as one button beside
         # three unrelated text links rather than a single grouped selector.
         #
@@ -335,6 +340,45 @@ class SegmentedControl(QWidget):
         for button in self._buttons.values():
             button.setMinimumWidth(widest)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+
+    def _shown(self) -> list[QPushButton]:
+        return [button for button in self._buttons.values() if not button.isHidden()]
+
+    def _width_of(self, columns: int) -> int:
+        widest = max((max(b.minimumWidth(), b.minimumSizeHint().width()) for b in self._shown()), default=0)
+        return columns * widest + max(0, columns - 1) * 2 + 4
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        hint = super().sizeHint()
+        if self._wraps:  # always ask for the one row, so a widened page gets it back
+            hint.setWidth(max(hint.width(), self._width_of(len(self._shown()))))
+        return hint
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        hint = super().minimumSizeHint()
+        if self._wraps:
+            hint.setWidth(self._width_of(min(2, len(self._shown()))))
+        return hint
+
+    def reflow(self) -> None:
+        """One row, or two segments to a row when it does not fit (call after segments are shown or hidden)."""
+        shown = self._shown()
+        if not self._wraps or not shown:
+            return
+        columns = len(shown) if self.width() >= self._width_of(len(shown)) else min(2, len(shown))
+        indexes = [self._grid.indexOf(button) for button in shown]
+        places = [self._grid.getItemPosition(index)[:2] if index >= 0 else None for index in indexes]
+        if places == [divmod(index, columns) for index in range(len(shown))]:
+            return
+        for button in self._buttons.values():
+            self._grid.removeWidget(button)
+        for index, button in enumerate(shown):
+            self._grid.addWidget(button, *divmod(index, columns))
+        self.updateGeometry()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.reflow()
 
     def values(self) -> list[str]:
         return list(self._buttons)

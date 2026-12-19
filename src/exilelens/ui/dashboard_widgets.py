@@ -553,7 +553,7 @@ class SettingsSection(QWidget):
 
 
 class PageHeader(QWidget):
-    """Sticky page header: title, optional subtitle, optional actions at the right."""
+    """Sticky page header: title, optional subtitle, optional actions at the right, or below when they do not fit."""
 
     def __init__(self, title: str, subtitle: str = "", parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -563,7 +563,7 @@ class PageHeader(QWidget):
         row.setContentsMargins(theme.PAGE_GUTTER, theme.PAGE_TOP, theme.PAGE_GUTTER + theme.SCROLLBAR_WIDTH, 14)  # right edge = the column's right axis
         row.setSpacing(16)
         self._row = row
-        texts = QVBoxLayout()
+        texts = self._texts = QVBoxLayout()
         texts.setSpacing(1)
         self.title_label = QLabel(title)
         self.title_label.setObjectName("pageTitle")
@@ -584,6 +584,26 @@ class PageHeader(QWidget):
     def set_compact(self, compact: bool) -> None:
         gutter = theme.PAGE_GUTTER_COMPACT if compact else theme.PAGE_GUTTER
         self._row.setContentsMargins(gutter, theme.PAGE_TOP, gutter + theme.SCROLLBAR_WIDTH, 14)
+        self._reflow()
+
+    def _reflow(self) -> None:
+        """A squeezed row cut the last mode switch segment at a larger Windows text size."""
+        margins = self._row.contentsMargins()
+        room = self.width() - margins.left() - margins.right()
+        widths = [self.actions.itemAt(i).minimumSize().width() for i in range(self.actions.count())]
+        actions = sum(widths) + self.actions.spacing() * max(0, len(widths) - 1)
+        down, across = QBoxLayout.Direction.TopToBottom, QBoxLayout.Direction.LeftToRight
+        below = bool(widths) and self._texts.minimumSize().width() + self._row.spacing() + actions > room
+        stacked = below and actions > room  # still too wide on a row of their own: one control to a row
+        if (self._row.direction() == down, self.actions.direction() == down) == (below, stacked):
+            return
+        self._row.setDirection(down if below else across)
+        self._row.setAlignment(self.actions, Qt.AlignmentFlag.AlignLeft if below else Qt.AlignmentFlag(0))
+        self.actions.setDirection(down if stacked else across)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._reflow()
 
 
 class ColumnPage(QWidget):
@@ -1203,7 +1223,7 @@ class ZoneFooter(QWidget):
             self._actions_in_column = column
             self._actions.setDirection(QBoxLayout.Direction.TopToBottom if column else QBoxLayout.Direction.LeftToRight)
             for widget in self._visible_actions():
-                self._actions.setAlignment(widget, Qt.AlignmentFlag.AlignLeft if column else Qt.AlignmentFlag.Alignment(0))
+                self._actions.setAlignment(widget, Qt.AlignmentFlag.AlignLeft if column else Qt.AlignmentFlag(0))
             self._actions.invalidate()
         if stacked != self._stacked:
             self._stacked = stacked

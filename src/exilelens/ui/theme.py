@@ -124,7 +124,7 @@ HEADER_HEIGHT = 56  # legacy; the header bar no longer exists
 RAIL_WIDTH = 232  # room for feature names plus restrained Experimental badges
 COMPACT_RAIL_WIDTH = 136  # keeps feature names and maturity badges readable; not scaled with text size
 SIDEBAR_WIDTH = RAIL_WIDTH
-COMPACT_BREAKPOINT = 840   # window widths below this use the icon rail
+COMPACT_BREAKPOINT = 840   # window widths below this use the icon rail; grows with the rail's width
 STATUS_DOT_SIZE = 8
 RAIL_TEXT_X = 24           # rail text/icon axis: 12px rail padding + 12px item padding
 SETTINGS_SELECT_WIDTH = 140
@@ -164,6 +164,7 @@ _BASE_TOKENS = {
     "SETTINGS_SELECT_WIDTH": SETTINGS_SELECT_WIDTH,
 }
 _BASE_RAIL_WIDTH = RAIL_WIDTH
+_BASE_COMPACT_BREAKPOINT = COMPACT_BREAKPOINT
 _MAX_RAIL_SCALE = 1.5   # a very large text size must not let the rail take over the window
 TEXT_SCALE = 1.0
 
@@ -202,11 +203,13 @@ def row_px(value: float) -> int:
 
 def apply_text_scale(factor: float) -> float:
     """Set the text scale and rescale the text-bearing size tokens from their 100% values."""
-    global TEXT_SCALE, RAIL_WIDTH, SIDEBAR_WIDTH
+    global TEXT_SCALE, RAIL_WIDTH, SIDEBAR_WIDTH, COMPACT_BREAKPOINT
     TEXT_SCALE = max(1.0, min(2.25, float(factor)))
     for name, base in _BASE_TOKENS.items():
         globals()[name] = int(round(base * TEXT_SCALE))
     RAIL_WIDTH = SIDEBAR_WIDTH = int(round(_BASE_RAIL_WIDTH * min(TEXT_SCALE, _MAX_RAIL_SCALE)))
+    # The page keeps the width it has at 100%: at 150% the wide rail left it 492px, less than Overview needs.
+    COMPACT_BREAKPOINT = _BASE_COMPACT_BREAKPOINT + RAIL_WIDTH - _BASE_RAIL_WIDTH
     return TEXT_SCALE
 
 
