@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QColor, QCloseEvent, QLinearGradient, QMouseEvent, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from exilelens.app.settings import AppSettings
 from exilelens.items.presentation import build_presentation
+from exilelens.ui.components import ElidedLabel
 from exilelens.ui.managed_window import ManagedToolWindow, clamp_window_to_screen
 from exilelens.ui.overlay_presentation import ItemOverlayPanel
 from exilelens.ui.styles import (
@@ -63,7 +64,8 @@ class PinnedItemOverlay(ManagedToolWindow):
         self._header.setObjectName("baselineStrip")
         header_layout = QHBoxLayout(self._header)
         header_layout.setContentsMargins(12, 8, 8, 8)
-        self._title = QLabel(f"📌 {pin_label}")
+        self._title = ElidedLabel(f"📌 {pin_label}")  # the panel below shows the whole name
+        self._title.set_elide_mode(Qt.TextElideMode.ElideRight)
         self._title.setObjectName("nameLabel")
         self._unpin_btn = QPushButton("Unpin")
         self._unpin_btn.setObjectName("navButtonSecondary")
@@ -84,6 +86,7 @@ class PinnedItemOverlay(ManagedToolWindow):
         self._compare_strip.setWordWrap(True)
         self._compare_best = QLabel("")
         self._compare_best.setObjectName("compactNote")
+        self._compare_best.setWordWrap(True)
         compare_layout.addWidget(self._compare_title)
         compare_layout.addWidget(self._compare_strip)
         compare_layout.addWidget(self._compare_best)
@@ -151,11 +154,27 @@ class PinnedItemOverlay(ManagedToolWindow):
     def set_stale(self, reason: str) -> None:
         self._stale_reason = reason
         self._render()
+        self._grow_to_content()
 
     def update_result(self, result: dict[str, Any], *, stale_reason: str = "") -> None:
         self._result = result
         self._stale_reason = stale_reason
         self._render()
+        self._grow_to_content()
+
+    def _grow_to_content(self) -> None:
+        """Make the window taller when the content got taller (a second pinned item adds the comparison, a changed
+        build adds its note). The size is locked, so the added lines squeezed the text above them instead."""
+        needed = self.layout().heightForWidth(self.width())
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            needed = min(needed, screen.availableGeometry().height())
+        if needed <= self.height():
+            return
+        self._locked_size = QSize()
+        self.resize(self.width(), needed)
+        self.lock_current_size()
+        clamp_window_to_screen(self)
 
     def remember_geometry_to_settings(self) -> dict[str, int]:
         geo = self.geometry()
@@ -176,6 +195,7 @@ class PinnedItemOverlay(ManagedToolWindow):
         x = saved.get("x")
         y = saved.get("y")
         ManagedToolWindow.restore_geometry(self, x=x, y=y, width=width, height=height)
+        self._grow_to_content()
         clamp_window_to_screen(self)
 
     def _unpin(self) -> None:
@@ -222,7 +242,7 @@ class PinnedItemOverlay(ManagedToolWindow):
             }
             presentation["compact_surface"] = True
         name = presentation.get("item_name") or "Item"
-        self._title.setText(f"📌 {self.pin_label}  {name}")
+        self._title.set_full_text(f"📌 {self.pin_label}  {name}")
         accent = presentation.get("rarity") or ""
         from exilelens.ui.styles import RARITY_COLOR
 

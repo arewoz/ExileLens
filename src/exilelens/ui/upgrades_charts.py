@@ -8,11 +8,12 @@ told by its word, its size and a hatch, never by colour alone. The slot list bel
 from __future__ import annotations
 
 import math
+from itertools import combinations
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from exilelens.ui import theme
 from exilelens.ui.components import SegmentedControl, make_button
@@ -36,6 +37,57 @@ def _font(widget: QWidget, px: float, *, bold: bool = False) -> QFont:
     font.setPixelSize(theme.scaled_px(px))
     font.setWeight(QFont.Weight.DemiBold if bold else QFont.Weight.Normal)
     return font
+
+
+def _fit(widget: QWidget, text: str, width: float, px: float, *, bold: bool = False, min_px: float = 11) -> tuple[QFont, str]:
+    """The largest font from ``px`` down to ``min_px`` whose one line fits ``width``; below that the text is elided."""
+    size = px
+    while True:
+        font = _font(widget, size, bold=bold)
+        metrics = QFontMetrics(font)
+        if metrics.horizontalAdvance(text) <= width:
+            return font, text
+        if size <= min_px:
+            return font, metrics.elidedText(text, Qt.TextElideMode.ElideRight, max(0, int(width)))
+        size = max(min_px, size - 0.5)
+
+
+def _draw_label(painter: QPainter, widget: QWidget, rect: QRectF, align: Qt.AlignmentFlag, text: str, px: float,
+                *, bold: bool = False) -> None:
+    """One line of text in ``rect`` that never runs out of it or past the widget's edges."""
+    if align & Qt.AlignmentFlag.AlignHCenter:  # stays centred on its point: both sides give way
+        half = min(rect.width() / 2, rect.center().x(), widget.width() - rect.center().x())
+        rect = QRectF(rect.center().x() - half, rect.top(), 2 * half, rect.height())
+    else:
+        left, right = max(0.0, rect.left()), min(float(widget.width()), rect.right())
+        rect = QRectF(left, rect.top(), max(0.0, right - left), rect.height())
+    font, text = _fit(widget, text, rect.width(), px, bold=bold)
+    painter.setFont(font)
+    painter.drawText(rect, align | Qt.AlignmentFlag.AlignVCenter, text)
+
+
+def _split(text: str, lines: int, metrics: QFontMetrics) -> list[str] | None:
+    """``text`` broken between words into ``lines`` lines as even as possible, or None with too few words."""
+    words: list[str] = []
+    for word in text.split():
+        if words and word.isdigit():
+            words[-1] += f" {word}"  # "Weapon 1" stays together
+        else:
+            words.append(word)
+    if len(words) < lines:
+        return None
+    options = []
+    for cuts in combinations(range(1, len(words)), lines - 1):
+        edges = (0, *cuts, len(words))
+        options.append([" ".join(words[a:b]) for a, b in zip(edges, edges[1:], strict=False)])
+    return min(options, key=lambda option: max(metrics.horizontalAdvance(line) for line in option))
+
+
+def _empty_height(widget: QWidget, text: str, row_h: int) -> int:
+    """The height a chart's sentence needs when it wraps at the widget's width; at least one row."""
+    metrics = QFontMetrics(_font(widget, 13))
+    bounds = metrics.boundingRect(0, 0, max(1, widget.width()), 10_000, int(Qt.TextFlag.TextWordWrap), text)
+    return max(row_h, bounds.height())
 
 
 class RadarChart(QWidget):
@@ -77,8 +129,8 @@ class RadarChart(QWidget):
             painter.end()
             return
         count = len(self._axes)
-        name_font, value_font = _font(self, 12.5, bold=True), _font(self, 12)
-        name_h, value_h = QFontMetrics(name_font).height(), QFontMetrics(value_font).height()
+        name_h = QFontMetrics(_font(self, 12.5, bold=True)).height()
+        value_h = QFontMetrics(_font(self, 12)).height()
         # Room for the two-line labels above the top axis and below the bottom one.
         label_h = name_h + value_h + theme.scaled_px(14)
         centre = QPointF(self.width() / 2, self.height() / 2)
@@ -109,18 +161,15 @@ class RadarChart(QWidget):
             dx = anchor.x() - centre.x()
             align = Qt.AlignmentFlag.AlignHCenter if abs(dx) < 1 else (
                 Qt.AlignmentFlag.AlignLeft if dx > 0 else Qt.AlignmentFlag.AlignRight)
-            width = theme.scaled_px(110)
+            width = theme.scaled_px(150)
             left = anchor.x() - width / 2 if abs(dx) < 1 else (anchor.x() if dx > 0 else anchor.x() - width)
             top = anchor.y() - (name_h + value_h) / 2
             if abs(dx) < 1:
                 top = anchor.y() - name_h - value_h if anchor.y() < centre.y() else anchor.y()
-            painter.setFont(name_font)
             painter.setPen(_color(theme.TEXT_BODY))
-            painter.drawText(QRectF(left, top, width, name_h), align | Qt.AlignmentFlag.AlignVCenter, str(axis["label"]))
-            painter.setFont(value_font)
+            _draw_label(painter, self, QRectF(left, top, width, name_h), align, str(axis["label"]), 12.5, bold=True)
             painter.setPen(_color(theme.TEXT_MUTED))
-            painter.drawText(QRectF(left, top + name_h, width, value_h), align | Qt.AlignmentFlag.AlignVCenter,
-                             str(axis["text"]))
+            _draw_label(painter, self, QRectF(left, top + name_h, width, value_h), align, str(axis["text"]), 12)
         painter.end()
 
 
@@ -214,6 +263,51 @@ class RoomRing(QWidget):
             return str(seg["word"])
         return "most room" if roomy and roomy[0]["slot"] == seg["slot"] else str(seg["word"]).lower()
 
+    def _centre_lines(self, name: str, word: str, inner: float) -> list[tuple[QFont, QColor, QRectF, str]]:
+        """The picked slot's name and word, placed inside the ring's hole (offsets from its centre).
+
+        The hole is a circle, so each line has the room of the chord at its own height. The name gets smaller, then
+        breaks onto two lines ("Weapon 1" / "(Set 2)"), before anything is left out. In the smallest ring the word goes
+        first: the tooltip and the caption under the ring have it.
+        """
+        gap = 2
+        word_font = _font(self, 12)
+        word_metrics = QFontMetrics(word_font)
+
+        def chord(top: float, height: float, pad: float) -> float:
+            edge = max(abs(top), abs(top + height))
+            return 2 * math.sqrt(max(0.0, inner * inner - edge * edge)) - 2 * pad
+
+        def place(name_font: QFont, names: list[str], words: list[str], *, pad: float = 4, cut: bool = False):
+            metrics = QFontMetrics(name_font)
+            rows = [(name_font, metrics, theme.TEXT, text) for text in names]
+            rows += [(word_font, word_metrics, theme.TEXT_MUTED, text) for text in words]
+            top = -(metrics.height() * len(names) + gap + word_metrics.height() * len(words)) / 2
+            placed = []
+            for index, (font, row_metrics, colour, text) in enumerate(rows):
+                if index == len(names):
+                    top += gap
+                height, width = row_metrics.height(), max(0.0, chord(top, row_metrics.height(), pad))
+                if row_metrics.horizontalAdvance(text) > width:
+                    if not cut:
+                        return None
+                    text = row_metrics.elidedText(text, Qt.TextElideMode.ElideRight, int(width))
+                placed.append((font, _color(colour), QRectF(-width / 2, top, width, height), text))
+                top += height
+            return placed
+
+        for word_choices, pad in (((1, 2, 3), 4), ((0,), 4), ((0,), 1)):
+            for lines, px in ((1, 15), (1, 14), (1, 13), (2, 14), (2, 13), (1, 12), (2, 12), (1, 11), (2, 11)):
+                name_font = _font(self, px, bold=True)
+                names = _split(name, lines, QFontMetrics(name_font))
+                for word_lines in word_choices if names else ():
+                    words = _split(word, word_lines, word_metrics) if word_lines else []
+                    placed = place(name_font, names, words, pad=pad) if words is not None else None
+                    if placed:
+                        return placed
+        small = _font(self, 11, bold=True)
+        return place(small, _split(name, 2, QFontMetrics(small)) or [name], [], pad=1, cut=True) or []
+
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -222,9 +316,7 @@ class RoomRing(QWidget):
         inner_rect = QRectF(centre.x() - inner, centre.y() - inner, 2 * inner, 2 * inner)
         roomy = sorted((s for s in self._segments if s["state"] == ROOM), key=lambda s: -float(s["room"]))
         ranks = {seg["slot"]: i for i, seg in enumerate(roomy)}
-        label_font = _font(self, 12.5, bold=False)
-        bold_font = _font(self, 12.5, bold=True)
-        metrics = QFontMetrics(label_font)
+        label_h = QFontMetrics(_font(self, 12.5)).height()
         for seg, start, span in self._spans():
             gap = min(1.2, span * 0.2)
             qt_start, qt_span = 90.0 - start - gap / 2, -(span - gap)
@@ -245,27 +337,24 @@ class RoomRing(QWidget):
                 mid = math.radians(start + span / 2 - 90.0)
                 anchor = QPointF(centre.x() + math.cos(mid) * (outer + theme.scaled_px(10)),
                                  centre.y() + math.sin(mid) * (outer + theme.scaled_px(10)))
-                text = str(seg["label"])
-                width = metrics.horizontalAdvance(text) + 4
-                left = anchor.x() if math.cos(mid) > 0.2 else (anchor.x() - width if math.cos(mid) < -0.2 else anchor.x() - width / 2)
-                top = anchor.y() - metrics.height() / 2 + (metrics.height() / 2 if math.sin(mid) > 0.8 else 0) - (
-                    metrics.height() / 2 if math.sin(mid) < -0.8 else 0)
+                width = theme.scaled_px(150)
+                if math.cos(mid) > 0.2:
+                    align, left = Qt.AlignmentFlag.AlignLeft, anchor.x() + 2
+                elif math.cos(mid) < -0.2:
+                    align, left = Qt.AlignmentFlag.AlignRight, anchor.x() - width - 2
+                else:
+                    align, left = Qt.AlignmentFlag.AlignHCenter, anchor.x() - width / 2
+                top = anchor.y() - label_h / 2 + (label_h / 2 if math.sin(mid) > 0.8 else 0) - (
+                    label_h / 2 if math.sin(mid) < -0.8 else 0)
                 strong = seg["state"] == ROOM and ranks.get(seg["slot"], 9) < 2
-                painter.setFont(bold_font if strong else label_font)
                 painter.setPen(_color(theme.TEXT if strong else theme.TEXT_BODY))
-                painter.drawText(QRectF(left, top, width, metrics.height()), Qt.AlignmentFlag.AlignCenter, text)
+                _draw_label(painter, self, QRectF(left, top, width, label_h), align, str(seg["label"]), 12.5, bold=strong)
         seg = self._segment(self._selected)
         if seg:
-            painter.setFont(_font(self, 15, bold=True))
-            painter.setPen(_color(theme.TEXT))
-            head = QFontMetrics(painter.font()).height()
-            box = QRectF(centre.x() - inner + 6, centre.y() - head, 2 * inner - 12, head)
-            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, str(seg["label"]))
-            painter.setFont(_font(self, 12))
-            painter.setPen(_color(theme.TEXT_MUTED))
-            word = self._picked_word(seg, roomy)
-            painter.drawText(QRectF(centre.x() - inner + 6, centre.y() + 2, 2 * inner - 12, head * 2),
-                             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, word)
+            for font, colour, rect, text in self._centre_lines(str(seg["label"]), self._picked_word(seg, roomy), inner):
+                painter.setFont(font)
+                painter.setPen(colour)
+                painter.drawText(rect.translated(centre), Qt.AlignmentFlag.AlignCenter, text)
         if self.hasFocus():
             pen = QPen(_color(theme.FOCUS, 160), 1, Qt.PenStyle.DashLine)
             painter.setPen(pen)
@@ -297,6 +386,14 @@ class RoomRing(QWidget):
         super().keyPressEvent(event)
 
 
+def _value_width(widget: QWidget, texts: list[str], px: float, share: float) -> int:
+    """The value column: ``px`` wide, or as wide as its longest value up to ``share`` of the chart."""
+    metrics = QFontMetrics(_font(widget, 12.5))
+    longest = max((metrics.horizontalAdvance(text) for text in texts), default=0) + 2
+    base = min(theme.scaled_px(px), int(widget.width() * share))
+    return max(base, min(longest, int(widget.width() * share)))
+
+
 class StatChart(QWidget):
     """Each tested stat of one slot as a grey mark; the dashed line is what your item adds now."""
 
@@ -324,8 +421,18 @@ class StatChart(QWidget):
     def rows(self) -> list[dict[str, Any]]:
         return list(self._rows)
 
+    def _empty_text(self) -> str:
+        return self._empty or "No tested stat adds anything measurable here."
+
     def _resize(self) -> None:
-        self.setFixedHeight(theme.scaled_px(self.ROW) * max(1, len(self._rows)) + 4)
+        row_h = theme.scaled_px(self.ROW)
+        height = row_h * len(self._rows) if self._rows else _empty_height(self, self._empty_text(), row_h)
+        self.setFixedHeight(height + 4)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if not self._rows:
+            self._resize()  # the sentence wraps at the new width
 
     def sizeHint(self) -> QSize:  # noqa: N802
         return QSize(theme.scaled_px(620), self.height())
@@ -334,17 +441,16 @@ class StatChart(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         font = _font(self, 13)
-        value_font = _font(self, 12.5)
         painter.setFont(font)
         if not self._rows:
             painter.setPen(_color(theme.TEXT_MUTED))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                             self._empty or "No tested stat adds anything measurable here.")
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap,
+                             self._empty_text())
             painter.end()
             return
         row_h = theme.scaled_px(self.ROW)
         text_w = min(theme.scaled_px(260), int(self.width() * 0.42))
-        value_w = theme.scaled_px(118)
+        value_w = _value_width(self, [str(row["text"]) for row in self._rows], 118, 0.4)
         gap = theme.scaled_px(12)
         track_left = text_w + gap
         track_w = max(10.0, self.width() - track_left - gap - value_w)
@@ -368,11 +474,53 @@ class StatChart(QWidget):
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(_color(theme.TEXT_BODY))
             painter.drawEllipse(QPointF(end_x, mid), dot_r, dot_r)
-            painter.setFont(value_font)
             painter.setPen(_color(theme.TEXT_BODY))
-            painter.drawText(QRectF(self.width() - value_w, top, value_w, row_h),
-                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(row["text"]))
+            _draw_label(painter, self, QRectF(self.width() - value_w, top, value_w, row_h), Qt.AlignmentFlag.AlignRight,
+                        str(row["text"]), 12.5)
         painter.end()
+
+
+class _Note(QLabel):
+    """A card's side note: one line that gives way to the heading, ends in "…" and then has the full text as tooltip."""
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        hint = super().minimumSizeHint()
+        hint.setWidth(min(hint.width(), theme.scaled_px(40)))
+        return hint
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        rect = self.contentsRect()
+        text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, rect.width())
+        painter = QPainter(self)
+        self.style().drawItemText(painter, rect, int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
+                                  self.palette(), self.isEnabled(), text, self.foregroundRole())
+        painter.end()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.setToolTip(self.text() if self.sizeHint().width() > self.width() else "")
+
+
+def stacked_minimum(widget: QWidget, hint: QSize, *pairs: QBoxLayout) -> QSize:
+    """``hint`` with the width ``widget`` needs once its card ``pairs`` stand one under another.
+
+    Side by side the cards need about twice that. Reported as the widget's minimum, it kept the page wider than a
+    window that had just been made narrower (snapped to a screen edge): the cards never got narrow enough to stack,
+    and the page has no horizontal scrollbar, so its right part could not be reached.
+    """
+    def width_of(layout: QLayout) -> int:
+        widths = [0]
+        for index in range(layout.count()):
+            item = layout.itemAt(index)
+            if item.layout() in pairs:
+                widths.append(width_of(item.layout()))
+            elif not item.isEmpty():
+                widths.append(item.minimumSize().width())
+        return max(widths)
+
+    layout = widget.layout()
+    margins = layout.contentsMargins()
+    return QSize(width_of(layout) + margins.left() + margins.right(), hint.height())
 
 
 def _card(title: str, note: str) -> tuple[QFrame, QVBoxLayout, QLabel, QLabel]:
@@ -389,10 +537,11 @@ def _card(title: str, note: str) -> tuple[QFrame, QVBoxLayout, QLabel, QLabel]:
     head.setSpacing(8)
     heading = QLabel(title)
     heading.setObjectName("sectionHeading")
+    heading.setWordWrap(not title)  # set later from an item's name, which can be long
     head.addWidget(heading, 1)
-    side = QLabel(note)
+    side = _Note(note)
     side.setObjectName("helperText")
-    head.addWidget(side, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    head.addWidget(side, 0, Qt.AlignmentFlag.AlignVCenter)
     layout.addLayout(head)
     return card, layout, heading, side
 
@@ -573,6 +722,9 @@ class UpgradeCharts(QWidget):
             self.now_label.setText(detail["gives_text"])
         self.search_button.setAccessibleName(f"Search {label}")
 
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return stacked_minimum(self, super().minimumSizeHint(), self._top)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         direction = QBoxLayout.Direction.TopToBottom if self.width() < theme.scaled_px(STACK_BELOW) else (
             QBoxLayout.Direction.LeftToRight)
@@ -635,6 +787,9 @@ class SlotCards(QWidget):
                 (f"Solid: your build now. Dashed: {view['label']} holding “{line}” instead of your item. "
                  if line else "Solid: your build now. ") + radar_caption)
         self.setVisible(detail is not None or bool(view))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return stacked_minimum(self, super().minimumSizeHint(), self._row)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         direction = QBoxLayout.Direction.TopToBottom if self.width() < theme.scaled_px(STACK_BELOW) else (

@@ -219,8 +219,13 @@ class UpgradesPage(ColumnPage):
         self._league_combo.currentIndexChanged.connect(self._on_league_changed)
         league_label = QLabel("League")  # "Auto-detect" alone did not say what it detects
         league_label.setObjectName("fieldLabel")
-        self.header.actions.addWidget(league_label)
-        self.header.actions.addWidget(self._league_combo)
+        league_host = QWidget()  # the label stays beside its list when the header stacks its controls
+        league_row = QHBoxLayout(league_host)
+        league_row.setContentsMargins(0, 0, 0, 0)
+        league_row.setSpacing(self.header.actions.spacing())
+        league_row.addWidget(league_label)
+        league_row.addWidget(self._league_combo)
+        self.header.actions.addWidget(league_host)
         self._header = self.header.subtitle_label
         self._header.setVisible(True)
         self._header.setWordWrap(True)

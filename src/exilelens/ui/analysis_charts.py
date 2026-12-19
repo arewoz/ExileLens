@@ -28,7 +28,19 @@ from exilelens.analysis.chart_model import (
 )
 from exilelens.ui import theme
 from exilelens.ui.components import SegmentedControl, make_button
-from exilelens.ui.upgrades_charts import RoomRing, StatChart, _caption, _card, _color, _font
+from exilelens.ui.upgrades_charts import (
+    RoomRing,
+    StatChart,
+    _caption,
+    _card,
+    _color,
+    _draw_label,
+    _empty_height,
+    _fit,
+    _font,
+    _value_width,
+    stacked_minimum,
+)
 
 #: Below this width the paired cards stack. Wider than Upgrades' 660: two of these cards carry text columns.
 STACK_BELOW = 720
@@ -56,8 +68,17 @@ class ResistBars(QWidget):
     def rows(self) -> list[dict[str, Any]]:
         return list(self._rows)
 
+    EMPTY = "Path of Building reported no resistances."
+
     def _resize(self) -> None:
-        self.setFixedHeight(theme.scaled_px(self.ROW) * max(1, len(self._rows)) + 4)
+        row_h = theme.scaled_px(self.ROW)
+        height = row_h * len(self._rows) if self._rows else _empty_height(self, self.EMPTY, row_h)
+        self.setFixedHeight(height + 4)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if not self._rows:
+            self._resize()  # the sentence wraps at the new width
 
     def sizeHint(self) -> QSize:  # noqa: N802
         return QSize(theme.scaled_px(330), self.height())
@@ -65,17 +86,17 @@ class ResistBars(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        font, value_font = _font(self, 13), _font(self, 12.5)
+        font = _font(self, 13)
         if not self._rows:
             painter.setPen(_color(theme.TEXT_MUTED))
             painter.setFont(font)
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                             "Path of Building reported no resistances.")
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap,
+                             self.EMPTY)
             painter.end()
             return
         row_h = theme.scaled_px(self.ROW)
         label_w = theme.scaled_px(76)
-        value_w = min(theme.scaled_px(150), int(self.width() * 0.42))
+        value_w = _value_width(self, [str(row["text"]) for row in self._rows], 150, 0.48)
         gap = theme.scaled_px(10)
         left = label_w + gap
         width = max(10.0, self.width() - left - gap - value_w)
@@ -106,10 +127,9 @@ class ResistBars(QWidget):
             pen = QPen(_color(theme.TEXT, 150), 1.5, Qt.PenStyle.DashLine)
             painter.setPen(pen)
             painter.drawLine(QPointF(cap, top + 3), QPointF(cap, top + row_h - 3))
-            painter.setFont(value_font)
             painter.setPen(_color(theme.TEXT if row["state"] == "below" else theme.TEXT_MUTED))
-            painter.drawText(QRectF(self.width() - value_w, top, value_w, row_h),
-                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(row["text"]))
+            _draw_label(painter, self, QRectF(self.width() - value_w, top, value_w, row_h), Qt.AlignmentFlag.AlignRight,
+                        str(row["text"]), 12.5)
         painter.end()
 
 
@@ -149,8 +169,7 @@ class MaxHitRadar(QWidget):
             painter.end()
             return
         count = len(self._axes)
-        name_font, bold_font, value_font = _font(self, 12.5), _font(self, 12.5, bold=True), _font(self, 12)
-        name_h, value_h = QFontMetrics(name_font).height(), QFontMetrics(value_font).height()
+        name_h, value_h = QFontMetrics(_font(self, 12.5)).height(), QFontMetrics(_font(self, 12)).height()
         centre = QPointF(self.width() / 2, self.height() / 2 + theme.scaled_px(4))
         radius = min(self.width() * 0.5 - theme.scaled_px(88), self.height() * 0.5 - name_h - value_h - theme.scaled_px(8))
         radius = max(radius, theme.scaled_px(36))
@@ -174,19 +193,20 @@ class MaxHitRadar(QWidget):
             dx = anchor.x() - centre.x()
             align = Qt.AlignmentFlag.AlignHCenter if abs(dx) < 1 else (
                 Qt.AlignmentFlag.AlignLeft if dx > 0 else Qt.AlignmentFlag.AlignRight)
-            width = theme.scaled_px(96)
+            width = theme.scaled_px(150)
             left = anchor.x() - width / 2 if abs(dx) < 1 else (anchor.x() if dx > 0 else anchor.x() - width)
             top = anchor.y() - name_h - value_h if (abs(dx) < 1 and anchor.y() < centre.y()) else (
                 anchor.y() if abs(dx) < 1 else anchor.y() - (name_h + value_h) / 2)
-            painter.setFont(bold_font if axis.get("weakest") else name_font)
             painter.setPen(_color(theme.TEXT if axis.get("weakest") else theme.TEXT_BODY))
-            painter.drawText(QRectF(left, top, width, name_h), align | Qt.AlignmentFlag.AlignVCenter, str(axis["label"]))
-            painter.setFont(value_font)
+            _draw_label(painter, self, QRectF(left, top, width, name_h), align, str(axis["label"]), 12.5,
+                        bold=bool(axis.get("weakest")))
             painter.setPen(_color(theme.TEXT_MUTED))
-            text = f"{axis['text']} · weakest" if axis.get("weakest") else str(axis["text"])
-            painter.drawText(QRectF(left - width / 2 if abs(dx) < 1 else left, top + name_h,
-                                    width * 2 if abs(dx) < 1 else width, value_h),
-                             align | Qt.AlignmentFlag.AlignVCenter, text)
+            text = str(axis["text"])
+            if axis.get("weakest"):  # the bold name, the dot and the caption still say it where the word has no room
+                room = self.width() if abs(dx) < 1 else (self.width() - anchor.x() if dx > 0 else anchor.x())
+                worded = f"{text} · weakest"
+                text = worded if _fit(self, worded, min(room, width), 12)[1] == worded else text
+            _draw_label(painter, self, QRectF(left, top + name_h, width, value_h), align, text, 12)
         painter.end()
 
 
@@ -354,7 +374,7 @@ class AnalysisCharts(QWidget):
         self._bottom = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self._bottom.setSpacing(theme.SPACE_MD)
         responses_card, responses, _h3, _n3 = _card("What moves your build", "")
-        self.axis_switch = SegmentedControl(list(RESPONSE_AXES))
+        self.axis_switch = SegmentedControl(list(RESPONSE_AXES), wraps=True)
         self.axis_switch.changed.connect(self._set_axis)
         responses.addLayout(_row(QWidget(), self.axis_switch))
         self.responses = StatChart()
@@ -425,6 +445,7 @@ class AnalysisCharts(QWidget):
         keys = {axis["key"] for axis in self._responses["axes"]}
         for button in self.axis_switch.buttons():
             button.setVisible(button.property("value") in keys)
+        self.axis_switch.reflow()
         current = self.axis_switch.current_value()
         self._set_axis(current if current in keys else next((key for key, _label in RESPONSE_AXES if key in keys), ""))
         self.responses_caption.setText(self._responses["caption"] if keys else "")
@@ -489,6 +510,9 @@ class AnalysisCharts(QWidget):
         self.passives_caption.setText(model["caption"] if model["rows"] else "")
         self.find_passives_button.setEnabled(not running)
         self.find_passives_button.setText("Checking…" if running else ("Check again" if model["rows"] else "Find best passives"))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return stacked_minimum(self, super().minimumSizeHint(), self._top, self._bottom)
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         direction = QBoxLayout.Direction.TopToBottom if self.width() < theme.scaled_px(STACK_BELOW) else (

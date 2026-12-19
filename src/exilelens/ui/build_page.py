@@ -8,6 +8,7 @@ league), shown under the tabs. Later stages move content between the two tabs; t
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
 from exilelens.ui import theme
@@ -48,6 +49,18 @@ class PageTabs(QWidget):
     def set_compact(self, compact: bool) -> None:
         gutter = theme.PAGE_GUTTER_COMPACT if compact else theme.PAGE_GUTTER
         self._row.setContentsMargins(gutter, 0, gutter + theme.SCROLLBAR_WIDTH, 0)
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        # The current tab is bold, but a button asks for the width of its regular weight: "Slots & upgrades" lost
+        # the edge of its last letter.
+        for button in self._buttons.values():
+            button.ensurePolished()
+            font = QFont(button.font())
+            font.setWeight(QFont.Weight.DemiBold)
+            text = button.text()
+            extra = QFontMetrics(font).horizontalAdvance(text) - QFontMetrics(button.font()).horizontalAdvance(text)
+            button.setMinimumWidth(button.sizeHint().width() + max(0, extra) + 2)
 
     def buttons(self) -> dict[str, QPushButton]:
         return dict(self._buttons)
