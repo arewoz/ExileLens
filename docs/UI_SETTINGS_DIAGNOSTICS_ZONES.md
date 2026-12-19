@@ -8,7 +8,7 @@ does so the two stay in step.
 
 | Zone | Object name | Used for | Surface and border |
 |---|---|---|---|
-| Neutral | none | Hotkey, Updates (manual row), Item evaluation, Overlay, Privacy | none: flat rows, hairlines `HAIRLINE` |
+| Neutral | none | Hotkey, Updates (manual row), Item evaluation, Overlay, Startup, Privacy | none: flat rows, hairlines `HAIRLINE` |
 | Setup / health | `setupCard` | **Path of Building** (Settings), **Application health** (Diagnostics). Max one per page | `SURFACE_1`, 1 px `CARD_LINE`, radius 6, inner rules `CARD_RULE` |
 | Supporter | `supporterZone` | Supporter perks (Seamless updates, Always open More info) and every Patreon control. Max one per page | `SUPPORT_SURFACE` `#27232a` (raised neutral + ~5% plum), 1 px neutral `CARD_LINE`, rules `CARD_RULE`. **Never red**: a red/burgundy surface read as a warning or the destructive style; this is a barely warm raised surface, and the exact Patreon mark stays the only red |
 | Help | `helpZone` | **Report a problem** only | `HELP_TINT` (~5.5%), 1 px `HELP_LINE` (~24%), rules `HELP_RULE` |
@@ -28,7 +28,7 @@ colours cannot leak into the rail, the buttons or the destructive style (tested)
 
 ## Settings
 
-Top to bottom: **Path of Building** card, **Hotkey**, **Updates**, **Item evaluation**, **Overlay**, **Privacy**, page
+Top to bottom: **Path of Building** card, **Hotkey**, **Item evaluation**, **Overlay**, **Startup**, **Updates**, **Privacy**, page
 foot (**Reset configuration** and a pointer to Diagnostics).
 
 * **Path of Building card** (`SetupCard` + `CardRow`). Header status from the same health model as the rail and
@@ -39,6 +39,8 @@ foot (**Reset configuration** and a pointer to Diagnostics).
   path. There is no second build status: a detail line shows only when the health model, a reload warning or the file
   check reports a problem. Only one button on the page is primary: Reconnect, Change folder (PoB not found), Choose
   build / Change build (build missing or failed) or Reload (build stale), in that order of precedence.
+* **Startup.** "Open the window at startup", off by default: ExileLens starts in the system tray with a notification.
+  On, the window opens on the page used last and the notification is not shown. First-run setup is unchanged.
 * **Updates.** The free manual row (`UpdatesPanel`) is never tinted. Directly beneath it, `PatreonPanel` is the
   **supporter zone**: header (the Patreon mark once, "Supporter perks", state word), one description of all the perks in it, the
   supporter switches (the two update switches, then "Always open More info", which any supporter lease unlocks), and a

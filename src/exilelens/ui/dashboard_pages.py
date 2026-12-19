@@ -105,6 +105,8 @@ PASSIVE_CAPTURE_HELPER = (
     "On by default: Copy Item opens the check without a key press. While on, ExileLens reads the clipboard every time "
     "it changes, from any program, and checks it if it is a Path of Exile 2 item."
 )
+OPEN_AT_STARTUP_LABEL = "Open the window at startup"
+OPEN_AT_STARTUP_HELPER = "Off by default: ExileLens starts in the system tray."
 INPUT_NOTICE_BUTTON = "What ExileLens reads"
 
 MARKET_PRICES_COPY = (
@@ -116,8 +118,8 @@ MARKET_PRICES_COPY = (
 class SettingsPage(ColumnPage):
     """One scrolling page, in the shipped section order. Settings apply immediately.
 
-    Top to bottom: the Path of Building setup card, Hotkey, Item evaluation, Overlay, Updates (the free manual flow,
-    then the Supporter perks zone), Privacy, and the page foot (Reset, with a pointer to
+    Top to bottom: the Path of Building setup card, Hotkey, Item evaluation, Overlay, Startup, Updates (the free manual
+    flow, then the Supporter perks zone), Privacy, and the page foot (Reset, with a pointer to
     Diagnostics). There is no Advanced section: the folder and build pickers live on the card, logs and reports
     live on Diagnostics.
     """
@@ -149,6 +151,7 @@ class SettingsPage(ColumnPage):
             # How items are judged comes before the update and supporter zone (owner decision 2026-12-09).
             self._build_evaluation_section(),
             self._build_overlay_section(),
+            self._build_startup_section(),
             self._build_updates_section(),
             self._build_privacy_section(),
             self._build_reset_section(),
@@ -262,6 +265,11 @@ class SettingsPage(ColumnPage):
         self._show_hints = ThemedSwitch("Show hotkey hints")
         self._show_hints.setChecked(bool(settings.show_hotkey_hints))
         self._show_hints.toggled.connect(self._on_show_hints_changed)
+
+        self._open_at_startup = ThemedSwitch(OPEN_AT_STARTUP_LABEL)
+        self._open_at_startup.setAccessibleName(OPEN_AT_STARTUP_LABEL)
+        self._open_at_startup.setChecked(bool(settings.open_window_at_startup))
+        self._open_at_startup.toggled.connect(self._on_open_at_startup_changed)
 
         self._ignore_socketed_mods = ThemedSwitch("Ignore socketed Runes")
         self._ignore_socketed_mods.setToolTip(
@@ -511,6 +519,13 @@ class SettingsPage(ColumnPage):
         section.add_row(row)
         row = SettingsRow("Show hotkey hints")
         row.add_control(self._show_hints)
+        section.add_row(row)
+        return section
+
+    def _build_startup_section(self):
+        section = SettingsSection("Startup")
+        row = SettingsRow(OPEN_AT_STARTUP_LABEL, OPEN_AT_STARTUP_HELPER)
+        row.add_control(self._open_at_startup)
         section.add_row(row)
         return section
 
@@ -913,6 +928,7 @@ class SettingsPage(ColumnPage):
         if privacy_panel is not None:
             privacy_panel.refresh()
         BuildCache().clear_active()
+        self._open_at_startup.setChecked(self.settings.open_window_at_startup)
         self._set_pob_path(self.settings.pob_path)
         self._set_build_path("")
         self.refresh_setup_status()
@@ -1002,6 +1018,10 @@ class SettingsPage(ColumnPage):
         self.settings.show_hotkey_hints = bool(enabled)
         if enabled:
             self.settings.hotkey_hints_dismissed = False
+        save_settings(self.settings)
+
+    def _on_open_at_startup_changed(self, enabled: bool) -> None:
+        self.settings.open_window_at_startup = bool(enabled)
         save_settings(self.settings)
 
     def _on_ignore_socketed_mods_changed(self, enabled: bool) -> None:

@@ -78,7 +78,7 @@ def test_settings_sections_are_in_the_approved_order_and_there_is_no_advanced_se
             order.append(widget.title())
         elif widget is not None and widget.objectName() == "resetSection":
             order.append("Reset")
-    assert order == ["Path of Building", "Hotkey", "Item evaluation", "Overlay", "Updates", "Privacy", "Reset"]
+    assert order == ["Path of Building", "Hotkey", "Item evaluation", "Overlay", "Startup", "Updates", "Privacy", "Reset"]
     titles = [section.title() for section in page.findChildren(SettingsSection)]
     assert "Advanced" not in titles and "Support ExileLens" not in titles
 

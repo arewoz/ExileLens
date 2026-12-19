@@ -366,6 +366,15 @@ class ExileLensApp:
         self._set_item_check_active(True)
         if onboarding_required(self.settings):
             QTimer.singleShot(0, self._show_onboarding)
+        elif self.settings.open_window_at_startup:
+            QTimer.singleShot(0, self._open_window_at_startup)
+
+    def _open_window_at_startup(self) -> None:
+        """The "Open the window at startup" setting: same window and page as "Open ExileLens" in the tray menu."""
+        if self.dashboard is None or self.dashboard.isVisible():
+            return  # a startup problem already opened it on the page that explains the problem
+        self.dashboard.show_dashboard()
+        logger.info("dashboard_surfaced page=startup_setting")
 
     def _confirm_input_notice(self) -> None:
         """First run, or the statement changed: confirm it, or leave without starting any input feature."""
@@ -502,7 +511,8 @@ class ExileLensApp:
         assert self.tray is not None
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray.show()
-            self.tray.show_startup_notification()
+            if not self.settings.open_window_at_startup:  # the window itself says that ExileLens runs
+                self.tray.show_startup_notification()
             logger.info("tray_ready visible=%s", self.tray.isVisible())
             self._show_settings_recovery_notice()
             return
