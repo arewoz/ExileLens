@@ -506,6 +506,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # Item Check Set tabs and Tree Tools per-weapon-set values: the weapon-set view restores the build exactly and
         # the other sets are measured with the ordinary Item Check; it adds no verdict/coverage case of its own.
         "tests/integration/test_item_check_weapon_sets_real_pob.py": "Item Check weapon-set view contract, not a ratchet case",
+        # Issue #201: Full DPS of several minion groups and an item-granted skill kept across a swap, checked against a
+        # cold PoB load of an edited public build; a contract of the comparison, it adds no verdict/coverage case.
+        "tests/integration/test_minion_full_dps_real_pob.py": "Full DPS / item-granted skill contract, not a ratchet case",
         # Analyze Build charts: the hit split and max hit PoB reports for the charts; no verdict/coverage case.
         "tests/integration/test_analysis_charts_real_pob.py": "Analyze Build chart inputs contract, not a ratchet case",
         # PoE2 1.0 readiness P4: checks that an unparsed mod line is counted and disclosed; no verdict/coverage case.

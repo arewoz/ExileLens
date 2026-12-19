@@ -74,6 +74,18 @@ full-aggregate scope is requested with at least one included group. This
 means *configured PoB sum*, not a validated practical rotation; candidate
 membership and count are guarded before any damage verdict.
 
+This holds for minion builds too (issue #201): with two or more included groups
+the reference is PoB's `FullDPS`, not the selected minion's
+`Minion.CombinedDPS`. With fewer, or without a usable value, the selected
+minion stays the reference.
+
+An item-granted skill keeps its group settings (Full DPS inclusion, count,
+supports, selected part) when the candidate item grants the same skill in the
+same slot; the skill level comes from the candidate item. PoB keys those groups
+by item id, so the bridge re-points the group before PoB recalculates. An item
+that does not grant the skill still removes it, and the aggregate is then
+unmeasured because its membership changed.
+
 ## Partial comparisons and user-facing copy
 
 The primary-skill comparison is useful even on a multi-skill build, but it

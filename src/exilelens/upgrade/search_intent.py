@@ -69,7 +69,7 @@ def pob_damage_stat(primary_field: str | None, damage_owner: str | None) -> dict
     """
     field = str(primary_field or "").removeprefix("Minion.")
     owner = str(damage_owner or "").upper()
-    if owner == "MINION" and field:
+    if owner == "MINION" and field and primary_field != "FullDPS":  # PoB's Full DPS total is not a per-minion output
         return {"stat": f"Minion{field}", "source": "EXILELENS_PRIMARY_METRIC", "fallback": False}
     if field in POB_DAMAGE_STATS:
         return {"stat": field, "source": "EXILELENS_PRIMARY_METRIC", "fallback": False}

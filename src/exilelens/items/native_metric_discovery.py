@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from exilelens.items.main_skill_identity import skill_source_kind
 from exilelens.items.offense_coverage import RESPONSE_ABS_EPS
 from exilelens.items.primary_metric import (
     DamageOwner,
@@ -49,7 +50,12 @@ def _metrics(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _identity(row: dict[str, Any]) -> tuple[Any, ...]:
-    return tuple(tuple(row.get(key) or ()) if key == "gems" else row.get(key) for key in _IDENTITY_FIELDS)
+    return tuple(
+        tuple(row.get(key) or ()) if key == "gems"
+        else skill_source_kind(row.get(key)) if key == "source"
+        else row.get(key)
+        for key in _IDENTITY_FIELDS
+    )
 
 
 def _is_significant_offense_value(value: float | None) -> bool:
