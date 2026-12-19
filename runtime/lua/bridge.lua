@@ -2774,6 +2774,53 @@ function M.fingerprint_components()
 	}
 end
 
+-- PoB keys an item-granted skill group by "Item:<id>:<name>". A candidate item always gets a new id, so PoB drops the
+-- group and appends a fresh one without the build's supports, count and Include in Full DPS, even when the new item
+-- grants the same skill in the same slot (issue #201: a sceptre compared with itself lost its Skeletal Warriors from
+-- FullDPS). Re-point a copy of the group to the new item before PoB recalculates; PoB then updates the skill level from
+-- the new item. The original group table is never written to: restore_skill_state puts it back.
+local GEM_TABLE_STATE_FIELDS = { "statSet", "statSetCalcs", "skillMinionSkillStatSetIndexLookup", "skillMinionSkillStatSetIndexLookupCalcs" }
+
+local function copy_granted_group(group, item)
+	local copy = {}
+	for key, value in pairs(group) do copy[key] = value end
+	copy.source, copy.sourceItem = item.modSource, item
+	copy.displaySkillList, copy.displaySkillListCalcs = nil, nil
+	copy.gemList = {}
+	for index, gem in ipairs(group.gemList) do
+		local gem_copy = {}
+		for key, value in pairs(gem) do gem_copy[key] = value end
+		for _, key in ipairs(GEM_TABLE_STATE_FIELDS) do
+			if type(gem[key]) == "table" then gem_copy[key] = copyTable(gem[key]) end
+		end
+		gem_copy.displayEffect, gem_copy.supportEffect = nil, nil
+		copy.gemList[index] = gem_copy
+	end
+	return copy
+end
+
+local function carry_granted_groups(physical_slot)
+	local slot = build.itemsTab.slots[physical_slot]
+	local item = slot and build.itemsTab.items[slot.selItemId or 0]
+	if not item or not item.modSource then return end
+	local list = build.skillsTab.socketGroupList
+	for _, granted in ipairs(item.grantedSkills or {}) do
+		local previous
+		for index, group in ipairs(list) do
+			local lead = group.gemList and group.gemList[1]
+			if lead and lead.skillId == granted.skillId and group.slot == physical_slot then
+				if group.source == item.modSource then
+					previous = nil
+					break
+				elseif not previous and type(group.source) == "string" and group.source:match("^Item:") then
+					previous = index
+				end
+			end
+		end
+		if previous then list[previous] = copy_granted_group(list[previous], item) end
+	end
+end
+
 -- M1.3 Part B: `item_cache` (per-transaction, keyed by raw text -> item id)
 -- lets a jewel batch parse/add the SAME candidate item text ONCE instead of
 -- once per socket (`item:ParseRaw` + `it:AddItem` -- ~28ms/socket measured).
@@ -2807,6 +2854,7 @@ local function set_item(slot_name, raw, item_cache)
 		if not ok then
 			error({ code = "ITEM_INCOMPATIBLE", message = tostring(err), details = { slot = slot_name } })
 		end
+		carry_granted_groups(active_weapon_slot(slot_name))
 		build.buildFlag = true
 		return cached_id, true
 	end
@@ -2835,6 +2883,7 @@ local function set_item(slot_name, raw, item_cache)
 		end
 		error({ code = "ITEM_INCOMPATIBLE", message = tostring(err), details = { slot = slot_name } })
 	end
+	carry_granted_groups(active_weapon_slot(slot_name))
 	build.buildFlag = true
 	if item_cache then
 		item_cache[raw] = item.id
@@ -4050,6 +4099,10 @@ local function tx_revert(ctx)
 	ctx.created = {}
 	it:PopulateSlots()
 	restore_skill_state(ctx.snap)
+	-- The snapshot predates a baseline override, so its groups still point at the original item of that slot.
+	for slot_name, item_id in pairs(ctx.working_selection) do
+		if item_id ~= ctx.original_selection[slot_name] then carry_granted_groups(slot_name) end
+	end
 	repair_tree_allocation(ctx)
 end
 

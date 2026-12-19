@@ -439,9 +439,11 @@ def resolve_primary_metric(
         ailment: str = "",
         full_dps_skill_count: int | None = None,
     ) -> PrimaryMetricSelection:
+        # PoB reports its Full DPS aggregate on the player's output, whoever deals the damage.
+        aggregate_total = field == "FullDPS" and scope == MetricScope.MULTI_SKILL_AGGREGATE
         return PrimaryMetricSelection(
             metric_key="primary_offense",
-            pob_field=metric_path(field),
+            pob_field=field if aggregate_total else metric_path(field),
             reason=reason,
             confidence=confidence,
             selected=kind,
@@ -476,6 +478,23 @@ def resolve_primary_metric(
         )
 
     if skill.damage_owner == DamageOwner.MINION:
+        # Issue #201: a minion army spreads its damage over several groups, so the selected minion alone can be a small
+        # part of it. Two or more included groups (or a baseline already measured as the aggregate) are the player's
+        # explicit PoB configuration (docs/POB_NATIVE_DAMAGE_POLICY.md).
+        if "FullDPS" in (metrics or {}) and (
+            (explicit_full_scope and full_dps_skills)
+            or (len(full_dps_skills) >= 2 and _num(metrics, "FullDPS") > _OFFENSE_EPS)
+        ):
+            return select(
+                "FullDPS",
+                "loaded PoB includes groups in its FullDPS aggregate; practical rotation is not inferred",
+                identified,
+                OffenseKind.SUSTAINED_DPS,
+                DamageQuantity.AGGREGATE,
+                MetricScope.MULTI_SKILL_AGGREGATE,
+                ValueType.AGGREGATE,
+                full_dps_skill_count=len(full_dps_skills),
+            )
         if combined > 0:
             return select(
                 "CombinedDPS",

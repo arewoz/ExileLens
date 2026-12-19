@@ -8,8 +8,14 @@ from enum import Enum
 from typing import Any
 
 from exilelens.analysis.catalog import ProbeCatalog
-from exilelens.items.main_skill_identity import PRIMARY_SKILL_REGROUPED
-from exilelens.items.primary_metric import DamageOwner, DamageQuantity, PrimaryMetricSelection, resolve_primary_metric
+from exilelens.items.main_skill_identity import PRIMARY_SKILL_REGROUPED, skill_source_kind
+from exilelens.items.primary_metric import (
+    DamageOwner,
+    DamageProvenance,
+    DamageQuantity,
+    PrimaryMetricSelection,
+    resolve_primary_metric,
+)
 from exilelens.items.value_profiles import ValueProfile
 
 OFFENSE_COVERAGE_VERSION = 2
@@ -705,9 +711,9 @@ def apply_primary_skill_guard(
         or not isinstance(after_config, list) or before_config != after_config
     )
     part_state = selected_part_guard_state(baseline_skill, candidate_skill)
-    skill_changed = bool(baseline_skill and candidate_skill and any(
-        baseline_skill.get(k) != candidate_skill.get(k)
-        for k in ("skill_id", "source", "actor_id", "actor_skill", "show_average")
+    skill_changed = bool(baseline_skill and candidate_skill and (
+        skill_source_kind(baseline_skill.get("source")) != skill_source_kind(candidate_skill.get("source"))
+        or any(baseline_skill.get(k) != candidate_skill.get(k) for k in ("skill_id", "actor_id", "actor_skill", "show_average"))
     ))
     if not candidate.get("primary_skill_changed") and not actor_changed and not semantic_changed and not skill_changed and not part_state and not full_config_changed:
         return metric_profile
@@ -903,7 +909,10 @@ class OffenseCoverageAuditor:
         ailment_metric = primary.semantic_quantity == DamageQuantity.AILMENT_DPS
         audit_probes = (MINION_OFFENSE_AUDIT_PROBES if minion_metric else
                         AILMENT_AUDIT_PROBES.get(primary.ailment, ()) if ailment_metric else OFFENSE_AUDIT_PROBES)
-        actor_controls = ({"SPELL_DAMAGE", "MOVEMENT_SPEED"} if minion_metric else
+        # A Full DPS aggregate can include the player's own spells, so player spell damage is no negative control for it.
+        aggregate = primary.provenance == DamageProvenance.POB_FULL_BUILD
+        actor_controls = ({"MOVEMENT_SPEED"} if aggregate else
+                          {"SPELL_DAMAGE", "MOVEMENT_SPEED"} if minion_metric else
                           {"POISON_MAGNITUDE"} if primary.ailment == "IGNITE" else
                           {"SPELL_DAMAGE"} if ailment_metric else {"MOVEMENT_SPEED"})
 
