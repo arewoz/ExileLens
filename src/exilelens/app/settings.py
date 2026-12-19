@@ -219,6 +219,8 @@ class AppSettings:
     # Supporter perk: Item Check opens with More info expanded. Honoured only while a verified lease grants any
     # supporter capability; the stored choice survives a lapsed lease.
     overlay_more_info_always_open: bool = False
+    # OFF by default: ExileLens starts in the system tray. On: its window opens at startup, on the page used last.
+    open_window_at_startup: bool = False
     # The installed version whose release notes the player last dismissed. Empty on a profile that predates What's New.
     last_seen_release_notes_version: str = ""
 
@@ -348,6 +350,7 @@ class AppSettings:
             updates_install_on_exit=data.get("updates_install_on_exit", True) is not False,
             automatic_pob_sync=data.get("automatic_pob_sync") is True,
             overlay_more_info_always_open=data.get("overlay_more_info_always_open") is True,
+            open_window_at_startup=data.get("open_window_at_startup") is True,
             last_seen_release_notes_version=_as_str(data.get("last_seen_release_notes_version"), "").strip(),
         )
 
