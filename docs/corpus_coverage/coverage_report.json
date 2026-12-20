@@ -68,7 +68,7 @@
       "failing": 0,
       "fully_measured": 10,
       "other": 8,
-      "partially_measured": 2,
+      "partially_measured": 1,
       "refusals": 0,
       "status": "FUNCTIONALLY MEASURED"
     },
@@ -90,17 +90,17 @@
     },
     "ranged_attack": {
       "failing": 0,
-      "fully_measured": 9,
+      "fully_measured": 8,
       "other": 4,
-      "partially_measured": 0,
+      "partially_measured": 1,
       "refusals": 0,
       "status": "FUNCTIONALLY MEASURED"
     },
     "spell": {
       "failing": 0,
-      "fully_measured": 7,
+      "fully_measured": 8,
       "other": 5,
-      "partially_measured": 1,
+      "partially_measured": 0,
       "refusals": 1,
       "status": "FUNCTIONALLY MEASURED"
     },
@@ -108,7 +108,7 @@
       "failing": 0,
       "fully_measured": 1,
       "other": 0,
-      "partially_measured": 1,
+      "partially_measured": 0,
       "refusals": 0,
       "status": "FUNCTIONALLY MEASURED"
     },
@@ -124,15 +124,15 @@
       "failing": 0,
       "fully_measured": 1,
       "other": 0,
-      "partially_measured": 1,
+      "partially_measured": 0,
       "refusals": 0,
       "status": "FUNCTIONALLY MEASURED"
     },
     "unusual_skill_part": {
       "failing": 0,
-      "fully_measured": 1,
+      "fully_measured": 2,
       "other": 3,
-      "partially_measured": 1,
+      "partially_measured": 0,
       "refusals": 0,
       "status": "FUNCTIONALLY MEASURED"
     },
@@ -340,17 +340,17 @@
         "stat_stacker",
         "unique_interaction"
       ],
-      "audit": "FIXABLE_MEASUREMENT_GAP",
-      "audit_note": "PoB's CombinedDPS exists on both sides; the primary-skill guard refuses because the quantity changes from hit+ailment to hit only (documented scoring-policy decision, CORPUS-02A section 6). Affects candidates that add or remove an ailment component. Owner decision, small-medium effort; refusal is truthful, not a 1.0 blocker.",
+      "audit": null,
+      "audit_note": "",
       "blocks_1_0": false,
       "depth": "VERDICT",
-      "expected": "UNCERTAIN",
+      "expected": "CONFIDENT",
       "failure_messages": [],
-      "functional": "PARTIALLY_MEASURED",
-      "id": "CHERNOBOG-SHIELD-LOSS-SEMANTICS-CHANGE-UNCERTAIN",
+      "functional": "FULLY_MEASURED",
+      "id": "CHERNOBOG-SHIELD-LOSS-MEASURED",
       "manifest_id": "CORPUS02-GIANTS-BLOOD-SHIELD",
-      "passed_variants": 1,
-      "result": "EXPECTED_UNCERTAIN",
+      "passed_variants": 0,
+      "result": "NOT_RUN",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_corpus02_giants_blood_shield.py",
       "total_variants": 1
@@ -1346,23 +1346,6 @@
       "expected": "CONFIDENT",
       "failure_messages": [],
       "functional": null,
-      "id": "JEWEL-ALTERNATE-START-SOCKET-EXCLUDED",
-      "manifest_id": "CORE04-STAGE-CONTEXT",
-      "passed_variants": 1,
-      "result": "PASS",
-      "role": "STATE_INTEGRITY",
-      "test_file": "tests/integration/test_jewel_restore_remediation.py",
-      "total_variants": 1
-    },
-    {
-      "archetypes": [],
-      "audit": null,
-      "audit_note": "",
-      "blocks_1_0": false,
-      "depth": "VERDICT",
-      "expected": "CONFIDENT",
-      "failure_messages": [],
-      "functional": null,
       "id": "JEWEL-CONNECTIVITY-JEWEL-RESTORE",
       "manifest_id": null,
       "passed_variants": 3,
@@ -1396,6 +1379,23 @@
       "depth": "VERDICT",
       "expected": "CONFIDENT",
       "failure_messages": [],
+      "functional": null,
+      "id": "JEWEL-LOST-PASSIVES-SOCKET-NOTED",
+      "manifest_id": "CORE04-STAGE-CONTEXT",
+      "passed_variants": 2,
+      "result": "PASS",
+      "role": "STATE_INTEGRITY",
+      "test_file": "tests/integration/test_jewel_restore_remediation.py",
+      "total_variants": 2
+    },
+    {
+      "archetypes": [],
+      "audit": null,
+      "audit_note": "",
+      "blocks_1_0": false,
+      "depth": "VERDICT",
+      "expected": "CONFIDENT",
+      "failure_messages": [],
       "functional": "FULLY_MEASURED",
       "id": "JEWEL-MULTI-AXIS-TRADEOFF-REPORTED",
       "manifest_id": "CORE04-MELEE-WEAPON",
@@ -1416,8 +1416,8 @@
       "functional": "FULLY_MEASURED",
       "id": "JEWEL-MULTI-SOCKET-RANKING-SELECTS-BEST-PLACEMENT",
       "manifest_id": "CORE04-MELEE-WEAPON",
-      "passed_variants": 1,
-      "result": "PASS",
+      "passed_variants": 0,
+      "result": "NOT_RUN",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_jewel_real_pob.py",
       "total_variants": 1
@@ -1454,6 +1454,23 @@
       "result": "PASS",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_jewel_real_pob.py",
+      "total_variants": 1
+    },
+    {
+      "archetypes": [],
+      "audit": null,
+      "audit_note": "",
+      "blocks_1_0": false,
+      "depth": "VERDICT",
+      "expected": "CONFIDENT",
+      "failure_messages": [],
+      "functional": null,
+      "id": "JEWEL-SAME-ALTERNATE-START-COMPARED",
+      "manifest_id": "CORE04-STAGE-CONTEXT",
+      "passed_variants": 1,
+      "result": "PASS",
+      "role": "STATE_INTEGRITY",
+      "test_file": "tests/integration/test_jewel_restore_remediation.py",
       "total_variants": 1
     },
     {
@@ -2275,17 +2292,17 @@
         "dot",
         "ranged_attack"
       ],
-      "audit": null,
-      "audit_note": "",
+      "audit": "FIXABLE_MEASUREMENT_GAP",
+      "audit_note": "PoB measures both the hit and the poison change; ExileLens scores an ailment-dominant stat set on the ailment alone, so a real hit under the 15% material share makes a hit-up/poison-down candidate PARTIAL. Scoring it on CombinedDPS would be a primary-metric rule change (owner decision).",
       "blocks_1_0": false,
       "depth": "VERDICT",
-      "expected": "CONFIDENT",
+      "expected": "UNCERTAIN",
       "failure_messages": [],
-      "functional": "FULLY_MEASURED",
+      "functional": "PARTIALLY_MEASURED",
       "id": "POISON-REAL-HIT-STAT-SET-COMBINED",
       "manifest_id": "CORE04-POISON-AILMENT",
       "passed_variants": 1,
-      "result": "PASS",
+      "result": "EXPECTED_UNCERTAIN",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_corpus02d1_poison_ailment.py",
       "total_variants": 1
@@ -2707,17 +2724,17 @@
         "spell",
         "unusual_skill_part"
       ],
-      "audit": "FIXABLE_MEASUREMENT_GAP",
-      "audit_note": "Only POISON has a PoB stack/stage scope proof (AILMENT_STACK_SCOPE_PROBES); ignite- and bleed-dominant primary outputs stay PARTIAL on every Item Check although PoB measures the ailment. Medium effort (per-ailment proof plus ignite and bleed corpus builds). Population unmeasured (1 of 21 corpus builds). Documented limitation, not a blocker.",
+      "audit": null,
+      "audit_note": "",
       "blocks_1_0": false,
       "depth": "VERDICT",
-      "expected": "UNCERTAIN",
+      "expected": "CONFIDENT",
       "failure_messages": [],
-      "functional": "PARTIALLY_MEASURED",
+      "functional": "FULLY_MEASURED",
       "id": "STAGE-CHANNEL-RELEASE-IGNITE-VERDICT",
       "manifest_id": "CORE04-STAGE-CONTEXT",
       "passed_variants": 1,
-      "result": "EXPECTED_UNCERTAIN",
+      "result": "PASS",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_public_real_pob.py",
       "total_variants": 1
@@ -2986,11 +3003,11 @@
       "functional": "FULLY_MEASURED",
       "id": "STONEFIST-ORDINARY-REAL-GLOVES-VERIFIED",
       "manifest_id": "CORPUS02C-STONEFIST",
-      "passed_variants": 7,
+      "passed_variants": 6,
       "result": "PASS",
       "role": "MECHANIC",
       "test_file": "tests/integration/test_corpus02c_stonefist.py",
-      "total_variants": 7
+      "total_variants": 6
     },
     {
       "archetypes": [],
@@ -3721,34 +3738,45 @@
     }
   ],
   "functional": {
-    "classified_executed": 108,
+    "classified_executed": 106,
     "counts": {
       "EXPECTED_UNCERTAINTY": 9,
-      "FULLY_MEASURED": 92,
+      "FULLY_MEASURED": 91,
       "NOT_ESTABLISHED": 0,
-      "PARTIALLY_MEASURED": 4,
+      "PARTIALLY_MEASURED": 3,
       "UNSUPPORTED_MECHANIC": 3
     },
-    "fully_measured": 92,
+    "fully_measured": 91,
     "unclassified_verdict_executed": 0
   },
   "gate": {
-    "blockers": [],
-    "verdict": "PASS"
+    "blockers": [
+      "EVERY_REGISTERED_CASE_EXECUTED",
+      "EXECUTED_CASE_RATCHET",
+      "FULLY_MEASURED_RATCHET"
+    ],
+    "verdict": "BLOCKED"
   },
   "result_counts": {
-    "EXPECTED_UNCERTAIN": 19,
+    "EXPECTED_UNCERTAIN": 18,
+    "NOT_RUN": 2,
     "PASS": 162,
     "UNSUPPORTED": 9
   },
   "runtime": {
     "pob_layout": "installed",
-    "pob_version": "0.23.1"
+    "pob_version": "0.27.0"
   },
-  "skipped_tests": [],
-  "state_integrity_cases": 24,
-  "supported_count": 190,
-  "total_count": 190,
+  "skipped_tests": [
+    "tests.integration.test_corpus02_giants_blood_shield::test_chernobog_shield_loss_is_measured_on_combined_dps",
+    "tests.integration.test_corpus02c_stonefist::test_unique_gloves_transform_exactly_like_the_games_transformed_items[Doedre's Tenure]",
+    "tests.integration.test_corpus02c_stonefist::test_unique_gloves_transform_exactly_like_the_games_transformed_items[Maligaro's Virtuosity]",
+    "tests.integration.test_corpus02c_stonefist::test_unique_gloves_transform_exactly_like_the_games_transformed_items[Northpaw]",
+    "tests.integration.test_jewel_real_pob::test_multi_socket_ranking_reflects_best_valid_placement_not_first_socket"
+  ],
+  "state_integrity_cases": 25,
+  "supported_count": 189,
+  "total_count": 189,
   "uncovered_archetypes": [],
   "unmapped_failures": []
 }
