@@ -125,6 +125,28 @@ def test_the_equipped_item_always_passes_its_own_minimum(real_pob_engine, build)
     _assert_unchanged(before, engine.get_metrics())
 
 
+def test_bloodmarked_only_stats_are_marked_and_left_out(real_pob_engine) -> None:
+    """PoB tests Mageblood's "Legacy of ..." like an ordinary belt affix; the ranking and the search must not."""
+    engine = real_pob_engine
+    engine.load_build(CORPUS / "core04_bow_quiver.xml")
+    before = engine.get_metrics()
+    payload = engine.trade_weights("Belt", stat_weights=RING_WEIGHTS)
+    tested = payload["axes"]["per_mod"]
+    legacy = [m for m in tested if str(m.get("line") or "").startswith("Legacy of ")]
+    assert len(legacy) > 1, "this PoB release no longer tests Legacy mods on belts"
+    assert {m.get("source") for m in legacy} == {"bloodmarked"}
+    life = [m for m in tested if str(m.get("line") or "").endswith(" to maximum Life")]
+    assert life and all(m.get("source") is None for m in life), "ordinary affixes stay"
+
+    special = {m["trade_id"] for m in tested if m.get("source") == "bloodmarked"}
+    parsed = parse_trade_weights(payload)
+    assert parsed["weights"] and parsed["axes"]["per_mod"]
+    assert not special & {w["trade_id"] for w in parsed["weights"]}
+    assert not special & {m["trade_id"] for m in parsed["axes"]["per_mod"]}
+    assert not special & {f["id"] for f in parsed["query"]["query"]["stats"][0]["filters"]}
+    _assert_unchanged(before, engine.get_metrics())
+
+
 def test_minion_helmet_and_jewel_socket(real_pob_engine) -> None:
     engine = real_pob_engine
     engine.load_build(MINION)
