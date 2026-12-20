@@ -125,8 +125,10 @@ version = { attr = "exilelens._version.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "public_tests"]
-# Default = every test that needs no Path of Building, the same set CI runs on a push to main ("All unit tests (no PoB)").
-# It is the whole suite and takes a while. An `-m` on the command line replaces this one:
+# Default = every test that needs no Path of Building, `slow` ones included. CI leaves those out on pull requests and pushes,
+# so run the whole set locally before a merge, in parallel (pytest-xdist; about 7 minutes on 10 processes):
+#   pytest -n 10 --dist worksteal
+# CI runs it nightly. An `-m` on the command line replaces the default:
 #   pytest tests/test_x.py                                      one file
 #   pytest -m "itemcheck and not integration"                   item-check units only
 #   pytest -m "integration or real_pob or build_corpus" tests   needs PoB2 (POB2_PATH or an installed PoB2)
@@ -140,5 +142,5 @@ markers = [
     "ops: operational infrastructure unit tests",
     "live_market: opt-in live trade2 canary; excluded from the default suite",
     "ci_skip(reason): real-PoB test skipped on the hosted CI runner (EXILELENS_CI_RUNNER=1, .github/workflows/real-pob.yml); reason= says why",
-    "slow: one test of 45 s or more; PR validation skips it, every push to main runs it",
+    "slow: a test of about 20 s or more; CI runs it only at night, so run it locally before a merge",
 ]

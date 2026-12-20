@@ -7,5 +7,6 @@ shiboken6
 Pillow
 cryptography
 pytest==9.2.0
+pytest-xdist==3.8.0
 ruff==0.17.6
 mypy==2.4.1

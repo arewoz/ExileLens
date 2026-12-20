@@ -216,3 +216,11 @@ def test_ci_runs_the_skip_budget_and_has_a_lua_interpreter() -> None:
     assert "pytest tests public_tests " in unit_job and "-rs" in unit_job
     assert "ci_skip_budget.py --suite unit" in unit_job
     assert "ci_skip_budget.py --suite real-pob" in (ROOT / ".github/workflows/real-pob.yml").read_text(encoding="utf-8")
+
+
+def test_slow_tests_stay_out_of_pull_requests_and_pushes_but_run_at_night() -> None:
+    text = (ROOT / ".github/workflows/pr-validation.yml").read_text(encoding="utf-8")
+    assert "\n  schedule:\n" in text.split("\npermissions:", 1)[0]
+    command = next(line for line in text.splitlines() if "pytest tests public_tests " in line)
+    assert "-n auto" in command
+    assert "(github.event_name == 'pull_request' || github.event_name == 'push') && ' and not slow' || ''" in command

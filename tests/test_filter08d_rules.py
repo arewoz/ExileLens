@@ -105,6 +105,7 @@ def test_compare_reports_a_concrete_example():
 
 
 # -- real filters ----------------------------------------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_real_filters_have_no_rule_defects(snapshots):
     for name in list(snapshots)[:4]:
         for profile in bm.PROFILES:

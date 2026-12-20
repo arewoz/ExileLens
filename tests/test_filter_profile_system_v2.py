@@ -156,7 +156,7 @@ def test_matrix_rows_never_get_more_visible_as_strictness_rises():
         assert ranks == sorted(ranks, reverse=True), (name, row)
 
 
-@pytest.mark.parametrize("key", ["no_build", "spark"])
+@pytest.mark.parametrize("key", ["no_build", pytest.param("spark", marks=pytest.mark.slow)])
 def test_visibility_is_monotone_over_the_whole_item_space(key, nobuild, spark, generated):
     """Exact (rule IR, box algebra over every item): a stricter profile never shows what a looser one hides."""
     from exilelens.filters import profile_contract as pc
@@ -246,6 +246,7 @@ def test_campaign_relaxed_and_recommended_are_unchanged_and_the_floor_is_relaxed
             assert got == baseline, (level, area)
 
 
+@pytest.mark.slow
 def test_campaign_hides_only_ladder_equipment_and_is_monotonic(generated, sample):
     from exilelens.filters.rules import ladder_facts
     for area in CAMPAIGN_AREAS:
@@ -259,6 +260,7 @@ def test_campaign_hides_only_ladder_equipment_and_is_monotonic(generated, sample
                     assert item.rarity in ("Normal", "Magic") and ladder_facts(item.base_type or item.name), (level, area, item.name)
 
 
+@pytest.mark.slow
 def test_generated_campaign_ladder_equals_the_oracle(generated, sample):
     mismatches = []
     for area in CAMPAIGN_AREAS:
@@ -359,6 +361,7 @@ def test_no_build_recommended_is_first_class_against_a_measured_build(generated,
 
 
 # -- build contract --------------------------------------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_build_only_reduces_attention_on_measured_irrelevant_generic_equipment(generated, sample):
     for level in LEVELS:
         for area in (30, 82):

@@ -248,6 +248,7 @@ def test_benchmark_is_labelled_and_independent_of_the_lane_code():
     assert {c.expectation for c in ob.cases()} == {ob.SHOULD_SHOW, ob.MAY_HIDE, ob.SHOULD_HIDE}
 
 
+@pytest.mark.slow
 def test_generic_opportunity_miss_and_craft_clutter_per_profile(generated):
     measured = {}
     for profile, result in generated.items():

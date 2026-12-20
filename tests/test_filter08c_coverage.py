@@ -222,6 +222,7 @@ def test_08c_measurements_cover_defence_and_state_their_limits(snaps_08c):
     assert all(s.coverage.name in ("MEASURED", "PARTIAL") for s in snaps_08c.values())
 
 
+@pytest.mark.slow
 def test_every_08c_reduction_versus_legacy_has_one_of_the_four_justifications(snaps_08c):
     items = bm.systematic_items()[::6]
     allowed = {bm.VERIFIED_INCOMPATIBILITY, bm.MEASURED_BUILD_EVIDENCE, bm.EXPLICIT_PROFILE_POLICY, bm.INDEPENDENT_CLUTTER}
