@@ -39,6 +39,7 @@ def test_every_injected_failure_is_conservative(snapshots, build):
     assert not any(r.crashed for r in results)
 
 
+@pytest.mark.slow
 def test_incompatible_data_blocks_explicitly_everything_else_degrades_with_a_notice(snapshots):
     results = {r.scenario: r for r in fi.run_all(snapshots["core04_mixed_hit_ailment"], lc.sample(300, 4))}
     assert results["incompatible_data"].blocked_explicitly and "INCOMPATIBLE" in results["incompatible_data"].visible_notice
@@ -190,6 +191,7 @@ def test_market_signals_degrade_to_unknown_and_never_change_the_filter(snapshots
 
 
 # -- FILTER-08E: silent degradations are visible ---------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_every_fallback_is_visible_and_non_blocking(snapshots):
     cases = lc.sample(300, 5)
     results = {r.scenario: r for r in fi.run_all(snapshots["core04_melee_weapon"], cases)}       # Sunder: an attack skill

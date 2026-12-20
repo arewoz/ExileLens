@@ -117,6 +117,7 @@ def test_invariant_checks_can_fail():
     assert found and found[0].invariant == "B"
 
 
+@pytest.mark.slow
 def test_legacy_08b_measurements_are_incomplete_and_never_narrow():
     """The 08B stored measurements predate the Armour/Evasion probes: they may promote but must not hide beyond the no-knowledge floor."""
     legacy_dir = ROOT / "tests" / "fixtures" / "filter_needs" / "filter08b"

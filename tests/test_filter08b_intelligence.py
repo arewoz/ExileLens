@@ -160,6 +160,7 @@ def test_unsupported_builds_widen_conservatively_and_stay_valid():
 
 
 # --- safety: nothing the legacy filter showed may disappear -------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_intelligence_never_hides_what_the_legacy_generator_showed(snapshots):
     items = bm.systematic_items()[::5]
     for label in (SPARK, BOW, MELEE):

@@ -95,6 +95,7 @@ def test_unknown_inside_multi_base_rule_and_class_mismatch():
     assert any("malformed" in error for error in validate_all(malformed).errors)
 
 
+@pytest.mark.slow
 def test_every_emitted_base_in_saved_matrix_is_verified():
     from exilelens.filters.intel_generate import generate
     from exilelens.filters.build_needs import BuildNeedsSnapshot

@@ -188,6 +188,7 @@ def test_mythic_and_divine_never_tie():
         assert measure(from_style("hero", hero)).attention > measure(from_style("currency_premium", divine)).attention
 
 
+@pytest.mark.slow
 def test_white_red_does_not_spread_in_generated_filters(matrix, corpus):
     for (profile, theme), result in matrix.items():
         white_rules = [block for block in _blocks(result.text) if block[0] == "Show"
@@ -326,6 +327,7 @@ def test_mythic_names_are_exact_and_evidenced(matrix):
 
 
 # == visibility: V4 vs the FILTER-09 filters, and theme invariance ==========================================================================
+@pytest.mark.slow
 def test_theme_never_changes_visibility(matrix, corpus):
     for profile in PROFILES:
         reference = None

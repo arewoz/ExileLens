@@ -125,6 +125,7 @@ def test_no_build_is_as_fully_themed_as_a_build(nb, built, corpus):
 
 
 # -- rare equipment ---------------------------------------------------------------------------------------------------------------------
+@pytest.mark.slow
 def test_rare_equipment_is_covered_for_every_tier_ilvl_and_profile(nb, built):
     from exilelens.filters.opportunity import ROLE_BY_CLASS
     from exilelens.filters.verified_bases import load_base_properties, native_class

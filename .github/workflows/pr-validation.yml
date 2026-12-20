@@ -8,6 +8,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  schedule:
+    # Nightly, 02:07 UTC: the same jobs, with the `slow` tests that pull requests and pushes leave out.
+    - cron: "7 2 * * *"
 
 permissions:
   contents: read
@@ -16,8 +19,8 @@ jobs:
   windows-p0:
     name: Native Windows P0 validation
     runs-on: windows-latest
-    # The filter / Analyze Build step is about 88% of this job: 9 to 19 minutes, depending on the runner it lands on. With
-    # everything else it needs up to about 21 minutes. Splitting the job would not shorten that step.
+    # Only what needs the native Windows Qt platform, or gates a release. Filter tests without Qt run in "All unit tests
+    # (no PoB)", on the same Windows image.
     timeout-minutes: 35
     env:
       PYTHONPATH: ${{ github.workspace }}\src
@@ -88,7 +91,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -m pytest -o addopts= -q tests/test_filter_product_safety.py tests/test_filter_native_basetype.py tests/test_filter_themed_visibility.py tests/test_filter_profile_system_v2.py tests/test_filter_visual_v4.py tests/test_filter09_crafting.py tests/test_filter09_basetype.py tests/test_filter08c_dashboard.py tests/test_filter08e_adapter.py tests/test_r1_analyze_build_ui.py tests/test_filter_navigation_performance.py -m "not integration"
+          python -m pytest -o addopts= -q tests/test_filter08c_dashboard.py tests/test_filter08e_adapter.py tests/test_r1_analyze_build_ui.py tests/test_filter_navigation_performance.py -m "not integration"
           if ($LASTEXITCODE -ne 0) { throw 'Experimental filter/Analyze Build contracts failed.' }
           $filterReport = Join-Path $env:RUNNER_TEMP 'exilelens-filter-smoke.json'
           python -m exilelens.app.main --exilelens-filter-report $filterReport
@@ -192,9 +195,9 @@ jobs:
 
   unit-tests:
     # Every test that needs no Path of Building. The P0 job above runs named contracts only, so a test file
-    # nobody listed there never ran in CI; this job runs them all, new files included. Tests marked `slow` (45 s or
-    # more each) are left out of pull requests and run on every push to main. No test may skip here unless
-    # tests/ci_skip_allowlist.json names it.
+    # nobody listed there never ran in CI; this job runs them all, new files included. Tests marked `slow` (about 20 s
+    # or more each) run locally (pyproject.toml, [tool.pytest.ini_options]) and in the nightly run, not on pull requests
+    # or pushes. No test may skip here unless tests/ci_skip_allowlist.json names it.
     name: All unit tests (no PoB)
     runs-on: windows-latest
     timeout-minutes: 60
@@ -270,7 +273,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $junit = Join-Path $env:RUNNER_TEMP 'unit-junit.xml'
-          python -m pytest tests public_tests -o addopts= -q -rs -p no:cacheprovider -m "not integration and not real_pob and not build_corpus and not live_market${{ github.event_name == 'pull_request' && ' and not slow' || '' }}" --durations=15 --junitxml=$junit
+          python -m pytest tests public_tests -o addopts= -q -rs -p no:cacheprovider -n auto --dist worksteal -m "not integration and not real_pob and not build_corpus and not live_market${{ (github.event_name == 'pull_request' || github.event_name == 'push') && ' and not slow' || '' }}" --durations=15 --junitxml=$junit
           if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
 
       - name: Check the skipped tests against the allow list
