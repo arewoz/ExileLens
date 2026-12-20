@@ -1,34 +1,31 @@
-# ExileLens 1.2.0
+# ExileLens 1.2.1
 
 Build-aware item analysis for Path of Exile 2. Item Check compares the item you hover against your selected Path of Building for Path of Exile 2 build and shows an upgrade, downgrade, sidegrade or uncertain verdict in an overlay.
 
-## What changed since 1.1.6
+## What changed since 1.2.0
 
-- **One Build page.** Analyze Build and Upgrades are now one entry in the side rail, **Build**, with two tabs. **Summary** shows what to fix first and where to look. **Slots & upgrades** lists every slot with what its item gives now and how much room a better one has. After an analysis, the slot check starts on its own.
-- **Build at a glance.** Summary opens with charts: resistances against the cap and the largest hit you survive per damage type, what moves your build, and how your main skill's damage splits. Slots & upgrades shows what each equipped item gives, measured in Path of Building.
-- **One Item Check verdict.** The headline, the best slot, the profiles and the badges now always agree. Resistances below the cap are weighed by how much is missing, chaos resistance is weighed on its own, and an item is NOT VIABLE when your mana no longer covers 95% of a skill's cost.
-- **Every weapon set.** Item Check compares a weapon in every weapon set of your build. The main set's result shows at once; the Set I, II and III tabs on the left of the tooltip fill in a moment later, and the set where the item does best is marked. Tree Tools and the tree overlay say which weapon set their values are for, mark weapon-set passives I, II and III, and show a selected passive's value in each set.
-- **Split Personality.** Item Check now checks Split Personality sockets. When a candidate jewel unallocates passives, the overlay says how many.
-- **Analyze Build measures weapons.** The weapon slots and the off-hand are now measured too, with tests that change the weapon itself.
-- **Steadier Path of Building connection.** Restarting Path of Building and testing the connection no longer freeze the window. If a build stops the Path of Building worker, ExileLens restarts it with the last build that loaded. A notice says when your Path of Building version differs from the one ExileLens targets. One copy of ExileLens runs per Windows user.
-- **Item Check errors you can see.** When Shift+C cannot read an item, the overlay says why. An overlay you closed stays closed.
-- **Loot filters.** Broad Hide rules only apply where they are safe, a filter file you edited is not overwritten, the campaign can be previewed, and the filter page names the connected build.
-- **Upgrades.** Auto-detect no longer replaces the league you picked, and the minimum a listing must beat is one a real item can reach.
-- **Updates and support.** A failed update check says why and keeps an update that was already downloaded. Patreon linking shows the same code in the app and in the browser. A support package may wait at the service for up to 7 days when many arrive on one day; the app says so.
-- **Supporter perks.** Patreon supporters can have every Item Check open with More info already expanded. Turn it on under Settings, Updates, **Supporter perks**, next to the seamless update switches.
-- **The clipboard notice shows once more.** It now says that items you copy are checked automatically.
+**Update Path of Building to 0.27.0, then check your quest rewards.** Path of Building 0.27.0 keeps campaign quest rewards (Spirit, life, resistances) on the passive tree and does not convert builds you saved before. Such a build is calculated without them, so its stats are too low. Select your quest rewards on the tree in Path of Building and save the build.
 
-Everything from 1.1.6 is included: Path of Building 0.26.0 and the 1.0 bases in loot filters. From 1.1.5: Copy Item on the in-game market or the trade site opens Item Check again, and Item Check names a non-English game client. From 1.1.4: loot filters that load in Path of Exile 2 1.0 again. From 1.1.3: the Path of Exile 2 1.0 passive tree and no false NOT VIABLE for item-granted skills.
+- **Missing quest rewards are named.** When your build has no quest rewards, Overview and Diagnostics say so and tell you what to do. ExileLens does not add them for you.
+- **Path of Building 0.27.0.** ExileLens now targets this version, and the loot filter data comes from it.
+- **Minion builds use Full DPS.** When two or more skill groups are included in Full DPS in Path of Building, Item Check, Analyze Build and Upgrades compare that total instead of a single minion. Results for these builds can differ from 1.2.0.
+- **Sceptres.** A sceptre is compared only with the sceptre your build already has, no longer as a second one in the other hand. The minions it grants keep their supports, count and Full DPS setting in the comparison.
+- **Open the window at startup.** A new switch under **Settings → Startup**. It is off by default: ExileLens starts in the system tray as before.
+- **Text stays in the window.** Charts, page headers and the pinned item window no longer cut text or run past the right edge in a narrow window.
+- **Fewer error reports.** A Shift+C that finds no item, and an update check that fails because of the network or GitHub, stay on your PC.
+- **Campaign characters.** The resistance penalty follows the act levels Path of Building uses.
+
+Everything from 1.2.0 is included: the Build page with charts, one Item Check verdict, a comparison in every weapon set, Split Personality sockets and weapon analysis.
 
 ## Installation
 
 1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) if you do not have it yet.
-2. Download **ExileLens-v1.2.0-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
+2. Download **ExileLens-v1.2.1-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
 3. On first launch, pick your Path of Building installation and a saved build.
 
 If Windows shows "Windows protected your PC", choose **More info → Run anyway**. ExileLens is not signed with a paid code-signing certificate; download it only from this GitHub page.
 
-Already on 1.0.0 or a 1.1 version? Use **Settings → Updates → Check for updates** instead.
+Already on 1.0.0 or newer? Use **Settings → Updates → Check for updates** instead.
 
 Versions 1.1.0 and 1.1.1 could send an Upgrades search to the trade site themselves when you clicked "Find and check 20 listings" or "Open on trade site". 1.1.2 turned that off. Until you update, set the Windows environment variable `EXILELENS_TRADE2=0` and restart ExileLens, or do not use those two buttons.
 
