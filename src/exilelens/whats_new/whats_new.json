@@ -2,6 +2,78 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.1",
+      "released": "2026-12-20",
+      "previous": "1.2.0",
+      "highlights": [
+        {
+          "id": "quest-rewards-missing",
+          "title": "Missing quest rewards",
+          "text": "Path of Building 0.27.0 keeps quest rewards on the passive tree and does not convert saved builds. Without them your stats are too low. Overview now says when your build has none.",
+          "introduced": "1.2.1",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "minion-full-dps",
+          "title": "Minion builds use Full DPS",
+          "text": "With two or more skill groups in Full DPS, Item Check compares that Path of Building total instead of a single minion. Results can differ from 1.2.0.",
+          "introduced": "1.2.1",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "single-sceptre",
+          "title": "Sceptres are compared correctly",
+          "text": "A sceptre is compared only with the sceptre your build already has, and the minions it grants keep their supports, count and Full DPS setting.",
+          "introduced": "1.2.1",
+          "priority": 3,
+          "link": null
+        },
+        {
+          "id": "open-window-at-startup",
+          "title": "Open the window at startup",
+          "text": "A new switch under Settings, Startup. It is off by default: ExileLens starts in the system tray as before.",
+          "introduced": "1.2.1",
+          "priority": 4,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "pob-0-27-0",
+          "text": "ExileLens now targets Path of Building 0.27.0, and loot filter data comes from it.",
+          "introduced": "1.2.1"
+        },
+        {
+          "id": "text-fits-window",
+          "text": "Charts, page headers and the pinned item window no longer cut text in a narrow window.",
+          "introduced": "1.2.1"
+        },
+        {
+          "id": "fewer-error-reports",
+          "text": "A Shift+C that finds no item and an update check that fails because of the network stay on your PC.",
+          "introduced": "1.2.1"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": {
+        "text": "Update Path of Building to 0.27.0, select your quest rewards on the passive tree there, save the build and restart ExileLens.",
+        "link": null
+      }
+    },
+    {
       "version": "1.2.0",
       "released": "2026-12-17",
       "previous": "1.1.6",

@@ -1,6 +1,18 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.1
+-------
+
+- **Path of Building 0.27.0:** ExileLens now targets Path of Building 0.27.0, and loot filter data comes from it.
+- **Missing quest rewards:** Path of Building 0.27.0 keeps campaign quest rewards (Spirit, life, resistances) on the passive tree and does not convert saved builds. When your build has none, Overview and Diagnostics say so. Select them on the tree in Path of Building and save.
+- **Minion builds use Full DPS:** with two or more skill groups included in Full DPS, Item Check, Analyze Build and Upgrades compare Path of Building's Full DPS instead of one minion. Results for these builds can differ from 1.2.0.
+- **Sceptres:** a sceptre is compared only with the sceptre your build already has, not as a second one, and its granted minions keep their supports, count and Full DPS setting in the comparison.
+- **Open the window at startup:** new switch under Settings > Startup. Off by default: ExileLens starts in the system tray as before.
+- **Text stays in the window:** charts, page headers and the pinned item window no longer cut text or run past the right edge in a narrow window.
+- **Fewer error reports:** a Shift+C that finds no item and an update check that fails because of the network or GitHub stay on your PC.
+- **Campaign characters:** the resistance penalty follows the act levels Path of Building uses.
+
 1.2.0
 -------
 
