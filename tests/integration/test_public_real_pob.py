@@ -934,9 +934,13 @@ def test_stage_context_channel_release_ignite_offense_is_measured_truthfully(rea
     mechanic, never a confident directional verdict.
 
     PoB 0.26.0 (measured 2026-12-14): Flameblast's channel release is now
-    reported per release (showAverage), so the primary metric is TotalDPS and
-    the ring is a measured hit upgrade. The ignite-dominant evidence above held
-    up to PoB 0.25.0 only.
+    reported per release (showAverage), so the primary metric is TotalDPS. The
+    ignite-dominant evidence above held up to PoB 0.25.0 only.
+
+    PoB 0.27.0 (measured 2026-12-20) limits the release rate by the minimum
+    channel time (HitSpeed 2.04/s on both sides). The ring's cast speed no
+    longer adds damage, so its lost spell damage decides: -6 to -7% offense.
+    0.26.0 multiplied by Speed (4.92 -> 6.88/s) and called it +30%.
     """
     result = evaluate_item(_item("core04_offense_ring.txt"), real_pob_engine, build_path=str(STAGE_CHANNEL_BUILD))
 
@@ -966,15 +970,18 @@ def test_stage_context_channel_release_ignite_offense_is_measured_truthfully(rea
 
         outcome = row["evaluation_outcome"]
         offense = outcome["item_impact"]["axes"]["OFFENSE"]
-        # PoB 0.26.0: the ring's hit gain (+30%) is measured on TotalDPS; the ignite moves -2 to -3%.
+        # PoB 0.27.0: cast speed cannot beat the minimum channel time, so the rate is the same on both sides.
+        before, after = row["baseline"]["metrics"], row["candidate"]["metrics"]
+        assert after["Speed"] > before["Speed"]
+        assert after["HitSpeed"] == pytest.approx(before["HitSpeed"])
         assert offense["support"] == "MEASURED"
-        assert offense["direction"] == "POSITIVE"
+        assert offense["direction"] == "NEGATIVE"
         assert offense["significant"] is True
-        assert offense["magnitude_pct"] > 25.0
+        assert -8.0 < offense["magnitude_pct"] < -5.0
         assert outcome["evaluation_quality"] == "FULL"
         assert row["candidate"]["metrics"]["IgniteDPS"] < row["baseline"]["metrics"]["IgniteDPS"]
 
         assert row["restore"]["pass"] is True
     verdicts = {row["pob_slot"]: row["evaluation_outcome"]["verdict"] for row in result["slot_comparisons"]}
-    # Ring 2 gains Energy Shield too; Ring 1 loses defences the current ring gives.
-    assert verdicts == {"Ring 2": "MEANINGFUL_UPGRADE", "Ring 1": "MINOR_DOWNGRADE"}
+    # Both slots lose offense. Ring 2 gains defence for it; Ring 1 also loses defences the current ring gives.
+    assert verdicts == {"Ring 2": "SIDEGRADE", "Ring 1": "MEANINGFUL_DOWNGRADE"}

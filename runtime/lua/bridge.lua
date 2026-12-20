@@ -122,9 +122,9 @@ local BUILD_CONTEXT = "BUILD"
 -- Elemental resistance penalty as the game applies it: none in Act 1, -10% for each later act, -60% in the
 -- endgame (PoB's list runs "Act 1 (0%)" .. "Act 6 (-50%)", "Endgame (-60%)"). PoB defaults to the endgame value
 -- whatever the character level, so a level-16 build looked 60 points short on every resistance. The character
--- level stands in for its progress: Acts 1-3 end at area levels 15, 30 and 44 (PoB's quest data), the later steps
--- follow the game's area levels (45-53: -30, 54-59: -40, 60-64: -50, 65+: -60).
-local RESIST_PENALTY_STEPS = { { 15, 0 }, { 30, -10 }, { 44, -20 }, { 53, -30 }, { 59, -40 }, { 64, -50 } }
+-- level stands in for its progress, with the act start levels PoB itself uses for that estimate since v0.27.0
+-- (Build.lua `self.acts`: 16, 33, 46, 54, 61 and 65 for the endgame).
+local RESIST_PENALTY_STEPS = { { 15, 0 }, { 32, -10 }, { 45, -20 }, { 53, -30 }, { 60, -40 }, { 64, -50 } }
 local ENDGAME_RESIST_PENALTY = -60
 
 function M.resist_penalty_for_level(character_level)
@@ -990,6 +990,35 @@ end
 -- Defined with the effect helpers below; forward-declared for collect_metrics.
 local group_totem_limit
 
+-- From v0.27.0 PoB keeps campaign quest rewards (Spirit, life, resistances, ...) as nodes of the 1.0 passive tree and
+-- no longer reads the Config options that held them, which were on by default. Nothing is migrated, so a build saved
+-- earlier is calculated without them. Returns nil while PoB has no such nodes, 1 when the loaded build has none of its
+-- rewards, else 0. Rewards a player wrote as custom modifiers count as present; Spirit is the one every set contains.
+local pob_has_quest_nodes = nil
+local function quest_rewards_missing()
+	if pob_has_quest_nodes == nil then
+		local tree = main and main.tree and main.tree[latestTreeVersion]
+		if not (tree and tree.nodes) then return nil end
+		pob_has_quest_nodes = false
+		for _, node in pairs(tree.nodes) do
+			if node.isQuestReward then
+				pob_has_quest_nodes = true
+				break
+			end
+		end
+	end
+	if not pob_has_quest_nodes or not build.spec then return nil end
+	for _, node in pairs(build.spec.allocNodes or {}) do
+		if node.isQuestReward then return 0 end
+	end
+	local config = build.configTab
+	local set = config and config.configSets and config.configSets[config.activeConfigSetId]
+	for _, block in ipairs(set and set.customModsList or {}) do
+		if block.enabled ~= false and tostring(block.text or ""):lower():find("%d+ to spirit") then return 0 end
+	end
+	return 1
+end
+
 local function collect_metrics()
 	local out = build.calcsTab.mainOutput or {}
 	local raw = {}
@@ -1021,6 +1050,7 @@ local function collect_metrics()
 	end
 	raw.PobTreeVersion = tree_number(latestTreeVersion)
 	raw.BuildTreeVersion = tree_number(build.spec and build.spec.treeVersion)
+	raw.QuestRewardsMissing = quest_rewards_missing()
 	local minion = collect_actor_output(out.Minion)
 	if minion then
 		for k, value in pairs(minion) do

@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.26.0",
- "pob_commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+ "pob_version": "0.27.0",
+ "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
  "source_path": "src/Data/Skills/*.lua",
  "skills": {
   "ABTTProcessionBannerDrain": {
@@ -12,6 +12,23 @@
     "Duration",
     "Spell",
     "Triggerable"
+   ],
+   "weapon_types": []
+  },
+  "AbyssalPactPlayer": {
+   "name": "Abyssal Pact",
+   "types": [
+    "Area",
+    "AreaSpell",
+    "Hit",
+    "Minion",
+    "Multicastable",
+    "Physical",
+    "Spell",
+    "Totemable",
+    "Triggerable",
+    "Unleashable",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -1395,6 +1412,16 @@
    ],
    "weapon_types": []
   },
+  "BloodbarrierPlayer": {
+   "name": "Bloodbarrier",
+   "types": [
+    "AttackInPlace",
+    "DamageOverTime",
+    "Duration",
+    "Physical"
+   ],
+   "weapon_types": []
+  },
   "BloodhoundsMarkExplosionPlayer": {
    "name": "Blood Explosion",
    "types": [
@@ -1698,7 +1725,9 @@
     "Attack",
     "Cooldown",
     "Duration",
+    "Hit",
     "Lightning",
+    "Melee",
     "ObjectDurability",
     "ToggleSpawnedObjectTargetable_DefaultOn",
     "TriggersOtherSkill"
@@ -3922,6 +3951,14 @@
     "Meta",
     "OngoingSkill",
     "Persistent"
+   ],
+   "weapon_types": []
+  },
+  "EnemyExplode": {
+   "name": "On Kill Monster Explosion",
+   "types": [
+    "Area",
+    "Damage"
    ],
    "weapon_types": []
   },
@@ -7620,6 +7657,13 @@
    ],
    "weapon_types": []
   },
+  "InfernalLegion": {
+   "name": "Infernal Legion",
+   "types": [
+    "Damage"
+   ],
+   "weapon_types": []
+  },
   "InfernalStepPlayer": {
    "name": "Infernal Step",
    "types": [
@@ -7779,9 +7823,11 @@
   "KineticOverloadPlayer": {
    "name": "Kinetic Overload",
    "types": [
+    "ActiveBlock",
     "Area",
     "Attack",
     "Channel",
+    "DoesNotBreakStealth",
     "Hit",
     "Melee",
     "NotUsedByDuplicants",
@@ -8054,6 +8100,7 @@
    "name": "Ruzhan's Brand",
    "types": [
     "Area",
+    "Cascadable",
     "DetonatesAfterTime",
     "Fire",
     "Limit",
@@ -8066,6 +8113,7 @@
    "types": [
     "Area",
     "AreaSpell",
+    "Cascadable",
     "Duration",
     "Fire",
     "GeneratesInfusion",
@@ -10271,6 +10319,13 @@
    ],
    "weapon_types": []
   },
+  "MinionInstability": {
+   "name": "Minion Instability",
+   "types": [
+    "Damage"
+   ],
+   "weapon_types": []
+  },
   "MinionMelee": {
    "name": "Basic Attack",
    "types": [
@@ -10513,6 +10568,8 @@
     "Cold",
     "Cooldown",
     "Duration",
+    "Hit",
+    "Melee",
     "ObjectDurability",
     "ToggleSpawnedObjectTargetable_DefaultOn",
     "TriggersOtherSkill"
@@ -11690,6 +11747,7 @@
     "Fire",
     "Hit",
     "InbuiltTrigger",
+    "Melee",
     "Triggerable",
     "Triggered"
    ],
@@ -11716,6 +11774,7 @@
     "Fire",
     "Hit",
     "InbuiltTrigger",
+    "Melee",
     "Triggerable",
     "Triggered"
    ],
@@ -11741,6 +11800,8 @@
     "Cooldown",
     "Duration",
     "Fire",
+    "Hit",
+    "Melee",
     "ObjectDurability",
     "ToggleSpawnedObjectTargetable_DefaultOn",
     "TriggersOtherSkill"
@@ -12066,6 +12127,7 @@
    "types": [
     "Area",
     "Attack",
+    "CreatesSandDisk",
     "Duration",
     "Hit",
     "InbuiltTrigger",
@@ -14600,6 +14662,13 @@
    ],
    "weapon_types": []
   },
+  "ThornsPlayer": {
+   "name": "Thorns",
+   "types": [
+    "Damage"
+   ],
+   "weapon_types": []
+  },
   "ThrashingVinesPlayer": {
    "name": "Thrashing Vines",
    "types": [
@@ -14942,6 +15011,33 @@
     "SkillGrantedBySupport",
     "Triggerable",
     "Triggered"
+   ],
+   "weapon_types": []
+  },
+  "TriggeredBarbsPlayer": {
+   "name": "Barbs I",
+   "types": [
+    "AttackInPlace",
+    "Damage",
+    "SkillGrantedBySupport"
+   ],
+   "weapon_types": []
+  },
+  "TriggeredBarbsPlayerThree": {
+   "name": "Barbs III",
+   "types": [
+    "AttackInPlace",
+    "Damage",
+    "SkillGrantedBySupport"
+   ],
+   "weapon_types": []
+  },
+  "TriggeredBarbsPlayerTwo": {
+   "name": "Barbs II",
+   "types": [
+    "AttackInPlace",
+    "Damage",
+    "SkillGrantedBySupport"
    ],
    "weapon_types": []
   },
@@ -17538,6 +17634,7 @@
   "WeaponmasterTriggeredBladePillarPlayer": {
    "name": "Blades of the Blackguard",
    "types": [
+    "Area",
     "Attack",
     "AttackInPlace",
     "BuriedBlade",

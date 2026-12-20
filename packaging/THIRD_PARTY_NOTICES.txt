@@ -97,7 +97,7 @@ Path of Building Community (PoE2) headless support definitions and filter data
     src/_SimpleGraphic.def.lua
     Derived item-base, affix-pool and skill-fact JSON snapshots in
     exilelens/filters/data (for offline Loot Filters generation)
-  Upstream revision: 3d6df1a6600976d50131baa5698e606f31e51db5
+  Upstream revision: fe64d19f40608af7595d4a737441c7651aa33e2f
   Copyright (c) 2016 David Gowor
   License: MIT
   https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2

@@ -286,6 +286,24 @@
 	</Skills>
 	<Config activeConfigSet="1">
 		<ConfigSet title="Default" id="1">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++10% to Lightning Resistance
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit
++5% to Cold Resistance
++5% to all Elemental Resistances
++5% to Lightning Resistance
++5% to Fire Resistance
+30% increased Life Recovery from Flasks
+30% increased Charm Charges Gained
++1 Charm Slot
+30% increased Global Armour, Evasion and Energy Shield
+30% increased Elemental Ailment Threshold</CustomModifierBlock>
 			<Input string="+5% to Cold Resistance" name="questAct 4Halls Of The DeadTasalio&apos;s Test"/>
 			<Input string="+5% to all Elemental Resistances" name="questInterlude 2QimahSeven Pillars"/>
 			<Input string="+5% to Lightning Resistance" name="questAct 4Halls Of The DeadTawhoa&apos;s Test"/>

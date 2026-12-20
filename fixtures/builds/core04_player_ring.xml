@@ -169,6 +169,15 @@
 	<Party destination="All" append="false" ShowAdvanceTools="false"/>
 	<Config activeConfigSet="1">
 		<ConfigSet id="1" title="T15 Maps (lvl 82)">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++10% to Lightning Resistance
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit</CustomModifierBlock>
 			<Input name="conditionFullMana" boolean="true"/>
 			<Input name="enemyColdResist" number="40"/>
 			<Input name="enemyLightningDamage" number="965"/>

@@ -59,6 +59,24 @@
 	</Calcs>
 	<Config activeConfigSet="1">
 		<ConfigSet id="1">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++10% to Lightning Resistance
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit
+30% increased Charm Charges Gained
++1 Charm Slot
+25% increased Stun Threshold
+30% increased Mana Recovery from Flasks
+30% increased Global Armour, Evasion and Energy Shield
++5 to Strength
++5% to Cold Resistance
++5% to Lightning Resistance
+15% increased Global Armour, Evasion and Energy Shield</CustomModifierBlock>
 			<Input boolean="true" name="DisableEHPGainOnBlock"/>
 			<Input boolean="true" name="conditionBeenHitRecently"/>
 			<Input boolean="true" name="conditionCritRecently"/>

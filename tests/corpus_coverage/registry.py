@@ -591,10 +591,10 @@ REAL_POB_VERDICT_CASES: tuple[CoverageCase, ...] = (
         expected=ExpectedResult.CONFIDENT,
         description=(
             "Channel-release Flameblast build, stage_count 1 / CHANNEL_RELEASE / sole stat set retained on "
-            "both sides. PoB 0.26.0 reports the release per hit (showAverage), so the primary is TotalDPS and "
-            "the offense ring is a measured FULL hit upgrade (Ring 2 MEANINGFUL_UPGRADE, Ring 1 "
-            "MINOR_DOWNGRADE), exact restore. Up to PoB 0.25.0 this was the ignite-dominant "
-            "(IgniteDPS, PARTIAL / UNCERTAIN) case; no corpus build selects IgniteDPS on PoB 0.26.0."
+            "both sides. PoB 0.26.0 and newer report the release per hit (showAverage), so the primary is TotalDPS and "
+            "the offense ring is a measured FULL result. PoB 0.27.0 limits releases by the minimum channel time, so its "
+            "cast speed adds nothing (Ring 2 SIDEGRADE, Ring 1 MEANINGFUL_DOWNGRADE), exact restore. Up to PoB 0.25.0 this was the ignite-dominant "
+            "(IgniteDPS, PARTIAL / UNCERTAIN) case; no corpus build selects IgniteDPS on PoB 0.27.0."
         ),
         archetypes=(Archetype.SPELL, Archetype.AILMENT, Archetype.DOT, Archetype.UNUSUAL_SKILL_PART),
         manifest_id="CORE04-STAGE-CONTEXT",

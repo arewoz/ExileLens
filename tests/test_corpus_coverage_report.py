@@ -492,6 +492,8 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         "tests/integration/test_enemy_context_switching_real_pob.py": "enemy context switching contract, not a ratchet case",
         "tests/integration/test_level_scaled_analysis_real_pob.py": "level-sized analysis probes, not a ratchet case",
         "tests/integration/test_controller_enemy_context_real_pob.py": "controller context round trip, not a ratchet case",
+        # PoB 0.27.0: the bridge reports a build that lost its quest rewards; no verdict/coverage case.
+        "tests/integration/test_quest_rewards_missing_real_pob.py": "missing quest rewards notice contract, not a ratchet case",
         # R3.0 exercises application file monitoring and baseline transactions using a public build.
         # It verifies lifecycle/restore correctness; it does not add a mechanic verdict/coverage case.
         "tests/integration/test_pob_build_sync_runtime.py": "R3.0 synchronization lifecycle smoke, not a ratchet case",

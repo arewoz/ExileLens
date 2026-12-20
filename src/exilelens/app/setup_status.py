@@ -17,8 +17,9 @@ from exilelens.config import PobConfig, required_pob_files
 
 
 GAME_BUILD_PLANNER_HINT = (
-    "This is a Path of Exile 2 Build Planner file (.build), not a Path of Building build. In Path of Building, "
-    "use Save or Save As, then choose that .xml file (by default in Documents\\Path of Building (PoE2)\\Builds)."
+    "This is a Path of Exile 2 Build Planner file (.build), not a Path of Building build. Path of Building "
+    "0.27.0 and newer can import its passive tree and skills (Import/Export tab). In Path of Building, use Save or "
+    "Save As, then choose that .xml file (by default in Documents\\Path of Building (PoE2)\\Builds)."
 )
 
 

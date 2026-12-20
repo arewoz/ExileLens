@@ -3,8 +3,8 @@
  "registry_version": "NATIVE-GROUND-BASES-1",
  "evidence_retrieved": "2026-12-13",
  "evidence_source": "https://poe2db.tw/us/",
- "pob_version": "0.26.0",
- "pob_commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+ "pob_version": "0.27.0",
+ "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
  "sources": {
   "poe2db:class-listing+item-page": "PoE2DB (https://poe2db.tw/us) item-class listing and item page: the game's BaseItemTypes (BaseType, Class, DropLevel, Tags)",
   "curated:non-ground": "PoE2DB item page shows a real BaseItemTypes name that no item carries on the ground (see note)",

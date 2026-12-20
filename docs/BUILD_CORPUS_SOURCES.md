@@ -44,6 +44,12 @@ PoB2 runtime.
 (22 scenarios: 9 from M1.1, plus the CORPUS-02A Giant's Blood, CORPUS-02B Varashta Djinn, CORPUS-02C Stonefist, CORPUS-02D2 Voltaic Barrier, CORPUS-02E Spell Totem, CORPUS-02F Mortar Cannon and Ballista, CORPUS-02G Strength and Dexterity/Intelligence stacker, CORPUS-02H Eldritch Battery, LIFE-01 Blood Mage, RECOVERY-02A Invoker and AMMO-01 Permafrost Bolts builds). It contains repository-relative paths and expected semantic
 identity, not captured output snapshots.
 
+## Quest rewards (PoB 0.27.0)
+
+The builds were saved while PoB kept quest rewards as Config options, on by default. PoB 0.27.0 no longer reads those and
+the 0.4/0.5 trees have no quest nodes, so every fixture carries its own rewards as the custom modifier block "Quest
+rewards" (the defaults, plus the choices the build had saved). On PoB 0.26.0 they would count twice.
+
 ## Provenance and sanitization
 
 The `core04_bow_quiver`, `core04_minion_actor`, `core04_stage_context`, and
