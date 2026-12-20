@@ -10,6 +10,9 @@ Two ways to be on an older tree:
 - PoB has it, but the build still uses an older one until it is converted in PoB: `BuildTreeVersion`.
 Both are numbered major * 100 + minor (`"0_5"` -> 5, `"1_0"` -> 100). Without either field (an older bridge, a
 synthetic payload) nothing is assumed stale.
+
+PoB 0.27.0 also moved the campaign quest rewards from its Config tab to nodes of the 1.0 tree without converting saved
+builds. `QuestRewardsMissing` (1/0, absent on an older PoB) says the loaded build is calculated without any of them.
 """
 from __future__ import annotations
 
@@ -19,6 +22,8 @@ from typing import Any, Mapping
 # The passive tree of the current game version, in the bridge's numbering (major * 100 + minor).
 GAME_TREE_VERSION = 100
 STALE_TREE_NOTE = "PoB has no PoE2 1.0 passive tree yet, check in game"
+# From here on a character has finished Act 1, so a build without a single quest reward lost them in PoB.
+QUEST_REWARDS_MIN_LEVEL = 16
 OLD_BUILD_TREE_NOTE = "the build uses a pre-1.0 passive tree in PoB, convert it there, then check in game"
 
 
@@ -53,6 +58,12 @@ def stale_tree_note(*raws: Mapping[str, Any] | None) -> str:
     return ""
 
 
+def quest_rewards_missing(raw: Mapping[str, Any] | None) -> bool:
+    """True when PoB reports that the build has none of the quest rewards its character must already own."""
+    level = _tree(raw, "CharacterLevel")
+    return _tree(raw, "QuestRewardsMissing") == 1 and (level is None or level >= QUEST_REWARDS_MIN_LEVEL)
+
+
 def _label(version: float | None) -> str:
     if version is None:
         return "?"
@@ -72,8 +83,18 @@ def describe_passive_tree(raw: Mapping[str, Any] | None) -> tuple[str, str, str]
             "damage) are approximate. Attribute requirements are a warning to check in game."
         )
     if _build_on_old_tree(raw):
+        if quest_rewards_missing(raw):
+            return value, "warn", (
+                "Your build uses a pre-1.0 passive tree and has no quest rewards (Spirit, life, resistances), so its stats "
+                "are too low. In Path of Building, convert it to the 1.0 tree, select your quest rewards on it and save."
+            )
         return value, "warn", (
             "Your build uses a pre-1.0 passive tree. Convert it to the 1.0 tree in Path of Building and save; until then "
             "stats from passives are approximate."
+        )
+    if quest_rewards_missing(raw):
+        return value, "warn", (
+            "Your build has no quest rewards (Spirit, life, resistances), so its stats are too low. Path of Building now "
+            "keeps them on the passive tree: select them there and save."
         )
     return value, "ok", ""

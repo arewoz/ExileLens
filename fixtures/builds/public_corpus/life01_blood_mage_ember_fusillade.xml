@@ -111,6 +111,23 @@
 	</Build>
 	<Config activeConfigSet="1">
 		<ConfigSet title="Default" id="1">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++10% to Lightning Resistance
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit
+30% increased Charm Effect Duration
++1 Charm Slot
+25% increased Mana Regeneration Rate
++5 to Intelligence
+3% increased Movement Speed
++5 to Strength
++5 to Dexterity
+30% increased Life Recovery from Flasks</CustomModifierBlock>
 			<Input string="30% increased Charm Effect Duration
 	+1 Charm Slot" name="questAct 2Valley of the TitansMedallion"/>
 			<Input string="25% increased Mana Regeneration Rate" name="questAct 3Venom CryptsVenom Draught"/>

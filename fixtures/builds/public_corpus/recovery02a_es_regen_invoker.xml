@@ -110,6 +110,23 @@
 	</Build>
 	<Config activeConfigSet="1">
 		<ConfigSet id="1">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++10% to Lightning Resistance
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit
+15% increased Global Defences
+30% increased Charm Effect Duration
++1 Charm Slot
+25% increased Mana Regeneration Rate
++5% to Lightning Resistance
++5 to Intelligence
++5% to Fire Resistance
+30% increased Mana Recovery from Flasks</CustomModifierBlock>
 			<Input name="conditionTriggeredSkillRecently" boolean="true"/>
 			<Input name="questInterlude 2QimahSeven Pillars" string="15% increased Global Defences"/>
 			<Input name="sigilOfPowerStages" number="2"/>

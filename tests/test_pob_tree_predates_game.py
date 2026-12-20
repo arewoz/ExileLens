@@ -130,3 +130,17 @@ def test_passive_tree_description_for_diagnostics_and_overview():
     value, status, detail = describe_passive_tree({"PobTreeVersion": 100.0, "BuildTreeVersion": 5.0})
     assert status == "warn" and "Convert it" in detail
     assert describe_passive_tree({"PobTreeVersion": 100.0, "BuildTreeVersion": 100.0}) == ("Build tree 1.0 · newest in PoB 1.0", "ok", "")
+
+
+def test_a_build_without_quest_rewards_is_named_from_act_two_on():
+    # PoB 0.27.0 moved quest rewards from Config to the 1.0 tree and converts no saved build.
+    from exilelens.items.pob_tree import describe_passive_tree
+
+    current = {"PobTreeVersion": 100.0, "BuildTreeVersion": 100.0, "CharacterLevel": 90, "QuestRewardsMissing": 1}
+    _value, status, detail = describe_passive_tree(current)
+    assert status == "warn" and "no quest rewards" in detail and "select them there" in detail
+    _value, status, detail = describe_passive_tree({**current, "BuildTreeVersion": 5.0})
+    assert status == "warn" and "no quest rewards" in detail and "convert it to the 1.0 tree" in detail
+    # Rewards present, a PoB without quest nodes (field absent), or a character still in Act 1: nothing to say.
+    for changed in ({"QuestRewardsMissing": 0}, {"QuestRewardsMissing": None}, {"CharacterLevel": 12}):
+        assert describe_passive_tree({**current, **changed})[1:] == ("ok", "")

@@ -6,6 +6,23 @@
 	</Build>
 	<Config activeConfigSet="1">
 		<ConfigSet id="1" title="Default">
+<CustomModifierBlock title="Quest rewards" enabled="true">+10% to Cold Resistance
++30 to Spirit
++20 to maximum Life
++30 to Spirit
++10% to Fire Resistance
+5% increased Maximum Mana
+5% increased maximum Life
++40 to Spirit
++5% to Cold Resistance
+30% increased Charm Charges Gained
++1 Charm Slot
+25% increased Stun Threshold
+30% increased Global Armour, Evasion and Energy Shield
++5% to all Elemental Resistances
+30% increased Mana Recovery from Flasks
++5% to Fire Resistance
++5% to Lightning Resistance</CustomModifierBlock>
 			<Input name="questAct 4Halls Of The DeadTasalio&apos;s Test" string="+5% to Cold Resistance"/>
 			<Input name="questAct 2Valley of the TitansMedallion" string="30% increased Charm Charges Gained
 	+1 Charm Slot"/>

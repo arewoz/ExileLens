@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.26.0",
- "pob_commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+ "pob_version": "0.27.0",
+ "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
  "bases": {
   "Aberrant Sledge": {
    "class": "Two Hand Mace",
@@ -14886,11 +14886,11 @@
   "Runemastered Studded Boots": {
    "class": "Boots",
    "implicit": "",
-   "required_level": 40,
+   "required_level": 48,
    "armour": 0,
-   "evasion": 113,
+   "evasion": 133,
    "energy_shield": 0,
-   "ward": 28,
+   "ward": 33,
    "hidden": true
   },
   "Runemastered Studded Greatclub": {

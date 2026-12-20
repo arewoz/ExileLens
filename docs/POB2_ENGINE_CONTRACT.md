@@ -65,11 +65,17 @@ inputs).
 
 **Elemental resistance penalty** (`resistancePenalty`, every context). PoB defaults to the endgame -60% at any
 level. The game applies none in Act 1 and -10% for each later act, so without a value in the build's own config the
-bridge derives it from the character level: up to 15 → 0, 16-30 → -10, 31-44 → -20, 45-53 → -30, 54-59 → -40,
-60-64 → -50, 65+ → -60 (Acts 1-3 end at area levels 15/30/44 in PoB's quest data; the later steps follow the
-game's area levels). A penalty the build sets itself always wins. PoB saves only inputs that differ from its
+bridge derives it from the character level: up to 15 → 0, 16-32 → -10, 33-45 → -20, 46-53 → -30, 54-60 → -40,
+61-64 → -50, 65+ → -60 (the act start levels PoB 0.27.0 itself uses to estimate progress, `self.acts` in
+Build.lua). A penalty the build sets itself always wins. PoB saves only inputs that differ from its
 default, so "set by the build" means "differs from PoB's default" (the endgame -60% therefore always counts as
 unset).
+
+**Quest rewards** (`QuestRewardsMissing` in the raw metrics). From v0.27.0 PoB keeps the campaign quest rewards as
+nodes of the 1.0 passive tree (`isQuestReward`); it no longer reads the Config options that held them, and it does not
+convert saved builds. The bridge reports 1 when the loaded build has none of these nodes and no enabled custom modifier
+grants Spirit, else 0; the field is absent on an older PoB. ExileLens never adds the rewards itself: Overview and
+Diagnostics tell the player to select them in PoB.
 
 The build's own context inputs are captured once per parse, per config set, before any context is applied. The
 fingerprint reports them as `build_config`, and `config_sources` says where each value in `config` came from
@@ -569,4 +575,4 @@ outcome. No exact community (Voltaic Barrier) fixture exists locally.
 
 ## Tested engine revision
 
-`3d6df1a6600976d50131baa5698e606f31e51db5`
+`fe64d19f40608af7595d4a737441c7651aa33e2f`
