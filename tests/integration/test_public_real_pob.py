@@ -857,9 +857,7 @@ def test_skill_native_dot_offense_is_selected_and_measured(real_pob_engine) -> N
     candidate = baseline_item + "\n100% increased Damage over Time\n"
     result = evaluate_item(candidate, real_pob_engine, build_path=str(SKILL_NATIVE_DOT_BUILD))
 
-    # This Sceptre is legally compatible with both Weapon 1 and Weapon 2 (an
-    # AMBIGUOUS_WEAPON_LAYOUT case already covered by the one-hand-weapon slice, not
-    # this test's concern) -- select the Weapon 1 row explicitly.
+    # The build already has a sceptre in Weapon 1, so that is the only row (issue #205).
     row = next(r for r in result["slot_comparisons"] if r["pob_slot"] == "Weapon 1")
     assert row["baseline"]["primary_skill"]["skill_name"] == "Profane Ritual"
     assert row["candidate"]["primary_skill"]["skill_name"] == "Profane Ritual"

@@ -134,7 +134,7 @@ Phase 2 engine methods:
 | Method | Description |
 |---|---|
 | `parse_item(item_raw)` | PoB parse + compatible slots for loaded build |
-| `resolve_compatible_slots(item_raw, weapon_set=None)` | Slot resolution only. With `weapon_set` 1/2/3: only `Weapon 1`/`Weapon 2` of that set, checked against its physical slots (`Weapon 1 Swap`, `Weapon 1 Set 3`, ...); nothing switches. Set 3 needs a build with three weapon sets (`CALC_FAILED` otherwise) |
+| `resolve_compatible_slots(item_raw, weapon_set=None)` | Slot resolution only. With `weapon_set` 1/2/3: only `Weapon 1`/`Weapon 2` of that set, checked against its physical slots (`Weapon 1 Swap`, `Weapon 1 Set 3`, ...); nothing switches. Set 3 needs a build with three weapon sets (`CALC_FAILED` otherwise). PoB's `IsItemValidForSlot` decides, with one correction: it accepts a second sceptre, which the game does not, so a sceptre fits only the hand that already holds one |
 
 ## Phase 5A probes
 

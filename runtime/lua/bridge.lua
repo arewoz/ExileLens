@@ -893,6 +893,19 @@ local function parse_item_object(item_raw)
 	return item
 end
 
+-- The game allows one sceptre, in either hand, but PoB's IsItemValidForSlot accepts a second one (issue #205). With a
+-- sceptre in one hand, another sceptre can only replace that one, so the other hand is not a valid slot for it. A build
+-- that already has two sceptres in PoB keeps both slots.
+local function would_add_second_sceptre(item, physical, other_physical)
+	if item.type ~= "Sceptre" then return false end
+	local function holds_sceptre(name)
+		local slot = build.itemsTab.slots[name]
+		local held = slot and slot.selItemId and build.itemsTab.items[slot.selItemId]
+		return held ~= nil and held.type == "Sceptre"
+	end
+	return holds_sceptre(other_physical) and not holds_sceptre(physical)
+end
+
 -- `weapon_set` (1, 2 or 3; nil = the set PoB calculates with): the weapon slots of that set the item fits, by its
 -- physical slots and without switching anything (Item Check's rows for the other weapon sets). Non-weapon slots are
 -- not part of a weapon set and are left out then.
@@ -921,9 +934,15 @@ local function resolve_compatible_slots_for_item(item, weapon_set)
 			-- "Weapon 1"'s -- checking the untranslated logical name here would
 			-- validate an offhand candidate against whichever weapon set is
 			-- currently INACTIVE.
-			local physical = (weapon_set ~= nil and is_weapon) and weapon_set_slot_name(slot_name, weapon_set)
-				or active_weapon_slot(slot_name)
+			local function physical_name(name)
+				return (weapon_set ~= nil and is_weapon) and weapon_set_slot_name(name, weapon_set) or active_weapon_slot(name)
+			end
+			local physical = physical_name(slot_name)
 			local valid = build.itemsTab.slots[physical] ~= nil and build.itemsTab:IsItemValidForSlot(item, physical)
+			if valid and is_weapon then
+				local other = slot_name == "Weapon 1" and "Weapon 2" or "Weapon 1"
+				valid = not would_add_second_sceptre(item, physical, physical_name(other))
+			end
 			if valid then
 				slots[#slots + 1] = slot_name
 				if slot_name == "Weapon 1" or slot_name == "Weapon 2" then
@@ -940,7 +959,8 @@ local function resolve_compatible_slots_for_item(item, weapon_set)
 	elseif item.base.tags and item.base.tags.twohand and #weapon_slots == 0 then
 		layout = "UNSUPPORTED_EQUIPMENT_LAYOUT"
 		layout_reason = "two-hand weapon is not compatible with the current weapon layout"
-	elseif (item.type == "Shield" or item.type == "Focus" or item.type == "Quiver") and #weapon_slots == 0 then
+	elseif (item.type == "Shield" or item.type == "Focus" or item.type == "Quiver" or item.type == "Sceptre")
+		and #weapon_slots == 0 then
 		layout = "UNSUPPORTED_EQUIPMENT_LAYOUT"
 		layout_reason = "off-hand item is not compatible with the current weapon layout"
 	end
