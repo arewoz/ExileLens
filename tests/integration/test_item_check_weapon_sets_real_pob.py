@@ -180,3 +180,66 @@ def test_tree_node_is_measured_per_weapon_set_and_the_build_restored(real_pob_en
     assert {nid: n.alloc_mode for nid, n in after.nodes.items() if n.allocated} == {
         nid: n.alloc_mode for nid, n in snapshot.nodes.items() if n.allocated
     }
+
+
+def _main_skill_off_in_set_two(tmp_path: Path, *, other_skills: bool) -> Path:
+    """The melee build with its main skill turned off for weapon set II, the way PoB saves a skill the set's weapons
+    cannot use. Set II holds a shield, so PoB gives its shield skills to set II only; with ``other_skills`` False every
+    other skill group is turned off and set II has no skill of its own."""
+    import xml.etree.ElementTree as ET
+
+    tree = ET.parse(MELEE_BUILD)
+    root = tree.getroot()
+    main = int(root.find("Build").get("mainSocketGroup"))
+    groups = list(root.find("Skills").iter("Skill"))
+    groups[main - 1].set("set1", "true")
+    groups[main - 1].set("set2", "false")
+    groups[main - 1].set("set3", "true")
+    if not other_skills:
+        for index, group in enumerate(groups, 1):
+            if index != main:
+                group.set("enabled", "false")
+    path = tmp_path / f"melee_main_skill_off_in_set_two_{int(other_skills)}.xml"
+    tree.write(path, encoding="utf-8", xml_declaration=True)
+    return path
+
+
+def test_a_set_where_the_main_skill_is_off_is_not_opened_and_names_the_skill(real_pob_engine, tmp_path: Path) -> None:
+    build = _main_skill_off_in_set_two(tmp_path, other_skills=False)
+    real_pob_engine.load_build(build)
+    before = _state(real_pob_engine)
+    assert before[1] == 1
+    main_skill = str(real_pob_engine.get_build_info()["build"]["main_skill_identity"]["skill_name"])
+
+    opened = real_pob_engine.weapon_set_view(2)
+    assert opened["status"] == "UNAVAILABLE" and opened["reason"] == "MAIN_SKILL_NOT_IN_SET", opened
+    assert opened["main_skill"] == main_skill and opened.get("activated") is False
+    assert _state(real_pob_engine) == before
+    assert real_pob_engine.weapon_set_view(None)["status"] == "IDLE"
+
+    candidate = before[2].get(_PHYSICAL[1]) or ""
+
+    def evaluate() -> dict:
+        return evaluate_item(candidate, real_pob_engine, build_path=str(build))
+
+    views = attach_weapon_set_views(evaluate(), real_pob_engine, evaluate)["weapon_set_views"]
+    tab = {tab["weapon_set"]: tab for tab in views["tabs"]}[2]
+    assert tab["status"] == "UNAVAILABLE", tab
+    assert tab["message"].startswith(f"{main_skill} is turned off for Set II in Path of Building"), tab
+    assert tab["message"].endswith("Set I shows the result."), tab
+    assert _state(real_pob_engine) == before
+
+
+def test_a_set_where_the_main_skill_is_off_uses_its_own_skill_not_a_default_attack(real_pob_engine, tmp_path: Path) -> None:
+    build = _main_skill_off_in_set_two(tmp_path, other_skills=True)
+    real_pob_engine.load_build(build)
+    before = _state(real_pob_engine)
+    main_skill = str(real_pob_engine.get_build_info()["build"]["main_skill_identity"]["skill_name"])
+
+    opened = real_pob_engine.weapon_set_view(2)
+    assert opened["status"] == "OK" and opened.get("opened") is True, opened
+    there = real_pob_engine.get_build_info()["build"]["main_skill_identity"]
+    assert there["skill_name"] != main_skill
+    assert not (there.get("source") == "Default Attack" and len(there.get("gems") or []) <= 1), there
+    assert real_pob_engine.weapon_set_view(None)["status"] == "OK"
+    assert _state(real_pob_engine) == before

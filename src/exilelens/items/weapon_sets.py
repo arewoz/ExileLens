@@ -189,7 +189,7 @@ def measure_weapon_set_views(
             tabs[index] = _tab(number, STATUS_NOT_COMPATIBLE,
                                f"This item does not fit the weapons of {set_label(number).lower()}.", weapons)
             continue
-        measured_tab, measured, broken, stopped = _measure_in_set(engine, evaluate, number, weapons, stop)
+        measured_tab, measured, broken, stopped = _measure_in_set(engine, evaluate, number, weapons, stop, active)
         tabs[index] = measured_tab
         if measured is not None:
             results[number] = measured
@@ -260,8 +260,18 @@ def weapon_set_hint(views: dict[str, Any] | None, shown: int | None) -> dict[str
     return {"weapon_set": recommended, "text": text, "verdict": str(tab.get("verdict") or "")}
 
 
+def _unavailable_message(opened: dict[str, Any], number: int, active: int) -> str:
+    """Why weapon set ``number`` is not checked, from the bridge's UNAVAILABLE answer."""
+    if opened.get("reason") == "MAIN_SKILL_NOT_IN_SET":
+        skill = str(opened.get("main_skill") or "").strip() or "Your main skill"
+        return (f"{skill} is turned off for {set_label(number)} in Path of Building, and no other skill uses only this "
+                f"set, so it is not checked. {set_label(active)} shows the result.")
+    return f"PoB does not calculate any skill in weapon {set_label(number).lower()}."
+
+
 def _measure_in_set(
     engine: Any, evaluate: Callable[[], dict[str, Any]], number: int, weapons: list[str], should_stop: Callable[[], bool],
+    active: int = 1,
 ) -> tuple[dict[str, Any], dict[str, Any] | None, bool, bool]:
     """One other set: open the view, run Item Check, close and verify.
 
@@ -277,8 +287,7 @@ def _measure_in_set(
         logger.exception("weapon set %s could not be opened", number)
         return _tab(number, STATUS_UNAVAILABLE, f"PoB could not switch to weapon {set_label(number).lower()}.", weapons), None, False, False
     if opened.get("status") == "UNAVAILABLE":
-        return _tab(number, STATUS_UNAVAILABLE,
-                    f"PoB does not calculate any skill in weapon {set_label(number).lower()}.", weapons), None, False, False
+        return _tab(number, STATUS_UNAVAILABLE, _unavailable_message(opened, number, active), weapons), None, False, False
 
     measured: dict[str, Any] | None = None
     tab: dict[str, Any]

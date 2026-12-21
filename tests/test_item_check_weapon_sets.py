@@ -173,6 +173,31 @@ def test_a_set_pob_will_not_calculate_in_is_unavailable_and_needs_no_close() -> 
     assert main["weapon_set_views"]["recommended"] == 1
 
 
+def test_a_set_without_the_main_skill_or_a_skill_of_its_own_names_the_skill_and_the_set_shown() -> None:
+    """Two weapon sets used as one pair: PoB turns the main skill off in Set II, and Set II has no skill of its own."""
+    engine = StubEngine(count=3)
+
+    def view(weapon_set: int | None) -> dict[str, Any]:
+        engine.calls.append(f"view:{weapon_set}")
+        if weapon_set == 2:
+            return {"status": "UNAVAILABLE", "reason": "MAIN_SKILL_NOT_IN_SET", "main_skill": "Eviscerate"}
+        engine.current = weapon_set or engine.active
+        return {"status": "OK", "activated": True, "opened": weapon_set is not None, "weapon_set": weapon_set}
+
+    engine.weapon_set_view = view  # type: ignore[method-assign]
+    main = _result(1, "SIDEGRADE", 50, skill="Eviscerate")
+    attach_weapon_set_views(main, engine, _evaluator(engine, {3: _result(3, "MINOR_UPGRADE", 60, skill="Eviscerate")}))
+    tab = _tabs(main)[2]
+    assert tab["status"] == STATUS_UNAVAILABLE
+    assert tab["message"] == (
+        "Eviscerate is turned off for Set II in Path of Building, and no other skill uses only this set, "
+        "so it is not checked. Set I shows the result."
+    )
+    assert "evaluate:2" not in engine.calls
+    assert _tabs(main)[3]["status"] == STATUS_OK
+    assert main["weapon_set_views"]["recommended"] == 3
+
+
 def test_an_item_check_error_in_a_set_closes_the_view_and_keeps_the_main_result() -> None:
     engine = StubEngine(count=2)
     main = _result(1, "MINOR_UPGRADE", 60)
