@@ -7,6 +7,11 @@ the equipped item's PoB score and, per tested mod, the measured outputs ("axes")
 :func:`parse_trade_weights` checks the payload against this contract and returns a normalised copy
 that :mod:`exilelens.upgrade.search_intent` reads. A payload that breaks the contract raises
 :class:`TradeWeightsContractError` instead of producing a search built on missing data.
+
+Stats that exist only as Bloodmarked mods (``source`` = ``bloodmarked``, such as "Legacy of Granite" on a belt) are left
+out of the copy. PoB's generator tests them like ordinary affixes, but they come from their own source, one item cannot
+hold several "Legacy" mods, and the trade site lists them under ``fractured.`` ids that an ``explicit.`` weight never
+matches. Counted as ordinary stats they made the belt look like the slot with the most room.
 """
 
 from __future__ import annotations
@@ -29,6 +34,10 @@ AXIS_FIELDS = (
     "Armour", "Evasion", "BlockChance", "EffectiveMovementSpeedMod",
     "ManaRegenRecovery", "LifeRegenRecovery", "EnergyShieldRegenRecovery",
 )
+
+
+#: ``source`` of a stat only Bloodmarked mods give (``mod_source`` in the Lua module).
+BLOODMARKED = "bloodmarked"
 
 
 class TradeWeightsContractError(ValueError):
@@ -72,6 +81,17 @@ def pob_minimum(query: Mapping[str, Any] | None) -> float | None:
     return _finite((group.get("value") or {}).get("min"))
 
 
+def _without_filters(query: Mapping[str, Any] | None, trade_ids: set[str]) -> dict[str, Any] | None:
+    """A copy of PoB's query whose stat groups no longer name ``trade_ids``."""
+    if not query:
+        return None
+    out = copy.deepcopy(dict(query))
+    for group in (out.get("query") or {}).get("stats") or []:
+        if isinstance(group, dict) and group.get("filters"):
+            group["filters"] = [f for f in group["filters"] if str(f.get("id")) not in trade_ids]
+    return out
+
+
 def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Validate and normalise one ``trade_weights`` result. Never mutates ``payload``."""
     if not isinstance(payload, Mapping):
@@ -87,10 +107,17 @@ def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
     if query is not None and not isinstance(query, Mapping):
         raise TradeWeightsContractError("trade_weights query is not an object")
 
+    raw_axes = payload.get("axes") or {}
+    special = {
+        str(row.get("trade_id"))
+        for rows in (payload.get("weights"), raw_axes.get("per_mod"))
+        for row in rows or [] if row.get("source") == BLOODMARKED
+    }
+
     weights = []
     for row in payload.get("weights") or []:
         weight = _finite(row.get("weight"))
-        if not row.get("trade_id") or weight is None:
+        if not row.get("trade_id") or weight is None or str(row["trade_id"]) in special:
             continue
         weights.append({
             "trade_id": str(row["trade_id"]),
@@ -100,10 +127,9 @@ def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
             "mean_stat_diff": _finite(row.get("mean_stat_diff")),
         })
 
-    raw_axes = payload.get("axes") or {}
     per_mod = []
     for row in raw_axes.get("per_mod") or []:
-        if not row.get("trade_id"):
+        if not row.get("trade_id") or str(row["trade_id"]) in special:
             continue
         per_mod.append({
             "trade_id": str(row["trade_id"]),
@@ -123,7 +149,7 @@ def parse_trade_weights(payload: Mapping[str, Any]) -> dict[str, Any]:
         "item_category": payload.get("item_category"),
         "item_category_query": payload.get("item_category_query"),
         "stat_weights": [dict(s) for s in payload.get("stat_weights") or []],
-        "query": copy.deepcopy(dict(query)) if query else None,
+        "query": _without_filters(query, special),
         "generator_message": payload.get("generator_message"),
         "weights": weights,
         "equipped_score": _finite(payload.get("equipped_score")),

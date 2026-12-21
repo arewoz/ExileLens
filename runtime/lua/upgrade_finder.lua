@@ -247,6 +247,31 @@ local function trade_text_index(gen)
 	return idx
 end
 
+-- Stat hashes that PoB's item data knows only from a Bloodmarked mod, e.g. Mageblood's "Legacy of Granite" on a belt.
+-- The generator tests them like ordinary affixes, but they are always fractured, so the trade site keeps them under
+-- `fractured.` ids. Empty on a PoB without Bloodmarked mods.
+local function bloodmarked_only_hashes()
+	local sources = type(data) == "table" and type(data.itemMods) == "table" and data.itemMods or {}
+	local only = {}
+	local function each_hash(mods, visit)
+		for _, mod in pairs(type(mods) == "table" and mods or {}) do
+			for hash in pairs(type(mod) == "table" and type(mod.tradeHashes) == "table" and mod.tradeHashes or {}) do
+				visit(tostring(hash))
+			end
+		end
+	end
+	each_hash(sources.Bloodmarked, function(hash) only[hash] = true end)
+	each_hash(sources.Item, function(hash) only[hash] = nil end)
+	each_hash(sources.Desecrated, function(hash) only[hash] = nil end)
+	return only
+end
+
+-- "bloodmarked" for a trade id such as explicit.stat_264262054|6 whose stat has no other source, else nil.
+local function mod_source(bloodmarked, trade_id)
+	local hash = tostring(trade_id):match("^explicit%.stat_(%d+)")
+	return hash and bloodmarked[hash] and "bloodmarked" or nil
+end
+
 local function group_name(gen, mods)
 	for k, v in pairs(gen.modData) do
 		if v == mods then return k end
@@ -366,6 +391,7 @@ function M.trade_weights(params, deps)
 	local calc_calls = 0
 	local per_mod = {}
 	local text_idx = trade_text_index(gen)
+	local bloodmarked = bloodmarked_only_hashes()
 	local blank_output, current_item_output, full_weights, equipped_score
 	local ok, err = pcall(function()
 		gen:StartQuery(slot, options)
@@ -401,6 +427,7 @@ function M.trade_weights(params, deps)
 					per_mod[#per_mod + 1] = {
 						trade_id = k,
 						group = current_group,
+						source = mod_source(bloodmarked, k),
 						text = (text_idx[k] or {}).text,
 						line = first and first.line or nil,
 						value = tested_value(gen, current_group, k, ctx.itemCategory),
@@ -472,6 +499,7 @@ function M.trade_weights(params, deps)
 			trade_id = w.tradeModId,
 			text = info.text,
 			group = info.group,
+			source = mod_source(bloodmarked, w.tradeModId),
 			weight = w.weight,
 			mean_stat_diff = w.meanStatDiff,
 		}

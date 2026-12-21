@@ -219,3 +219,62 @@ def test_parse_does_not_mutate_its_input() -> None:
     parsed = parse_trade_weights(payload)
     parsed["query"]["query"]["stats"][0]["value"]["min"] = 99
     assert payload["query"]["query"]["stats"][0]["value"]["min"] == 12.5
+
+
+# --------------------------------------------------------------------------- Bloodmarked-only stats
+
+
+LEGACY = "explicit.stat_264262054|6"
+LIFE = "explicit.stat_3299347043"
+
+
+def _belt_payload():
+    """A belt where "Legacy of Granite" alone beats the equipped item and the ordinary life mod does not."""
+    blank = {"TotalDPS": 100.0, "TotalEHP": 800.0}
+    return _payload(
+        slot="Belt", pob_slot="Belt", physical_slot="Belt",
+        query={"query": {"stats": [{"type": "weight", "value": {"min": 1}, "filters": [
+            {"id": LEGACY, "value": {"weight": 9}}, {"id": LIFE, "value": {"weight": 1}}]}]}},
+        weights=[
+            {"trade_id": LEGACY, "text": "Legacy of Granite", "group": "Explicit", "source": "bloodmarked", "weight": 9},
+            {"trade_id": LIFE, "text": "# to maximum Life", "group": "Explicit", "weight": 1},
+        ],
+        axes={
+            "base": {"TotalDPS": 100.0, "TotalEHP": 1000.0}, "blank_item": blank,
+            "per_mod": [
+                {"trade_id": LEGACY, "line": "Legacy of Granite", "value": 1, "source": "bloodmarked",
+                 "axes": {**blank, "TotalEHP": 1300.0}},
+                {"trade_id": LIFE, "line": "+95 to maximum Life", "value": 95, "axes": {**blank, "TotalEHP": 900.0}},
+            ],
+        },
+    )
+
+
+def test_bloodmarked_only_stats_are_left_out_everywhere() -> None:
+    payload = _belt_payload()
+    parsed = parse_trade_weights(payload)
+    assert [w["trade_id"] for w in parsed["weights"]] == [LIFE]
+    assert [m["trade_id"] for m in parsed["axes"]["per_mod"]] == [LIFE]
+    assert [f["id"] for f in parsed["query"]["query"]["stats"][0]["filters"]] == [LIFE]
+    assert parsed["pob_minimum"] == 1.0
+    assert len(payload["query"]["query"]["stats"][0]["filters"]) == 2, "the input is not changed"
+
+
+def test_a_bloodmarked_only_stat_gives_the_belt_no_room() -> None:
+    from exilelens.upgrade.judge_weights import judge_weights, realistic_item
+    from exilelens.upgrade.slot_map import NOTHING, STAND_OUT_ROOM, slot_opportunity
+
+    belt = {"slot": "Belt", "label": "Belt", "item_name": "Test Belt"}
+    row = slot_opportunity(parse_trade_weights(_belt_payload()), slot_row=belt, fields={}, profile="BALANCED")
+    assert row["kind"] == NOTHING
+    assert "Legacy" not in str(row)
+
+    ordinary = _belt_payload()  # the same numbers from an ordinary affix still count
+    for rows in (ordinary["weights"], ordinary["axes"]["per_mod"]):
+        rows[0].pop("source")
+    generator = parse_trade_weights(ordinary)
+    assert slot_opportunity(generator, slot_row=belt, fields={})["kind"] == STAND_OUT_ROOM
+
+    parsed = parse_trade_weights(_belt_payload())
+    assert realistic_item(parsed, damage_axis="TotalDPS", profile="BALANCED")["lines"] == ["+95 to maximum Life"]
+    assert [w["trade_id"] for w in judge_weights(parsed, damage_axis="TotalDPS", profile="BALANCED")] == [LIFE]
