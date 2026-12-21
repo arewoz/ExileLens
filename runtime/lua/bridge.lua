@@ -512,6 +512,27 @@ local function weapon_set_context()
 	}
 end
 
+-- A default attack with nothing added to it. PoB's own weapon-set contexts (CalcSetup) skip such a group, and its
+-- damage says nothing about the build.
+function M.is_bare_default_attack(grp)
+	return grp.source == "Default Attack" and #(grp.gemList or {}) <= 1 and not grp.includeInFullDPS
+end
+
+-- The first enabled group that belongs to weapon set `target` only (its set flags leave out another set, or the weapon
+-- slot that grants it is in `target`) and is more than a bare default attack: a skill of that set's own. nil if none.
+function M.own_skill_in_set(target)
+	local slots = build.itemsTab.slots
+	for index, grp in ipairs(build.skillsTab.socketGroupList or {}) do
+		local pinned = grp.set1 == false or grp.set2 == false or grp.set3 == false
+		local from_slot = grp.slot and slots[grp.slot] and slots[grp.slot].weaponSet == target
+		if grp.enabled ~= false and grp["set" .. target] ~= false and (pinned or from_slot)
+			and not M.is_bare_default_attack(grp) then
+			return index
+		end
+	end
+	return nil
+end
+
 -- Reproduce PoB's own weapon-set switch (ItemsTab.lua weaponSwap1/weaponSwap2
 -- button handlers) minus UI undo history: set the flag, mark the build dirty,
 -- and re-pin the main socket group when it lives on the now-inactive set
@@ -547,19 +568,23 @@ local function apply_weapon_set(target)
 	local main = skills.socketGroupList[build.mainSocketGroup]
 	local main_set = main and group_set(main)
 	if main_set and main_set ~= target then
-		-- Prefer a group that belongs to the target set; else one set to both.
-		local fallback
+		-- Prefer a group that belongs to the target set and is more than a bare default attack, then a bare default
+		-- attack of that set, then a group set to every set.
+		local own, bare, fallback
 		for index, grp in ipairs(skills.socketGroupList) do
 			if pinned_set(grp) == target then
-				fallback = nil
-				build.mainSocketGroup = index
-				break
+				if grp.enabled ~= false and not M.is_bare_default_attack(grp) then
+					own = index
+					break
+				end
+				bare = bare or index
 			elseif fallback == nil and group_set(grp) == target then
 				fallback = index
 			end
 		end
-		if fallback then
-			build.mainSocketGroup = fallback
+		local pick = own or bare or fallback
+		if pick then
+			build.mainSocketGroup = pick
 		end
 	end
 	return true
@@ -3518,6 +3543,15 @@ function M.weapon_set_view(params)
 	}
 	if target == original.weapon_set then
 		return { status = "OK", activated = true, opened = false, weapon_set = target, context = weapon_set_context() }
+	end
+	-- The main skill PoB calculates is turned off in that set, and the set has no skill of its own: any skill picked
+	-- there would be a stand-in (often a bare default attack), so the set is not opened. Nothing was touched.
+	local main = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	if main and main["set" .. target] == false and not M.own_skill_in_set(target) then
+		local identity = main_skill_identity() or {}
+		return { status = "UNAVAILABLE", reason = "MAIN_SKILL_NOT_IN_SET", activated = false, opened = false,
+			requested_weapon_set = target, actual_weapon_set = original.weapon_set,
+			main_skill = identity.skill_name or identity.display_label or "" }
 	end
 	local activated, settles = enter_weapon_set(target, original.weapon_set, original.skills)
 	if not activated then
