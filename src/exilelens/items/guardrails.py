@@ -13,7 +13,9 @@ inside verdict bands on purpose:
   (`SCORE_SCALE.useful`), so strong raw damage can at most read as a minor upgrade
   while an important resistance is materially below cap.
 * `SIDEGRADE_CEILING` sits just below the minor-upgrade band (`SCORE_SCALE.minor_upgrade`),
-  so an elemental cap break can never read as a green upgrade on Balanced.
+  so an elemental cap break can never read as a green upgrade on Balanced. The same ceiling covers a Spirit
+  shortage the item causes (owner decision 2026-12-22): the measured damage needs skills the build can no longer
+  keep on, but turning one off makes the item usable, so it is not `NOT VIABLE`.
 
 No resistance ceiling covers chaos (owner decisions 2026-12-15): a lost chaos cap or a deeper chaos
 deficit costs score on its own `chaos_res` weight and is shown as a warning, but limits nothing.
@@ -60,6 +62,7 @@ GUARDRAIL_RULES: dict[str, GuardrailRule] = {
         GuardrailRule("ATTRIBUTE_REQUIREMENT_LOST", NOT_VIABLE_CEILING, True, "Attribute requirements are not met."),
         GuardrailRule("EQUIP_REQUIREMENT_NOT_MET", NOT_VIABLE_CEILING, True, "This item cannot be equipped."),
         GuardrailRule("RES_CAP_LOST", SIDEGRADE_CEILING, False, "{element} resistance cap lost."),
+        GuardrailRule("SPIRIT_SHORTAGE", SIDEGRADE_CEILING, False, "Not enough Spirit with this item."),
         GuardrailRule(
             "RES_DEFICIT_WORSENED_MATERIAL",
             MINOR_UPGRADE_CEILING,
@@ -208,6 +211,9 @@ def evaluate_guardrails(
                 element=_element_label(elemental),
                 score_ceiling=_cap_loss_ceiling(elemental, present, metrics),
             )
+
+    if "SPIRIT_SHORTAGE" in present:
+        add("SPIRIT_SHORTAGE", metric="spirit", reason=_warning_detail(warnings, "SPIRIT_SHORTAGE"))
 
     if "RES_DEFICIT_WORSENED" in present:
         named = _elements_in(resist, "BELOW_CAP_WORSENED")

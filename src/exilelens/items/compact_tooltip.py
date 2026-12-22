@@ -20,6 +20,7 @@ from exilelens.items.evaluation_outcome import potential_suffix
 from exilelens.items.presentation_copy import fact_id_for_metric_row
 from exilelens.items.score_bands import score_band, score_text
 from exilelens.items.slots import is_jewel_socket_pob_slot
+from exilelens.items.spirit import SPIRIT_SHORTAGE, SPIRIT_SHORTAGE_UNVERIFIED, spirit_impact_row
 from exilelens.items.build_context import compact_lines as build_context_lines
 from exilelens.items.why_explanation import QUALITY_FACT_ID, build_why_explanation
 
@@ -79,6 +80,7 @@ _DISPLAY_PRIORITY = (
     "life",
     "energy_shield",
     "mana",
+    "spirit",
     "movement_speed",
 )
 _DISPLAY_INDEX = {key: index for index, key in enumerate(_DISPLAY_PRIORITY)}
@@ -105,7 +107,9 @@ _NOT_VIABLE_CODES = frozenset(
 _CANNOT_EQUIP_CODES = frozenset({"EQUIP_REQUIREMENT_NOT_MET"})
 _BLOCKER_LABELS = {"ATTRIBUTE_REQUIREMENT_LOST": "Breaks requirement"}
 # Attribute shortfalls PoB reports on a passive tree older than the game's (`pob_tree`): shown, never blocking.
-_UNVERIFIED_REQUIREMENT_CODES = frozenset({"ATTRIBUTE_REQUIREMENT_UNVERIFIED", "EQUIP_REQUIREMENT_UNVERIFIED"})
+_UNVERIFIED_REQUIREMENT_CODES = frozenset(
+    {"ATTRIBUTE_REQUIREMENT_UNVERIFIED", "EQUIP_REQUIREMENT_UNVERIFIED", SPIRIT_SHORTAGE_UNVERIFIED}
+)
 _REQUIREMENT_CODES = frozenset({"ATTRIBUTE_REQUIREMENT_LOST", "REQUIRED_DEFENCE_THRESHOLD"})
 
 # Ranker buckets — lower is more important. Not a fixed Damage/EHP/Max Hit trio.
@@ -311,7 +315,7 @@ def _decision_bucket(row: dict[str, Any]) -> int:
         return _BUCKET_SPEED
     if key == "movement_speed":
         return _BUCKET_MOVEMENT
-    if key in {"mana", "life", "energy_shield"}:
+    if key in {"mana", "life", "energy_shield", "spirit"}:
         return _BUCKET_RESOURCE
     if key in {"strength", "dexterity", "intelligence"}:
         return _BUCKET_ATTRIBUTE
@@ -480,6 +484,9 @@ def rows_from_outcome_deltas(outcome: dict[str, Any]) -> list[dict[str, Any]]:
                 "delta_kind": delta_kind,
             }
         )
+    spirit_row = spirit_impact_row(outcome) if rows else None
+    if spirit_row is not None:
+        rows.append(spirit_row)
     for item in outcome.get("guardrails_applied") or []:
         code = str(item.get("code") or "")
         if code in _NOT_VIABLE_CODES:
@@ -657,6 +664,13 @@ def _semantic_notes(model: dict[str, Any], impact_rows: list[dict[str, Any]]) ->
     # in the tooltip, so it must not be crowded out by the MAX_NOTES budget.
     add(_quality_note(model))
 
+    # Next: the measured damage needs skills the build can no longer keep on. A lost resistance cap also has its own
+    # impact row, so it survives the note budget; this has no other sentence.
+    for group in model.get("warning_groups") or []:
+        for item in group.get("items") or []:
+            if str(item.get("code") or "") == SPIRIT_SHORTAGE:
+                add(f"⚠ {item.get('text')}")
+
     # A cap break is the single most decision-relevant thing a tooltip can say, so it
     # is derived from the metric rows too: presentation dedupe legitimately drops the
     # RES_CAP_LOST *warning* once a row claims the same fact, and the semantic note
@@ -723,6 +737,9 @@ def _claimed_facts(model: dict[str, Any], impact_rows: list[dict[str, Any]], not
     for row in model.get("rows") or []:  # the "Breaks ... cap" note is derived from these
         if str(row.get("cap_state") or "") == "CAP_LOST":
             claimed.add(fact_id_for_metric_row(row) or "")
+    if any(row.get("code") == SPIRIT_SHORTAGE and f"⚠ {row.get('reason')}" in notes
+           for row in (model.get("evaluation_outcome") or {}).get("guardrails_applied") or []):
+        claimed.add(SPIRIT_SHORTAGE)
     if any(note.startswith("◐") for note in notes):
         claimed.add(QUALITY_FACT_ID)
     claimed.discard("")
@@ -925,7 +942,7 @@ def apply_compact_tooltip(model: dict[str, Any]) -> None:
             row
             for row in rows_from_outcome_deltas(outcome)
             if (
-                str(row.get("key") or "") in {"cannot_equip", "requirement", "cast_attack_speed"}
+                str(row.get("key") or "") in {"cannot_equip", "requirement", "cast_attack_speed", "spirit"}
                 or str(row.get("key") or "").endswith("_res_buffer")
             )
             and not any(str(existing.get("key") or "") == row["key"] for existing in candidate_rows)
