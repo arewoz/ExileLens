@@ -8,6 +8,7 @@ from exilelens.items.requirement_gates import attribute_requirement_warnings
 from exilelens.items.display_thresholds import DEFAULT_DISPLAY_THRESHOLDS, DisplayThresholds
 from exilelens.items.main_skill_identity import main_skill_measured_across_skills
 from exilelens.items.mana_sustain import ManaChange, compare_mana_sustain, coverage_text
+from exilelens.items.spirit import spirit_warnings
 
 
 def _number(value: Any) -> float | None:
@@ -228,6 +229,8 @@ def build_warnings(
                 "detail": f"Mana regeneration covers only {coverage_text(mana.coverage)} of the main skill's cost",
             }
         )
+
+    warnings.extend(spirit_warnings(raw_current, raw_candidate))
 
     requirement = attribute_requirement_warnings(raw_current, raw_candidate)
     # TRUST-01A: the candidate itself cannot be worn (level / attributes from PoB).
