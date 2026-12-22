@@ -26,6 +26,33 @@ def _coin(name: str, *mods: str) -> str:
 
 DEFENCE_COIN = _coin("Dire Token", "7% increased maximum Life", "25% increased Global Armour, Evasion and Energy Shield")
 WEAK_COIN = _coin("Pale Token", "3% increased maximum Life")
+# Copied in the game with the modifier details on: rolls with ranges, a class of its own, a space before the name.
+GAME_COIN = """Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Back Stab
+--------
+Item Level: 22
+--------
+{ Prefix Modifier "" (Tier: 2) — Damage, Attack }
+20(15-20)% increased Attack Damage
+{ Suffix Modifier "- Back Stab" (Tier: 1) }
+Hits have 38(35-50)% chance to ignore Enemy Monster Physical Damage Reduction
+--------
+Corrupted
+"""
+MALICE_COIN = """Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Weapon Mastery: Malice
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "" (Tier: 2) — Speed }
+4(2-4)% increased Movement Speed
+{ Suffix Modifier "- Weapon Mastery: Malice" (Tier: 1) }
+Hits with Empowered Attacks Impale
+--------
+Corrupted
+"""
 RING = "Rarity: Rare\nDire Loop\nIron Ring\nItem Level: 80\nImplicits: 0\n+50 to maximum Life\n"
 
 
@@ -104,6 +131,40 @@ def test_coin_is_compared_with_each_equipped_coin(real_pob_engine, tmp_path) -> 
     assert _raw(rows[COIN_2]["candidate"]["metrics"])["Life"] > life
     assert result["recommendation"]["pob_slot"] == COIN_2  # replace the weak coin, not the strong one
     assert real_pob_engine.get_metrics()["fingerprint_hash"] == before["fingerprint_hash"]
+
+
+def test_coin_copied_from_the_game_counts_both_modifiers_at_their_rolls(real_pob_engine, tmp_path) -> None:
+    build = _build(tmp_path / "game.xml")
+    real_pob_engine.load_build(build)
+    item = real_pob_engine.resolve_compatible_slots(GAME_COIN)["item"]
+    assert (item["name"], item["base_name"]) == ("Prospero's Coin - Back Stab", "Prospero's Coin")
+    assert item["unparsed_mod_lines"] == 0
+
+    def damage(raw: str) -> float:
+        result = _check(real_pob_engine, raw, build)
+        assert {row["pob_slot"] for row in result["slot_comparisons"]} == {COIN_1, COIN_2}
+        return _raw(result["recommendation"]["candidate"]["metrics"])["CombinedDPS"]
+
+    attack = "20% increased Attack Damage"
+    ignore = "Hits have 38% chance to ignore Enemy Monster Physical Damage Reduction"
+    before = _raw(real_pob_engine.get_metrics())["CombinedDPS"]
+    game = damage(GAME_COIN)
+    assert game == pytest.approx(damage(_coin("Plain Token", attack, ignore)), rel=1e-9)
+    assert game > damage(_coin("Plain Token", attack)) > before
+    assert game > damage(_coin("Plain Token", ignore)) > before
+
+
+def test_coin_modifier_pob_cannot_calculate_is_reported(real_pob_engine, tmp_path) -> None:
+    """PoB 0.27.0 does not know the Impale line: the rest of the coin counts and the result says a line is missing."""
+    build = _build(tmp_path / "malice.xml")
+    real_pob_engine.load_build(build)
+    result = _check(real_pob_engine, MALICE_COIN, build)
+    row = result["recommendation"]
+    assert {entry["pob_slot"] for entry in result["slot_comparisons"]} == {COIN_1, COIN_2}
+    assert _raw(row["candidate"]["metrics"])["MovementSpeedMod"] > _raw(row["baseline"]["metrics"])["MovementSpeedMod"]
+    unparsed = result["pob_parse"]["item"]["unparsed_mod_lines"]
+    notes = [n for n in row["evaluation_outcome"]["unsupported_or_unmodeled"] if n["code"] == "POB_UNPARSED_MOD_LINES"]
+    assert len(notes) == (1 if unparsed else 0)
 
 
 def test_coin_without_the_passive_is_refused_and_names_it(real_pob_engine, tmp_path) -> None:
