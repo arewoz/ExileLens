@@ -513,6 +513,9 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         "tests/integration/test_minion_full_dps_real_pob.py": "Full DPS / item-granted skill contract, not a ratchet case",
         # Issue #205: which hands a sceptre may go into; slot legality, it adds no verdict/coverage case.
         "tests/integration/test_single_sceptre_real_pob.py": "single sceptre slot contract, not a ratchet case",
+        # Prospero's Coin slots (Assassin): slot legality and the same numbers as a coin worn in PoB, on a corpus build
+        # edited in the test; it adds no verdict/coverage case.
+        "tests/integration/test_prosperos_coins_real_pob.py": "Prospero's Coin slot contract, not a ratchet case",
         # Issue #213: the warning and score ceiling for a Spirit shortage the item causes; no verdict/coverage case.
         "tests/integration/test_spirit_shortage_real_pob.py": "Spirit shortage warning contract, not a ratchet case",
         # Analyze Build charts: the hit split and max hit PoB reports for the charts; no verdict/coverage case.
