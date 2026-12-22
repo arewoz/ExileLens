@@ -1,26 +1,23 @@
-# ExileLens 1.2.1
+# ExileLens 1.2.2
 
 Build-aware item analysis for Path of Exile 2. Item Check compares the item you hover against your selected Path of Building for Path of Exile 2 build and shows an upgrade, downgrade, sidegrade or uncertain verdict in an overlay.
 
-## What changed since 1.2.0
+## What changed since 1.2.1
 
-**Update Path of Building to 0.27.0, then check your quest rewards.** Path of Building 0.27.0 keeps campaign quest rewards (Spirit, life, resistances) on the passive tree and does not convert builds you saved before. Such a build is calculated without them, so its stats are too low. Select your quest rewards on the tree in Path of Building and save the build.
+- **Not enough Spirit.** Item Check now warns when an item takes Spirit that your minions or persistent skills need. It says how much is missing and rates the item a Sidegrade at most. Build Impact shows the Spirit change. When your build has no quest rewards in Path of Building, ExileLens asks you to check your Spirit in game instead.
+- **Prospero's Coins.** Item Check compares an Assassin's coins with both coin slots and says which one to replace. Your build in Path of Building needs the passive **Prospero's Blade**. A coin modifier that Path of Building cannot calculate is not counted.
+- **Slots & upgrades.** Stats that exist only on Bloodmarked items no longer count in the slot ranking and the trade search. The belt often looked like the slot with the most room because of them.
+- **Weapon sets.** When Path of Building turns your main skill off for a weapon set and no other skill uses only that set, the tab of that set says so. Before, it could show a basic attack with 0 DPS.
+- **Builds without items.** Item Check works again for a build that has no items equipped. In 1.2.0 and 1.2.1 every item ended with a message that the restored build does not match.
 
-- **Missing quest rewards are named.** When your build has no quest rewards, Overview and Diagnostics say so and tell you what to do. ExileLens does not add them for you.
-- **Path of Building 0.27.0.** ExileLens now targets this version, and the loot filter data comes from it.
-- **Minion builds use Full DPS.** When two or more skill groups are included in Full DPS in Path of Building, Item Check, Analyze Build and Upgrades compare that total instead of a single minion. Results for these builds can differ from 1.2.0.
-- **Sceptres.** A sceptre is compared only with the sceptre your build already has, no longer as a second one in the other hand. The minions it grants keep their supports, count and Full DPS setting in the comparison.
-- **Open the window at startup.** A new switch under **Settings → Startup**. It is off by default: ExileLens starts in the system tray as before.
-- **Text stays in the window.** Charts, page headers and the pinned item window no longer cut text or run past the right edge in a narrow window.
-- **Fewer error reports.** A Shift+C that finds no item, and an update check that fails because of the network or GitHub, stay on your PC.
-- **Campaign characters.** The resistance penalty follows the act levels Path of Building uses.
+**Coming from 1.2.0 or older?** Update Path of Building to 0.27.0, select your campaign quest rewards on the passive tree there and save the build. Path of Building does not convert builds you saved before, so without this your stats are too low.
 
-Everything from 1.2.0 is included: the Build page with charts, one Item Check verdict, a comparison in every weapon set, Split Personality sockets and weapon analysis.
+Everything from 1.2.1 is included: Path of Building 0.27.0, Full DPS for minion builds, sceptres compared one to one, and the switch to open the window at startup.
 
 ## Installation
 
 1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) if you do not have it yet.
-2. Download **ExileLens-v1.2.1-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
+2. Download **ExileLens-v1.2.2-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
 3. On first launch, pick your Path of Building installation and a saved build.
 
 If Windows shows "Windows protected your PC", choose **More info → Run anyway**. ExileLens is not signed with a paid code-signing certificate; download it only from this GitHub page.

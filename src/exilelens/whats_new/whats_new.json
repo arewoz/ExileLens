@@ -2,6 +2,62 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.2",
+      "released": "2026-12-22",
+      "previous": "1.2.1",
+      "highlights": [
+        {
+          "id": "spirit-shortage",
+          "title": "Not enough Spirit",
+          "text": "Item Check warns when an item takes Spirit your minions or persistent skills need. It says how much is missing and rates the item a Sidegrade at most.",
+          "introduced": "1.2.2",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "prosperos-coins",
+          "title": "Prospero's Coins",
+          "text": "Item Check compares an Assassin's coins with both coin slots. Your build in Path of Building needs the passive Prospero's Blade.",
+          "introduced": "1.2.2",
+          "priority": 2,
+          "link": null
+        },
+        {
+          "id": "bloodmarked-only-stats",
+          "title": "Fairer slot ranking in Slots & upgrades",
+          "text": "Stats that exist only on Bloodmarked items no longer count. They made the belt look like the slot with the most room, and searches could not find them.",
+          "introduced": "1.2.2",
+          "priority": 3,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "build-without-items",
+          "text": "Item Check works again for a build that has no items equipped.",
+          "introduced": "1.2.2"
+        },
+        {
+          "id": "main-skill-off-in-set",
+          "text": "When your main skill is turned off for a weapon set and no other skill uses only that set, its tab says so instead of showing a basic attack.",
+          "introduced": "1.2.2"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.2.1",
       "released": "2026-12-20",
       "previous": "1.2.0",
