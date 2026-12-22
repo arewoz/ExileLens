@@ -687,7 +687,19 @@ local EVALUABLE_SLOTS = {
 	["Weapon 2"] = true,
 }
 
+-- "Prospero's Coin 1" and "Prospero's Coin 2" (PoB 0.27.0): the two extra slots an Assassin gets from the passive
+-- "Prospero's Blade". PoB always has the slots and its `IsItemValidForSlot` accepts a coin without the passive, but
+-- the calculation then skips the coin (`CalcSetup.lua`), so the comparison would be a false "no change". They are
+-- offered only while the build has the passive's flag, the same check PoB uses to show them.
+local function prosperos_coins_enabled()
+	local main_env = build.calcsTab and build.calcsTab.mainEnv
+	return main_env ~= nil and main_env.modDB:Flag(nil, "EnableProsperosCoins") == true
+end
+
 local function is_evaluable_slot(slot_name)
+	if slot_name:match("^Prospero's Coin %d+$") then
+		return prosperos_coins_enabled()
+	end
 	return EVALUABLE_SLOTS[slot_name] == true
 end
 

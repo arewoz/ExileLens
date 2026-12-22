@@ -166,6 +166,14 @@ for `calc_weapon_set`; "Values per weapon set" measures one node per set inside 
 
 Python: `get_frontier_nodes`, `get_targets_within_cost`, `rank_next_passive_points`, `rank_targets`. CLI: `tree-info`, `next-passive`, `tree-targets`, `evaluate-node`.
 
+## Prospero's Coins
+
+PoB 0.27.0 has two more equipment slots, "Prospero's Coin 1" and "Prospero's Coin 2", for the Assassin passive
+"Prospero's Blade" (flag `EnableProsperosCoins`). PoB accepts a coin in them without the passive but leaves it out of
+the calculation, so `resolve_compatible_slots` offers them only while the build has the flag. Without it Item Check
+refuses the coin (`NO_COMPATIBLE_SLOT`) and names the passive. The slots keep their PoB names as `product_slot`; they
+are not `ProductSlot` members, so filters, Upgrades and Analyze Build do not use them.
+
 ## Jewels (M1.3)
 
 Unlike every other supported category, a Jewel socket is not a fixed equipment slot: PoB

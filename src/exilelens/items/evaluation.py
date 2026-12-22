@@ -48,7 +48,7 @@ from exilelens.items.passive_loss import unallocated_passives
 from exilelens.items.ranking import rank_slot_comparisons
 from exilelens.items.raw_input import ItemInputSource, RawItemInput
 from exilelens.items.recognition import ItemClassification
-from exilelens.items.slots import ProductSlot, pob_slot_to_product
+from exilelens.items.slots import PROSPEROS_COIN_TYPE, ProductSlot, pob_slot_to_product
 from exilelens.items.socket_normalize import strip_socketed_modifiers
 from exilelens.items.stonefist_integration import (
     TransformResult,
@@ -118,8 +118,8 @@ def jewel_no_compatible_slot(allocated_count: int, excluded_count: int) -> NoCom
 
 def _product_slot_value(pob_slot: str, item_type: str | None) -> str:
     """`pob_slot_to_product` as a plain string, for both fixed equipment slots
-    (a `ProductSlot` member) and dynamic jewel sockets (already a plain
-    "Jewel <nodeId>" string) -- see `exilelens.items.slots` for why jewel
+    (a `ProductSlot` member) and slots only some builds have (already a plain
+    string: "Jewel <nodeId>", "Prospero's Coin 1") -- see `exilelens.items.slots` for why jewel
     sockets are not `ProductSlot` members."""
     result = pob_slot_to_product(pob_slot, item_type=item_type)
     return result.value if isinstance(result, ProductSlot) else result
@@ -407,6 +407,11 @@ def _evaluate_item_steps(
             raise jewel_no_compatible_slot(
                 pob_parse.allocated_jewel_socket_count or 0,
                 pob_parse.excluded_connectivity_risky_socket_count or 0,
+            )
+        if pob_parse.item.get("type") == PROSPEROS_COIN_TYPE:
+            raise NoCompatibleSlot(
+                "Prospero's Coins need the Assassin passive Prospero's Blade, which is not allocated in your Path of "
+                "Building build"
             )
         raise NoCompatibleSlot("item has no compatible replacement slots in the loaded build")
     # Detect two-hand weapon candidate that would auto-clear an equipped offhand
