@@ -1158,10 +1158,16 @@ local function active_tree_set()
 	}
 end
 
+-- Socketed jewels only. PoB writes an empty socket as item 0 when it fills the slots: after loading a build with items,
+-- but for a build without any item only at the first swap. Listing the empty ones made every Item Check of such a build
+-- fail its restore check.
 local function jewel_fingerprint()
 	local out = {}
 	for _, nid in ipairs(sorted_keys(build.spec.jewels or {})) do
-		out[#out + 1] = { node_id = nid, item_id = build.spec.jewels[nid] }
+		local item_id = build.spec.jewels[nid]
+		if item_id and item_id > 0 then
+			out[#out + 1] = { node_id = nid, item_id = item_id }
+		end
 	end
 	return out
 end
