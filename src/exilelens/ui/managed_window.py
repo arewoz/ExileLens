@@ -12,13 +12,34 @@ from exilelens.ui.window_policy import WindowInteractionPolicy, apply_window_int
 QWIDGETSIZE_MAX = (1 << 24) - 1
 
 
+#: Corrections per clamp. A window that changes screen or scaling on the way needs two or three.
+_CLAMP_ATTEMPTS = 4
+
+
 def clamp_window_to_screen(widget: QWidget) -> None:
-    """Clamp position only — never change width/height."""
-    if widget.isMinimized() or not widget.isVisible():
+    """Clamp position only — never change width/height.
+
+    ``move`` sends the next ``moveEvent`` before it returns, and that handler clamps again. A system that keeps placing
+    the window elsewhere than asked would make this endless, so the nested call does nothing and the attempts are limited.
+    """
+    if getattr(widget, "_clamping_to_screen", False):
         return
+    widget._clamping_to_screen = True  # type: ignore[attr-defined]
+    try:
+        for _ in range(_CLAMP_ATTEMPTS):
+            if not _move_onto_screen(widget):
+                return
+    finally:
+        widget._clamping_to_screen = False  # type: ignore[attr-defined]
+
+
+def _move_onto_screen(widget: QWidget) -> bool:
+    """One correction. True when the window had to move, so its new position needs another look."""
+    if widget.isMinimized() or not widget.isVisible():
+        return False
     screen = widget.screen() or QApplication.primaryScreen()
     if screen is None:
-        return
+        return False
     available = screen.availableGeometry()
     geo = widget.frameGeometry()
     width = geo.width()
@@ -33,8 +54,10 @@ def clamp_window_to_screen(widget: QWidget) -> None:
         y = available.y()
     else:
         y = max(available.y(), min(y, available.y() + available.height() - height))
-    if x != geo.x() or y != geo.y():
-        widget.move(x, y)
+    if x == geo.x() and y == geo.y():
+        return False
+    widget.move(x, y)
+    return True
 
 
 def recover_window_geometry(widget: QWidget, *, cap_size: bool = True) -> None:

@@ -9,6 +9,7 @@ EXILELENS CHANGELOG
 - **Slots & upgrades:** stats that exist only on Bloodmarked items no longer count, so the belt no longer looks like the slot with the most room because of them.
 - **Weapon sets:** when Path of Building turns your main skill off for a weapon set and no other skill uses only that set, its tab says so instead of showing a basic attack with 0 DPS.
 - **Builds without items:** Item Check works again for a build that has no items equipped. In 1.2.0 and 1.2.1 every item ended in an error.
+- **Window position:** keeping a window on the screen could repeat until it ended in an error. It now stops after a few tries.
 
 1.2.1
 -------
