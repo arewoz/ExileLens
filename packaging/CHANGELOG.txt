@@ -1,6 +1,15 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.2
+-------
+
+- **Not enough Spirit:** Item Check warns when an item takes Spirit your minions or persistent skills need, says how much is missing and rates the item a Sidegrade at most. Build Impact shows the Spirit change.
+- **Prospero's Coins:** Item Check compares an Assassin's coins with both coin slots. Your build in Path of Building needs the passive Prospero's Blade.
+- **Slots & upgrades:** stats that exist only on Bloodmarked items no longer count, so the belt no longer looks like the slot with the most room because of them.
+- **Weapon sets:** when Path of Building turns your main skill off for a weapon set and no other skill uses only that set, its tab says so instead of showing a basic attack with 0 DPS.
+- **Builds without items:** Item Check works again for a build that has no items equipped. In 1.2.0 and 1.2.1 every item ended in an error.
+
 1.2.1
 -------
 
