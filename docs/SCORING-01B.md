@@ -95,6 +95,12 @@ Measured on 770 stored real-PoB checks (22 builds, PoB 0.26.0): 32 headline verd
 22 checks through chaos, 13 through the repair rule, 1 through both. No check crosses the mana rule, so that part
 rests on synthetic tests only.
 
+**Spirit (issue 213, owner decision 2026-12-22).** `spirit.spirit_warnings` is the one rule. An item that takes PoB's
+`SpiritUnreserved` from zero or more to below zero gets the warning `SPIRIT_SHORTAGE` and the ceiling 52.9 (at most
+SIDEGRADE), as for a lost resistance cap: PoB keeps calculating skills the build can no longer keep on. A build that is
+already short is not judged by it (9 of the 22 public builds). A build without its quest rewards in PoB gets
+`SPIRIT_SHORTAGE_UNVERIFIED`, a note to check in game with no ceiling. Other minion counts are not simulated.
+
 ## Recovery calibration and zero baseline
 
 `recovery_pool_pct` remains **0.5% of baseline max Life per second, provisional**. It was not tuned

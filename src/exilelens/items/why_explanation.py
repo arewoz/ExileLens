@@ -23,6 +23,7 @@ from typing import Any, Mapping
 from exilelens.items.guardrails import NOT_VIABLE_CODES, RES_MATERIAL_DEFICIT_POINTS
 from exilelens.items.item_impact import IMPACT_THRESHOLDS, negligible_opposition_note
 from exilelens.items.presentation_copy import fact_id_for_metric_row
+from exilelens.items.spirit import SPIRIT_SHORTAGE
 
 MAX_WHY_REASONS = 3
 
@@ -277,6 +278,14 @@ def _uncovered_resistance_guardrails(outcome: Mapping[str, Any], facts: list[_Fa
     return blocks
 
 
+def _spirit_block(outcome: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The swap leaves the build short of Spirit: the measured damage needs skills it can no longer keep on."""
+    for item in outcome.get("guardrails_applied") or []:
+        if str(item.get("code") or "") == SPIRIT_SHORTAGE:
+            return _block(KIND_LOSS, "spirit", str(item.get("reason") or "").strip(), SPIRIT_SHORTAGE)
+    return None
+
+
 def _quality_blocks(outcome: Mapping[str, Any]) -> list[dict[str, Any]]:
     quality = str(outcome.get("evaluation_quality") or "")
     if not quality or quality == "FULL":
@@ -479,6 +488,9 @@ def build_why_explanation(outcome: Mapping[str, Any] | None) -> dict[str, Any]:
     _merge_speed_into_damage(blocks, facts)
     if group in {"up", "down", "side"}:
         _fill(blocks, facts, used)
+    spirit = _spirit_block(outcome) if not blockers else None
+    if spirit is not None:
+        blocks.insert(0, spirit)
     # The sidegrade conclusion closes the list; a fact added after it read as an afterthought.
     blocks.sort(key=lambda block: block["metric"] == "tradeoff")
     blocks = blocks[:MAX_WHY_REASONS]

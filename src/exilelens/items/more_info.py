@@ -31,6 +31,7 @@ MORE_INFO_SECTION_ORDER = (
     "offense",
     "defense",
     "resists",
+    "spirit",
     "why_verdict",
     "build_context",
     "market",
@@ -454,6 +455,14 @@ def _resists_section(outcome: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _spirit_section(outcome: dict[str, Any]) -> dict[str, Any] | None:
+    """Total and unreserved Spirit, only when the item changes them (issue 213)."""
+    from exilelens.items.spirit import spirit_detail_lines
+
+    lines = spirit_detail_lines(outcome) if outcome.get("all_deltas") else []
+    return {"id": "spirit", "title": "SPIRIT", "lines": lines} if lines else None
+
+
 def _flexibility_section(outcome: dict[str, Any]) -> dict[str, Any] | None:
     lines: list[str] = []
     for item in outcome.get("resistances") or []:
@@ -576,6 +585,7 @@ _BUILDERS = {
         outcome, keys=_DEFENSE_KEYS, section_id="defense", title="DEFENSE"
     ),
     "resists": lambda model, outcome: _resists_section(outcome),
+    "spirit": lambda model, outcome: _spirit_section(outcome),
     "flexibility": lambda model, outcome: _flexibility_section(outcome),
     "why_verdict": _why_verdict,
     "build_context": _build_context_section,

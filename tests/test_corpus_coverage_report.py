@@ -516,6 +516,8 @@ def test_every_real_pob_integration_file_is_wired_into_the_report_generator() ->
         # Prospero's Coin slots (Assassin): slot legality and the same numbers as a coin worn in PoB, on a corpus build
         # edited in the test; it adds no verdict/coverage case.
         "tests/integration/test_prosperos_coins_real_pob.py": "Prospero's Coin slot contract, not a ratchet case",
+        # Issue #213: the warning and score ceiling for a Spirit shortage the item causes; no verdict/coverage case.
+        "tests/integration/test_spirit_shortage_real_pob.py": "Spirit shortage warning contract, not a ratchet case",
         # Analyze Build charts: the hit split and max hit PoB reports for the charts; no verdict/coverage case.
         "tests/integration/test_analysis_charts_real_pob.py": "Analyze Build chart inputs contract, not a ratchet case",
         # PoE2 1.0 readiness P4: checks that an unparsed mod line is counted and disclosed; no verdict/coverage case.
