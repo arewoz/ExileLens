@@ -75,18 +75,33 @@ def jewel_socket_display_label(index: int) -> str:
     return f"Socket {index + 1}"
 
 
+#: PoB's item type (and base name) of the Assassin's coins, worn in "Prospero's Coin 1" and "Prospero's Coin 2".
+PROSPEROS_COIN_TYPE = "Prospero's Coin"
+
+
+def is_prosperos_coin_pob_slot(pob_slot: str) -> bool:
+    """True for "Prospero's Coin 1" / "Prospero's Coin 2".
+
+    Only builds with the passive "Prospero's Blade" have these slots (the bridge leaves them out otherwise), so like
+    jewel sockets they are not `ProductSlot` members: filters, Upgrades and Analyze Build work on the slots every
+    build has. The PoB name is already what the player calls the slot, so it is also the display name.
+    """
+    return bool(pob_slot) and pob_slot.startswith(PROSPEROS_COIN_TYPE + " ")
+
+
 def pob_slot_to_product(pob_slot: str, *, item_type: str | None = None) -> ProductSlot | str:
     """Map a PoB slot name to its product-facing identity.
 
     Returns a `ProductSlot` enum member for the fixed equipment slots, or the
     raw PoB slot name itself (e.g. "Jewel 26196") for a jewel socket -- jewel
-    sockets are per-build and dynamic, so they cannot be fixed enum members.
+    sockets are per-build and dynamic, so they cannot be fixed enum members --
+    or a Prospero's Coin slot, which only some builds have.
     Callers that unconditionally did `.value` on the old return type must
     branch on `isinstance(result, ProductSlot)` first (`str(result)` also
     works for both cases, since `ProductSlot` is itself a `str` subclass, but
     `.value` is not defined on a plain `str`).
     """
-    if is_jewel_socket_pob_slot(pob_slot):
+    if is_jewel_socket_pob_slot(pob_slot) or is_prosperos_coin_pob_slot(pob_slot):
         return pob_slot
     if pob_slot == "Weapon 2" and item_type in OFFHAND_TYPES:
         return ProductSlot.OFFHAND_1
