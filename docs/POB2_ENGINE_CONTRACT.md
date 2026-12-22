@@ -44,6 +44,7 @@ One rule for every measurement (`evaluate_candidate`, `evaluate_item_slots`, `ev
    `max(1e-9, 1e-9 × size)`: PoB calculates the same state to the same numbers.
 2. Python compares the hash of the whole fingerprint (also tree, jewels, configuration). `restore.pass` is true only when
    both agree. A caller must not use the numbers, or the build, when it is not.
+   `jewels` lists socketed jewels only: PoB adds the empty sockets of a build without items at the first swap, not on load.
 
 With a deferred restore, step 2 runs on the answer of `finalize_transaction()`: it carries `true_baseline`, the build before
 the transaction even when the measured baseline was an override. The Item Check worker treats a mismatch as

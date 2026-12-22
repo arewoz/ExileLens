@@ -8,6 +8,7 @@ the active set did not move, and the app did not look at the fingerprint.
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -70,3 +71,33 @@ def test_a_gear_plan_reports_a_verified_restore(real_pob_engine) -> None:
     worn = _worn(real_pob_engine, WEAPON_SET_PASSIVES)
     plan = [{"slot": slot, "item_raw": worn[slot].rstrip() + "\n+50 to maximum Life\n"} for slot in ("Amulet", "Belt")]
     assert real_pob_engine.evaluate_gear_plan(plan)["restore"] == PASSED
+
+
+def test_a_build_without_items_passes_the_restore_check(real_pob_engine, tmp_path) -> None:
+    """PoB fills the jewel sockets of such a build only at the first swap; empty sockets are not a change of the build."""
+    glove = _worn(real_pob_engine, WEAPON_SET_PASSIVES)["Gloves"]
+    tree = ET.parse(WEAPON_SET_PASSIVES)
+    items = tree.getroot().find("Items")
+    for item in items.findall("Item"):
+        items.remove(item)
+    for slot in items.iter("Slot"):
+        slot.set("itemId", "0")
+    build = tmp_path / "no_items.xml"
+    tree.write(build, encoding="utf-8", xml_declaration=True)
+
+    assert _worn(real_pob_engine, build) == {}
+    before = real_pob_engine.get_metrics()["fingerprint_hash"]
+    for _ in range(2):
+        real_pob_engine.evaluate_item_slots(["Gloves"], glove, defer_restore=True)
+        assert real_pob_engine.finalize_transaction()["restore"] == PASSED
+    assert real_pob_engine.get_metrics()["fingerprint_hash"] == before
+
+
+def test_a_changed_jewel_still_changes_the_fingerprint(real_pob_engine) -> None:
+    worn = _worn(real_pob_engine, WEAPON_SET_PASSIVES)
+    socketed = real_pob_engine.get_metrics()["fingerprint"]["jewels"]
+    assert {f"Jewel {row['node_id']}" for row in socketed} >= {slot for slot in worn if slot.startswith("Jewel ")}
+    assert all(row["item_id"] > 0 for row in socketed)
+    cleared = real_pob_engine.evaluate_slot_cleared("Jewel 11184")
+    assert cleared["restore"] == PASSED
+    assert 11184 not in {row["node_id"] for row in cleared["cleared"]["fingerprint"]["jewels"]}
