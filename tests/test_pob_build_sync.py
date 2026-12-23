@@ -353,24 +353,46 @@ def test_opt_in_is_strictly_persisted_and_resumes_after_startup(ready):
     assert _pump(lambda: sync.status()["message"] == "Build up to date")
 
 
-def test_only_valid_signed_sync_capability_grants_automation(tmp_path):
-    from tests.test_r2_b_patreon_client import (
-        Clock, Credential, DEVICE_ID, DEVICE_TOKEN, NOW, ScriptedHttp, make_lease, make_link, sign,
-    )
+def _start_cloud_services(link, controller):
+    """The app's own wiring of the entitlement gates, without a window or the network."""
+    from types import SimpleNamespace
 
-    clock = Clock()
-    link = make_link(tmp_path, ScriptedHttp(), clock=clock)
+    from exilelens.app.main import ExileLensApp
+
+    cloud = SimpleNamespace(patreon=link, start=lambda **_kw: None, report_startup=lambda _service: None)
+    dashboard = SimpleNamespace(update_service=SimpleNamespace(set_automation_gate=lambda _gate: None))
+    app = SimpleNamespace(cloud=cloud, controller=controller, dashboard=dashboard, overlay=None, settings=controller.settings)
+    ExileLensApp._start_cloud_services(app)
+
+
+@pytest.mark.parametrize(
+    "caps, unlocked",
+    [
+        ((entitlement.CAP_SEAMLESS_UPDATES,), True),  # all the production policy grants a paid tier
+        ((entitlement.CAP_AUTOMATIC_POB_SYNC,), True),
+        ((), False),  # a linked account without a paid tier
+        (("future_perk",), False),
+    ],
+)
+def test_any_supporter_lease_unlocks_automatic_sync_in_the_app(ready, tmp_path, monkeypatch, caps, unlocked):
+    from exilelens.cloud import wiring
+    from tests.test_r2_b_patreon_client import Credential, DEVICE_ID, DEVICE_TOKEN, ScriptedHttp, make_lease, make_link, sign
+
+    c, _engine, _path, sync = ready
+    monkeypatch.setattr(wiring, "attach", lambda *_args: None)
+    link = make_link(tmp_path, ScriptedHttp())
     link.store.save_credential(Credential(DEVICE_ID, DEVICE_TOKEN))
     with trust.use_test_trust_profile():
-        link.store.save_lease(sign(make_lease()))
-        assert not link.automatic_pob_sync_allowed()  # update entitlement is independent
-        envelope = sign(make_lease(caps=(entitlement.CAP_AUTOMATIC_POB_SYNC,)))
+        envelope = sign(make_lease(caps=caps))
         link.store.save_lease(envelope)
-        assert link.automatic_pob_sync_allowed() and not link.seamless_updates_allowed()
-        assert not link.automatic_pob_sync_allowed(now=NOW + 7 * 86400)
-        envelope["lease"]["expires_at"] += 1
+        _start_cloud_services(link, c)
+        assert sync.status()["available"] is unlocked
+        assert sync.set_enabled(True) is unlocked
+        assert sync.status()["enabled"] is unlocked
+        envelope["lease"]["expires_at"] += 1  # the signature no longer matches
         link.store.save_lease(envelope)
-        assert not link.automatic_pob_sync_allowed()
+        sync.refresh()
+        assert not sync.status()["available"] and not sync.status()["enabled"]
 
 
 def test_settings_control_explains_free_access_and_tracks_entitlement(ready):
