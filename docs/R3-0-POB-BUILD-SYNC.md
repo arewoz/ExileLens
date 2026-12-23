@@ -17,9 +17,9 @@ The existing Overview, Settings, tray and F5 refresh actions use **Sync with PoB
 
 ## Entitlements and deployment
 
-The canonical capability is `automatic_pob_sync`, recognized by the existing signed-lease verifier and `PatreonLink.automatic_pob_sync_allowed`. `seamless_updates` alone does not grant it. Keys, device binding, expiry and test/frozen trust rules are unchanged.
+Any verified supporter lease unlocks it: `PatreonLink.supporter_allowed`, at least one known capability, the same gate as "Always open More info" (owner decision 2026-12-23). Up to 1.2.2 it needed the `automatic_pob_sync` capability, which production never granted, so the switch stayed locked for every supporter. The verifier still accepts `automatic_pob_sync`. Keys, device binding, expiry and test/frozen trust rules are unchanged.
 
-The existing Worker policy already accepts capability names. Production activation requires an authorized policy update granting `automatic_pob_sync` to eligible members (and any intended existing creator overrides), followed by normal signed-lease refresh. This branch does **not** deploy or change the production policy and does not infer entitlement from a local boolean or Patreon UI state.
+No Worker or production policy change is needed. Entitlement is never inferred from a local boolean or Patreon UI state.
 
 ## Validation
 
@@ -37,4 +37,4 @@ Local validation evidence and any pre-existing regression failures are recorded 
 - Ruff undefined-name check, startup static check and `git diff --check`: **passed**. Settings and Overview captures at 980×720 were visually inspected.
 - Independent review: **NOT RUN** because the Codex read-only sandbox provisioning service was unavailable. The owner instructed implementation to continue after this blocker; the primary implementer performed the final review.
 
-Integration readiness: implementation and focused/runtime checks are complete. Integration uses the repository's required pull-request, smoke-check and squash-merge workflow; release publication is separate. Production Supporter activation still requires an authorized capability-policy grant. The two pre-existing layout failures remain visible regression limitations. Official character synchronization remains externally blocked as described in [ROADMAP.md](ROADMAP.md).
+Integration readiness: implementation and focused/runtime checks are complete. Integration uses the repository's required pull-request, smoke-check and squash-merge workflow; release publication is separate. The two pre-existing layout failures remain visible regression limitations. Official character synchronization remains externally blocked as described in [ROADMAP.md](ROADMAP.md).

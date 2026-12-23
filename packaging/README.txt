@@ -68,8 +68,8 @@ previous valid build; unchanged saves keep existing calculations.
 
 Automatic PoB Sync — Supporter is an optional Settings switch, off by default.
 Automatically refresh ExileLens whenever your linked PoB2 build is saved.
-It requires a valid signed entitlement granting this automation and pauses on
-expiry. Manual sync remains free. A saved local XML file must be linked first.
+It requires a linked Patreon account with a paid tier and pauses when that
+ends. Manual sync remains free. A saved local XML file must be linked first.
 This does not detect equipment changes made directly in the game or import a
 live character. Official GGG character sync remains blocked pending access.
 

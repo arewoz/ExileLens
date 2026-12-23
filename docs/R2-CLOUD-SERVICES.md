@@ -130,8 +130,8 @@ installations, unexpected-session-end rate, update adoption and update failure r
 ## Package B — Patreon link and entitlement lease
 
 Patreon is **not** an account system and not DRM. Linking only lets the service issue a signed statement that this
-device may automate updates (`seamless_updates`) or local PoB synchronization (`automatic_pob_sync`, R3.0).
-These capabilities are independent; production policy must explicitly grant each one. Core features, manual synchronization, the manual updater and telemetry are
+device belongs to a supporter. Background updates need `seamless_updates`; Automatic sync (R3.0) and "Always open More
+info" need any known capability. Production policy grants `seamless_updates` only. Core features, manual synchronization, the manual updater and telemetry are
 unaffected by whether Patreon is linked.
 
 ### Flow (no client secret, no local server, no custom URI scheme)

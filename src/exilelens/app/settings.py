@@ -214,7 +214,7 @@ class AppSettings:
     # they do nothing for free installs; the user can turn either off.
     updates_auto_download: bool = True
     updates_install_on_exit: bool = True
-    # R3.0: opt-in local monitoring; effective only with a verified automatic_pob_sync capability.
+    # R3.0: opt-in local monitoring; effective only while a verified lease grants any supporter capability.
     automatic_pob_sync: bool = False
     # Supporter perk: Item Check opens with More info expanded. Honoured only while a verified lease grants any
     # supporter capability; the stored choice survives a lapsed lease.

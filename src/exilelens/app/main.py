@@ -399,7 +399,8 @@ class ExileLensApp:
             self._cloud_wiring = attach_cloud(self.cloud, self.controller, self.dashboard.update_service)
             # Entitlement is only a yes/no gate on automating the existing signed update flow.
             self.dashboard.update_service.set_automation_gate(self.cloud.patreon.seamless_updates_allowed)
-            self.controller.build_sync.set_gate(self.cloud.patreon.automatic_pob_sync_allowed)
+            # Automatic sync: any supporter lease. The service grants supporters seamless_updates only.
+            self.controller.build_sync.set_gate(self.cloud.patreon.supporter_allowed)
             if self.overlay is not None:
                 # "Always open More info": any supporter lease, checked again on every Item Check.
                 self.overlay.set_more_info_gate(self.cloud.patreon.supporter_allowed)
