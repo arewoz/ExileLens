@@ -2,6 +2,43 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.3",
+      "released": "2026-12-23",
+      "previous": "1.2.2",
+      "highlights": [
+        {
+          "id": "ingame-search",
+          "title": "Copy in-game search",
+          "text": "A slot page in Slots & upgrades copies a text for the search box of your stash or a vendor. The game then highlights items with that slot's strongest stats. English client only.",
+          "introduced": "1.2.3",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "automatic-sync-unlocked",
+          "title": "Automatic sync works for supporters",
+          "text": "The switch in Settings stayed locked even with Patreon linked. It now unlocks and reloads your build every time you save it in Path of Building.",
+          "introduced": "1.2.3",
+          "priority": 2,
+          "link": null
+        }
+      ],
+      "minor": [],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.2.2",
       "released": "2026-12-22",
       "previous": "1.2.1",

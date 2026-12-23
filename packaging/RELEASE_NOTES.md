@@ -1,24 +1,20 @@
-# ExileLens 1.2.2
+# ExileLens 1.2.3
 
 Build-aware item analysis for Path of Exile 2. Item Check compares the item you hover against your selected Path of Building for Path of Exile 2 build and shows an upgrade, downgrade, sidegrade or uncertain verdict in an overlay.
 
-## What changed since 1.2.1
+## What changed since 1.2.2
 
-- **Not enough Spirit.** Item Check now warns when an item takes Spirit that your minions or persistent skills need. It says how much is missing and rates the item a Sidegrade at most. Build Impact shows the Spirit change. When your build has no quest rewards in Path of Building, ExileLens asks you to check your Spirit in game instead.
-- **Prospero's Coins.** Item Check compares an Assassin's coins with both coin slots and says which one to replace. Your build in Path of Building needs the passive **Prospero's Blade**. A coin modifier that Path of Building cannot calculate is not counted.
-- **Slots & upgrades.** Stats that exist only on Bloodmarked items no longer count in the slot ranking and the trade search. The belt often looked like the slot with the most room because of them.
-- **Weapon sets.** When Path of Building turns your main skill off for a weapon set and no other skill uses only that set, the tab of that set says so. Before, it could show a basic attack with 0 DPS.
-- **Builds without items.** Item Check works again for a build that has no items equipped. In 1.2.0 and 1.2.1 every item ended with a message that the restored build does not match.
-- **Window position.** Keeping a window on the screen could repeat until it ended in an error. It now stops after a few tries.
+- **Copy in-game search.** Open a slot in **Build → Slots & upgrades** and press **Copy in-game search**, then paste the text into the search box of your stash or a vendor. The game highlights items for that slot that have any of its strongest stats for your build. It does not check how high the stats are, so use Item Check for the verdict. It works with the English game client only.
+- **Automatic sync works for supporters.** The switch in **Settings** reloads your build every time you save it in Path of Building. It stayed locked for Patreon supporters even with Patreon linked; now it unlocks. It is off by default, and **Sync with PoB2** stays free for everyone.
 
 **Coming from 1.2.0 or older?** Update Path of Building to 0.27.0, select your campaign quest rewards on the passive tree there and save the build. Path of Building does not convert builds you saved before, so without this your stats are too low.
 
-Everything from 1.2.1 is included: Path of Building 0.27.0, Full DPS for minion builds, sceptres compared one to one, and the switch to open the window at startup.
+Everything from 1.2.2 is included: the warning when an item leaves too little Spirit, Prospero's Coins, a fairer slot ranking, and Item Check for builds without items.
 
 ## Installation
 
 1. Install [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) if you do not have it yet.
-2. Download **ExileLens-v1.2.2-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
+2. Download **ExileLens-v1.2.3-win64.zip** below, extract the whole folder and run **ExileLens.exe**.
 3. On first launch, pick your Path of Building installation and a saved build.
 
 If Windows shows "Windows protected your PC", choose **More info → Run anyway**. ExileLens is not signed with a paid code-signing certificate; download it only from this GitHub page.
