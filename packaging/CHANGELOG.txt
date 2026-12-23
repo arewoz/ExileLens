@@ -1,6 +1,12 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.3
+-------
+
+- **Copy in-game search:** a slot page in Build > Slots & upgrades can copy a text for the search box of your stash or a vendor. The game then highlights items for that slot with any of its strongest stats for your build. English game client only.
+- **Automatic sync:** the switch in Settings now unlocks for every Patreon supporter. Before, it stayed locked even with Patreon linked.
+
 1.2.2
 -------
 
