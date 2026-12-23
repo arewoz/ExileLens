@@ -32,6 +32,11 @@ def intro_text(copy_step: str = COPY_ITEM_STEP, *, listings_offered: bool = Fals
     )
 
 
+# Text for the game's own search box (upgrade.ingame_search).
+INGAME_BUTTON = "Copy in-game search"
+INGAME_HELPER = "Paste it into the stash or vendor search box. It only highlights items; Item Check gives the verdict."
+INGAME_COPIED = f"Copied. {INGAME_HELPER}"
+
 # "Find and check listings": one click = one bounded run, no background polling. Hidden while
 # market_policy.UPGRADE_LISTINGS_AUTHORIZED is False (the shipped state since the 2026-12-09 compliance audit).
 LISTINGS_BUTTON = "Find and check 20 listings"

@@ -36,6 +36,7 @@ from exilelens.price_check.market_policy import UPGRADE_LISTINGS_AUTHORIZED  # n
 from exilelens.price_check.trade2_client import Trade2Client, Trade2Error
 from exilelens.price_check.trade2_query_validation import InvalidTradeQuery
 from exilelens.price_check.transport import AuthorizedTransport, Trade2Transport, UrllibTransport
+from exilelens.upgrade.item_class import ITEM_CLASS_BY_CATEGORY
 from exilelens.upgrade.trade_link import TRADE_SEARCH_BASE
 
 logger = logging.getLogger(__name__)
@@ -96,20 +97,6 @@ def upgrade_listings_client(transport: Trade2Transport | None = None) -> Trade2C
 
 
 # --- listing JSON -> Copy Item text ------------------------------------------------------------------------------
-
-# Trade category -> the "Item Class:" line of a copied item. Unknown categories leave the line out; Path of Building
-# then reads the class from the base type.
-ITEM_CLASS_BY_CATEGORY = {
-    "armour.helmet": "Helmets", "armour.chest": "Body Armours", "armour.gloves": "Gloves", "armour.boots": "Boots",
-    "armour.shield": "Shields", "armour.buckler": "Bucklers", "armour.focus": "Foci", "armour.quiver": "Quivers",
-    "accessory.amulet": "Amulets", "accessory.ring": "Rings", "accessory.belt": "Belts",
-    "weapon.bow": "Bows", "weapon.crossbow": "Crossbows", "weapon.wand": "Wands", "weapon.staff": "Staves",
-    "weapon.warstaff": "Quarterstaves", "weapon.sceptre": "Sceptres", "weapon.spear": "Spears",
-    "weapon.claw": "Claws", "weapon.dagger": "Daggers", "weapon.flail": "Flails", "weapon.talisman": "Talismans",
-    "weapon.onemace": "One Hand Maces", "weapon.twomace": "Two Hand Maces", "weapon.onesword": "One Hand Swords",
-    "weapon.twosword": "Two Hand Swords", "weapon.oneaxe": "One Hand Axes", "weapon.twoaxe": "Two Hand Axes",
-    "jewel": "Jewels",
-}
 
 _TAGGED = re.compile(r"<[^>]+>\{([^}]+)\}")
 _LINK = re.compile(r"\[([^|\]]+\|)?([^\]]+)\]")

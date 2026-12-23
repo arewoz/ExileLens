@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
+from exilelens.upgrade.ingame_search import ingame_search
 from exilelens.upgrade.search_intent import (
     MODE_LABELS,
     MODES,
@@ -295,6 +296,7 @@ def compose_search(
         judge_profile=judge_profile,
         learned_weights=learned_weights,
     )
+    view = search_view(intent, generator)
     body = compile_trade_query(intent, generator.get("query")) if intent["status"] == "READY" else None
     league = str(league or "").strip()
     url = official_search_url(league, body, form=form) if body is not None and league else None
@@ -306,7 +308,8 @@ def compose_search(
         "needs_league": body is not None and not league,
         "form": form,
         "sort_hint": bool(url) and sort_hint_needed(form),
-        "view": search_view(intent, generator),
+        "view": view,
+        "ingame": ingame_search(view, generator),
     }
 
 

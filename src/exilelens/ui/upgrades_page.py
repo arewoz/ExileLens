@@ -52,6 +52,9 @@ from exilelens.upgrade.view import (
     BEAT_CURRENT_HELPER,
     auto_league_label,
     FIX_MINIMUM_HELPER,
+    INGAME_BUTTON,
+    INGAME_COPIED,
+    INGAME_HELPER,
     LEAGUE_TOOLTIP,
     LISTINGS_BUTTON,
     LISTINGS_HELPER,
@@ -386,7 +389,10 @@ class UpgradesPage(ColumnPage):
         self._open_btn.clicked.connect(self.open_on_trade_site)
         self._copy_btn = make_button("Copy link", "secondary")
         self._copy_btn.clicked.connect(self.copy_link)
-        actions.addLayout(self._button_line(self._open_btn, self._copy_btn))
+        self._ingame_btn = make_button(INGAME_BUTTON, "secondary")
+        self._ingame_btn.setToolTip(INGAME_HELPER)
+        self._ingame_btn.clicked.connect(self.copy_ingame_search)
+        actions.addLayout(self._button_line(self._open_btn, self._copy_btn, self._ingame_btn))
         # "Find and check listings": ExileLens runs the search itself and Item Checks the best listings.
         self._fetch_btn = make_button(LISTINGS_BUTTON, "secondary")
         self._fetch_btn.clicked.connect(self.find_listings)
@@ -1091,6 +1097,7 @@ class UpgradesPage(ColumnPage):
         self._league_hint.setVisible(bool(composed.get("needs_league")))
         self._open_btn.setEnabled(bool(composed.get("url")) and self._opening is None)
         self._copy_btn.setEnabled(bool(composed.get("url")))
+        self._ingame_btn.setEnabled(bool(self.ingame_search_text()))
         self._sync_fetch()
 
         _clear(self._weights_group.layout())
@@ -1221,6 +1228,16 @@ class UpgradesPage(ColumnPage):
             QApplication.clipboard().setText(url)
             self._set_copied("Link copied.")
             self._start_watching(url)
+
+    def ingame_search_text(self) -> str:
+        return str(((self._composed or {}).get("ingame") or {}).get("text") or "")
+
+    def copy_ingame_search(self) -> None:
+        """Text for the game's own search box. Clipboard only; it is no trade search, so nothing is watched."""
+        text = self.ingame_search_text()
+        if text:
+            QApplication.clipboard().setText(text)
+            self._set_copied(INGAME_COPIED)
 
     def smaller_search(self) -> None:
         """One step down the "too complex" ladder, then open it: the player is on the trade site already."""
