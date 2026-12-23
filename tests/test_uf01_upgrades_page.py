@@ -397,6 +397,34 @@ def test_open_and_copy_use_the_composed_link(qapp, monkeypatch) -> None:
     assert QApplication.clipboard().text() == page.trade_url()
 
 
+def test_copy_in_game_search_puts_the_text_on_the_clipboard_only(qapp, monkeypatch) -> None:
+    from exilelens.ui import upgrades_page
+
+    page, controller, _ = _page(qapp)
+    _open_ring(page)
+    controller.finish()
+    opened: list = []
+    monkeypatch.setattr(upgrades_page.QDesktopServices, "openUrl", opened.append)
+    watched: list = []
+    controller.start_upgrade_watch = lambda **kw: watched.append(kw)
+    assert page._ingame_btn.text() == "Copy in-game search" and page._ingame_btn.isEnabled()
+    page._ingame_btn.click()
+    assert QApplication.clipboard().text() == '"class: rings" "increased damage|to maximum"'
+    assert "only highlights items; Item Check gives the verdict" in page._copied.text() and not page._copied.isHidden()
+    assert not opened and not watched and len(controller.submitted) == 1
+    page._beat_switch.setChecked(False)
+    assert page._copied.isHidden() and page._ingame_btn.isEnabled()
+
+
+def test_in_game_search_works_without_a_trade_league(qapp) -> None:
+    page, controller, _ = _page(qapp)
+    context = controller.upgrade_context()
+    controller.upgrade_context = lambda: {**context, "league": ""}
+    _open_ring(page)
+    controller.finish()
+    assert not page._copy_btn.isEnabled() and page._ingame_btn.isEnabled()
+
+
 def test_querymods_missing_shows_the_pob_trader_hint(qapp) -> None:
     page, controller, _ = _page(qapp)
     _open_ring(page)
