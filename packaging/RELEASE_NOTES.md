@@ -9,6 +9,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 - **Slots & upgrades.** Stats that exist only on Bloodmarked items no longer count in the slot ranking and the trade search. The belt often looked like the slot with the most room because of them.
 - **Weapon sets.** When Path of Building turns your main skill off for a weapon set and no other skill uses only that set, the tab of that set says so. Before, it could show a basic attack with 0 DPS.
 - **Builds without items.** Item Check works again for a build that has no items equipped. In 1.2.0 and 1.2.1 every item ended with a message that the restored build does not match.
+- **Window position.** Keeping a window on the screen could repeat until it ended in an error. It now stops after a few tries.
 
 **Coming from 1.2.0 or older?** Update Path of Building to 0.27.0, select your campaign quest rewards on the passive tree there and save the build. Path of Building does not convert builds you saved before, so without this your stats are too low.
 
