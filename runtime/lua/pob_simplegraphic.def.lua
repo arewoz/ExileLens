@@ -1,5 +1,5 @@
 -- Vendored from PathOfBuildingCommunity/PathOfBuilding-PoE2
--- src/_SimpleGraphic.def.lua at commit fe64d19f40608af7595d4a737441c7651aa33e2f.
+-- src/_SimpleGraphic.def.lua at commit e149e23ace8f0af29a50b385d0703c28b3b74701.
 -- MIT licensed; see packaging/THIRD_PARTY_NOTICES.txt.
 --- this file defines function signatures for the runtime API, and is not meant
 --  to be used directly. the function bodies here ARE NOT correct for regular

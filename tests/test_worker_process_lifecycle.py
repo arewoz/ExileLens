@@ -237,7 +237,7 @@ def test_an_installed_pob_of_another_version_is_logged_once(tmp_path, only_pob_f
     with caplog.at_level(logging.WARNING, logger="exilelens.config"):
         validate_pob_path(PobConfig(pob_path=pob))
         validate_pob_path(PobConfig(pob_path=pob))
-    assert [r.getMessage() for r in caplog.records].count("pob_version_untested installed=0.23.1 tested=0.27.0") == 1
+    assert [r.getMessage() for r in caplog.records].count("pob_version_untested installed=0.23.1 tested=0.28.0") == 1
 
 
 # --- PB-10 --------------------------------------------------------------------------------------------------------------

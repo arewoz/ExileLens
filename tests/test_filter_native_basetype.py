@@ -4,6 +4,7 @@ Run with:  python -m pytest tests/test_filter_native_basetype.py -m ""
 """
 from __future__ import annotations
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -45,7 +46,7 @@ def _base_types(text: str) -> set[str]:
 # -- the two universes ---------------------------------------------------------------------------------------------------------------
 def test_pob_universe_is_larger_than_the_native_ground_universe():
     pob, ground = set(load_pob_bases()), set(load_verified_bases())
-    assert len(pob) == 1842 and ground < pob  # PoB with the 1.0 item export: 1773 in 0.25.0, +110 new 1.0 bases, -41 removed
+    assert len(pob) == 1865 and ground < pob  # PoB 0.28.0: 1842 in 0.27.0, +25 new variants of known bases, -2
     assert set(load_base_properties()) == ground
     assert ground == {b for b in pob if nb.is_ground_base(b)}
 
@@ -111,6 +112,17 @@ def test_pob_alone_never_establishes_validity():
 def test_committed_registry_equals_a_rebuild_of_the_committed_evidence():
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "filter_native_registry.py"), "check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_listing_links_are_read_in_both_poe2db_forms():
+    """An unread link looks like an unlisted item: with the encoded form alone Divine Orb would lose its rules."""
+    spec = importlib.util.spec_from_file_location("filter_native_registry", ROOT / "scripts" / "filter_native_registry.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    link = '<a class="item_currency StackableCurrency" data-hover="{}" href="Divine_Orb"><img alt="x" />Divine Orb</a>'
+    for hover in ("https://cdn.poe2db.tw/cache2/us/Poe_Data_BaseItemTypes_hover/7ec1", "?s=LZ4ujEwcz%2Bh"):
+        assert script._GENERIC_ANCHOR.findall(link.format(hover)) == [("Divine_Orb", "Divine Orb")]
+    assert script._GENERIC_ANCHOR.findall('<a class="gem_blue" data-hover="?s=LZ4" href="Arc">Arc</a>') == []
 
 
 # -- fail-closed serialization ---------------------------------------------------------------------------------------------------------

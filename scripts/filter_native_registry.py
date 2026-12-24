@@ -29,7 +29,10 @@ CLASS_PAGES = ("Amulets", "Belts", "Body_Armours", "Boots", "Bows", "Bucklers", 
                "Life_Flasks", "Mana_Flasks", "Stackable_Currency", "Abyss", "Essence", "Incubators")
 _ANCHOR = re.compile(r'class="whiteitem[^"]*"[^>]*href="([^"]+)">([^<]+)<')
 # currency-like pages do not use the equipment anchor class; their item anchors are matched by text against the item pages instead
-_GENERIC_ANCHOR = re.compile(r'<a[^>]*Poe_Data_BaseItemTypes_hover[^>]*href="([^"#?/][^"]*)"[^>]*>(?:<img[^>]*>)?([^<]+)</a>')
+# (since 2026-12 PoE2DB writes some of them with an encoded hover address, `data-hover="?s=..."`, that no longer names the table)
+_GENERIC_ANCHOR = re.compile(
+    r'<a(?=[^>]*Poe_Data_BaseItemTypes_hover|[^>]*class="item_currency[^>]*data-hover="\?s=)[^>]*href="([^"#?/][^"]*)"[^>]*>'
+    r'(?:<img[^>]*>)?([^<]+)</a>')
 _CURRENCY_PAGES = ("Stackable_Currency", "Abyss", "Essence", "Incubators")
 
 

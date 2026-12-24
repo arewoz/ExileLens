@@ -996,7 +996,8 @@ local function resolve_compatible_slots_for_item(item, weapon_set)
 	elseif item.base.tags and item.base.tags.twohand and #weapon_slots == 0 then
 		layout = "UNSUPPORTED_EQUIPMENT_LAYOUT"
 		layout_reason = "two-hand weapon is not compatible with the current weapon layout"
-	elseif (item.type == "Shield" or item.type == "Focus" or item.type == "Quiver" or item.type == "Sceptre")
+	-- The tag, not the type: PoB 0.28.0 split the type "Shield" into Targe, Buckler, Crest Shield and Tower Shield.
+	elseif ((item.base.tags and item.base.tags.shield) or item.type == "Focus" or item.type == "Quiver" or item.type == "Sceptre")
 		and #weapon_slots == 0 then
 		layout = "UNSUPPORTED_EQUIPMENT_LAYOUT"
 		layout_reason = "off-hand item is not compatible with the current weapon layout"

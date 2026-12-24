@@ -37,6 +37,9 @@ _GROUP = re.compile(r'\bgroup = "([^"]+)"')
 _WEIGHT_KEY = re.compile(r"weightKey = \{([^}]*)\}")
 _WEIGHT_VAL = re.compile(r"weightVal = \{([^}]*)\}")
 _BASE_ENTRY = re.compile(r'itemBases\["([^"\n]+)"\]\s*=\s*\{\s*\n(.*?)^\}', re.M | re.S)
+# PoB 0.28.0 split its base type "Shield" into the game's four classes. The filter layer keeps the one family "Shield" and
+# derives the native classes itself (`verified_bases.native_class`, `widen_shield_class_line`).
+_SHIELD_TYPES = frozenset({"Targe", "Buckler", "Crest Shield", "Tower Shield"})
 _COMPILED = [(fid, probe, relation, [re.compile(p) for p in patterns]) for fid, probe, relation, patterns in FAMILIES]
 
 
@@ -89,7 +92,9 @@ def parse_bases(pob_root: Path) -> dict[str, dict[str, Any]]:
                 continue
             sub = _field(block, "subType")
             if item_class == "Staff" and sub == "Warstaff":
-                item_class = "Quarterstaff"          # same rule as the committed class snapshot
+                item_class = "Quarterstaff"          # PoB up to 0.27.0; its own type since 0.28.0
+            if item_class in _SHIELD_TYPES:
+                item_class = "Shield"
             req, armour = _table(block, "req"), _table(block, "armour")
             tags = sorted(re.findall(r"(\w+) = true", _table(block, "tags")))
             weapon = _table(block, "weapon")
@@ -151,7 +156,9 @@ def parse_skills(pob_root: Path) -> dict[str, dict]:
             weapons = re.search(r"\n\tweaponTypes = \{(.*?)\n\t\}", body, re.S)
             skills[match.group(1)] = {
                 "name": name.group(1), "types": sorted(re.findall(r"SkillType\.(\w+)", types.group(1))),
-                "weapon_types": sorted(re.findall(r'\["([^"]+)"\]', weapons.group(1))) if weapons else []}
+                # PoB 0.28.0 also lists shields here, but only Targes and Bucklers: Raise Shield would exclude Tower and
+                # Crest Shields, which grant it. The list is left out, so these skills stay unrestricted as before.
+                "weapon_types": sorted(set(re.findall(r'\["([^"]+)"\]', weapons.group(1))) - _SHIELD_TYPES) if weapons else []}
     return skills
 
 

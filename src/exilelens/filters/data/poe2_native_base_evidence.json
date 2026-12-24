@@ -1,6 +1,6 @@
 {
  "source": "https://poe2db.tw/us/",
- "retrieved": "2026-12-13",
+ "retrieved": "2026-12-13; class listings and bases new in PoB 0.28.0: 2026-12-24",
  "kind": "PoE2DB item-class listings + item pages (game BaseItemTypes)",
  "class_pages": [
   "Amulets",
@@ -153,6 +153,22 @@
    "tags": [
     "wand",
     "onehand"
+   ],
+   "generation_type": null
+  },
+  "Adaptive Alloy": {
+   "slug": "Adaptive_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 23,
+   "acquisition": null,
+   "tags": [
+    "verisium_common",
+    "currency"
    ],
    "generation_type": null
   },
@@ -704,6 +720,51 @@
    ],
    "generation_type": null
   },
+  "Ancient Concentrated Liquid Fear": {
+   "slug": "Ancient_Concentrated_Liquid_Fear",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 69,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Concentrated Liquid Isolation": {
+   "slug": "Ancient_Concentrated_Liquid_Isolation",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 77,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Concentrated Liquid Suffering": {
+   "slug": "Ancient_Concentrated_Liquid_Suffering",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 73,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Ancient Cuffs": {
    "slug": "Ancient_Cuffs",
    "listed": true,
@@ -717,6 +778,51 @@
     "str_int_armour",
     "gloves",
     "armour"
+   ],
+   "generation_type": null
+  },
+  "Ancient Diluted Liquid Greed": {
+   "slug": "Ancient_Diluted_Liquid_Greed",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Diluted Liquid Guilt": {
+   "slug": "Ancient_Diluted_Liquid_Guilt",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Diluted Liquid Ire": {
+   "slug": "Ancient_Diluted_Liquid_Ire",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
    ],
    "generation_type": null
   },
@@ -782,6 +888,66 @@
    ],
    "generation_type": null
   },
+  "Ancient Liquid Despair": {
+   "slug": "Ancient_Liquid_Despair",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Liquid Disgust": {
+   "slug": "Ancient_Liquid_Disgust",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Liquid Envy": {
+   "slug": "Ancient_Liquid_Envy",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Liquid Paranoia": {
+   "slug": "Ancient_Liquid_Paranoia",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Ancient Mail": {
    "slug": "Ancient_Mail",
    "listed": true,
@@ -811,6 +977,51 @@
     "str_armour",
     "gloves",
     "armour"
+   ],
+   "generation_type": null
+  },
+  "Ancient Potent Liquid Contempt": {
+   "slug": "Ancient_Potent_Liquid_Contempt",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Potent Liquid Ferocity": {
+   "slug": "Ancient_Potent_Liquid_Ferocity",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Ancient Potent Liquid Melancholy": {
+   "slug": "Ancient_Potent_Liquid_Melancholy",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
    ],
    "generation_type": null
   },
@@ -1054,6 +1265,21 @@
     "two_hand_weapon",
     "twohand",
     "weapon"
+   ],
+   "generation_type": null
+  },
+  "Architect's Orb": {
+   "slug": "Architects_Orb",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "incursion_currency",
+    "currency"
    ],
    "generation_type": null
   },
@@ -2191,6 +2417,22 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Bloodbound Essence": {
+   "slug": "Bloodbound_Essence",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Bloodletting Dagger": {
    "slug": "Bloodletting_Dagger",
    "listed": true,
@@ -2222,20 +2464,6 @@
     "amulet"
    ],
    "generation_type": "Unique (3)"
-  },
-  "Bloodstone of Sevira": {
-   "slug": "Bloodstone_of_Sevira",
-   "listed": true,
-   "listed_in": [
-    "Stackable_Currency"
-   ],
-   "class": "Stackable Currency",
-   "drop_level": 75,
-   "acquisition": null,
-   "tags": [
-    "currency"
-   ],
-   "generation_type": null
   },
   "Bloodvial of Eldra": {
    "slug": "Bloodvial_of_Eldra",
@@ -4350,20 +4578,6 @@
    ],
    "generation_type": "Unique (3)"
   },
-  "Crimson Copper": {
-   "slug": "Crimson_Copper",
-   "listed": true,
-   "listed_in": [
-    "Stackable_Currency"
-   ],
-   "class": "Stackable Currency",
-   "drop_level": 9,
-   "acquisition": null,
-   "tags": [
-    "currency"
-   ],
-   "generation_type": null
-  },
   "Crimson Iron": {
    "slug": "Crimson_Iron",
    "listed": true,
@@ -4372,34 +4586,6 @@
    ],
    "class": "Stackable Currency",
    "drop_level": 30,
-   "acquisition": null,
-   "tags": [
-    "currency"
-   ],
-   "generation_type": null
-  },
-  "Crimson Leather": {
-   "slug": "Crimson_Leather",
-   "listed": true,
-   "listed_in": [
-    "Stackable_Currency"
-   ],
-   "class": "Stackable Currency",
-   "drop_level": 9,
-   "acquisition": null,
-   "tags": [
-    "currency"
-   ],
-   "generation_type": null
-  },
-  "Crimson Silver": {
-   "slug": "Crimson_Silver",
-   "listed": true,
-   "listed_in": [
-    "Stackable_Currency"
-   ],
-   "class": "Stackable Currency",
-   "drop_level": 9,
    "acquisition": null,
    "tags": [
     "currency"
@@ -6261,6 +6447,34 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Enriched Bloodstone Amulet": {
+   "slug": "Enriched_Bloodstone_Amulet",
+   "listed": true,
+   "listed_in": [
+    "Amulets"
+   ],
+   "class": "Amulets",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "amulet"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Enriched Crimson Amulet": {
+   "slug": "Enriched_Crimson_Amulet",
+   "listed": true,
+   "listed_in": [
+    "Amulets"
+   ],
+   "class": "Amulets",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "amulet"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Esh's Catalyst": {
    "slug": "Eshs_Catalyst",
    "listed": true,
@@ -6296,6 +6510,22 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Essence of Abrasion": {
+   "slug": "Essence_of_Abrasion",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 40,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Essence of Alacrity": {
    "slug": "Essence_of_Alacrity",
    "listed": true,
@@ -6328,6 +6558,22 @@
    ],
    "generation_type": null
   },
+  "Essence of Command": {
+   "slug": "Essence_of_Command",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Essence of Delirium": {
    "slug": "Essence_of_Delirium",
    "listed": true,
@@ -6344,8 +6590,40 @@
    ],
    "generation_type": null
   },
+  "Essence of Electricity": {
+   "slug": "Essence_of_Electricity",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 40,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Essence of Enhancement": {
    "slug": "Essence_of_Enhancement",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 40,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Essence of Flames": {
+   "slug": "Essence_of_Flames",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -6417,6 +6695,22 @@
    ],
    "class": "Modifier",
    "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Essence of Ice": {
+   "slug": "Essence_of_Ice",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 40,
    "acquisition": null,
    "tags": [
     "essence",
@@ -6609,6 +6903,22 @@
    ],
    "class": "Modifier",
    "drop_level": 40,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Essence of the Sanguar": {
+   "slug": "Essence_of_the_Sanguar",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
    "acquisition": null,
    "tags": [
     "essence",
@@ -8931,6 +9241,22 @@
    ],
    "generation_type": null
   },
+  "Greater Essence of Abrasion": {
+   "slug": "Greater_Essence_of_Abrasion",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 60,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Greater Essence of Alacrity": {
    "slug": "Greater_Essence_of_Alacrity",
    "listed": true,
@@ -8963,8 +9289,56 @@
    ],
    "generation_type": null
   },
+  "Greater Essence of Command": {
+   "slug": "Greater_Essence_of_Command",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Greater Essence of Electricity": {
+   "slug": "Greater_Essence_of_Electricity",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 60,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Greater Essence of Enhancement": {
    "slug": "Greater_Essence_of_Enhancement",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 60,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Greater Essence of Flames": {
+   "slug": "Greater_Essence_of_Flames",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -8997,6 +9371,22 @@
   },
   "Greater Essence of Haste": {
    "slug": "Greater_Essence_of_Haste",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 60,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Greater Essence of Ice": {
+   "slug": "Greater_Essence_of_Ice",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -11522,6 +11912,22 @@
    ],
    "generation_type": null
   },
+  "Lesser Essence of Abrasion": {
+   "slug": "Lesser_Essence_of_Abrasion",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 25,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Lesser Essence of Alacrity": {
    "slug": "Lesser_Essence_of_Alacrity",
    "listed": true,
@@ -11554,6 +11960,38 @@
    ],
    "generation_type": null
   },
+  "Lesser Essence of Command": {
+   "slug": "Lesser_Essence_of_Command",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Lesser Essence of Electricity": {
+   "slug": "Lesser_Essence_of_Electricity",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 25,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Lesser Essence of Enhancement": {
    "slug": "Lesser_Essence_of_Enhancement",
    "listed": true,
@@ -11563,6 +12001,22 @@
    ],
    "class": "Modifier",
    "drop_level": 20,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Lesser Essence of Flames": {
+   "slug": "Lesser_Essence_of_Flames",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 25,
    "acquisition": null,
    "tags": [
     "essence",
@@ -11588,6 +12042,22 @@
   },
   "Lesser Essence of Haste": {
    "slug": "Lesser_Essence_of_Haste",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 25,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Lesser Essence of Ice": {
+   "slug": "Lesser_Essence_of_Ice",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -11928,6 +12398,21 @@
   },
   "Liquid Disgust": {
    "slug": "Liquid_Disgust",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "mushrune",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Liquid Envy": {
+   "slug": "Liquid_Envy",
    "listed": true,
    "listed_in": [
     "Stackable_Currency"
@@ -13358,18 +13843,6 @@
    "tags": [],
    "generation_type": null
   },
-  "Omen of Dextral Crystallisation": {
-   "slug": "Omen_of_Dextral_Crystallisation",
-   "listed": true,
-   "listed_in": [
-    "Essence"
-   ],
-   "class": "Omen",
-   "drop_level": 75,
-   "acquisition": null,
-   "tags": [],
-   "generation_type": null
-  },
   "Omen of Dextral Necromancy": {
    "slug": "Omen_of_Dextral_Necromancy",
    "listed": true,
@@ -13402,18 +13875,6 @@
    ],
    "class": "Omen",
    "drop_level": 1,
-   "acquisition": null,
-   "tags": [],
-   "generation_type": null
-  },
-  "Omen of Sinistral Crystallisation": {
-   "slug": "Omen_of_Sinistral_Crystallisation",
-   "listed": true,
-   "listed_in": [
-    "Essence"
-   ],
-   "class": "Omen",
-   "drop_level": 75,
    "acquisition": null,
    "tags": [],
    "generation_type": null
@@ -14210,6 +14671,22 @@
    ],
    "generation_type": null
   },
+  "Perfect Essence of Abrasion": {
+   "slug": "Perfect_Essence_of_Abrasion",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 72,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Perfect Essence of Alacrity": {
    "slug": "Perfect_Essence_of_Alacrity",
    "listed": true,
@@ -14226,8 +14703,72 @@
    ],
    "generation_type": null
   },
+  "Perfect Essence of Battle": {
+   "slug": "Perfect_Essence_of_Battle",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 72,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Perfect Essence of Command": {
+   "slug": "Perfect_Essence_of_Command",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Perfect Essence of Electricity": {
+   "slug": "Perfect_Essence_of_Electricity",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 72,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Perfect Essence of Enhancement": {
    "slug": "Perfect_Essence_of_Enhancement",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 72,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Perfect Essence of Flames": {
+   "slug": "Perfect_Essence_of_Flames",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -14260,6 +14801,22 @@
   },
   "Perfect Essence of Haste": {
    "slug": "Perfect_Essence_of_Haste",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 72,
+   "acquisition": null,
+   "tags": [
+    "essence",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Perfect Essence of Ice": {
+   "slug": "Perfect_Essence_of_Ice",
    "listed": true,
    "listed_in": [
     "Essence",
@@ -15069,7 +15626,8 @@
    "slug": "Preserved_Vertebrae",
    "listed": true,
    "listed_in": [
-    "Abyss"
+    "Abyss",
+    "Stackable_Currency"
    ],
    "class": "Stackable Currency",
    "drop_level": 65,
@@ -15164,6 +15722,22 @@
    ],
    "generation_type": null
   },
+  "Prismatic Alloy": {
+   "slug": "Prismatic_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 45,
+   "acquisition": null,
+   "tags": [
+    "verisium_uncommon",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Prismatic Ring": {
    "slug": "Prismatic_Ring",
    "listed": true,
@@ -15222,6 +15796,22 @@
    "drop_level": 1,
    "acquisition": null,
    "tags": [],
+   "generation_type": null
+  },
+  "Protective Alloy": {
+   "slug": "Protective_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 23,
+   "acquisition": null,
+   "tags": [
+    "verisium_common",
+    "currency"
+   ],
    "generation_type": null
   },
   "Protector Bow": {
@@ -17408,6 +17998,25 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Runeforged Bloodletting Dagger": {
+   "slug": "Runeforged_Bloodletting_Dagger",
+   "listed": true,
+   "listed_in": [
+    "Daggers"
+   ],
+   "class": "Daggers",
+   "drop_level": 50,
+   "acquisition": null,
+   "tags": [
+    "vaal_basetype",
+    "runeforged",
+    "dagger",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runeforged Bold Sabatons": {
    "slug": "Runeforged_Bold_Sabatons",
    "listed": true,
@@ -18278,6 +18887,25 @@
     "targe",
     "shield",
     "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Runeforged Crone Knife": {
+   "slug": "Runeforged_Crone_Knife",
+   "listed": true,
+   "listed_in": [
+    "Daggers"
+   ],
+   "class": "Daggers",
+   "drop_level": 48,
+   "acquisition": null,
+   "tags": [
+    "ezomyte_basetype",
+    "runeforged",
+    "dagger",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
    ],
    "generation_type": "Unique (3)"
   },
@@ -19919,6 +20547,25 @@
     "armour"
    ],
    "generation_type": null
+  },
+  "Runeforged Glass Shank": {
+   "slug": "Runeforged_Glass_Shank",
+   "listed": true,
+   "listed_in": [
+    "Daggers"
+   ],
+   "class": "Daggers",
+   "drop_level": 50,
+   "acquisition": null,
+   "tags": [
+    "ezomyte_basetype",
+    "runeforged",
+    "dagger",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "generation_type": "Unique (3)"
   },
   "Runeforged Gleaming Cuffs": {
    "slug": "Runeforged_Gleaming_Cuffs",
@@ -22316,6 +22963,26 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Runeforged Piercing Crossbow": {
+   "slug": "Runeforged_Piercing_Crossbow",
+   "listed": true,
+   "listed_in": [
+    "Crossbows"
+   ],
+   "class": "Crossbows",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "karui_basetype",
+    "runeforged",
+    "crossbow",
+    "ranged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runeforged Pilgrim Vestments": {
    "slug": "Runeforged_Pilgrim_Vestments",
    "listed": true,
@@ -23086,6 +23753,25 @@
    ],
    "generation_type": null
   },
+  "Runeforged Sanctuary Sword": {
+   "slug": "Runeforged_Sanctuary_Sword",
+   "listed": true,
+   "listed_in": [
+    "One_Hand_Swords"
+   ],
+   "class": "One Hand Swords",
+   "drop_level": 50,
+   "acquisition": null,
+   "tags": [
+    "ezomyte_basetype",
+    "runeforged",
+    "sword",
+    "one_hand_weapon",
+    "onehand",
+    "weapon"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runeforged Sandsworn Sandals": {
    "slug": "Runeforged_Sandsworn_Sandals",
    "listed": true,
@@ -23514,6 +24200,25 @@
     "ranged",
     "two_hand_weapon",
     "twohand",
+    "weapon"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Runeforged Shortsword": {
+   "slug": "Runeforged_Shortsword",
+   "listed": true,
+   "listed_in": [
+    "One_Hand_Swords"
+   ],
+   "class": "One Hand Swords",
+   "drop_level": 48,
+   "acquisition": null,
+   "tags": [
+    "ezomyte_basetype",
+    "runeforged",
+    "sword",
+    "one_hand_weapon",
+    "onehand",
     "weapon"
    ],
    "generation_type": "Unique (3)"
@@ -26045,6 +26750,24 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Runemastered Ascetic Garb": {
+   "slug": "Runemastered_Ascetic_Garb",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "dex_int_armour",
+    "karui_basetype",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": null
+  },
   "Runemastered Assassin Garb": {
    "slug": "Runemastered_Assassin_Garb",
    "listed": true,
@@ -26136,6 +26859,24 @@
     "armour"
    ],
    "generation_type": "Unique (3)"
+  },
+  "Runemastered Bold Sabatons": {
+   "slug": "Runemastered_Bold_Sabatons",
+   "listed": true,
+   "listed_in": [
+    "Boots"
+   ],
+   "class": "Boots",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_dex_armour",
+    "thebeast_basetype",
+    "runeforged",
+    "boots",
+    "armour"
+   ],
+   "generation_type": null
   },
   "Runemastered Bolstered Mitts": {
    "slug": "Runemastered_Bolstered_Mitts",
@@ -26318,6 +27059,24 @@
    ],
    "generation_type": null
   },
+  "Runemastered Chieftain Cuirass": {
+   "slug": "Runemastered_Chieftain_Cuirass",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_armour",
+    "karui_basetype",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runemastered Cinched Boots": {
    "slug": "Runemastered_Cinched_Boots",
    "listed": true,
@@ -26367,6 +27126,24 @@
     "maraketh_basetype",
     "runeforged",
     "body_armour",
+    "armour"
+   ],
+   "generation_type": null
+  },
+  "Runemastered Closed Helm": {
+   "slug": "Runemastered_Closed_Helm",
+   "listed": true,
+   "listed_in": [
+    "Helmets"
+   ],
+   "class": "Helmets",
+   "drop_level": 55,
+   "acquisition": null,
+   "tags": [
+    "str_dex_armour",
+    "karui_basetype",
+    "runeforged",
+    "helmet",
     "armour"
    ],
    "generation_type": null
@@ -26564,6 +27341,44 @@
     "str_dex_armour",
     "runeforged",
     "helmet",
+    "armour"
+   ],
+   "generation_type": null
+  },
+  "Runemastered Deified Crest Shield": {
+   "slug": "Runemastered_Deified_Crest_Shield",
+   "listed": true,
+   "listed_in": [
+    "Crest_Shields"
+   ],
+   "class": "Crest Shields",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_int_armour",
+    "str_int_shield",
+    "thebeast_basetype",
+    "runeforged",
+    "crest",
+    "shield",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Runemastered Destroyer Mitts": {
+   "slug": "Runemastered_Destroyer_Mitts",
+   "listed": true,
+   "listed_in": [
+    "Gloves"
+   ],
+   "class": "Gloves",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_armour",
+    "thebeast_basetype",
+    "runeforged",
+    "gloves",
     "armour"
    ],
    "generation_type": null
@@ -26860,6 +27675,23 @@
    ],
    "generation_type": null
   },
+  "Runemastered Featherweight Boots": {
+   "slug": "Runemastered_Featherweight_Boots",
+   "listed": true,
+   "listed_in": [
+    "Boots"
+   ],
+   "class": "Boots",
+   "drop_level": 1,
+   "acquisition": null,
+   "tags": [
+    "dex_armour",
+    "runeforged",
+    "boots",
+    "armour"
+   ],
+   "generation_type": null
+  },
   "Runemastered Felled Greatclub": {
    "slug": "Runemastered_Felled_Greatclub",
    "listed": true,
@@ -26950,6 +27782,24 @@
     "armour"
    ],
    "generation_type": null
+  },
+  "Runemastered Frayed Shoes": {
+   "slug": "Runemastered_Frayed_Shoes",
+   "listed": true,
+   "listed_in": [
+    "Boots"
+   ],
+   "class": "Boots",
+   "drop_level": 48,
+   "acquisition": null,
+   "tags": [
+    "dex_int_armour",
+    "ezomyte_basetype",
+    "runeforged",
+    "boots",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
   },
   "Runemastered Full Plate": {
    "slug": "Runemastered_Full_Plate",
@@ -27056,6 +27906,24 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Runemastered Gladiator Armour": {
+   "slug": "Runemastered_Gladiator_Armour",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_dex_armour",
+    "oriath_basetype",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runemastered Gold Circlet": {
    "slug": "Runemastered_Gold_Circlet",
    "listed": true,
@@ -27088,6 +27956,24 @@
     "vaal_basetype",
     "runeforged",
     "gloves",
+    "armour"
+   ],
+   "generation_type": null
+  },
+  "Runemastered Goliath Greathelm": {
+   "slug": "Runemastered_Goliath_Greathelm",
+   "listed": true,
+   "listed_in": [
+    "Helmets"
+   ],
+   "class": "Helmets",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_armour",
+    "oriath_basetype",
+    "runeforged",
+    "helmet",
     "armour"
    ],
    "generation_type": null
@@ -27724,6 +28610,44 @@
    ],
    "generation_type": "Unique (3)"
   },
+  "Runemastered Lamellar Mail": {
+   "slug": "Runemastered_Lamellar_Mail",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_dex_armour",
+    "oriath_basetype",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Runemastered Laminate Buckler": {
+   "slug": "Runemastered_Laminate_Buckler",
+   "listed": true,
+   "listed_in": [
+    "Bucklers"
+   ],
+   "class": "Bucklers",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "dex_armour",
+    "dex_shield",
+    "karui_basetype",
+    "runeforged",
+    "buckler",
+    "shield",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
   "Runemastered Lattice Sandals": {
    "slug": "Runemastered_Lattice_Sandals",
    "listed": true,
@@ -27741,6 +28665,24 @@
     "armour"
    ],
    "generation_type": "Unique (3)"
+  },
+  "Runemastered Lavish Crown": {
+   "slug": "Runemastered_Lavish_Crown",
+   "listed": true,
+   "listed_in": [
+    "Helmets"
+   ],
+   "class": "Helmets",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_int_armour",
+    "oriath_basetype",
+    "runeforged",
+    "helmet",
+    "armour"
+   ],
+   "generation_type": null
   },
   "Runemastered Layered Gauntlets": {
    "slug": "Runemastered_Layered_Gauntlets",
@@ -27924,6 +28866,23 @@
    ],
    "generation_type": null
   },
+  "Runemastered Maji Platemail": {
+   "slug": "Runemastered_Maji_Platemail",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_dex_armour",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": null
+  },
   "Runemastered Marabout Garb": {
    "slug": "Runemastered_Marabout_Garb",
    "listed": true,
@@ -27974,6 +28933,24 @@
     "maraketh_basetype",
     "runeforged",
     "helmet",
+    "armour"
+   ],
+   "generation_type": null
+  },
+  "Runemastered Monument Greaves": {
+   "slug": "Runemastered_Monument_Greaves",
+   "listed": true,
+   "listed_in": [
+    "Boots"
+   ],
+   "class": "Boots",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_armour",
+    "oriath_basetype",
+    "runeforged",
+    "boots",
     "armour"
    ],
    "generation_type": null
@@ -28307,6 +29284,41 @@
     "armour"
    ],
    "generation_type": "Unique (3)"
+  },
+  "Runemastered Reckoner Jacket": {
+   "slug": "Runemastered_Reckoner_Jacket",
+   "listed": true,
+   "listed_in": [
+    "Body_Armours"
+   ],
+   "class": "Body Armours",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "dex_int_armour",
+    "runeforged",
+    "body_armour",
+    "armour"
+   ],
+   "generation_type": "Unique (3)"
+  },
+  "Runemastered Reefsteel Greaves": {
+   "slug": "Runemastered_Reefsteel_Greaves",
+   "listed": true,
+   "listed_in": [
+    "Boots"
+   ],
+   "class": "Boots",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "str_armour",
+    "karui_basetype",
+    "runeforged",
+    "boots",
+    "armour"
+   ],
+   "generation_type": null
   },
   "Runemastered Revered Vestments": {
    "slug": "Runemastered_Revered_Vestments",
@@ -28677,6 +29689,24 @@
    "tags": [
     "dex_armour",
     "ezomyte_basetype",
+    "runeforged",
+    "helmet",
+    "armour"
+   ],
+   "generation_type": null
+  },
+  "Runemastered Shaded Mask": {
+   "slug": "Runemastered_Shaded_Mask",
+   "listed": true,
+   "listed_in": [
+    "Helmets"
+   ],
+   "class": "Helmets",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "dex_int_armour",
+    "oriath_basetype",
     "runeforged",
     "helmet",
     "armour"
@@ -29333,23 +30363,6 @@
     "one_hand_weapon",
     "onehand",
     "weapon"
-   ],
-   "generation_type": "Unique (3)"
-  },
-  "Runemastered Torment Jacket": {
-   "slug": "Runemastered_Torment_Jacket",
-   "listed": true,
-   "listed_in": [
-    "Body_Armours"
-   ],
-   "class": "Body Armours",
-   "drop_level": 65,
-   "acquisition": null,
-   "tags": [
-    "dex_int_armour",
-    "runeforged",
-    "body_armour",
-    "armour"
    ],
    "generation_type": "Unique (3)"
   },
@@ -30266,6 +31279,48 @@
     "int_armour",
     "helmet",
     "armour"
+   ],
+   "generation_type": null
+  },
+  "Sanguar Oil": {
+   "slug": "Sanguar_Oil",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 9,
+   "acquisition": null,
+   "tags": [
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Sanguar Resin": {
+   "slug": "Sanguar_Resin",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 9,
+   "acquisition": null,
+   "tags": [
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "Sanguar Thread": {
+   "slug": "Sanguar_Thread",
+   "listed": true,
+   "listed_in": [
+    "Stackable_Currency"
+   ],
+   "class": "Stackable Currency",
+   "drop_level": 9,
+   "acquisition": null,
+   "tags": [
+    "currency"
    ],
    "generation_type": null
   },
@@ -32747,6 +33802,22 @@
    ],
    "generation_type": null
   },
+  "Swift Alloy": {
+   "slug": "Swift_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 45,
+   "acquisition": null,
+   "tags": [
+    "verisium_uncommon",
+    "currency"
+   ],
+   "generation_type": null
+  },
   "Swift Bracers": {
    "slug": "Swift_Bracers",
    "listed": true,
@@ -33371,6 +34442,38 @@
     "flask"
    ],
    "generation_type": "Unique (3)"
+  },
+  "The Runebinder's Alloy": {
+   "slug": "The_Runebinders_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "verisium_mythic",
+    "currency"
+   ],
+   "generation_type": null
+  },
+  "The Runefather's Alloy": {
+   "slug": "The_Runefathers_Alloy",
+   "listed": true,
+   "listed_in": [
+    "Essence",
+    "Stackable_Currency"
+   ],
+   "class": "Modifier",
+   "drop_level": 65,
+   "acquisition": null,
+   "tags": [
+    "verisium_mythic",
+    "currency"
+   ],
+   "generation_type": null
   },
   "Threaded Shoes": {
    "slug": "Threaded_Shoes",
@@ -34180,6 +35283,18 @@
     "armour"
    ],
    "generation_type": "Unique (3)"
+  },
+  "Uncut Support Gem": {
+   "slug": "Uncut_Support_Gem",
+   "listed": true,
+   "listed_in": [
+    "Abyss"
+   ],
+   "class": "Flags",
+   "drop_level": 4,
+   "acquisition": null,
+   "tags": [],
+   "generation_type": null
   },
   "Undying Hide": {
    "slug": "Undying_Hide",

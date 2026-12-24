@@ -8,12 +8,14 @@ No network: the module refuses to start the generator when it would download tra
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 
 from exilelens.engine import Engine
 from exilelens.errors import SlotInvalid, TradeWeightsFailed, TradeWeightsUnavailable
+from exilelens.upgrade.item_class import shown_item_class
 from exilelens.upgrade.trade_weights import parse_trade_weights
 
 pytestmark = [pytest.mark.integration, pytest.mark.real_pob]
@@ -22,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "fixtures" / "builds" / "public_corpus"
 LIFE01 = CORPUS / "life01_blood_mage_ember_fusillade.xml"
 MINION = CORPUS / "core04_minion_actor.xml"
+CASTER = ROOT / "fixtures" / "builds" / "core04_player_ring.xml"
+ONEHAND = CORPUS / "core04_onehand_weapon.xml"
 SWAP = CORPUS / "core04_weapon_swap.xml"
 MIXED = CORPUS / "core04_mixed_hit_ailment.xml"
 RING_WEIGHTS = [{"stat": "TotalDPS", "weight": 1.0}, {"stat": "TotalEHP", "weight": 0.5}]
@@ -158,6 +162,60 @@ def test_minion_helmet_and_jewel_socket(real_pob_engine) -> None:
     assert helmet["item_category_query"] == "armour.helmet" and helmet["weights"]
     assert helmet["stat_weights"][0]["stat"] == "MinionCombinedDPS"
     assert jewel["item_category"] == "BaseJewel" and jewel["weights"]
+
+
+@pytest.mark.parametrize(
+    ("base", "categories", "item_class"),
+    [
+        ("Tawhoan Tower Shield", {"armour.towershield", "armour.shield"}, "Tower Shields"),
+        ("Blazon Crest Shield", {"armour.crestshield", "armour.shield"}, "Crest Shields"),
+        ("Leather Buckler", {"armour.buckler", "armour.shield"}, "Bucklers"),
+        ("Baroque Targe", {"armour.shield"}, "Targes"),
+    ],
+)
+def test_every_shield_class_is_searched_as_a_shield(real_pob_engine, tmp_path, base, categories, item_class) -> None:
+    """PoB 0.28.0 has one item type per shield class (one "Shield" before) and files a Targe under the foci."""
+    text = ONEHAND.read_text(encoding="utf-8")
+    assert "\nTawhoan Tower Shield\n" in text
+    build = tmp_path / "shield.xml"
+    build.write_text(text.replace("\nTawhoan Tower Shield\n", f"\n{base}\n"), encoding="utf-8")
+    engine = real_pob_engine
+    engine.load_build(build)
+
+    shield = parse_trade_weights(engine.trade_weights("Weapon 2", stat_weights=RING_WEIGHTS))
+
+    assert shield["current_item"]["base"] == base
+    assert shield["weights"]
+    # PoB 0.28.0 ships no ordinary shield modifiers in QueryMods.lua; the module takes them from PoB's modifier list.
+    tested = {row["text"] for row in shield["axes"]["per_mod"] if row["group"] == "Explicit"}
+    assert len(tested) >= 30 and {"# to maximum Life", "#% to Fire Resistance", "#% to maximum Block chance"} <= tested
+    assert shield["item_category_query"] in categories
+    assert shield["query"]["query"]["filters"]["type_filters"]["filters"]["category"]["option"] == shield["item_category_query"]
+    assert shown_item_class(shield["item_category_query"], shield["current_item"]) == item_class
+
+
+def test_a_quarterstaff_is_searched_with_its_ordinary_modifiers(real_pob_engine, tmp_path) -> None:
+    """PoB 0.28.0 lists 13 of the 51 explicit quarterstaff modifiers of this search; the rest come from its modifier list."""
+    engine = real_pob_engine
+    engine.load_build(CASTER)
+    staff = next(row for row in engine.get_equipment()["equipment"] if isinstance(row, dict) and row["slot"] == "Weapon 1")
+    pole = "\nRarity: RARE\nTest Pole\nCrackling Quarterstaff\nItem Level: 80\nImplicits: 0\n+50 to Strength\n"
+
+    def swap(match: re.Match[str]) -> str:
+        return match[1] + pole + match[3] if staff["base_name"] in match[2] else match[0]
+
+    build = tmp_path / "quarterstaff.xml"
+    build.write_text(re.sub(r"(<Item [^>]*>)(.*?)(<)", swap, CASTER.read_text(encoding="utf-8"), flags=re.S), encoding="utf-8")
+    engine.load_build(build)
+    before = engine.get_metrics()
+
+    result = parse_trade_weights(engine.trade_weights("Weapon 1", stat_weights=RING_WEIGHTS))
+
+    assert result["current_item"]["base"] == "Crackling Quarterstaff"
+    assert result["item_category_query"] == "weapon.warstaff"
+    assert sum(1 for row in result["axes"]["per_mod"] if row["group"] == "Explicit") >= 45
+    assert result["weights"]
+    _assert_unchanged(before, engine.get_metrics())
 
 
 def test_weapon_set_two_resolves_the_physical_swap_slot(real_pob_engine) -> None:

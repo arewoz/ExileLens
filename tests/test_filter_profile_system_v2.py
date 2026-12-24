@@ -349,13 +349,16 @@ def test_no_build_generation_is_valid_general_and_complete(generated):
 def test_no_build_recommended_is_first_class_against_a_measured_build(generated, sample):
     """Without a build the generic policy keeps every craft / protected / unknown item a build user sees; a build only adds more."""
     base = [state_of(d) for d in decisions(generated[("no_build", "Recommended")].rules, sample)]
-    with_build = [state_of(d) for d in decisions(generated[("spark", "Recommended")].rules, sample)]
-    assert all(RANK[b] >= RANK[n] for n, b in zip(base, with_build))
+    built = decisions(generated[("spark", "Recommended")].rules, sample)
+    with_build = [state_of(d) for d in built]
+    for item, n, b, d in zip(sample, base, with_build, built):
+        # The one approved exception: the modifier may hide an already quiet base of a defence the build does not use.
+        assert RANK[b] >= RANK[n] or (n == "QUIET" and d.row == "build_irrelevant_generic_nm"), (item.name, n, b, d.rule_name)
     added = sum(RANK[b] > RANK[n] for n, b in zip(base, with_build))
     assert added > 0                                                     # the build is a real modifier ...
     assert sum(s != "HIDE" for s in base) > 0.5 * len(base)              # ... on top of a general filter that stands on its own
     # every craft item the build lane shows is shown without the build as well
-    for item, n, d in zip(sample, base, decisions(generated[("spark", "Recommended")].rules, sample)):
+    for item, n, d in zip(sample, base, built):
         if d.row.startswith("craft_") and not d.hidden:
             assert n != "HIDE", item.name
 

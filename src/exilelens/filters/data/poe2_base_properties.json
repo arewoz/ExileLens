@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.27.0",
- "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
+ "pob_version": "0.28.0",
+ "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
  "bases": {
   "Aberrant Sledge": {
    "class": "Two Hand Mace",
@@ -1825,7 +1825,7 @@
   },
   "Clockwork Trap": {
    "class": "Trap",
-   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown use",
    "required_level": 57,
    "armour": 0,
    "evasion": 0,
@@ -3233,6 +3233,26 @@
    "ward": 0,
    "hidden": false
   },
+  "Enriched Bloodstone Amulet": {
+   "class": "Amulet",
+   "implicit": "(5-7)% increased maximum Life",
+   "required_level": 52,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
+  "Enriched Crimson Amulet": {
+   "class": "Amulet",
+   "implicit": "Regenerate (1.5-3)% of maximum Life per second",
+   "required_level": 52,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
   "Esoteric Crossbow": {
    "class": "Crossbow",
    "implicit": "(15-20)% chance to double Projectiles of Merging Skills",
@@ -4187,16 +4207,6 @@
    "class": "Charm",
    "implicit": "Used when you kill a Rare or Unique enemy",
    "required_level": 50,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0,
-   "hidden": false
-  },
-  "Golden Flame": {
-   "class": "Shield",
-   "implicit": "+(11-19)% to Chaos Resistance",
-   "required_level": 15,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -6165,7 +6175,7 @@
   },
   "Mechanised Trap": {
    "class": "Trap",
-   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown use",
    "required_level": 79,
    "armour": 0,
    "evasion": 0,
@@ -8363,6 +8373,16 @@
    "ward": 12,
    "hidden": false
   },
+  "Runeforged Bloodletting Dagger": {
+   "class": "Dagger",
+   "implicit": "Ambushing Hits with this Weapon inflict Corrupted Blood on\\nHit equal to (21-37)% of Damage dealt",
+   "required_level": 50,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
   "Runeforged Bold Sabatons": {
    "class": "Boots",
    "implicit": "",
@@ -8851,6 +8871,16 @@
    "evasion": 44,
    "energy_shield": 0,
    "ward": 30,
+   "hidden": false
+  },
+  "Runeforged Crone Knife": {
+   "class": "Dagger",
+   "implicit": "",
+   "required_level": 48,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
    "hidden": false
   },
   "Runeforged Crucible Tower Shield": {
@@ -9398,8 +9428,8 @@
    "implicit": "Ignore all Movement Penalties from Armour",
    "required_level": 61,
    "armour": 0,
-   "evasion": 187,
-   "energy_shield": 58,
+   "evasion": 340,
+   "energy_shield": 0,
    "ward": 142,
    "hidden": false
   },
@@ -9771,6 +9801,16 @@
    "evasion": 78,
    "energy_shield": 0,
    "ward": 254,
+   "hidden": false
+  },
+  "Runeforged Glass Shank": {
+   "class": "Dagger",
+   "implicit": "",
+   "required_level": 50,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
    "hidden": false
   },
   "Runeforged Gleaming Cuffs": {
@@ -11113,6 +11153,16 @@
    "ward": 42,
    "hidden": false
   },
+  "Runeforged Piercing Crossbow": {
+   "class": "Crossbow",
+   "implicit": "Bolts Pierce 1 additional target",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
   "Runeforged Pilgrim Vestments": {
    "class": "Body Armour",
    "implicit": "",
@@ -11543,6 +11593,16 @@
    "ward": 113,
    "hidden": false
   },
+  "Runeforged Sanctuary Sword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 50,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
   "Runeforged Sandsworn Sandals": {
    "class": "Boots",
    "implicit": "",
@@ -11777,6 +11837,16 @@
    "class": "Bow",
    "implicit": "Projectiles have 50% chance for an additional Projectile when Forking",
    "required_level": 55,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "hidden": false
+  },
+  "Runeforged Shortsword": {
+   "class": "One Hand Sword",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 48,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 0,
@@ -13193,6 +13263,16 @@
    "ward": 33,
    "hidden": true
   },
+  "Runemastered Ascetic Garb": {
+   "class": "Body Armour",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 211,
+   "energy_shield": 64,
+   "ward": 172,
+   "hidden": true
+  },
   "Runemastered Assassin Garb": {
    "class": "Body Armour",
    "implicit": "5% increased Movement Speed",
@@ -13241,6 +13321,16 @@
    "evasion": 0,
    "energy_shield": 13,
    "ward": 47,
+   "hidden": true
+  },
+  "Runemastered Bold Sabatons": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 121,
+   "evasion": 110,
+   "energy_shield": 0,
+   "ward": 53,
    "hidden": true
   },
   "Runemastered Bolstered Mitts": {
@@ -13343,6 +13433,16 @@
    "ward": 0,
    "hidden": true
   },
+  "Runemastered Chieftain Cuirass": {
+   "class": "Body Armour",
+   "implicit": "+20 to Spirit",
+   "required_level": 65,
+   "armour": 297,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 172,
+   "hidden": true
+  },
   "Runemastered Cinched Boots": {
    "class": "Boots",
    "implicit": "",
@@ -13371,6 +13471,16 @@
    "evasion": 102,
    "energy_shield": 0,
    "ward": 115,
+   "hidden": true
+  },
+  "Runemastered Closed Helm": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 55,
+   "armour": 115,
+   "evasion": 104,
+   "energy_shield": 0,
+   "ward": 86,
    "hidden": true
   },
   "Runemastered Corsair Cap": {
@@ -13481,6 +13591,26 @@
    "evasion": 146,
    "energy_shield": 0,
    "ward": 70,
+   "hidden": true
+  },
+  "Runemastered Deified Crest Shield": {
+   "class": "Shield",
+   "implicit": "Grants Skill: Raise Shield",
+   "required_level": 65,
+   "armour": 56,
+   "evasion": 0,
+   "energy_shield": 16,
+   "ward": 150,
+   "hidden": true
+  },
+  "Runemastered Destroyer Mitts": {
+   "class": "Gloves",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 195,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 35,
    "hidden": true
   },
   "Runemastered Doubled Gauntlets": {
@@ -13643,6 +13773,16 @@
    "ward": 98,
    "hidden": true
   },
+  "Runemastered Featherweight Boots": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 50,
+   "hidden": true
+  },
   "Runemastered Felled Greatclub": {
    "class": "Two Hand Mace",
    "implicit": "",
@@ -13691,6 +13831,16 @@
    "evasion": 63,
    "energy_shield": 0,
    "ward": 27,
+   "hidden": true
+  },
+  "Runemastered Frayed Shoes": {
+   "class": "Boots",
+   "implicit": "5% increased Movement Speed",
+   "required_level": 48,
+   "armour": 0,
+   "evasion": 46,
+   "energy_shield": 15,
+   "ward": 51,
    "hidden": true
   },
   "Runemastered Full Plate": {
@@ -13753,6 +13903,16 @@
    "ward": 53,
    "hidden": true
   },
+  "Runemastered Gladiator Armour": {
+   "class": "Body Armour",
+   "implicit": "Generate 1 Glory when Hit by an Enemy",
+   "required_level": 65,
+   "armour": 245,
+   "evasion": 223,
+   "energy_shield": 0,
+   "ward": 86,
+   "hidden": true
+  },
   "Runemastered Gold Circlet": {
    "class": "Helmet",
    "implicit": "",
@@ -13771,6 +13931,16 @@
    "evasion": 0,
    "energy_shield": 22,
    "ward": 37,
+   "hidden": true
+  },
+  "Runemastered Goliath Greathelm": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 260,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 113,
    "hidden": true
   },
   "Runemastered Gothic Quarterstaff": {
@@ -14100,7 +14270,7 @@
    "armour": 175,
    "evasion": 159,
    "energy_shield": 0,
-   "ward": 93,
+   "ward": 130,
    "hidden": true
   },
   "Runemastered Lace Hood": {
@@ -14123,6 +14293,26 @@
    "ward": 81,
    "hidden": true
   },
+  "Runemastered Lamellar Mail": {
+   "class": "Body Armour",
+   "implicit": "(15-20)% increased Cooldown Recovery Rate",
+   "required_level": 65,
+   "armour": 177,
+   "evasion": 161,
+   "energy_shield": 0,
+   "ward": 202,
+   "hidden": true
+  },
+  "Runemastered Laminate Buckler": {
+   "class": "Shield",
+   "implicit": "Grants Skill: Parry",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 30,
+   "energy_shield": 0,
+   "ward": 100,
+   "hidden": true
+  },
   "Runemastered Lattice Sandals": {
    "class": "Boots",
    "implicit": "5% increased Movement Speed",
@@ -14131,6 +14321,16 @@
    "evasion": 0,
    "energy_shield": 34,
    "ward": 34,
+   "hidden": true
+  },
+  "Runemastered Lavish Crown": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 54,
+   "evasion": 0,
+   "energy_shield": 15,
+   "ward": 282,
    "hidden": true
   },
   "Runemastered Layered Gauntlets": {
@@ -14156,11 +14356,11 @@
   "Runemastered Leather Vest": {
    "class": "Body Armour",
    "implicit": "",
-   "required_level": 38,
+   "required_level": 0,
    "armour": 0,
-   "evasion": 82,
+   "evasion": 0,
    "energy_shield": 0,
-   "ward": 165,
+   "ward": 65,
    "hidden": true
   },
   "Runemastered Leatherbound Hood": {
@@ -14261,6 +14461,16 @@
    "evasion": 0,
    "energy_shield": 20,
    "ward": 81,
+   "hidden": true
+  },
+  "Runemastered Monument Greaves": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 49,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 211,
    "hidden": true
   },
   "Runemastered Moulded Mitts": {
@@ -14441,6 +14651,26 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 29,
+   "hidden": true
+  },
+  "Runemastered Reckoner Jacket": {
+   "class": "Body Armour",
+   "implicit": "Gain 1 Tailwind when you enter Stealth",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 223,
+   "energy_shield": 68,
+   "ward": 150,
+   "hidden": true
+  },
+  "Runemastered Reefsteel Greaves": {
+   "class": "Boots",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 146,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 106,
    "hidden": true
   },
   "Runemastered Revered Vestments": {
@@ -14653,6 +14883,16 @@
    "ward": 201,
    "hidden": true
   },
+  "Runemastered Shaded Mask": {
+   "class": "Helmet",
+   "implicit": "",
+   "required_level": 65,
+   "armour": 0,
+   "evasion": 130,
+   "energy_shield": 40,
+   "ward": 99,
+   "hidden": true
+  },
   "Runemastered Shaman Mantle": {
    "class": "Body Armour",
    "implicit": "",
@@ -14776,11 +15016,11 @@
   "Runemastered Spiral Wraps": {
    "class": "Gloves",
    "implicit": "",
-   "required_level": 55,
+   "required_level": 48,
    "armour": 0,
-   "evasion": 38,
-   "energy_shield": 12,
-   "ward": 67,
+   "evasion": 6,
+   "energy_shield": 2,
+   "ward": 98,
    "hidden": true
   },
   "Runemastered Spired Greathelm": {
@@ -14990,7 +15230,7 @@
    "armour": 114,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 49,
+   "ward": 59,
    "hidden": true
   },
   "Runemastered Tonal Focus": {
@@ -15011,16 +15251,6 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 0,
-   "hidden": true
-  },
-  "Runemastered Torment Jacket": {
-   "class": "Body Armour",
-   "implicit": "Gain 1 Tailwind when you enter Stealth",
-   "required_level": 65,
-   "armour": 0,
-   "evasion": 223,
-   "energy_shield": 68,
-   "ward": 150,
    "hidden": true
   },
   "Runemastered Torn Gloves": {

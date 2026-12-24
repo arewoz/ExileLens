@@ -104,6 +104,8 @@ def _selection(slot: str, verdict: str, *, quality: str = "FULL", rating: float 
         ("Weapon 1", "Bow", ProductSlot.WEAPON_1),
         ("Weapon 2", "Quiver", ProductSlot.OFFHAND_1),
         ("Weapon 2", "Shield", ProductSlot.OFFHAND_1),
+        ("Weapon 2", "Tower Shield", ProductSlot.OFFHAND_1),
+        ("Weapon 2", "Targe", ProductSlot.OFFHAND_1),
         ("Weapon 2", "Focus", ProductSlot.OFFHAND_1),
         ("Weapon 2", "Wand", ProductSlot.WEAPON_2),
     ],
