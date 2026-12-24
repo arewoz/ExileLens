@@ -4,6 +4,7 @@ Run with:  python -m pytest tests/test_filter_native_basetype.py -m ""
 """
 from __future__ import annotations
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -22,17 +23,6 @@ from exilelens.filters.verified_bases import (SPECIAL_BASES, load_base_propertie
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC = ("Energy Blade One Handed", "Energy Blade Two Handed")
-# Bases PoB 0.28.0 added, newer than the committed PoE2DB evidence (2026-12-13). No rule names them until a refresh confirms them.
-UNCONFIRMED = frozenset((
-    "Enriched Bloodstone Amulet", "Enriched Crimson Amulet", "Runeforged Bloodletting Dagger", "Runeforged Crone Knife",
-    "Runeforged Glass Shank", "Runeforged Piercing Crossbow", "Runeforged Sanctuary Sword", "Runeforged Shortsword",
-    "Runemastered Ascetic Garb", "Runemastered Bold Sabatons", "Runemastered Chieftain Cuirass", "Runemastered Closed Helm",
-    "Runemastered Deified Crest Shield", "Runemastered Destroyer Mitts", "Runemastered Featherweight Boots",
-    "Runemastered Frayed Shoes", "Runemastered Gladiator Armour", "Runemastered Goliath Greathelm",
-    "Runemastered Lamellar Mail", "Runemastered Laminate Buckler", "Runemastered Lavish Crown",
-    "Runemastered Monument Greaves", "Runemastered Reckoner Jacket", "Runemastered Reefsteel Greaves",
-    "Runemastered Shaded Mask",
-))
 PROFILES = ("Relaxed", "Recommended", "Strict", "Very Strict", "Uber Strict")
 
 
@@ -74,8 +64,7 @@ def test_every_pob_name_is_classified_and_nothing_unknown_is_valid():
     registry = nb.load_registry()
     assert set(load_pob_bases()) <= set(registry)
     statuses = {registry[n].status for n in load_pob_bases()}
-    assert nb.Status.AMBIGUOUS not in statuses
-    assert {n for n in load_pob_bases() if registry[n].status is nb.Status.UNKNOWN} == UNCONFIRMED      # nothing else left unsettled
+    assert nb.Status.AMBIGUOUS not in statuses and nb.Status.UNKNOWN not in statuses     # nothing left unsettled in the pinned catalog
     for entry in registry.values():
         assert entry.ground_valid == (entry.status is nb.Status.GROUND_FILTER_VALID)
         if entry.ground_valid:
@@ -94,7 +83,7 @@ def test_suspicious_families_are_classified_explicitly():
     # Runeforged / Runemastered variants are real game bases (PoE2DB lists them), not synthetic; the variants of bases PoE2 1.0.0
     # removed are gone with them (STALE_OBSOLETE)
     rune = [n for n in load_pob_bases() if n.startswith(("Runeforged ", "Runemastered "))]
-    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune if n not in nb.REMOVED_IN_GAME and n not in UNCONFIRMED)
+    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune if n not in nb.REMOVED_IN_GAME)
     assert all(nb.status_of(n) is nb.Status.STALE_OBSOLETE for n in rune if n in nb.REMOVED_IN_GAME)
     # the demigods / time-lost bases exist for uniques only: valid names, scope recorded, never silently 'any'
     assert nb.entry_of("Golden Mantle").scope == "unique_only" and nb.entry_of("Time-Lost Ruby").scope == "unique_only"
@@ -123,6 +112,17 @@ def test_pob_alone_never_establishes_validity():
 def test_committed_registry_equals_a_rebuild_of_the_committed_evidence():
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "filter_native_registry.py"), "check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_listing_links_are_read_in_both_poe2db_forms():
+    """An unread link looks like an unlisted item: with the encoded form alone Divine Orb would lose its rules."""
+    spec = importlib.util.spec_from_file_location("filter_native_registry", ROOT / "scripts" / "filter_native_registry.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    link = '<a class="item_currency StackableCurrency" data-hover="{}" href="Divine_Orb"><img alt="x" />Divine Orb</a>'
+    for hover in ("https://cdn.poe2db.tw/cache2/us/Poe_Data_BaseItemTypes_hover/7ec1", "?s=LZ4ujEwcz%2Bh"):
+        assert script._GENERIC_ANCHOR.findall(link.format(hover)) == [("Divine_Orb", "Divine Orb")]
+    assert script._GENERIC_ANCHOR.findall('<a class="gem_blue" data-hover="?s=LZ4" href="Arc">Arc</a>') == []
 
 
 # -- fail-closed serialization ---------------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ def test_generated_filters_never_emit_a_synthetic_or_non_ground_base(generated):
             assert name not in emitted, (level, name)
         assert emitted <= nb.ground_bases(), (level, sorted(emitted - nb.ground_bases())[:5])
         assert nb.base_type_violations(result.text) == []
-        assert {name for _, name, _ in result.excluded_bases} == UNCONFIRMED and not emitted & UNCONFIRMED
+        assert result.excluded_bases == ()
 
 
 def test_exact_basetype_semantics_remain(generated):

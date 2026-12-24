@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "registry_version": "NATIVE-GROUND-BASES-1",
- "evidence_retrieved": "2026-12-13",
+ "evidence_retrieved": "2026-12-13; class listings and bases new in PoB 0.28.0: 2026-12-24",
  "evidence_source": "https://poe2db.tw/us/",
  "pob_version": "0.28.0",
  "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
@@ -15,11 +15,10 @@
   "none": "no independent evidence"
  },
  "counts": {
-  "GROUND_FILTER_VALID": 1858,
+  "GROUND_FILTER_VALID": 1883,
   "NON_GROUND_GAME_OBJECT": 16,
   "POB_SYNTHETIC": 2,
-  "STALE_OBSOLETE": 49,
-  "UNKNOWN": 25
+  "STALE_OBSOLETE": 49
  },
  "entries": {
   "Aberrant Sledge": {
@@ -2924,17 +2923,21 @@
   },
   "Enriched Bloodstone Amulet": {
    "pob_class": "Amulet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Amulets",
+   "scope": "any",
+   "drop_level": 65
   },
   "Enriched Crimson Amulet": {
    "pob_class": "Amulet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Amulets",
+   "scope": "any",
+   "drop_level": 65
   },
   "Esoteric Crossbow": {
    "pob_class": "Crossbow",
@@ -7547,10 +7550,12 @@
   },
   "Runeforged Bloodletting Dagger": {
    "pob_class": "Dagger",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Daggers",
+   "scope": "any",
+   "drop_level": 50
   },
   "Runeforged Bold Sabatons": {
    "pob_class": "Boots",
@@ -7995,10 +8000,12 @@
   },
   "Runeforged Crone Knife": {
    "pob_class": "Dagger",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Daggers",
+   "scope": "any",
+   "drop_level": 48
   },
   "Runeforged Crucible Tower Shield": {
    "pob_class": "Shield",
@@ -8830,10 +8837,12 @@
   },
   "Runeforged Glass Shank": {
    "pob_class": "Dagger",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Daggers",
+   "scope": "any",
+   "drop_level": 50
   },
   "Runeforged Gleaming Cuffs": {
    "pob_class": "Gloves",
@@ -10043,10 +10052,12 @@
   },
   "Runeforged Piercing Crossbow": {
    "pob_class": "Crossbow",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Crossbows",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runeforged Pilgrim Vestments": {
    "pob_class": "Body Armour",
@@ -10437,10 +10448,12 @@
   },
   "Runeforged Sanctuary Sword": {
    "pob_class": "One Hand Sword",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "One Hand Swords",
+   "scope": "any",
+   "drop_level": 50
   },
   "Runeforged Sandsworn Sandals": {
    "pob_class": "Boots",
@@ -10660,10 +10673,12 @@
   },
   "Runeforged Shortsword": {
    "pob_class": "One Hand Sword",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "One Hand Swords",
+   "scope": "any",
+   "drop_level": 48
   },
   "Runeforged Shrouded Mail": {
    "pob_class": "Body Armour",
@@ -11936,10 +11951,12 @@
   },
   "Runemastered Ascetic Garb": {
    "pob_class": "Body Armour",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Body Armours",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Assassin Garb": {
    "pob_class": "Body Armour",
@@ -11988,10 +12005,12 @@
   },
   "Runemastered Bold Sabatons": {
    "pob_class": "Boots",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Boots",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Bolstered Mitts": {
    "pob_class": "Gloves",
@@ -12085,10 +12104,12 @@
   },
   "Runemastered Chieftain Cuirass": {
    "pob_class": "Body Armour",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Body Armours",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Cinched Boots": {
    "pob_class": "Boots",
@@ -12119,10 +12140,12 @@
   },
   "Runemastered Closed Helm": {
    "pob_class": "Helmet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Helmets",
+   "scope": "any",
+   "drop_level": 55
   },
   "Runemastered Corsair Cap": {
    "pob_class": "Helmet",
@@ -12225,17 +12248,21 @@
   },
   "Runemastered Deified Crest Shield": {
    "pob_class": "Shield",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Shields",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Destroyer Mitts": {
    "pob_class": "Gloves",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Gloves",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Doubled Gauntlets": {
    "pob_class": "Gloves",
@@ -12383,10 +12410,12 @@
   },
   "Runemastered Featherweight Boots": {
    "pob_class": "Boots",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Boots",
+   "scope": "any",
+   "drop_level": 1
   },
   "Runemastered Felled Greatclub": {
    "pob_class": "Two Hand Mace",
@@ -12435,10 +12464,12 @@
   },
   "Runemastered Frayed Shoes": {
    "pob_class": "Boots",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Boots",
+   "scope": "any",
+   "drop_level": 48
   },
   "Runemastered Full Plate": {
    "pob_class": "Body Armour",
@@ -12496,10 +12527,12 @@
   },
   "Runemastered Gladiator Armour": {
    "pob_class": "Body Armour",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Body Armours",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Gold Circlet": {
    "pob_class": "Helmet",
@@ -12521,10 +12554,12 @@
   },
   "Runemastered Goliath Greathelm": {
    "pob_class": "Helmet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Helmets",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Gothic Quarterstaff": {
    "pob_class": "Quarterstaff",
@@ -12843,17 +12878,21 @@
   },
   "Runemastered Lamellar Mail": {
    "pob_class": "Body Armour",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Body Armours",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Laminate Buckler": {
    "pob_class": "Shield",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Bucklers",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Lattice Sandals": {
    "pob_class": "Boots",
@@ -12866,10 +12905,12 @@
   },
   "Runemastered Lavish Crown": {
    "pob_class": "Helmet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Helmets",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Layered Gauntlets": {
    "pob_class": "Gloves",
@@ -12990,10 +13031,12 @@
   },
   "Runemastered Monument Greaves": {
    "pob_class": "Boots",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Boots",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Moulded Mitts": {
    "pob_class": "Gloves",
@@ -13159,17 +13202,21 @@
   },
   "Runemastered Reckoner Jacket": {
    "pob_class": "Body Armour",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Body Armours",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Reefsteel Greaves": {
    "pob_class": "Boots",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Boots",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Revered Vestments": {
    "pob_class": "Body Armour",
@@ -13362,10 +13409,12 @@
   },
   "Runemastered Shaded Mask": {
    "pob_class": "Helmet",
-   "status": "UNKNOWN",
-   "source": "none",
-   "confidence": "low",
-   "note": "no game item page and not a known PoB synthetic name"
+   "status": "GROUND_FILTER_VALID",
+   "source": "poe2db:class-listing+item-page",
+   "confidence": "high",
+   "class": "Helmets",
+   "scope": "any",
+   "drop_level": 65
   },
   "Runemastered Shaman Mantle": {
    "pob_class": "Body Armour",
