@@ -263,7 +263,8 @@ def test_unsettled_equipment_base_stays_visible_and_is_reported(tmp_path):
         assert seen["valid"] and not seen["named"]                   # one unsettled base does not cost the player the whole filter ...
         assert seen["hidden"] == [], level                           # ... and never hides the item
         assert ["(equipment base catalog)", "Ruby Ring"] in seen["excluded"]
-        assert "2 item base(s) the base list cannot confirm: Ruby Ring, Rusted Cuirass" in seen["header"]
+        assert ["(equipment base catalog)", "Rusted Cuirass"] in seen["excluded"]
+        assert f"{len(seen['excluded'])} item base(s) the base list cannot confirm: " in seen["header"]
 
 
 def test_known_unidentified_rares_keep_their_hide():

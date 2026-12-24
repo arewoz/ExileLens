@@ -12,11 +12,10 @@ from pathlib import Path
 
 FACTS_FILE = Path(__file__).with_name("data") / "poe2_skill_facts.json"
 
-# PoB2 skill weapon-type name -> native filter item classes. "Staff" is PoB2's name for martial
-# quarterstaves; both staff classes are kept because the data does not separate them (false-negative safe).
+# PoB2 skill weapon-type name -> native filter item classes. PoB2 separates quarterstaves from caster staves since 0.28.0.
 WEAPON_TYPE_CLASSES = {
     "Bow": ("Bows",), "Crossbow": ("Crossbows",), "Spear": ("Spears",),
-    "Staff": ("Quarterstaves", "Staves"), "One Hand Mace": ("One Hand Maces",),
+    "Quarterstaff": ("Quarterstaves",), "Staff": ("Staves",), "One Hand Mace": ("One Hand Maces",),
     "Two Hand Mace": ("Two Hand Maces",), "Talisman": ("Talismans",), "Flail": ("Flails",),
     "Claw": ("Claws",), "Dagger": ("Daggers",), "One Hand Axe": ("One Hand Axes",),
     "Two Hand Axe": ("Two Hand Axes",), "One Hand Sword": ("One Hand Swords",),

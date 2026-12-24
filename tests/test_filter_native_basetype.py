@@ -22,6 +22,17 @@ from exilelens.filters.verified_bases import (SPECIAL_BASES, load_base_propertie
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNTHETIC = ("Energy Blade One Handed", "Energy Blade Two Handed")
+# Bases PoB 0.28.0 added, newer than the committed PoE2DB evidence (2026-12-13). No rule names them until a refresh confirms them.
+UNCONFIRMED = frozenset((
+    "Enriched Bloodstone Amulet", "Enriched Crimson Amulet", "Runeforged Bloodletting Dagger", "Runeforged Crone Knife",
+    "Runeforged Glass Shank", "Runeforged Piercing Crossbow", "Runeforged Sanctuary Sword", "Runeforged Shortsword",
+    "Runemastered Ascetic Garb", "Runemastered Bold Sabatons", "Runemastered Chieftain Cuirass", "Runemastered Closed Helm",
+    "Runemastered Deified Crest Shield", "Runemastered Destroyer Mitts", "Runemastered Featherweight Boots",
+    "Runemastered Frayed Shoes", "Runemastered Gladiator Armour", "Runemastered Goliath Greathelm",
+    "Runemastered Lamellar Mail", "Runemastered Laminate Buckler", "Runemastered Lavish Crown",
+    "Runemastered Monument Greaves", "Runemastered Reckoner Jacket", "Runemastered Reefsteel Greaves",
+    "Runemastered Shaded Mask",
+))
 PROFILES = ("Relaxed", "Recommended", "Strict", "Very Strict", "Uber Strict")
 
 
@@ -45,7 +56,7 @@ def _base_types(text: str) -> set[str]:
 # -- the two universes ---------------------------------------------------------------------------------------------------------------
 def test_pob_universe_is_larger_than_the_native_ground_universe():
     pob, ground = set(load_pob_bases()), set(load_verified_bases())
-    assert len(pob) == 1842 and ground < pob  # PoB with the 1.0 item export: 1773 in 0.25.0, +110 new 1.0 bases, -41 removed
+    assert len(pob) == 1865 and ground < pob  # PoB 0.28.0: 1842 in 0.27.0, +25 new variants of known bases, -2
     assert set(load_base_properties()) == ground
     assert ground == {b for b in pob if nb.is_ground_base(b)}
 
@@ -63,7 +74,8 @@ def test_every_pob_name_is_classified_and_nothing_unknown_is_valid():
     registry = nb.load_registry()
     assert set(load_pob_bases()) <= set(registry)
     statuses = {registry[n].status for n in load_pob_bases()}
-    assert nb.Status.AMBIGUOUS not in statuses and nb.Status.UNKNOWN not in statuses     # nothing left unsettled in the pinned catalog
+    assert nb.Status.AMBIGUOUS not in statuses
+    assert {n for n in load_pob_bases() if registry[n].status is nb.Status.UNKNOWN} == UNCONFIRMED      # nothing else left unsettled
     for entry in registry.values():
         assert entry.ground_valid == (entry.status is nb.Status.GROUND_FILTER_VALID)
         if entry.ground_valid:
@@ -82,7 +94,7 @@ def test_suspicious_families_are_classified_explicitly():
     # Runeforged / Runemastered variants are real game bases (PoE2DB lists them), not synthetic; the variants of bases PoE2 1.0.0
     # removed are gone with them (STALE_OBSOLETE)
     rune = [n for n in load_pob_bases() if n.startswith(("Runeforged ", "Runemastered "))]
-    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune if n not in nb.REMOVED_IN_GAME)
+    assert len(rune) > 700 and all(nb.is_ground_base(n) for n in rune if n not in nb.REMOVED_IN_GAME and n not in UNCONFIRMED)
     assert all(nb.status_of(n) is nb.Status.STALE_OBSOLETE for n in rune if n in nb.REMOVED_IN_GAME)
     # the demigods / time-lost bases exist for uniques only: valid names, scope recorded, never silently 'any'
     assert nb.entry_of("Golden Mantle").scope == "unique_only" and nb.entry_of("Time-Lost Ruby").scope == "unique_only"
@@ -180,7 +192,7 @@ def test_generated_filters_never_emit_a_synthetic_or_non_ground_base(generated):
             assert name not in emitted, (level, name)
         assert emitted <= nb.ground_bases(), (level, sorted(emitted - nb.ground_bases())[:5])
         assert nb.base_type_violations(result.text) == []
-        assert result.excluded_bases == ()
+        assert {name for _, name, _ in result.excluded_bases} == UNCONFIRMED and not emitted & UNCONFIRMED
 
 
 def test_exact_basetype_semantics_remain(generated):

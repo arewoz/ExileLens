@@ -204,7 +204,9 @@ def test_giants_blood_baseline_identity_and_active_weapon_set(real_pob_engine) -
     # Chernobog's Pillar), so CombinedDPS -- not TotalDPS -- is the primary field.
     assert raw["IgniteDPS"] > 0
     assert _close(raw["CombinedDPS"], raw["TotalDPS"] + raw["IgniteDPS"])
-    assert raw["BlockChance"] == 50
+    # 50 (the cap) up to PoB 0.27.0. PoB 0.28.0 lets Magma Barrier work only with a Buckler or a Targe, so this Tower Shield
+    # build loses the skill's block bonus.
+    assert raw["BlockChance"] == 41
 
     equipment = {
         entry["slot"]: entry
@@ -215,7 +217,7 @@ def test_giants_blood_baseline_identity_and_active_weapon_set(real_pob_engine) -
     assert equipment["Weapon 1"]["type"] == "Two Hand Mace"
     assert equipment["Weapon 1"]["physical_slot"] == "Weapon 1"
     assert equipment["Weapon 2"]["name"] == CHERNOBOG
-    assert equipment["Weapon 2"]["type"] == "Shield"
+    assert equipment["Weapon 2"]["type"] == "Tower Shield"
     assert equipment["Weapon 2"]["physical_slot"] == "Weapon 2"
     # The talisman sits in the inactive swap set and must not be read as active.
     assert equipment["Weapon 1 Swap"]["name"] == TALISMAN
@@ -294,7 +296,7 @@ def test_chernobog_shield_loss_is_measured_on_combined_dps(real_pob_engine, tmp_
 
     result = evaluate_item(candidate, real_pob_engine, build_path=str(BUILD))
 
-    assert result["pob_parse"]["item"]["type"] == "Shield"
+    assert result["pob_parse"]["item"]["type"] == "Tower Shield"
     assert result["paired_offhand_cleared"] is False
     assert [row["pob_slot"] for row in result["slot_comparisons"]] == ["Weapon 2"]
     row = _row(result, "Weapon 2")
@@ -376,9 +378,8 @@ def test_block_chance_stacking_is_measured_through_the_damage_conversion(real_po
     damage per 1% Chance to Block"), so this build stacks a stat that is neither an attribute nor a resource pool.
 
     A candidate that lowers Block lowers BOTH effective HP and damage (the conversion), PoB measures it, and Item Check
-    reports a FULL downgrade on both axes that equals an independent cold PoB load. A candidate that adds Block changes
-    nothing because the stat is already at its cap -- PoB says so, and Item Check agrees (a SIDEGRADE, not an invented
-    gain). Scope: one stat-stacker flavour on one build; other stacked stats (Armour, Evasion, Rage, charges) have no
+    reports a FULL downgrade on both axes that equals an independent cold PoB load. A candidate that adds Block
+    raises both, as in the cold load (up to PoB 0.27.0 the build was at the block cap, so it changed nothing). Scope: one stat-stacker flavour on one build; other stacked stats (Armour, Evasion, Rage, charges) have no
     corpus build, and Item Check adds no stat-specific formula for any of them (PoB computes them).
     """
     own = _equipped_item(BUILD, "Weapon 2")
@@ -389,8 +390,8 @@ def test_block_chance_stacking_is_measured_through_the_damage_conversion(real_po
     higher = _fresh_metrics(real_pob_engine, tmp_path, "block_more", {"Weapon 2": more})
     assert lower["BlockChance"] < baseline["BlockChance"]
     assert lower["CombinedDPS"] < baseline["CombinedDPS"] and lower["TotalEHP"] < baseline["TotalEHP"]
-    assert higher["BlockChance"] == baseline["BlockChance"]  # already capped
-    assert _close(higher["CombinedDPS"], baseline["CombinedDPS"])
+    assert higher["BlockChance"] > baseline["BlockChance"]
+    assert higher["CombinedDPS"] > baseline["CombinedDPS"] and higher["TotalEHP"] > baseline["TotalEHP"]
 
     down = evaluate_item(reduced, real_pob_engine, build_path=str(BUILD))
     row = _row(down, "Weapon 2")
@@ -402,8 +403,9 @@ def test_block_chance_stacking_is_measured_through_the_damage_conversion(real_po
     assert outcome["verdict"] in {"MINOR_DOWNGRADE", "MEANINGFUL_DOWNGRADE", "MAJOR_DOWNGRADE"}
     assert row["restore"]["pass"] is True
 
-    flat = _row(evaluate_item(more, real_pob_engine, build_path=str(BUILD)), "Weapon 2")
-    assert flat["evaluation_outcome"]["evaluation_quality"] == "FULL"
-    assert flat["evaluation_outcome"]["verdict"] == "SIDEGRADE"
-    assert _close(flat["candidate"]["metrics"]["CombinedDPS"], higher["CombinedDPS"])
-    assert flat["restore"]["pass"] is True
+    up = _row(evaluate_item(more, real_pob_engine, build_path=str(BUILD)), "Weapon 2")
+    assert up["evaluation_outcome"]["evaluation_quality"] == "FULL"
+    assert _axes(up)["OFFENSE"] == "POSITIVE" and _axes(up)["DEFENSE"] == "POSITIVE"
+    assert up["evaluation_outcome"]["verdict"] in DIRECTIONAL_UPGRADES
+    assert _close(up["candidate"]["metrics"]["CombinedDPS"], higher["CombinedDPS"])
+    assert up["restore"]["pass"] is True

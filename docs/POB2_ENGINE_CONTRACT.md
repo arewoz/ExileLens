@@ -72,6 +72,10 @@ Build.lua). A penalty the build sets itself always wins. PoB saves only inputs t
 default, so "set by the build" means "differs from PoB's default" (the endgame -60% therefore always counts as
 unset).
 
+**Item types.** PoB 0.28.0 replaced the type "Shield" with the game's classes (Targe, Buckler, Crest Shield, Tower
+Shield) and gave quarterstaves their own type (they were "Staff" with sub type "Warstaff"). ExileLens accepts both forms;
+code that needs "any shield" uses the base tag `shield` in the bridge and `SHIELD_TYPES` in Python.
+
 **Quest rewards** (`QuestRewardsMissing` in the raw metrics). From v0.27.0 PoB keeps the campaign quest rewards as
 nodes of the 1.0 passive tree (`isQuestReward`); it no longer reads the Config options that held them, and it does not
 convert saved builds. The bridge reports 1 when the loaded build has none of these nodes and no enabled custom modifier
@@ -584,4 +588,4 @@ outcome. No exact community (Voltaic Barrier) fixture exists locally.
 
 ## Tested engine revision
 
-`fe64d19f40608af7595d4a737441c7651aa33e2f`
+`e149e23ace8f0af29a50b385d0703c28b3b74701`

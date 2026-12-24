@@ -79,7 +79,7 @@ def test_off02_two_hand_candidate_discloses_the_real_removed_shield(real_pob_eng
     active_offhand = equipment["Weapon 2"]
     shield_name = "Gloom Ward, Tawhoan Tower Shield"
     assert active_offhand["name"] == shield_name
-    assert active_offhand["type"] == "Shield"
+    assert active_offhand["type"] == "Tower Shield"
     assert active_offhand["physical_slot"] == "Weapon 2"
 
     row = next(entry for entry in result["slot_comparisons"] if entry["pob_slot"] == "Weapon 1")
@@ -342,7 +342,7 @@ def test_shield_replacement_is_measured_and_restored(real_pob_engine) -> None:
     candidate = baseline_item + "\n+300 to maximum Life\n"
     result = evaluate_item(candidate, real_pob_engine, build_path=str(ONEHAND_BUILD))
 
-    assert result["pob_parse"]["item"]["type"] == "Shield"
+    assert result["pob_parse"]["item"]["type"] == "Tower Shield"
     assert {row["pob_slot"] for row in result["slot_comparisons"]} == {"Weapon 2"}
 
     row = result["slot_comparisons"][0]

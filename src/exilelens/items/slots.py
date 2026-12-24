@@ -34,7 +34,9 @@ POB_TO_PRODUCT: dict[str, ProductSlot] = {
 
 PRODUCT_TO_POB: dict[ProductSlot, str] = {value: key for key, value in POB_TO_PRODUCT.items()}
 
-OFFHAND_TYPES = {"Shield", "Focus", "Quiver"}
+#: PoB item types of shields. PoB 0.28.0 replaced its one type "Shield" with the game's four classes.
+SHIELD_TYPES = frozenset({"Shield", "Targe", "Buckler", "Crest Shield", "Tower Shield"})
+OFFHAND_TYPES = SHIELD_TYPES | {"Focus", "Quiver"}
 WEAPON_TYPES = {
     "Wand",
     "Sceptre",

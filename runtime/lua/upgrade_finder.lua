@@ -156,7 +156,7 @@ end
 
 -- The generator is expensive to construct (it loads QueryMods once), so it is
 -- cached per itemsTab: a new build load gets a new itemsTab and a new generator.
-local CACHE = { gen = nil, items_tab = nil }
+local CACHE = { gen = nil, items_tab = nil, completed = {} }
 
 local function get_generator()
 	local items_tab = build.itemsTab
@@ -183,8 +183,41 @@ local function get_generator()
 			unavailable("GENERATOR_INCOMPATIBLE", "PoB's TradeQueryGenerator has no " .. name)
 		end
 	end
-	CACHE.gen, CACHE.items_tab = gen, items_tab
+	CACHE.gen, CACHE.items_tab, CACHE.completed = gen, items_tab, {}
 	return gen, true
+end
+
+-- The item types PoB 0.28.0 introduced, with their trade categories. Its Data/QueryMods.lua lists none of the ordinary
+-- modifiers of the four shield classes and few of the quarterstaff ones, so a search found next to nothing for them.
+-- (Up to 0.27.0 the types are "Shield" and "Staff", with complete data, and nothing here applies.)
+local NEW_TYPE_CATEGORY = {
+	["Targe"] = "Targe", ["Tower Shield"] = "TowerShield", ["Crest Shield"] = "CrestShield", ["Buckler"] = "Buckler",
+	["Quarterstaff"] = "Quarterstaff",
+}
+
+-- PoB's own spawn rule (TradeQueryGenerator canModSpawnForItemCategory): the first weight key the base carries decides.
+local function can_spawn(mod, tags)
+	for i, key in ipairs(mod.weightKey or {}) do
+		if key ~= "default" and tags[key] then return (mod.weightVal[i] or 0) > 0 end
+	end
+	return false
+end
+
+-- Adds the missing modifiers to the generator's data in memory, from PoB's own modifier list and through PoB's own
+-- ProcessMod (it reads the trade stats PoB ships, no network). With complete data the ranges stay as they are. The
+-- implicits of quarterstaff bases are missing there too and stay out: they come with the base, not with a roll.
+local function complete_mod_data(gen, item)
+	local category = item and NEW_TYPE_CATEGORY[item.type]
+	local tags = item and item.base and item.base.tags
+	if not category or type(tags) ~= "table" or CACHE.completed[category] then return end
+	if type(gen.ProcessMod) ~= "function" or type(data.itemMods) ~= "table" then return end
+	CACHE.completed[category] = true
+	local only = { [category] = true }
+	for _, source in ipairs({ "Item", "Desecrated", "Bloodmarked", "Corruption" }) do
+		for _, mod in pairs(data.itemMods[source] or {}) do
+			if type(mod.tradeHashes) == "table" and can_spawn(mod, tags) then gen:ProcessMod(mod, only, only) end
+		end
+	end
 end
 
 local function power_stats()
@@ -390,6 +423,7 @@ function M.trade_weights(params, deps)
 	local axis_capture = params.axis_capture ~= false
 	local calc_calls = 0
 	local per_mod = {}
+	complete_mod_data(gen, slot.selItemId and build.itemsTab.items[slot.selItemId])
 	local text_idx = trade_text_index(gen)
 	local bloodmarked = bloodmarked_only_hashes()
 	local blank_output, current_item_output, full_weights, equipped_score
@@ -399,6 +433,10 @@ function M.trade_weights(params, deps)
 		if type(ctx) ~= "table" or not ctx.co then
 			failed("UNSUPPORTED_SLOT", "PoB Trader has no weighted search for slot " .. tostring(slot_name),
 				{ slot = slot_name })
+		end
+		-- PoB 0.28.0 (TradeHelpers.getTradeCategory) sends a Targe to the foci. Search all shields, as PoB did before.
+		if ctx.itemCategory == "Targe" and ctx.itemCategoryQueryStr == "armour.focus" then
+			ctx.itemCategoryQueryStr = "armour.shield"
 		end
 		if type(ctx.calcFunc) ~= "function" or type(ctx.testItem) ~= "table" then
 			unavailable("GENERATOR_INCOMPATIBLE", "PoB's trade query context has no calcFunc/testItem")
@@ -532,6 +570,8 @@ function M.trade_weights(params, deps)
 			name = item.name,
 			base = item.baseName,
 			rarity = item.rarity,
+			type = item.type,
+			sub_type = item.base and item.base.subType or nil,
 			explicit_mods = explicit_mod_lines(item),
 		} or nil,
 		item_category = ctx.itemCategory,

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def audited(real_pob_engine, tmp_path_factory):
     scratch = tmp_path_factory.mktemp("gem_audit")
     gems = real_pob_engine._call("describe_gem_effects", {})["gems"]
+    gems, _crashed = audit.split_crashing_gems(real_pob_engine, ROOT / audit.AUDIT_CONTEXTS[0][1], gems, scratch)
     rows = {name: audit.measure_gem_effects(real_pob_engine, ROOT / relative, gems, scratch) for name, relative in audit.AUDIT_CONTEXTS}
     return gems, rows, audit.classify_all(gems, rows)
 

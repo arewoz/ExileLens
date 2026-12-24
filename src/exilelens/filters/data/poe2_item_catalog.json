@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.27.0",
- "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
+ "pob_version": "0.28.0",
+ "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
  "schema_version": 1,
  "bases": {
   "Aberrant Sledge": {
@@ -355,7 +355,7 @@
   },
   "Aegis Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -385,7 +385,7 @@
   },
   "Aeonic Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "thebeast_basetype",
@@ -700,7 +700,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 46.0,
     "PhysicalMax": 69.0,
@@ -1025,7 +1025,7 @@
   },
   "Anima Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "oriath_basetype",
@@ -1166,7 +1166,7 @@
    "required_level": 67,
    "req_str": 0,
    "req_dex": 0,
-   "req_int": 121,
+   "req_int": 116,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 138,
@@ -1295,7 +1295,7 @@
   },
   "Arcing Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -1479,7 +1479,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 38.0,
     "PhysicalMax": 63.0,
@@ -2025,7 +2025,7 @@
   },
   "Barbarous Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -2182,7 +2182,7 @@
   },
   "Barrier Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -2233,7 +2233,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 6.0,
     "PhysicalMax": 9.0,
@@ -2448,7 +2448,7 @@
    "implicit": "Charms applied to you have (15-25)% increased Effect",
    "required_level": 67,
    "req_str": 0,
-   "req_dex": 121,
+   "req_dex": 116,
    "req_int": 0,
    "armour": 0,
    "evasion": 451,
@@ -2648,7 +2648,7 @@
   },
   "Bladed Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -2753,7 +2753,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 18.0,
     "PhysicalMax": 33.0,
@@ -3000,7 +3000,7 @@
   },
   "Bolting Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -3354,7 +3354,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 14.0,
     "PhysicalMax": 24.0,
@@ -4588,7 +4588,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 11.0,
     "PhysicalMax": 20.0,
@@ -4667,7 +4667,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 8.0,
     "PhysicalMax": 14.0,
@@ -4790,7 +4790,7 @@
     "twohand",
     "weapon"
    ],
-   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown use",
    "required_level": 57,
    "req_str": 0,
    "req_dex": 56,
@@ -4800,7 +4800,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 31.0,
     "PhysicalMax": 58.0,
@@ -5130,7 +5130,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 15.0,
     "PhysicalMax": 44.0,
@@ -5176,7 +5176,7 @@
    ],
    "implicit": "Intimidate enemies when they Hit you",
    "required_level": 67,
-   "req_str": 121,
+   "req_str": 116,
    "req_dex": 0,
    "req_int": 0,
    "armour": 496,
@@ -5443,9 +5443,9 @@
    ],
    "implicit": "Temporary Minion Skills have +(1-2) to Limit of Minions summoned",
    "required_level": 67,
-   "req_str": 67,
+   "req_str": 65,
    "req_dex": 0,
-   "req_int": 67,
+   "req_int": 65,
    "armour": 273,
    "evasion": 0,
    "energy_shield": 76,
@@ -5589,7 +5589,7 @@
   },
   "Crackling Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "maraketh_basetype",
@@ -5684,7 +5684,7 @@
   },
   "Crescent Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "maraketh_basetype",
@@ -7318,7 +7318,7 @@
   },
   "Dreaming Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "karui_basetype",
@@ -8451,6 +8451,48 @@
    "weapon": {},
    "hidden": false
   },
+  "Enriched Bloodstone Amulet": {
+   "class": "Amulet",
+   "sub_type": "",
+   "tags": [
+    "amulet",
+    "default"
+   ],
+   "implicit": "(5-7)% increased maximum Life",
+   "required_level": 52,
+   "req_str": 0,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 0,
+   "socket_limit": 0,
+   "weapon": {},
+   "hidden": false
+  },
+  "Enriched Crimson Amulet": {
+   "class": "Amulet",
+   "sub_type": "",
+   "tags": [
+    "amulet",
+    "default"
+   ],
+   "implicit": "Regenerate (1.5-3)% of maximum Life per second",
+   "required_level": 52,
+   "req_str": 0,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 0,
+   "socket_limit": 0,
+   "weapon": {},
+   "hidden": false
+  },
   "Esoteric Crossbow": {
    "class": "Crossbow",
    "sub_type": "",
@@ -8657,7 +8699,7 @@
    "implicit": "Ignore all Movement Penalties from Armour",
    "required_level": 61,
    "req_str": 0,
-   "req_dex": 113,
+   "req_dex": 105,
    "req_int": 0,
    "armour": 0,
    "evasion": 425,
@@ -10700,7 +10742,7 @@
    ],
    "implicit": "Skills generate (3-5) Glory when you Warcry",
    "required_level": 61,
-   "req_str": 113,
+   "req_str": 105,
    "req_dex": 0,
    "req_int": 0,
    "armour": 467,
@@ -10951,30 +10993,6 @@
    "weapon": {},
    "hidden": false
   },
-  "Golden Flame": {
-   "class": "Shield",
-   "sub_type": "",
-   "tags": [
-    "armour",
-    "default",
-    "demigods",
-    "not_for_sale",
-    "shield"
-   ],
-   "implicit": "+(11-19)% to Chaos Resistance",
-   "required_level": 15,
-   "req_str": 0,
-   "req_dex": 0,
-   "req_int": 0,
-   "armour": 0,
-   "evasion": 0,
-   "energy_shield": 0,
-   "ward": 0,
-   "quality": 20,
-   "socket_limit": 3,
-   "weapon": {},
-   "hidden": false
-  },
   "Golden Greaves": {
    "class": "Boots",
    "sub_type": "",
@@ -11119,7 +11137,7 @@
   },
   "Golden Shield": {
    "class": "Shield",
-   "sub_type": "",
+   "sub_type": "Armour",
    "tags": [
     "armour",
     "default",
@@ -11284,7 +11302,7 @@
   },
   "Gothic Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -11345,7 +11363,7 @@
   },
   "Graceful Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "oriath_basetype",
@@ -11989,7 +12007,7 @@
   },
   "Guardian Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -12303,7 +12321,7 @@
    "required_level": 61,
    "req_str": 0,
    "req_dex": 0,
-   "req_int": 113,
+   "req_int": 105,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 131,
@@ -12543,7 +12561,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 59.0,
     "PhysicalMax": 88.0,
@@ -12555,7 +12573,7 @@
   },
   "Hefty Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "karui_basetype",
@@ -12699,8 +12717,8 @@
    ],
    "implicit": "Banner Skills have (12-20)% increased Aura Magnitudes",
    "required_level": 61,
-   "req_str": 62,
-   "req_dex": 62,
+   "req_str": 58,
+   "req_dex": 58,
    "req_int": 0,
    "armour": 257,
    "evasion": 234,
@@ -12985,7 +13003,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 40.0,
     "PhysicalMax": 67.0,
@@ -14064,7 +14082,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 39.0,
     "PhysicalMax": 73.0,
@@ -14816,7 +14834,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 40.0,
     "PhysicalMax": 61.0,
@@ -15021,7 +15039,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 36.0,
     "PhysicalMax": 67.0,
@@ -15280,7 +15298,7 @@
   },
   "Long Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -15394,7 +15412,7 @@
   },
   "Lunar Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -16065,7 +16083,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 43.0,
     "PhysicalMax": 71.0,
@@ -16087,7 +16105,7 @@
     "twohand",
     "weapon"
    ],
-   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown Use",
+   "implicit": "Grants Skill: Shrapnel Trap\\nSkills which Throw Traps have +1 Cooldown use",
    "required_level": 79,
    "req_str": 0,
    "req_dex": 93,
@@ -16097,7 +16115,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 41.0,
     "PhysicalMax": 75.0,
@@ -16129,7 +16147,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 34.0,
     "PhysicalMax": 56.0,
@@ -16478,7 +16496,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 4,
+   "socket_limit": 1,
    "weapon": {
     "PhysicalMin": 67.0,
     "PhysicalMax": 100.0,
@@ -17436,7 +17454,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 4,
+   "socket_limit": 1,
    "weapon": {
     "PhysicalMin": 64.0,
     "PhysicalMax": 133.0,
@@ -18297,7 +18315,7 @@
   },
   "Pious Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "oriath_basetype",
@@ -18836,7 +18854,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 4,
+   "socket_limit": 1,
    "weapon": {
     "PhysicalMin": 64.0,
     "PhysicalMax": 119.0,
@@ -19329,7 +19347,7 @@
   },
   "Razor Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -19389,7 +19407,7 @@
   },
   "Reaching Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -19488,8 +19506,8 @@
    "implicit": "Gain 1 Tailwind when you enter Stealth",
    "required_level": 61,
    "req_str": 0,
-   "req_dex": 62,
-   "req_int": 62,
+   "req_dex": 58,
+   "req_int": 58,
    "armour": 0,
    "evasion": 234,
    "energy_shield": 72,
@@ -19623,7 +19641,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 36.0,
     "PhysicalMax": 59.0,
@@ -19776,9 +19794,9 @@
    ],
    "implicit": "Immune to Curses",
    "required_level": 61,
-   "req_str": 62,
+   "req_str": 58,
    "req_dex": 0,
-   "req_int": 62,
+   "req_int": 58,
    "armour": 257,
    "evasion": 0,
    "energy_shield": 72,
@@ -21039,7 +21057,7 @@
    "required_level": 67,
    "req_str": 0,
    "req_dex": 0,
-   "req_int": 121,
+   "req_int": 116,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 113,
@@ -21074,8 +21092,8 @@
    "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 46.0,
-    "PhysicalMax": 86.0,
-    "CritChanceBase": 5.0,
+    "PhysicalMax": 85.0,
+    "CritChanceBase": 10.0,
     "AttackRateBase": 1.4,
     "Range": 16.0
    },
@@ -21558,7 +21576,7 @@
    "implicit": "Charms applied to you have (15-25)% increased Effect",
    "required_level": 67,
    "req_str": 0,
-   "req_dex": 121,
+   "req_dex": 116,
    "req_int": 0,
    "armour": 0,
    "evasion": 316,
@@ -21746,6 +21764,38 @@
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
+   "hidden": false
+  },
+  "Runeforged Bloodletting Dagger": {
+   "class": "Dagger",
+   "sub_type": "",
+   "tags": [
+    "dagger",
+    "default",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "vaal_basetype",
+    "weapon"
+   ],
+   "implicit": "Ambushing Hits with this Weapon inflict Corrupted Blood on\\nHit equal to (21-37)% of Damage dealt",
+   "required_level": 50,
+   "req_str": 0,
+   "req_dex": 58,
+   "req_int": 41,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {
+    "PhysicalMin": 20.0,
+    "PhysicalMax": 53.0,
+    "CritChanceBase": 16.0,
+    "AttackRateBase": 1.7,
+    "Range": 14.0
+   },
    "hidden": false
   },
   "Runeforged Bold Sabatons": {
@@ -22745,7 +22795,7 @@
    ],
    "implicit": "Intimidate enemies when they Hit you",
    "required_level": 67,
-   "req_str": 121,
+   "req_str": 116,
    "req_dex": 0,
    "req_int": 0,
    "armour": 496,
@@ -22844,9 +22894,9 @@
    ],
    "implicit": "Temporary Minion Skills have +(1-2) to Limit of Minions summoned",
    "required_level": 67,
-   "req_str": 67,
+   "req_str": 65,
    "req_dex": 0,
-   "req_int": 67,
+   "req_int": 65,
    "armour": 223,
    "evasion": 0,
    "energy_shield": 62,
@@ -22932,7 +22982,7 @@
   },
   "Runeforged Crescent Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "maraketh_basetype",
@@ -22989,6 +23039,40 @@
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
+   "hidden": false
+  },
+  "Runeforged Crone Knife": {
+   "class": "Dagger",
+   "sub_type": "",
+   "tags": [
+    "dagger",
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "weapon"
+   ],
+   "implicit": "",
+   "required_level": 48,
+   "req_str": 0,
+   "req_dex": 55,
+   "req_int": 55,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {
+    "PhysicalMin": 20.0,
+    "PhysicalMax": 41.0,
+    "ColdMin": 6.0,
+    "ColdMax": 13.0,
+    "CritChanceBase": 17.0,
+    "AttackRateBase": 1.8,
+    "Range": 14.0
+   },
    "hidden": false
   },
   "Runeforged Crucible Tower Shield": {
@@ -24377,11 +24461,11 @@
    "implicit": "Ignore all Movement Penalties from Armour",
    "required_level": 61,
    "req_str": 0,
-   "req_dex": 80,
-   "req_int": 80,
+   "req_dex": 105,
+   "req_int": 0,
    "armour": 0,
-   "evasion": 187,
-   "energy_shield": 58,
+   "evasion": 340,
+   "energy_shield": 0,
    "ward": 142,
    "quality": 20,
    "socket_limit": 4,
@@ -25329,6 +25413,38 @@
    "weapon": {},
    "hidden": false
   },
+  "Runeforged Glass Shank": {
+   "class": "Dagger",
+   "sub_type": "",
+   "tags": [
+    "dagger",
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "weapon"
+   ],
+   "implicit": "",
+   "required_level": 50,
+   "req_str": 0,
+   "req_dex": 58,
+   "req_int": 41,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {
+    "ColdMin": 30.0,
+    "ColdMax": 56.0,
+    "CritChanceBase": 15.0,
+    "AttackRateBase": 1.85,
+    "Range": 14.0
+   },
+   "hidden": false
+  },
   "Runeforged Gleaming Cuffs": {
    "class": "Gloves",
    "sub_type": "Armour/Energy Shield",
@@ -25365,7 +25481,7 @@
    ],
    "implicit": "Skills generate (3-5) Glory when you Warcry",
    "required_level": 61,
-   "req_str": 113,
+   "req_str": 105,
    "req_dex": 0,
    "req_int": 0,
    "armour": 351,
@@ -25579,7 +25695,7 @@
   },
   "Runeforged Gothic Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -26099,7 +26215,7 @@
    "required_level": 61,
    "req_str": 0,
    "req_dex": 0,
-   "req_int": 113,
+   "req_int": 105,
    "armour": 0,
    "evasion": 0,
    "energy_shield": 88,
@@ -26269,8 +26385,8 @@
    ],
    "implicit": "Banner Skills have (12-20)% increased Aura Magnitudes",
    "required_level": 61,
-   "req_str": 62,
-   "req_dex": 62,
+   "req_str": 58,
+   "req_dex": 58,
    "req_int": 0,
    "armour": 193,
    "evasion": 175,
@@ -27508,7 +27624,7 @@
   },
   "Runeforged Long Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -28741,6 +28857,40 @@
    "weapon": {},
    "hidden": false
   },
+  "Runeforged Piercing Crossbow": {
+   "class": "Crossbow",
+   "sub_type": "",
+   "tags": [
+    "crossbow",
+    "default",
+    "karui_basetype",
+    "ranged",
+    "runeforged",
+    "two_hand_weapon",
+    "twohand",
+    "weapon"
+   ],
+   "implicit": "Bolts Pierce 1 additional target",
+   "required_level": 65,
+   "req_str": 74,
+   "req_dex": 74,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {
+    "PhysicalMin": 27.0,
+    "PhysicalMax": 129.0,
+    "CritChanceBase": 12.0,
+    "AttackRateBase": 1.55,
+    "Range": 120.0,
+    "ReloadTimeBase": 0.85
+   },
+   "hidden": false
+  },
   "Runeforged Pilgrim Vestments": {
    "class": "Body Armour",
    "sub_type": "Armour/Energy Shield",
@@ -29210,8 +29360,8 @@
    "implicit": "Gain 1 Tailwind when you enter Stealth",
    "required_level": 61,
    "req_str": 0,
-   "req_dex": 62,
-   "req_int": 62,
+   "req_dex": 58,
+   "req_int": 58,
    "armour": 0,
    "evasion": 199,
    "energy_shield": 61,
@@ -29315,9 +29465,9 @@
    ],
    "implicit": "Immune to Curses",
    "required_level": 61,
-   "req_str": 62,
+   "req_str": 58,
    "req_dex": 0,
-   "req_int": 62,
+   "req_int": 58,
    "armour": 193,
    "evasion": 0,
    "energy_shield": 54,
@@ -29822,6 +29972,38 @@
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
+   "hidden": false
+  },
+  "Runeforged Sanctuary Sword": {
+   "class": "One Hand Sword",
+   "sub_type": "",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "sword",
+    "weapon"
+   ],
+   "implicit": "Grants Skill: Parry",
+   "required_level": 50,
+   "req_str": 41,
+   "req_dex": 58,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {
+    "PhysicalMin": 57.0,
+    "PhysicalMax": 95.0,
+    "CritChanceBase": 5.0,
+    "AttackRateBase": 1.45,
+    "Range": 13.0
+   },
    "hidden": false
   },
   "Runeforged Sandsworn Sandals": {
@@ -30427,6 +30609,38 @@
     "CritChanceBase": 5.0,
     "AttackRateBase": 1.4,
     "Range": 120.0
+   },
+   "hidden": false
+  },
+  "Runeforged Shortsword": {
+   "class": "One Hand Sword",
+   "sub_type": "",
+   "tags": [
+    "default",
+    "ezomyte_basetype",
+    "one_hand_weapon",
+    "onehand",
+    "runeforged",
+    "sword",
+    "weapon"
+   ],
+   "implicit": "Grants Skill: Parry",
+   "required_level": 48,
+   "req_str": 40,
+   "req_dex": 55,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 0,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {
+    "PhysicalMin": 47.0,
+    "PhysicalMax": 71.0,
+    "CritChanceBase": 8.0,
+    "AttackRateBase": 1.55,
+    "Range": 13.0
    },
    "hidden": false
   },
@@ -31244,7 +31458,7 @@
   },
   "Runeforged Steelpoint Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "maraketh_basetype",
@@ -32172,8 +32386,8 @@
    ],
    "implicit": "+(20-25)% to Lightning Resistance",
    "required_level": 67,
-   "req_str": 67,
-   "req_dex": 67,
+   "req_str": 65,
+   "req_dex": 65,
    "req_int": 0,
    "armour": 232,
    "evasion": 211,
@@ -32393,8 +32607,8 @@
    "implicit": "Gain Accuracy Rating equal to your Intelligence",
    "required_level": 67,
    "req_str": 0,
-   "req_dex": 67,
-   "req_int": 67,
+   "req_dex": 65,
+   "req_int": 65,
    "armour": 0,
    "evasion": 236,
    "energy_shield": 72,
@@ -33585,7 +33799,7 @@
   },
   "Runeforged Wrapped Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -34051,6 +34265,31 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Ascetic Garb": {
+   "class": "Body Armour",
+   "sub_type": "Evasion/Energy Shield",
+   "tags": [
+    "armour",
+    "body_armour",
+    "default",
+    "dex_int_armour",
+    "karui_basetype",
+    "runeforged"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 0,
+   "req_dex": 57,
+   "req_int": 57,
+   "armour": 0,
+   "evasion": 211,
+   "energy_shield": 64,
+   "ward": 172,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Assassin Garb": {
    "class": "Body Armour",
    "sub_type": "Evasion/Energy Shield",
@@ -34173,6 +34412,31 @@
    "evasion": 0,
    "energy_shield": 13,
    "ward": 47,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Bold Sabatons": {
+   "class": "Boots",
+   "sub_type": "Armour/Evasion",
+   "tags": [
+    "armour",
+    "boots",
+    "default",
+    "runeforged",
+    "str_dex_armour",
+    "thebeast_basetype"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 47,
+   "req_dex": 47,
+   "req_int": 0,
+   "armour": 121,
+   "evasion": 110,
+   "energy_shield": 0,
+   "ward": 53,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -34428,6 +34692,31 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Chieftain Cuirass": {
+   "class": "Body Armour",
+   "sub_type": "Armour",
+   "tags": [
+    "armour",
+    "body_armour",
+    "default",
+    "karui_basetype",
+    "runeforged",
+    "str_armour"
+   ],
+   "implicit": "+20 to Spirit",
+   "required_level": 65,
+   "req_str": 103,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 297,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 172,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Cinched Boots": {
    "class": "Boots",
    "sub_type": "Evasion",
@@ -34499,6 +34788,31 @@
    "ward": 115,
    "quality": 20,
    "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Closed Helm": {
+   "class": "Helmet",
+   "sub_type": "Armour/Evasion",
+   "tags": [
+    "armour",
+    "default",
+    "helmet",
+    "karui_basetype",
+    "runeforged",
+    "str_dex_armour"
+   ],
+   "implicit": "",
+   "required_level": 55,
+   "req_str": 43,
+   "req_dex": 43,
+   "req_int": 0,
+   "armour": 115,
+   "evasion": 104,
+   "energy_shield": 0,
+   "ward": 86,
+   "quality": 20,
+   "socket_limit": 3,
    "weapon": {},
    "hidden": true
   },
@@ -34771,6 +35085,58 @@
    "evasion": 146,
    "energy_shield": 0,
    "ward": 70,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Deified Crest Shield": {
+   "class": "Shield",
+   "sub_type": "Armour/Energy Shield",
+   "tags": [
+    "armour",
+    "crest",
+    "default",
+    "runeforged",
+    "shield",
+    "str_int_armour",
+    "str_int_shield",
+    "thebeast_basetype"
+   ],
+   "implicit": "Grants Skill: Raise Shield",
+   "required_level": 65,
+   "req_str": 50,
+   "req_dex": 0,
+   "req_int": 50,
+   "armour": 56,
+   "evasion": 0,
+   "energy_shield": 16,
+   "ward": 150,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Destroyer Mitts": {
+   "class": "Gloves",
+   "sub_type": "Armour",
+   "tags": [
+    "armour",
+    "default",
+    "gloves",
+    "runeforged",
+    "str_armour",
+    "thebeast_basetype"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 80,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 195,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 35,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -35193,6 +35559,30 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Featherweight Boots": {
+   "class": "Boots",
+   "sub_type": "Evasion",
+   "tags": [
+    "armour",
+    "boots",
+    "default",
+    "dex_armour",
+    "runeforged"
+   ],
+   "implicit": "",
+   "required_level": 0,
+   "req_str": 0,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 50,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Felled Greatclub": {
    "class": "Two Hand Mace",
    "sub_type": "",
@@ -35320,6 +35710,31 @@
    "evasion": 63,
    "energy_shield": 0,
    "ward": 27,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Frayed Shoes": {
+   "class": "Boots",
+   "sub_type": "Evasion/Energy Shield",
+   "tags": [
+    "armour",
+    "boots",
+    "default",
+    "dex_int_armour",
+    "ezomyte_basetype",
+    "runeforged"
+   ],
+   "implicit": "5% increased Movement Speed",
+   "required_level": 48,
+   "req_str": 0,
+   "req_dex": 36,
+   "req_int": 36,
+   "armour": 0,
+   "evasion": 46,
+   "energy_shield": 15,
+   "ward": 51,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -35472,6 +35887,31 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Gladiator Armour": {
+   "class": "Body Armour",
+   "sub_type": "Armour/Evasion",
+   "tags": [
+    "armour",
+    "body_armour",
+    "default",
+    "oriath_basetype",
+    "runeforged",
+    "str_dex_armour"
+   ],
+   "implicit": "Generate 1 Glory when Hit by an Enemy",
+   "required_level": 65,
+   "req_str": 57,
+   "req_dex": 57,
+   "req_int": 0,
+   "armour": 245,
+   "evasion": 223,
+   "energy_shield": 0,
+   "ward": 86,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Gold Circlet": {
    "class": "Helmet",
    "sub_type": "Energy Shield",
@@ -35522,9 +35962,34 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Goliath Greathelm": {
+   "class": "Helmet",
+   "sub_type": "Armour",
+   "tags": [
+    "armour",
+    "default",
+    "helmet",
+    "oriath_basetype",
+    "runeforged",
+    "str_armour"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 91,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 260,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 113,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Gothic Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -36358,7 +36823,7 @@
    "armour": 175,
    "evasion": 159,
    "energy_shield": 0,
-   "ward": 93,
+   "ward": 130,
    "quality": 20,
    "socket_limit": 4,
    "weapon": {},
@@ -36414,6 +36879,58 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Lamellar Mail": {
+   "class": "Body Armour",
+   "sub_type": "Armour/Evasion",
+   "tags": [
+    "armour",
+    "body_armour",
+    "default",
+    "oriath_basetype",
+    "runeforged",
+    "str_dex_armour"
+   ],
+   "implicit": "(15-20)% increased Cooldown Recovery Rate",
+   "required_level": 65,
+   "req_str": 57,
+   "req_dex": 57,
+   "req_int": 0,
+   "armour": 177,
+   "evasion": 161,
+   "energy_shield": 0,
+   "ward": 202,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Laminate Buckler": {
+   "class": "Shield",
+   "sub_type": "Evasion",
+   "tags": [
+    "armour",
+    "buckler",
+    "default",
+    "dex_armour",
+    "dex_shield",
+    "karui_basetype",
+    "runeforged",
+    "shield"
+   ],
+   "implicit": "Grants Skill: Parry",
+   "required_level": 65,
+   "req_str": 0,
+   "req_dex": 91,
+   "req_int": 0,
+   "armour": 0,
+   "evasion": 30,
+   "energy_shield": 0,
+   "ward": 100,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Lattice Sandals": {
    "class": "Boots",
    "sub_type": "Energy Shield",
@@ -36434,6 +36951,31 @@
    "evasion": 0,
    "energy_shield": 34,
    "ward": 34,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Lavish Crown": {
+   "class": "Helmet",
+   "sub_type": "Armour/Energy Shield",
+   "tags": [
+    "armour",
+    "default",
+    "helmet",
+    "oriath_basetype",
+    "runeforged",
+    "str_int_armour"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 50,
+   "req_dex": 0,
+   "req_int": 50,
+   "armour": 54,
+   "evasion": 0,
+   "energy_shield": 15,
+   "ward": 282,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -36503,14 +37045,14 @@
     "runeforged"
    ],
    "implicit": "",
-   "required_level": 38,
+   "required_level": 0,
    "req_str": 0,
-   "req_dex": 61,
+   "req_dex": 0,
    "req_int": 0,
    "armour": 0,
-   "evasion": 82,
+   "evasion": 0,
    "energy_shield": 0,
-   "ward": 165,
+   "ward": 65,
    "quality": 20,
    "socket_limit": 4,
    "weapon": {},
@@ -36593,7 +37135,7 @@
   },
   "Runemastered Long Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",
@@ -36767,6 +37309,31 @@
    "evasion": 0,
    "energy_shield": 20,
    "ward": 81,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Monument Greaves": {
+   "class": "Boots",
+   "sub_type": "Armour",
+   "tags": [
+    "armour",
+    "boots",
+    "default",
+    "oriath_basetype",
+    "runeforged",
+    "str_armour"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 86,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 49,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 211,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -37235,6 +37802,55 @@
    "evasion": 0,
    "energy_shield": 0,
    "ward": 29,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Reckoner Jacket": {
+   "class": "Body Armour",
+   "sub_type": "Evasion/Energy Shield",
+   "tags": [
+    "armour",
+    "body_armour",
+    "default",
+    "dex_int_armour",
+    "runeforged"
+   ],
+   "implicit": "Gain 1 Tailwind when you enter Stealth",
+   "required_level": 65,
+   "req_str": 0,
+   "req_dex": 67,
+   "req_int": 67,
+   "armour": 0,
+   "evasion": 223,
+   "energy_shield": 68,
+   "ward": 150,
+   "quality": 20,
+   "socket_limit": 4,
+   "weapon": {},
+   "hidden": true
+  },
+  "Runemastered Reefsteel Greaves": {
+   "class": "Boots",
+   "sub_type": "Armour",
+   "tags": [
+    "armour",
+    "boots",
+    "default",
+    "karui_basetype",
+    "runeforged",
+    "str_armour"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 86,
+   "req_dex": 0,
+   "req_int": 0,
+   "armour": 146,
+   "evasion": 0,
+   "energy_shield": 0,
+   "ward": 106,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -37762,6 +38378,31 @@
    "weapon": {},
    "hidden": true
   },
+  "Runemastered Shaded Mask": {
+   "class": "Helmet",
+   "sub_type": "Evasion/Energy Shield",
+   "tags": [
+    "armour",
+    "default",
+    "dex_int_armour",
+    "helmet",
+    "oriath_basetype",
+    "runeforged"
+   ],
+   "implicit": "",
+   "required_level": 65,
+   "req_str": 0,
+   "req_dex": 50,
+   "req_int": 50,
+   "armour": 0,
+   "evasion": 130,
+   "energy_shield": 40,
+   "ward": 99,
+   "quality": 20,
+   "socket_limit": 3,
+   "weapon": {},
+   "hidden": true
+  },
   "Runemastered Shaman Mantle": {
    "class": "Body Armour",
    "sub_type": "Armour/Energy Shield",
@@ -38078,14 +38719,14 @@
     "vaal_basetype"
    ],
    "implicit": "",
-   "required_level": 55,
+   "required_level": 48,
    "req_str": 0,
-   "req_dex": 38,
-   "req_int": 38,
+   "req_dex": 34,
+   "req_int": 34,
    "armour": 0,
-   "evasion": 38,
-   "energy_shield": 12,
-   "ward": 67,
+   "evasion": 6,
+   "energy_shield": 2,
+   "ward": 98,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -38626,7 +39267,7 @@
    "armour": 114,
    "evasion": 0,
    "energy_shield": 0,
-   "ward": 49,
+   "ward": 59,
    "quality": 20,
    "socket_limit": 3,
    "weapon": {},
@@ -38686,30 +39327,6 @@
     "AttackRateBase": 1.45,
     "Range": 13.0
    },
-   "hidden": true
-  },
-  "Runemastered Torment Jacket": {
-   "class": "Body Armour",
-   "sub_type": "Evasion/Energy Shield",
-   "tags": [
-    "armour",
-    "body_armour",
-    "default",
-    "dex_int_armour",
-    "runeforged"
-   ],
-   "implicit": "Gain 1 Tailwind when you enter Stealth",
-   "required_level": 65,
-   "req_str": 0,
-   "req_dex": 67,
-   "req_int": 67,
-   "armour": 0,
-   "evasion": 223,
-   "energy_shield": 68,
-   "ward": 150,
-   "quality": 20,
-   "socket_limit": 4,
-   "weapon": {},
    "hidden": true
   },
   "Runemastered Torn Gloves": {
@@ -39266,7 +39883,7 @@
   },
   "Runemastered Warding Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "runeforged",
@@ -41217,7 +41834,7 @@
   },
   "Sinister Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -41347,7 +41964,7 @@
   },
   "Skullcrusher Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "karui_basetype",
@@ -41509,7 +42126,7 @@
   },
   "Slicing Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -41627,7 +42244,7 @@
   },
   "Smooth Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "karui_basetype",
@@ -41763,7 +42380,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 28.0,
     "PhysicalMax": 47.0,
@@ -42120,7 +42737,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 21.0,
     "PhysicalMax": 43.0,
@@ -42725,7 +43342,7 @@
   },
   "Steelpoint Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "maraketh_basetype",
@@ -43216,7 +43833,7 @@
   },
   "Striking Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -44604,8 +45221,8 @@
    ],
    "implicit": "+(20-25)% to Lightning Resistance",
    "required_level": 67,
-   "req_str": 67,
-   "req_dex": 67,
+   "req_str": 65,
+   "req_dex": 65,
    "req_int": 0,
    "armour": 273,
    "evasion": 248,
@@ -44962,7 +45579,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 4,
+   "socket_limit": 1,
    "weapon": {
     "PhysicalMin": 48.0,
     "PhysicalMax": 101.0,
@@ -45264,8 +45881,8 @@
    "implicit": "Gain Accuracy Rating equal to your Intelligence",
    "required_level": 67,
    "req_str": 0,
-   "req_dex": 67,
-   "req_int": 67,
+   "req_dex": 65,
+   "req_int": 65,
    "armour": 0,
    "evasion": 248,
    "energy_shield": 76,
@@ -45320,7 +45937,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 13.0,
     "PhysicalMax": 20.0,
@@ -46147,7 +46764,7 @@
    "energy_shield": 0,
    "ward": 0,
    "quality": 20,
-   "socket_limit": 0,
+   "socket_limit": 4,
    "weapon": {
     "PhysicalMin": 25.0,
     "PhysicalMax": 76.0,
@@ -46429,7 +47046,7 @@
   },
   "Warding Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -46639,7 +47256,7 @@
   },
   "Waxing Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "two_hand_weapon",
@@ -47215,7 +47832,7 @@
   },
   "Wrapped Quarterstaff": {
    "class": "Quarterstaff",
-   "sub_type": "Warstaff",
+   "sub_type": "",
    "tags": [
     "default",
     "ezomyte_basetype",

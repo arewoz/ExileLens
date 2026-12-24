@@ -56,6 +56,11 @@ def _weapon2_row(item_type: str, base: str, raw: str) -> dict:
     ("item_type", "base", "raw"),
     [
         ("Shield", "Crest Shield", SHIELD),
+        # PoB 0.28.0 replaced its one type "Shield" with the game's classes.
+        ("Targe", "Baroque Targe", SHIELD),
+        ("Buckler", "Leather Buckler", SHIELD),
+        ("Crest Shield", "Blazon Crest Shield", SHIELD),
+        ("Tower Shield", "Aged Tower Shield", SHIELD),
         ("Focus", "Crystal Focus", FOCUS),
         ("Quiver", "Broadhead Quiver", QUIVER),
     ],

@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping
 
-from exilelens.upgrade.item_class import ITEM_CLASS_BY_CATEGORY
+from exilelens.upgrade.item_class import shown_item_class
 
 #: Characters the search box takes, quotes included (checked in the game on 2026-12-23: a longer text is cut here).
 MAX_LENGTH = 250
@@ -107,7 +107,7 @@ def ingame_search(view: Mapping[str, Any], generator: Mapping[str, Any]) -> dict
         tested.update(_templates(row.get("line")))
         tested.update(_templates(row.get("text")))
     properties = [_sample(template) for line in _PROPERTY_LINES for template in _templates(line)]
-    item_class = ITEM_CLASS_BY_CATEGORY.get(str(view.get("trade_category") or ""), "")
+    item_class = shown_item_class(view.get("trade_category"), generator.get("current_item"))
     head = f'"class: {item_class.lower()}" ' if item_class else ""
     # Fix gaps lists only what is missing, so its small stats count too.
     min_share = 0.0 if view.get("mode") == "FIX_MY_BUILD" else MIN_SHARE

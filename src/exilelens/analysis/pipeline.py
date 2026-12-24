@@ -778,7 +778,7 @@ def analyze_build(
 
     weapon_broken = False
     for pob_slot, row in equipped_slots:
-        product_slot = _product_for_pob(pob_slot, row.get("type"))  # PoB item type ("Shield", "Focus", "Quiver"), not the base name
+        product_slot = _product_for_pob(pob_slot, row.get("type"))  # PoB item type ("Tower Shield", "Focus", "Quiver"), not the base name
         if slot_filter and slot_filter not in {product_slot, pob_slot}:
             skipped.append({"slot": product_slot, "reason": "filtered"})
             continue

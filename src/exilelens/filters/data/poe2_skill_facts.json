@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.27.0",
- "pob_commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
+ "pob_version": "0.28.0",
+ "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
  "source_path": "src/Data/Skills/*.lua",
  "skills": {
   "ABTTProcessionBannerDrain": {
@@ -123,8 +123,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -411,8 +411,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -444,8 +444,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -697,8 +697,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -861,6 +861,7 @@
     "Lightning",
     "Limit",
     "Minion",
+    "MinionsAreUndamagable",
     "OngoingSkill",
     "Persistent",
     "Physical"
@@ -1479,8 +1480,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -1509,8 +1510,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -1643,8 +1644,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -1711,8 +1712,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -1739,8 +1740,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -1779,8 +1780,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -2157,7 +2158,7 @@
     "Spell"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ChargedStaffShockwavePlayer": {
@@ -2170,7 +2171,7 @@
     "Lightning"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ChargedflameReservationPlayer": {
@@ -2367,7 +2368,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -2594,6 +2596,8 @@
     "Duration",
     "Hit",
     "InbuiltTrigger",
+    "Projectile",
+    "ProjectilesNotFromUser",
     "SkillConsumesFreeze",
     "Triggerable",
     "Triggered",
@@ -2611,7 +2615,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -2893,7 +2898,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "CullTheWeakPlayer": {
@@ -3427,7 +3432,8 @@
   "DetonatePlayer": {
    "name": "Detonate",
    "types": [
-    "Detonator"
+    "Detonator",
+    "Spell"
    ],
    "weapon_types": []
   },
@@ -3735,8 +3741,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -3789,7 +3795,8 @@
     "Lightning",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -4022,6 +4029,7 @@
    "types": [
     "Area",
     "Attack",
+    "DoesNotBreakStealth",
     "Duration",
     "GeneratesRemnants",
     "Hit",
@@ -4039,8 +4047,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -4052,6 +4060,7 @@
    "types": [
     "Area",
     "Attack",
+    "DoesNotBreakStealth",
     "Duration",
     "GeneratesRemnants",
     "Hit",
@@ -4069,8 +4078,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -4458,7 +4467,7 @@
     "Slam"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "FangsOfAgnarDividePlayer": {
@@ -4605,7 +4614,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -4798,7 +4808,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ForgeHammerPlayer": {
@@ -4938,8 +4948,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -5028,7 +5038,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -5175,7 +5186,7 @@
     "ToggleSpawnedObjectTargetable_DefaultOn"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "FulminatingConcoctionPlayer": {
@@ -6180,7 +6191,7 @@
     "Wind"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "GalvanicFieldBuffPlayer": {
@@ -6297,7 +6308,7 @@
     "Travel"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "GelidPalmPlayer": {
@@ -6417,7 +6428,7 @@
     "UsableWhileMoving"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "GlacialLancePlayer": {
@@ -6633,8 +6644,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6729,7 +6740,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "HandSlamSandDjinn": {
@@ -6777,6 +6788,7 @@
     "Buff",
     "Cold",
     "HasReservation",
+    "Hit",
     "OngoingSkill",
     "Persistent",
     "Spell"
@@ -6819,8 +6831,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6854,8 +6866,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6882,8 +6894,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6916,8 +6928,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6948,8 +6960,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -6976,8 +6988,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -7008,8 +7020,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -7127,8 +7139,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -7154,8 +7166,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -7459,7 +7471,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "IceTippedArrowsIceFragmentPlayer": {
@@ -7781,8 +7793,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -7817,7 +7829,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "KineticOverloadPlayer": {
@@ -9318,8 +9330,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -9382,8 +9394,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -9402,7 +9414,7 @@
     "UsableWhileMoving"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "MassFusilladeFireDjinn": {
@@ -9847,7 +9859,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "MeleeSpearOffHandPlayer": {
@@ -10189,8 +10201,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -10581,8 +10593,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -10607,8 +10619,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -10702,7 +10714,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -11224,7 +11237,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -11516,8 +11530,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -11545,8 +11559,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -11699,6 +11713,7 @@
     "HasReservation",
     "Limit",
     "Minion",
+    "MinionsAreUndamagable",
     "OngoingSkill",
     "Persistent",
     "Physical",
@@ -11758,8 +11773,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -11785,8 +11800,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -11813,8 +11828,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -11837,7 +11852,7 @@
     "UsableWhileMoving"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ReflectionPlayer": {
@@ -12458,8 +12473,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -12572,7 +12587,7 @@
     "Triggered"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ShatteringPalmPlayer": {
@@ -12586,7 +12601,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "ShatteringRoarSkeletalBruteMinion": {
@@ -12877,8 +12892,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -12909,8 +12924,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -12938,7 +12953,8 @@
     "Hazard",
     "Limit",
     "ThrowsTrap",
-    "TriggersOtherSkill"
+    "TriggersOtherSkill",
+    "UsableWhileMoving"
    ],
    "weapon_types": []
   },
@@ -13126,7 +13142,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "SirensScalesPlayer": {
@@ -13237,8 +13253,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -13371,7 +13387,9 @@
     "Totemable",
     "Triggerable"
    ],
-   "weapon_types": []
+   "weapon_types": [
+    "Staff"
+   ]
   },
   "SoulExtractionPlayer": {
    "name": "Soul Extraction",
@@ -13645,7 +13663,7 @@
     "Wind"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "StaggeringPalmProjectilePlayer": {
@@ -13661,7 +13679,7 @@
     "Wind"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "StampedePlayer": {
@@ -13773,7 +13791,7 @@
     "UsableWhileMoving"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "StormblastBoltsAmmoPlayer": {
@@ -13848,7 +13866,8 @@
     "PerfectTiming",
     "Storm",
     "Strike",
-    "Sustained"
+    "Sustained",
+    "Wolf"
    ],
    "weapon_types": [
     "Talisman"
@@ -13866,7 +13885,8 @@
     "Storm",
     "Sustained",
     "Triggerable",
-    "Triggered"
+    "Triggered",
+    "Wolf"
    ],
    "weapon_types": [
     "Talisman"
@@ -14533,8 +14553,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -14555,8 +14575,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -14583,7 +14603,7 @@
     "ToggleSpawnedObjectTargetable_DefaultOn"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "TempestFlurryPlayer": {
@@ -14598,7 +14618,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "TemporalChainsPlayer": {
@@ -15079,8 +15099,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -15272,8 +15292,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -15827,8 +15847,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -16157,7 +16177,7 @@
    "weapon_types": []
   },
   "TriggeredManaFlareAttackPlayer": {
-   "name": "Mana Flare(<<support_context_attack>>)",
+   "name": "Mana Flare (<<support_context_attack>>)",
    "types": [
     "Area",
     "Attack",
@@ -16190,7 +16210,7 @@
    "weapon_types": []
   },
   "TriggeredManaFlareTwoAttackPlayer": {
-   "name": "Mana Flare(<<support_context_attack>>)",
+   "name": "Mana Flare (<<support_context_attack>>)",
    "types": [
     "Area",
     "Attack",
@@ -16767,8 +16787,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17150,7 +17170,7 @@
     "Travel"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "VerisiumManifestationPlayer": {
@@ -17283,8 +17303,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17310,8 +17330,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17415,8 +17435,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -17442,8 +17462,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
     "Two Hand Sword"
@@ -17600,7 +17620,7 @@
     "Movement"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "WeaponGrantedChaosboltPlayer": {
@@ -17659,8 +17679,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17703,7 +17723,7 @@
     "Strike"
    ],
    "weapon_types": [
-    "Staff"
+    "Quarterstaff"
    ]
   },
   "WhirlingBladesPlayer": {
@@ -17812,8 +17832,8 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Spear",
-    "Staff",
     "Talisman",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17942,6 +17962,7 @@
     "One Hand Axe",
     "One Hand Mace",
     "One Hand Sword",
+    "Quarterstaff",
     "Staff",
     "Two Hand Axe",
     "Two Hand Mace",
@@ -17958,7 +17979,8 @@
     "Hit",
     "InbuiltTrigger",
     "Triggerable",
-    "Triggered"
+    "Triggered",
+    "Wolf"
    ],
    "weapon_types": [
     "Talisman"
