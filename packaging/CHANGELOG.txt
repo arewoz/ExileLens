@@ -1,6 +1,13 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.4
+-------
+
+- **Loot filters load again:** Path of Exile 2 renamed an item base and refused every filter made by ExileLens. The filter data is up to date again. After the update, press Generate & install in Loot Filters again.
+- **Path of Building 0.28.0:** ExileLens supports the new release. The Slots & upgrades search works for shields and quarterstaves with it, and the Build page treats a shield as a shield.
+- **Copy in-game search:** the text for a shield slot now uses the shield class the game shows.
+
 1.2.3
 -------
 
