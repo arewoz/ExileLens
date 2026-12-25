@@ -44,7 +44,6 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as scratch, Engine(config, use_subprocess=True) as engine:
         scratch_dir = Path(scratch)
         gems = engine._call("describe_gem_effects", {})["gems"]
-        gems, crashed = audit.split_crashing_gems(engine, ROOT / audit.AUDIT_CONTEXTS[0][1], gems, scratch_dir)
         ammo = audit.ammo_gems(gems)
         mappings = [audit.ammo_mapping(g) for g in ammo]
         matrix = audit.weapon_sensitivity_matrix(engine, evaluate_item, ammo, BUILD, CANDIDATE, scratch_dir)
@@ -62,7 +61,6 @@ def main() -> int:
         f"* gems granting more than one effect, plus every ammo gem: **{len(gems)}**",
         f"* gems granting a `CrossbowAmmoSkill` effect: **{len(ammo)}** "
         f"({sum(m['status'] == 'DETERMINISTIC' for m in mappings)} map deterministically)",
-        f"* gems this PoB cannot calculate (it fails with an error of its own): {', '.join(sorted(crashed)) or 'none'}",
         f"* audit contexts: {', '.join(name for name, _ in audit.AUDIT_CONTEXTS)}",
         f"* family classes: {', '.join(f'{k}: {counts[k]}' for k in sorted(counts))}",
         "",

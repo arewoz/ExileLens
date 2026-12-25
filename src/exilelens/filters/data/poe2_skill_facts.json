@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
- "pob_version": "0.28.0",
- "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
+ "pob_version": "0.28.1",
+ "pob_commit": "60e8e7c4b761f12421c6b883e17cf6fa7a94ab65",
  "source_path": "src/Data/Skills/*.lua",
  "skills": {
   "ABTTProcessionBannerDrain": {
@@ -11383,6 +11383,24 @@
     "HasReservation",
     "OngoingSkill",
     "Persistent"
+   ],
+   "weapon_types": []
+  },
+  "QueensProcessionReservationPlayer": {
+   "name": "Queen's Procession",
+   "types": [
+    "AffectedByCooldownRate",
+    "Area",
+    "Attack",
+    "AttackInPlace",
+    "Buff",
+    "DodgeReplacement",
+    "HasReservation",
+    "Hit",
+    "NoAttackOrCastTime",
+    "OngoingSkill",
+    "Persistent",
+    "Physical"
    ],
    "weapon_types": []
   },

@@ -25,16 +25,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from exilelens.errors import BuildParseFailed
 from exilelens.items.primary_metric import OffenseKind, resolve_primary_metric
 
 ROOT = Path(__file__).resolve().parents[1]
 EPS = 0.5
 OFFENSE_FIELDS = ("CombinedDPS", "TotalDPS", "TotalDot", "FullDotDPS")
 DAMAGE_FLAGS = frozenset({"hit", "dot", "attack", "spell", "minion"})
-
-#: Gems PoB itself cannot calculate, with the PoB error (the same build fails in the PoB window).
-KNOWN_POB_CRASHES = {"Spiralling Conspiracy": "attempt to index field 'srcInstance'"}  # PoB 0.28.0, CalcDefence.lua:249
 
 #: Real corpus builds that give the audit materially different weapon / caster contexts. Each already exists in the
 #: repository; the audit only appends gem groups to their active skill set in memory.
@@ -151,24 +147,6 @@ def inject_gem_groups(xml_text: str, groups: Iterable[str], *, replace: bool = F
         assert opening is not None
         return xml_text[: opening.end()] + "\n" + block + "\n" + xml_text[insert_at:], 0
     return xml_text[:insert_at] + block + "\n" + xml_text[insert_at:], existing
-
-
-def split_crashing_gems(
-    engine: Any, build_path: Path, gems: list[Mapping[str, Any]], scratch_dir: Path,
-) -> tuple[list[Mapping[str, Any]], dict[str, str]]:
-    """(gems PoB can calculate, {name: error} of those it cannot). Only :data:`KNOWN_POB_CRASHES` are tried on their own, so
-    a new crash still fails the audit, and a fixed one is audited again without a change here."""
-    crashed: dict[str, str] = {}
-    for gem in gems:
-        if gem["name"] not in KNOWN_POB_CRASHES:
-            continue
-        try:
-            measure_gem_effects(engine, build_path, [gem], scratch_dir)
-        except BuildParseFailed as error:
-            if KNOWN_POB_CRASHES[gem["name"]] not in str(error):
-                raise
-            crashed[gem["name"]] = str(error)
-    return [gem for gem in gems if gem["name"] not in crashed], crashed
 
 
 def measure_gem_effects(

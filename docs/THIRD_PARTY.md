@@ -7,7 +7,7 @@
 | Source | https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 |
 | License | MIT (see `LICENSE.md` in engine checkout) |
 | Usage | Normal installed distribution or developer checkout invoked headlessly |
-| Tested revision | `e149e23ace8f0af29a50b385d0703c28b3b74701` |
+| Tested revision | `60e8e7c4b761f12421c6b883e17cf6fa7a94ab65` |
 
 PoB ships `lua51.dll` (PUC-Rio Lua / LuaJIT-compatible runtime). This product loads that DLL, PoB's Lua modules and assets from the configured installation at runtime. The PoB application and runtime are not copied into ExileLens. Loot Filters bundles derived offline item-base, affix-pool and skill-fact JSON snapshots from the MIT-licensed revision listed above; the same upstream copyright and permission notice is shipped in `THIRD_PARTY_NOTICES.txt`.
 
