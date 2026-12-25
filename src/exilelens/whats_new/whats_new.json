@@ -2,6 +2,52 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.4",
+      "released": "2026-12-25",
+      "previous": "1.2.3",
+      "highlights": [
+        {
+          "id": "filter-renamed-base",
+          "title": "Loot filters load again",
+          "text": "Path of Exile 2 renamed an item base and refused every filter made by ExileLens. The filter data is up to date again and knows 25 more bases.",
+          "introduced": "1.2.4",
+          "priority": 1,
+          "link": null
+        },
+        {
+          "id": "pob-0-28",
+          "title": "Path of Building 0.28.0",
+          "text": "ExileLens supports the new release. The Slots & upgrades search works for shields and quarterstaves with it, and the Build page treats a shield as a shield.",
+          "introduced": "1.2.4",
+          "priority": 2,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "ingame-search-shields",
+          "text": "Copy in-game search uses the shield class the game shows, such as Targes or Tower Shields.",
+          "introduced": "1.2.4"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": {
+        "text": "If you use an ExileLens loot filter, open Loot Filters, press Generate & install again and refresh the item filter in the game.",
+        "link": null
+      }
+    },
+    {
       "version": "1.2.3",
       "released": "2026-12-23",
       "previous": "1.2.2",
