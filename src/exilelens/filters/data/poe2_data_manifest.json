@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
- "pob_version": "0.28.0",
- "pob_commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
+ "pob_version": "0.28.1",
+ "pob_commit": "60e8e7c4b761f12421c6b883e17cf6fa7a94ab65",
  "source": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2",
  "game_version_hint": "1.0",
  "counts": {
@@ -9,7 +9,7 @@
   "classes": 34,
   "pool_signatures": 540,
   "mods": 3072,
-  "skills": 1138,
+  "skills": 1139,
   "families": 36
  },
  "validation": {
@@ -18,24 +18,24 @@
  },
  "files": {
   "poe2_bases.json": {
-   "sha256": "ad5bc7ab7a36641023008b105fc41db577404594e8ae16ebd0f829e8eaff9ada",
+   "sha256": "027ebfd8f3219138722e0d52efa7ef07f176ac4672694e7eed5ca117c9bead9b",
    "bytes": 68106
   },
   "poe2_base_properties.json": {
-   "sha256": "7e89351d3a540cb67e781c8773d5b2da9d32dc75dd566c504b5b9d2497ab0ede",
+   "sha256": "98d27068074dad360c8d9e935659e159346d229a7d6d359a2c738fa8098f202c",
    "bytes": 385786
   },
   "poe2_item_catalog.json": {
-   "sha256": "1ff688ffd3af16ad1804f2559cdb1cd7a2ebd5c8237091b0756f44d76c9c4063",
+   "sha256": "1ef4de9959807f527407f9e76f7fbda350b28e8edd389865b7cfbfdb3bcf05a8",
    "bytes": 902130
   },
   "poe2_affix_pools.json": {
-   "sha256": "5986f96982f7893272f4c6cb8a88cbb3b397f29c59ab4070ee7a681521567dba",
+   "sha256": "758b283f4b647583e38c97fe8eebe14d2814465b3317d2591642f63ac99ea7fa",
    "bytes": 983234
   },
   "poe2_skill_facts.json": {
-   "sha256": "bc864c4bda8d3c5e0b98de9a476c54094f80303be4fcc407e605ddb9dd20d976",
-   "bytes": 318078
+   "sha256": "6c9ab00c7fde997d0f03b3920329cf2b91d9efff66da5caf35f9ce89ad842359",
+   "bytes": 318424
   }
  }
 }

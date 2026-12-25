@@ -131,6 +131,14 @@ def test_the_real_pob_workflow_always_reports_its_gate() -> None:
     assert "if: ${{ always() && github.event_name == 'pull_request' }}" in job
 
 
+def test_the_real_pob_workflow_fetches_the_pinned_commit() -> None:
+    """PoB2 0.28.1 reached players from `master` without a release tag, so CI must not depend on one."""
+    text = (ROOT / ".github/workflows/real-pob.yml").read_text(encoding="utf-8")
+    assert "from exilelens import SUPPORTED_POB_HEAD; print(SUPPORTED_POB_HEAD)" in text
+    assert "fetch --quiet --depth 1 --no-tags origin $env:POB_COMMIT" in text
+    assert "$version -ne $env:POB_TESTED" in text and "refs/tags" not in text and "releases/latest" not in text
+
+
 # --- skip budget ------------------------------------------------------------------------------------------------------
 
 

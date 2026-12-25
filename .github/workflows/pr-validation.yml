@@ -204,7 +204,7 @@ jobs:
     env:
       PYTHONPATH: ${{ github.workspace }}\src
       QT_QPA_PLATFORM: offscreen
-      # The revision of the lua51.dll PoB2 0.28.0 ships, so the bridge's Lua tests run on the interpreter players get.
+      # The revision of the lua51.dll PoB2 0.28.1 ships, so the bridge's Lua tests run on the interpreter players get.
       # The version ends in the commit time of LUAJIT_COMMIT.
       LUAJIT_COMMIT: 2460b3ff93a1c955de3d62cfc825de7d68dc272e
       LUAJIT_VERSION: "2.1.1784580905"

@@ -19,7 +19,7 @@ Early Access, plus a day-1 runbook. This was a read-only audit. Three small fail
 | Clipboard / Copy Item format changes | **not announced** | none |
 | A PoB2 release for 1.0 | **not announced**. Latest is **0.23.1** (Jul 28, game data 0.5). | PathOfBuilding-PoE2 GitHub releases |
 
-ExileLens is pinned to PoB2 **0.28.0** (`SUPPORTED_POB_HEAD = e149e23a…`, the v0.28.0 tag, `TESTED_POB_VERSION = "0.28.0"`); 0.28.0 splits the item type "Shield" into the four game classes and has the 1.0.1 passive tree. Earlier: 0.27.0 at `fe64d19f…` (moved the campaign quest rewards from the Config tab to nodes of the 1.0 passive tree, `1_0`), 0.26.0 at `3d6df1a6…` (first with the 1.0 item data), 0.25.0 at `9a094f80…` (1.0 tree, pre-1.0 items), 0.24.0 at `473b801a…` (tree data up to `0_5`), 0.23.1 at `97cb973f…`.
+ExileLens is pinned to PoB2 **0.28.1** (`SUPPORTED_POB_HEAD = 60e8e7c4…`, "Release 0.28.1" on PoB's `master`, `TESTED_POB_VERSION = "0.28.1"`); 0.28.1 fixes calculation bugs of 0.28.0 and keeps its item data. Earlier: 0.28.0 at `e149e23a…` (splits the item type "Shield" into the four game classes, 1.0.1 passive tree), 0.27.0 at `fe64d19f…` (moved the campaign quest rewards from the Config tab to nodes of the 1.0 passive tree, `1_0`), 0.26.0 at `3d6df1a6…` (first with the 1.0 item data), 0.25.0 at `9a094f80…` (1.0 tree, pre-1.0 items), 0.24.0 at `473b801a…` (tree data up to `0_5`), 0.23.1 at `97cb973f…`.
 The filter datasets are a snapshot of that same release (`game_version_hint: 1.0`).
 
 ---
@@ -144,7 +144,7 @@ write into the installed PoB.
 1. Check for a PoB2 release with **official sources only**: the GitHub releases page of
    PathOfBuildingCommunity/PathOfBuilding-PoE2. Read its manifest version and `src/TreeData/` (expect `1_0` or similar).
    CI has a first answer already: **Real PoB integration** (`.github/workflows/real-pob.yml`) runs every real-PoB
-   suite against the newest PoB2 release each Monday. To get it now, run that workflow by hand with `pob: latest`;
+   suite against the newest PoB2 release (its `master`) each Monday. To get it now, run that workflow by hand with `pob: latest`;
    its summary says whether the newest release differs from `TESTED_POB_VERSION`.
 2. Point a PoB **checkout** at the new tag and run:
    `python -m exilelens.ops pob-compatibility --pob-path <checkout>` (lists the changed `RELEVANT_PATHS`).

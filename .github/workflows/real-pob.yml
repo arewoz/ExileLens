@@ -1,17 +1,17 @@
 name: Real PoB integration
 
 # Runs the real-PoB test suites (pytest markers `integration`, `real_pob`, `build_corpus`; tests/integration/) against
-# the PoB2 release ExileLens is tested with: TESTED_POB_VERSION in src/exilelens/__init__.py, fetched as its release tag
-# (v<version>). That is the PoB users run, and bumping it (exilelens-patch-day) moves CI with it. PR validation runs no
-# real PoB; this workflow is the one that does.
+# the PoB2 release ExileLens is tested with: SUPPORTED_POB_HEAD in src/exilelens/__init__.py, fetched by commit because PoB2
+# releases reach players before they get a tag (0.28.1 had none). Its manifest must say TESTED_POB_VERSION. That is the PoB
+# users run, and bumping it (exilelens-patch-day) moves CI with it. PR validation runs no real PoB; this workflow does.
 #
 # On a pull request three jobs run: "Real PoB: changed paths" decides whether the suites are needed, "Real PoB integration"
 # runs them if so, and "Real PoB gate" always reports. The gate is the check to require in branch protection, never
 # "Real PoB integration": GitHub counts a skipped job as passed.
 #
-# Once a week (and on demand) the same suites also run against the newest PoB2 release, so an upstream change that moves
-# ExileLens' numbers shows up here before users report it. That run never blocks anything; its summary says whether the
-# newest release differs from the tested one. See docs/BUILD_CORPUS_SOURCES.md, "In CI".
+# Once a week (and on demand) the same suites also run against PoB2's `master`, the branch PoB2 updates itself from, so an
+# upstream change that moves ExileLens' numbers shows up here before users report it. That run never blocks anything; its
+# summary says whether that release differs from the tested one. See docs/BUILD_CORPUS_SOURCES.md, "In CI".
 
 on:
   workflow_dispatch:
@@ -92,15 +92,15 @@ jobs:
           $tested = python -c "from exilelens import TESTED_POB_VERSION; print(TESTED_POB_VERSION)"
           if ($LASTEXITCODE -ne 0 -or $tested -notmatch '^\d+\.\d+\.\d+$') { throw "TESTED_POB_VERSION is not a release version: '$tested'" }
           if ($env:WANT_LATEST -eq 'true') {
-            $tag = gh api repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest --jq .tag_name
-            if ($LASTEXITCODE -ne 0 -or $tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Could not read the newest PoB2 release: '$tag'" }
+            $commit = gh api repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/commits/master --jq .sha
             $mode = 'latest'
           } else {
-            $tag = "v$tested"
+            $commit = python -c "from exilelens import SUPPORTED_POB_HEAD; print(SUPPORTED_POB_HEAD)"
             $mode = 'tested'
           }
-          Write-Host "PoB2 release: $tag ($mode; tested with v$tested)"
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}$') { throw "Not a PoB2 commit ($mode): '$commit'" }
+          Write-Host "PoB2 commit: $commit ($mode; tested with v$tested)"
+          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "mode=$mode" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "tested=$tested" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           # The runner context is not available in job-level env; the tests and the steps below read POB2_PATH.
@@ -111,23 +111,23 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\pob2
-          key: pob2-release-${{ runner.os }}-${{ steps.pin.outputs.tag }}
+          key: pob2-release-${{ runner.os }}-${{ steps.pin.outputs.commit }}
 
       - name: Fetch the PoB2 release
         if: steps.pob-cache.outputs.cache-hit != 'true'
         shell: pwsh
         env:
-          POB_TAG: ${{ steps.pin.outputs.tag }}
+          POB_COMMIT: ${{ steps.pin.outputs.commit }}
         run: |
           $ErrorActionPreference = 'Stop'
           if (Test-Path -LiteralPath $env:POB2_PATH) { Remove-Item -LiteralPath $env:POB2_PATH -Recurse -Force }
           git init --quiet $env:POB2_PATH
           if ($LASTEXITCODE -ne 0) { throw 'git init failed.' }
           git -C $env:POB2_PATH remote add origin https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
-          git -C $env:POB2_PATH fetch --quiet --depth 1 --no-tags origin "refs/tags/$($env:POB_TAG):refs/tags/$($env:POB_TAG)"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PathOfBuilding-PoE2 $env:POB_TAG." }
-          git -C $env:POB2_PATH -c advice.detachedHead=false checkout --quiet "$env:POB_TAG"
-          if ($LASTEXITCODE -ne 0) { throw "Checkout of PoB2 $env:POB_TAG failed." }
+          git -C $env:POB2_PATH fetch --quiet --depth 1 --no-tags origin $env:POB_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PathOfBuilding-PoE2 $env:POB_COMMIT." }
+          git -C $env:POB2_PATH -c advice.detachedHead=false checkout --quiet $env:POB_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "Checkout of PoB2 $env:POB_COMMIT failed." }
           # A release as players install it: plain files, no git metadata. ExileLens refuses a git checkout whose
           # HEAD is not SUPPORTED_POB_HEAD (a dev checkout), but accepts an installed release of any commit.
           Remove-Item -LiteralPath (Join-Path $env:POB2_PATH '.git') -Recurse -Force
@@ -136,19 +136,18 @@ jobs:
         id: verify
         shell: pwsh
         env:
-          POB_TAG: ${{ steps.pin.outputs.tag }}
+          POB_COMMIT: ${{ steps.pin.outputs.commit }}
+          POB_MODE: ${{ steps.pin.outputs.mode }}
+          POB_TESTED: ${{ steps.pin.outputs.tested }}
         run: |
           $ErrorActionPreference = 'Stop'
           $manifest = [xml](Get-Content -LiteralPath (Join-Path $env:POB2_PATH 'manifest.xml') -Raw)
           $version = $manifest.PoBVersion.Version.number
-          if ("v$version" -ne $env:POB_TAG) { throw "PoB2 manifest says $version, expected $env:POB_TAG." }
-          # The checkout carries no git metadata (see above); read the release commit from the tag itself.
-          $refs = git ls-remote https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 "refs/tags/$($env:POB_TAG)" "refs/tags/$($env:POB_TAG)^{}"
-          if ($LASTEXITCODE -ne 0 -or -not $refs) { throw "Could not resolve the commit of $env:POB_TAG." }
-          $commit = (@($refs) | Sort-Object { $_ -notmatch '\^\{\}$' } | Select-Object -First 1).Split("`t")[0]
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "PoB2 manifest has no release version: '$version'" }
+          if ($env:POB_MODE -eq 'tested' -and $version -ne $env:POB_TESTED) { throw "PoB2 manifest says $version, expected $env:POB_TESTED." }
           if (Test-Path -LiteralPath (Join-Path $env:POB2_PATH '.git')) { throw 'The PoB2 checkout still has git metadata.' }
-          Write-Host "PoB2 $version at $commit"
-          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "PoB2 $version at $env:POB_COMMIT"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           python -c "import os; from pathlib import Path; from exilelens.config import PobConfig, validate_pob_path, detect_pob_identity; p = Path(os.environ['POB2_PATH']); validate_pob_path(PobConfig(p)); print(detect_pob_identity(p))"
           if ($LASTEXITCODE -ne 0) { throw 'validate_pob_path rejected the PoB2 checkout.' }
 
@@ -181,10 +180,10 @@ jobs:
         shell: pwsh
         env:
           CHECKED_OUT_SHA: ${{ github.sha }}
-          POB_TAG: ${{ steps.pin.outputs.tag }}
+          POB_VERSION: ${{ steps.verify.outputs.version }}
           POB_MODE: ${{ steps.pin.outputs.mode }}
           POB_TESTED: ${{ steps.pin.outputs.tested }}
-          POB_COMMIT: ${{ steps.verify.outputs.commit }}
+          POB_COMMIT: ${{ steps.pin.outputs.commit }}
           CACHE_HIT: ${{ steps.pob-cache.outputs.cache-hit }}
           TESTS_RESULT: ${{ steps.tests.outcome }}
         run: |
@@ -197,13 +196,13 @@ jobs:
           }
           $note = ""
           if ($env:POB_MODE -eq 'latest') {
-            $note = if ($env:POB_TAG -eq "v$env:POB_TESTED") { "the newest release is the tested one" } else { "**newer than the tested v$env:POB_TESTED**: failures here are what a PoB update would change for users" }
+            $note = if ($env:POB_VERSION -eq $env:POB_TESTED) { "the newest release is the tested one" } else { "**not the tested $env:POB_TESTED**: failures here are what a PoB update would change for users" }
           }
           @"
           ## Real PoB integration
 
           - Commit: ``$env:CHECKED_OUT_SHA``
-          - PoB2 release: ``$env:POB_TAG`` ($env:POB_MODE) at ``$env:POB_COMMIT`` (cache hit: ``$env:CACHE_HIT``) $note
+          - PoB2 release: ``$env:POB_VERSION`` ($env:POB_MODE) at ``$env:POB_COMMIT`` (cache hit: ``$env:CACHE_HIT``) $note
           - Real-PoB suites: ``$env:TESTS_RESULT`` ($summary)
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
