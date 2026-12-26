@@ -198,7 +198,9 @@ category, duration bucket) and update outcomes. App version, release channel,
 packaged/source and Windows 10/11 are included.
 
 **Crash and error reports** — a registered ExileLens error code, its
-component, the *type* of the exception and normalised stack frames
+component, the *type* of the exception (when a build could not be restored
+after a comparison, also a fixed word for the check that failed, such as
+`RESTORE_METRICS_MISMATCH`) and normalised stack frames
 (module and function names, optionally a line number), how often, and when
 (rounded to the hour).
 

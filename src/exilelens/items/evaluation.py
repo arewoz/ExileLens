@@ -580,7 +580,11 @@ def _evaluate_item_steps(
         engine.invalidate_build()
         raise EvaluationInvalidBuildState(
             "Path of Building could not restore the build after this comparison",
-            {"slots": list(compatible_slots), "details": getattr(exc, "details", None)},
+            {
+                "slots": list(compatible_slots),
+                "reason": str((exc.details or {}).get("reason") or ""),
+                "details": exc.details,
+            },
         ) from exc
 
     batch_restore = batch.get("restore") or {}
@@ -635,6 +639,7 @@ def _evaluate_item_steps(
             "restore failed after evaluating this item",
             {
                 "slots": list(compatible_slots),
+                "reason": "RESTORE_FINGERPRINT_MISMATCH",
                 "restore": batch_restore,
                 "mismatched_fields": mismatch,
                 "restored_item_set": str(restored_fp.get("active_item_set_id") or ""),
@@ -788,6 +793,7 @@ def _evaluate_item_steps(
             raise EvaluationInvalidBuildState(
                 "build fingerprint changed after evaluation sequence",
                 {
+                    "reason": "RESTORE_FINGERPRINT_MISMATCH",
                     "baseline": baseline_fingerprint,
                     "final": final_metrics.get("fingerprint_hash"),
                 },
