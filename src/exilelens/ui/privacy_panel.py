@@ -50,7 +50,7 @@ USAGE_BULLETS = {
     "update": "Update outcomes",
 }
 ERROR_BULLETS = (
-    "Registered error codes, component and exception type",
+    "Error codes, component, exception type and failed restore check",
     "Module and function names where it happened, and the Path of Building version",
 )
 #: One short line per entry of the contract's ``never_collected`` list, in the same order.

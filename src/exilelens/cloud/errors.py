@@ -5,6 +5,8 @@ normalised stack frames (module, function, optional line), an occurrence count a
 times. It is constructed field by field from the exception object:
 
 * the exception message is never read, so it cannot leak a path, an item or a name;
+* a failed build restore adds which check failed (``EvaluationInvalidBuildState.RESTORE_METRICS_MISMATCH``), only when it
+  is one of the fixed words in ``exilelens.errors.RESTORE_REASONS``;
 * frames use ``module.__name__`` and ``co_qualname`` — ``co_filename`` is never touched;
 * an error recorded without a raised exception (a handled failure, or an engine error built from a worker reply)
   takes its frames from the code that recorded it, with the same normalisation, so groups say *where* it failed;
@@ -25,6 +27,7 @@ from typing import Any, Callable
 
 from exilelens.cloud import contract
 from exilelens.cloud.sink import NullSink, Sink, hour_string
+from exilelens.errors import RESTORE_REASONS, EvaluationInvalidBuildState, RestoreFailed
 
 MAX_FRAMES = 12
 DAILY_DISTINCT_REPORT_LIMIT = 20
@@ -68,6 +71,15 @@ def exception_type_name(exc_type: type | None) -> str:
     if module in _SAFE_EXCEPTION_MODULES:
         return _clean_identifier(f"{module}.{name}") or "other"
     return "other"
+
+
+def restore_reason(exc: BaseException | None) -> str:
+    """Which restore check failed, or "" for any other error and for a word that is not in the fixed list."""
+    if not isinstance(exc, (RestoreFailed, EvaluationInvalidBuildState)):
+        return ""
+    details = exc.details if isinstance(exc.details, dict) else {}
+    reason = details.get("reason")
+    return reason if isinstance(reason, str) and reason in RESTORE_REASONS else ""
 
 
 def _frame_for(module: str | None, function: str | None, line: int | None) -> dict[str, Any] | None:
@@ -147,12 +159,14 @@ def build_report(
     pob_version: str | None = None,
     count: int = 1,
     frames: list[dict[str, Any]] | None = None,
+    reason: str = "",
 ) -> dict[str, Any]:
     hour = hour_string(now)
+    exception_type = exception_type_name(exc_type)
     report: dict[str, Any] = {
         "error_code": code if _EL_CODE.fullmatch(code or "") else "EL-APP-099",
         "component": component_for(code),
-        "exception_type": exception_type_name(exc_type),
+        "exception_type": f"{exception_type}.{reason}" if reason else exception_type,
         "frames": frames if frames is not None else frames_from_traceback(tb),
         "count": count,
         "first_t": hour,
@@ -191,13 +205,14 @@ class ErrorReporter:
         tb: TracebackType | None = None,
         *,
         frames: list[dict[str, Any]] | None = None,
+        reason: str = "",
     ) -> bool:
         """Record one error occurrence. Safe to call from any thread; never raises."""
         if not self.sink.active:
             return False
         try:
             now = self._clock()
-            report = build_report(code, exc_type, tb, now=now, pob_version=self.pob_version, frames=frames)
+            report = build_report(code, exc_type, tb, now=now, pob_version=self.pob_version, frames=frames, reason=reason)
             key = _key(report)
             day = time.strftime("%Y-%m-%d", time.gmtime(now))
             with self._lock:
@@ -227,7 +242,9 @@ class ErrorReporter:
                 stack = frames_from_stack(sys._getframe(1))
             except Exception:  # noqa: BLE001 - error reporting must never raise into the app
                 stack = []
-        return self.capture(code, type(exc) if exc is not None else None, tb, frames=stack)
+        return self.capture(
+            code, type(exc) if exc is not None else None, tb, frames=stack, reason=restore_reason(exc),
+        )
 
     def unexpected_session_end(self) -> bool:
         """The previous session ended without a clean shutdown (power loss, kill, native crash, ...)."""

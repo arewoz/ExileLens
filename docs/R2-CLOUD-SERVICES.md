@@ -46,8 +46,10 @@ timestamp. Timestamps are rounded to the hour.
 ### Error reports (`ErrorReporter`)
 
 Built from objects, never scrubbed from text: registered `EL-*` code, component, allowlisted exception *type*,
-up to 12 normalised frames (`module`, `function`, optional `line`), count, first/last hour. The exception
-message, `co_filename`, locals and environment are never read. Grouping is deterministic on the server:
+up to 12 normalised frames (`module`, `function`, optional `line`), count, first/last hour. A failed build
+restore (`EL-CHK-009`, `EL-CHK-012`) adds which check failed to the type, e.g.
+`EvaluationInvalidBuildState.RESTORE_METRICS_MISMATCH`; only the fixed words in `exilelens.errors.RESTORE_REASONS`
+can appear there, never a value of the build. The exception message, `co_filename`, locals and environment are never read. Grouping is deterministic on the server:
 `sha256(code | exception type | top 5 module:function)`. `UNCERTAIN`/`UNSUPPORTED` results are evaluation
 limitations, not errors, and are never reported.
 
