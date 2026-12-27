@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import sys
 from pathlib import Path
@@ -526,6 +527,60 @@ def test_unknown_exception_types_are_reported_as_other() -> None:
     assert errors.exception_type_name(TimeoutError) == "TimeoutError"
     assert errors.exception_type_name(None) == "Failure"
     assert errors.exception_type_name(json.JSONDecodeError) == "json.decoder.JSONDecodeError"
+
+
+def _captured_type(tmp_path: Path, code: str, exc: BaseException) -> str:
+    cloud, _s, http, clock = make_services(tmp_path, errors_on=True)
+    cloud.start()
+    hooks.register(cloud)
+    try:
+        hooks.error_recorded(code, exc)
+        cloud.tick(clock.now + 5)
+    finally:
+        hooks.register(None)
+    report = http.calls[0][1]["reports"][0]
+    contract.validate_report(report, clock.now + 60)
+    assert "Doom Bringer" not in json.dumps(report)
+    return report["exception_type"]
+
+
+def test_a_failed_restore_reports_which_check_failed(tmp_path: Path) -> None:
+    from exilelens.errors import RESTORE_REASONS, EvaluationInvalidBuildState, RestoreFailed
+
+    details = {"reason": "RESTORE_METRICS_MISMATCH", "bad_metric": "Doom Bringer", "slots": ["Ring 1"]}
+    restored = RestoreFailed("Doom Bringer", details)
+    assert _captured_type(tmp_path / "a", "EL-CHK-012", restored) == "RestoreFailed.RESTORE_METRICS_MISMATCH"
+    invalid = EvaluationInvalidBuildState("Doom Bringer", details)
+    assert _captured_type(tmp_path / "b", "EL-CHK-009", invalid) == "EvaluationInvalidBuildState.RESTORE_METRICS_MISMATCH"
+    # Every word fits the contract together with the longer class name.
+    for reason in RESTORE_REASONS:
+        report = errors.build_report("EL-CHK-009", EvaluationInvalidBuildState, None, now=1_790_000_000.0, reason=reason)
+        contract.validate_report(report, 1_790_000_000.0 + 60)
+
+
+@pytest.mark.parametrize("reason", ["Doom Bringer", "UNLISTED_WORD", "", None, 7, ["RESTORE_METRICS_MISMATCH"]])
+def test_an_unknown_restore_reason_is_not_sent(tmp_path: Path, reason: object) -> None:
+    from exilelens.errors import RestoreFailed
+
+    assert _captured_type(tmp_path, "EL-CHK-012", RestoreFailed("Doom Bringer", {"reason": reason})) == "RestoreFailed"
+
+
+def test_other_errors_never_add_their_reason(tmp_path: Path) -> None:
+    from exilelens.errors import EngineError
+
+    error = EngineError("CALC_FAILED", "Doom Bringer", {"reason": "RESTORE_METRICS_MISMATCH"})
+    assert _captured_type(tmp_path, "EL-CHK-013", error) == "EngineError"
+
+
+def test_every_restore_reason_of_the_bridge_is_listed() -> None:
+    from exilelens.errors import RESTORE_REASONS
+
+    lua = "".join(p.read_text(encoding="utf-8") for p in (Path(__file__).resolve().parents[1] / "runtime" / "lua").glob("*.lua"))
+    words = set(re.findall(r'"([A-Z_]*(?:RESTORE_[A-Z_]*(?:MISMATCH|EXCEPTION)|REVERT_EXCEPTION|STATE_CHANGED))"', lua))
+    assert len(words) > 20
+    assert words <= RESTORE_REASONS
+    # The app itself raises this one, when only the fingerprint of the build differs.
+    assert RESTORE_REASONS - words == {"RESTORE_FINGERPRINT_MISMATCH"}
 
 
 def test_identical_errors_are_aggregated_and_daily_distinct_cap_applies(tmp_path: Path) -> None:

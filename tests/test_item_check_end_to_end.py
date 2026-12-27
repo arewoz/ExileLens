@@ -162,8 +162,10 @@ def test_a_dead_worker_is_reported_unchanged_so_that_recovery_starts(engine) -> 
 
 def test_a_restore_the_bridge_refuses_gives_no_result_and_forgets_the_build(engine) -> None:
     engine.bridge_answers["evaluate_item_slots"] = "evaluate_item_slots_restore_failed"
-    with pytest.raises(EvaluationInvalidBuildState, match="could not restore the build"):
+    with pytest.raises(EvaluationInvalidBuildState, match="could not restore the build") as raised:
         _check(engine)
+    # The bridge's own word for the failed check, so an error report can name it.
+    assert raised.value.details["reason"] == raised.value.details["details"]["reason"] != ""
     assert engine.loaded_source is None and engine.invalidate_calls >= 1
     # The next check loads the build again instead of measuring from the damaged one.
     del engine.bridge_answers["evaluate_item_slots"]
@@ -179,6 +181,7 @@ def test_a_build_that_came_back_different_gives_no_result_and_names_what_differs
     with pytest.raises(EvaluationInvalidBuildState, match="restore failed after evaluating this item") as raised:
         _check(engine)
     assert list(raised.value.details["mismatched_fields"]) == ["active_item_set_id"]
+    assert raised.value.details["reason"] == "RESTORE_FINGERPRINT_MISMATCH"
     assert engine.loaded_source is None
 
 
@@ -187,8 +190,9 @@ def test_a_build_that_changed_after_the_check_gives_no_result(engine) -> None:
         raw["fingerprint"] = {**raw["fingerprint"], "active_item_set_id": "other"}
 
     engine.bridge_edits["get_metrics"] = other_item_set
-    with pytest.raises(EvaluationInvalidBuildState, match="fingerprint changed after evaluation"):
+    with pytest.raises(EvaluationInvalidBuildState, match="fingerprint changed after evaluation") as raised:
         _check(engine)
+    assert raised.value.details["reason"] == "RESTORE_FINGERPRINT_MISMATCH"
 
 
 def test_a_deferred_restore_that_fails_suppresses_the_finished_result(engine) -> None:

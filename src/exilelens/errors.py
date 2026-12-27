@@ -97,6 +97,36 @@ class RestoreFailed(EngineError):
         super().__init__("RESTORE_FAILED", message, details)
 
 
+#: ``details["reason"]`` of a failed restore: which part of the build did not come back. Fixed words from the bridge
+#: (``runtime/lua/bridge.lua``) and the app, never a value of the build, so an error report may name them.
+RESTORE_REASONS = frozenset({
+    "CONTEXT_RESTORE_EXCEPTION",
+    "CONTEXT_RESTORE_METRICS_MISMATCH",
+    "EFFECT_RESTORE_EXCEPTION",
+    "EFFECT_RESTORE_METRICS_MISMATCH",
+    "RESTORE_CALCULATION_MODE_MISMATCH",
+    "RESTORE_DAMAGE_OWNER_MISMATCH",
+    "RESTORE_EFFECT_IDENTITY_MISMATCH",
+    "RESTORE_EQUIPMENT_MISMATCH",
+    "RESTORE_EXCEPTION",
+    "RESTORE_FINGERPRINT_MISMATCH",
+    "RESTORE_FULLDPS_CONFIG_MISMATCH",
+    "RESTORE_FULLDPS_MISMATCH",
+    "RESTORE_LOADOUT_MISMATCH",
+    "RESTORE_METRICS_MISMATCH",
+    "RESTORE_PRIMARY_SKILL_MISMATCH",
+    "RESTORE_SKILL_GROUPS_MISMATCH",
+    "RESTORE_SKILL_PART_MISMATCH",
+    "RESTORE_SKILL_SET_MISMATCH",
+    "RESTORE_STAGE_CONFIGURATION_MISMATCH",
+    "RESTORE_STAT_SET_MISMATCH",
+    "RESTORE_WEAPON_SET_MISMATCH",
+    "REVERT_EXCEPTION",
+    "TRADE_WEIGHTS_STATE_CHANGED",
+    "WEAPON_SET_VIEW_RESTORE_EXCEPTION",
+})
+
+
 class WorkerUnhealthy(EngineError):
     def __init__(self, message: str, details: dict | None = None):
         super().__init__("WORKER_UNHEALTHY", message, details)
