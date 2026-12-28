@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 from exilelens.app.updates.constants import DOWNLOAD_CHUNK_BYTES, DOWNLOAD_STALL_SECONDS, NETWORK_TIMEOUT_SECONDS
+from exilelens.tls import open_for_update
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ class DownloadManager:
     name after its full SHA-256 matches; partial or unverified data is never treated as a package.
     """
 
-    def __init__(self, opener: Callable = urllib.request.urlopen, clock=time.time) -> None:
+    def __init__(self, opener: Callable = open_for_update, clock=time.time) -> None:
         self._opener = opener
         self._clock = clock
         self._cancel = threading.Event()

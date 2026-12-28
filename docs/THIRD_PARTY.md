@@ -38,4 +38,7 @@ ExileLens can talk to the following external services. None is required for any 
 | Cloudflare Workers + D1 | The optional ExileLens cloud service in `cloud/` (usage statistics, error reports, Patreon link/lease) | Only if the build has a configured endpoint and you opted in / linked | Free plan; source in this repository; no third-party code is bundled |
 | Patreon (patreon.com, API v2) | Optional supporter linking, performed by the ExileLens service in your browser; the app never receives Patreon tokens or profile data | Only when you click Link Patreon | Uses Patreon's official OAuth with the `identity` scope; subject to Patreon's terms |
 
+The app carries one public certificate, ISRG Root X1 (Let's Encrypt), so that it can verify these servers when Windows has not added
+that root to its store yet (`src/exilelens/tls.py`).
+
 Python/Node dependencies of the cloud Worker are development-time only (`cloud/package.json`); the Worker bundle contains no third-party runtime code beyond the Cloudflare Workers platform.

@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from exilelens.cloud import tls
+from exilelens import tls
 
 
 def _assert_strict(context: ssl.SSLContext) -> None:

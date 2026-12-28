@@ -59,7 +59,7 @@ class CloudHttp:
     def __init__(self, base_url: str, opener: Callable | None = None, timeout: float = REQUEST_TIMEOUT_SECONDS) -> None:
         self.base_url = base_url.rstrip("/")
         if opener is None:
-            from exilelens.cloud.tls import default_opener
+            from exilelens.tls import default_opener
 
             opener = default_opener()
         self._opener = opener
