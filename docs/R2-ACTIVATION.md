@@ -44,6 +44,6 @@ by design (no token/response logging). A production-signed N -> N+1 update
 through the protected release workflow has no non-release smoke and remains a go/no-go item for the first real release.
 
 ## Windows fixes found during activation
-`exilelens.cloud.tls`: the cloud client trusts only the Windows ROOT store (an expired cross-signed anchor in the CA store makes
+`exilelens.tls` (shared with the updater): the cloud client trusts only the Windows ROOT store and ISRG Root X1 (an expired cross-signed anchor in the CA store makes
 default Python reject valid Let's Encrypt chains). Cloudflare 1010 blocks the `Python-urllib` User-Agent; the client always sends
 `ExileLens/<version>`.

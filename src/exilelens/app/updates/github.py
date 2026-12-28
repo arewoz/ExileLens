@@ -10,6 +10,7 @@ from typing import Callable
 from exilelens.app.updates.channels import UpdateChannel, release_matches_channel, select_newest_official_release
 from exilelens.app.updates.constants import GITHUB_RELEASES_API, NETWORK_TIMEOUT_SECONDS
 from exilelens.app.updates.version import ExileLensVersion, Release, parse_release_payload
+from exilelens.tls import open_for_update
 
 
 class UpdateRequestError(RuntimeError):
@@ -43,7 +44,7 @@ def request_failure_reason(exc: BaseException) -> str:
 
 
 class GitHubReleaseClient:
-    def __init__(self, opener: Callable = urllib.request.urlopen) -> None:
+    def __init__(self, opener: Callable = open_for_update) -> None:
         self._opener = opener
 
     def list_releases(self, *, per_page: int = 30) -> list[Release]:
