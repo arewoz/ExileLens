@@ -23,7 +23,7 @@ from exilelens.build_sources import (
     PobEngineInput,
     local_input_from_snapshot,
 )
-from exilelens.config import PobConfig, load_config
+from exilelens.config import PobConfig, load_config, pob_manifest_digest
 from exilelens.tooltip_perf import perf_enabled
 from exilelens.errors import WORKER_NOT_RUNNING, WORKER_STATE, RestoreFailed, WorkerUnhealthy
 from exilelens.platform.windows.process_job import end_with_this_process
@@ -358,6 +358,8 @@ class Engine:
         self._loaded_revision: BuildRevision | None = None
         self._source_generation = 0
         self._last_load_reloaded = False
+        #: The PoB files this engine was started from (``pob_manifest_digest``); "" when unknown.
+        self._pob_manifest = ""
         # Keep the public diagnostic used by the BUILD-REFRESH checks while the
         # newer source/revision model owns freshness decisions.
         self.reload_count = 0
@@ -391,9 +393,22 @@ class Engine:
             "stderr_tail": session.stderr_tail[-20:] if isinstance(session, SubprocessWorkerClient) else [],
         }
 
+    def pob_updated_on_disk(self) -> bool:
+        """Path of Building was updated after this engine started.
+
+        PoB keeps most of its Lua in memory but reads the calculation modules again with every build, so an updated
+        PoB and the code of the old one get mixed and no build loads any more. Only a new engine cures that.
+        """
+        if not self._pob_manifest:
+            return False
+        current = pob_manifest_digest(self.config.pob_path)
+        return bool(current) and current != self._pob_manifest
+
     def start(self) -> None:
         if self._session:
             return
+        # Read before the boot: an update that lands during it must count as newer.
+        self._pob_manifest = pob_manifest_digest(self.config.pob_path)
         if self.use_subprocess:
             client = SubprocessWorkerClient(self.config)
             self._booting = client

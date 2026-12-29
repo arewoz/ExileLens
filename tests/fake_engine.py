@@ -109,6 +109,9 @@ class FakeEngine:
 
     # --- process ---------------------------------------------------------------------------------------------------------
 
+    def pob_updated_on_disk(self) -> bool:
+        return False
+
     def start(self) -> None:
         self.start_threads.append(threading.current_thread().name)
         gate = type(self).boot_gate

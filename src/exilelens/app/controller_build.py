@@ -673,7 +673,12 @@ class BuildMixin:
                 self._recovery_restore = None
                 self.build_load_finished.emit(False, replaced[0], BUILD_LOAD_SUPERSEDED)
             return
-        plan, reason = self._begin_build_load(resolved, context, source=source, skip_unchanged=skip_unchanged)
+        # Checked here only: a running worker keeps working after a PoB update until it has to load a build.
+        updated = getattr(self.lane.engine, "pob_updated_on_disk", None)
+        pob_updated = not restore_reason and updated is not None and updated() is True
+        plan, reason = self._begin_build_load(
+            resolved, context, source=source, skip_unchanged=skip_unchanged and not pob_updated
+        )
         if plan is None:
             if reason == "UNCHANGED":
                 self.build_load_finished.emit(True, resolved, "")
@@ -682,6 +687,9 @@ class BuildMixin:
             self.build_load_finished.emit(False, resolved, reason)
             if fallback and not self.build_info.is_ready:
                 self.load_build_async(fallback[0], context=fallback[1])
+            return
+        if pob_updated:
+            self._restart_engine_for_updated_pob(resolved, context)
             return
         engine = self.lane.engine
         assert engine is not None

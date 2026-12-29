@@ -356,6 +356,18 @@ def _note_untested_pob_version(version: str) -> None:
     _log.warning("pob_version_untested installed=%s tested=%s", version, tested)
 
 
+def pob_manifest_digest(pob_path: Path | str) -> str:
+    """Identifies the installed PoB files: a digest of ``manifest.xml``, which lists every file with its hash.
+
+    PoB's own updater replaces the manifest last, so a new digest means that the new files are all in place.
+    Returns "" when it cannot be read (no manifest, or locked right now).
+    """
+    try:
+        return hashlib.sha256((Path(pob_path) / "manifest.xml").read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
 def validate_pob_path(config: PobConfig) -> dict:
     missing = []
     for label, path in required_pob_files(config).items():

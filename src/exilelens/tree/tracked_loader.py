@@ -33,6 +33,8 @@ class TrackedTreeLoader:
         self._ready_tree_set: str = ""
 
     def _ensure_engine(self) -> Engine:
+        if self._engine is not None and self._engine.pob_updated_on_disk():
+            self.shutdown()
         if self._engine is None:
             self._engine = Engine(self.config, use_subprocess=True)
             self._engine.start()
