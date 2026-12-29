@@ -5,6 +5,7 @@ Build-aware item analysis for Path of Exile 2. Item Check compares the item you 
 ## What changed since 1.2.4
 
 - **An expired certificate no longer blocks updates.** GitHub changed its security certificate on 26 December. On PCs where Windows still keeps an old, expired certificate from the same issuer, ExileLens then said "Couldn't reach GitHub" and could not update. This version handles that. It still checks every certificate and the signature of every update.
+- **You can update Path of Building while ExileLens runs.** The next time your build is loaded, ExileLens notices the new version, restarts Path of Building in the background and loads your build with it. Before, every refresh could fail with "Build could not be loaded" until you restarted ExileLens.
 - **Path of Building 0.28.1.** ExileLens is now tested with this release, and loot filter data comes from it.
 - **Clearer error reports.** If you turned on error reports, a report about a failed Item Check now says which check failed.
 

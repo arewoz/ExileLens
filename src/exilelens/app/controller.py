@@ -73,6 +73,8 @@ from exilelens.app.controller_price import PriceCheckFeature
 from exilelens.app.controller_market import MarketFeature
 
 logger = logging.getLogger(__name__)
+#: Shown by the tray icon while the worker that ran the old Path of Building is replaced.
+POB_UPDATED_MESSAGE = "Path of Building was updated. ExileLens is loading your build with the new version."
 from exilelens.tree.view_model import TreeCoachViewModel
 
 
@@ -699,11 +701,7 @@ class EvaluationController(
         if self._engine_booting:
             self._boot_again = self._booting_pob_path != str(Path(self.settings.pob_path))
             return True
-        engine, self.lane.engine = self.lane.engine, None
-        if engine is not None:
-            engine.kill()
-        self._release_in_background(engine, self.analysis.detach_tracked_loader())
-        self._hold_interrupted_item_check()
+        self._retire_engine()
         path, context = self.build_info.path, self.build_info.context
         if path and self._baseline_jobs:
             # This build was still loading, so the settings may name the one before it. The new worker loads this one.
@@ -711,16 +709,44 @@ class EvaluationController(
                 self._persist_build_settings(path, context)
             except OSError as exc:
                 logger.warning("settings_save_failed stage=engine_restart reason=%s", error_log_text(exc))
-        # Loads of the old worker: their outcome no longer counts, and nobody may wait for it instead of loading again.
-        replaced = list(self._baseline_jobs.values())
-        self._baseline_jobs.clear()
-        for job in replaced:
-            self.build_load_finished.emit(False, job.path, BUILD_LOAD_SUPERSEDED)
+        self._drop_loads_of_retired_engine()
         started = self.start_engine_async()
         if path:
             # Booting is already visible when this publishes the new state.
             self._begin_reload_transaction(path, context, reloading=False)
         return started
+
+    def _retire_engine(self) -> None:
+        """Kill the worker, whatever it is doing, and hold the Item Check it was running for the next one."""
+        engine, self.lane.engine = self.lane.engine, None
+        if engine is not None:
+            engine.kill()
+        self._release_in_background(engine, self.analysis.detach_tracked_loader())
+        self._hold_interrupted_item_check()
+
+    def _drop_loads_of_retired_engine(self) -> None:
+        """Their outcome no longer counts, and nobody may wait for it instead of loading again."""
+        replaced = list(self._baseline_jobs.values())
+        self._baseline_jobs.clear()
+        for job in replaced:
+            self.build_load_finished.emit(False, job.path, BUILD_LOAD_SUPERSEDED)
+
+    def _restart_engine_for_updated_pob(self, path: str, context: str) -> None:
+        """Path of Building was updated while its worker ran: replace the worker and load ``path`` on the new one.
+
+        The caller has already begun the build's reload transaction. The load on the new worker reports the outcome.
+        """
+        logger.info("engine_restart_pob_updated pob_path=%s", self.settings.pob_path)
+        self._retire_engine()
+        self._drop_loads_of_retired_engine()
+        # The app loads the build named in the settings once the worker is up; it must not be the previous one.
+        try:
+            self._persist_build_settings(path, context)
+        except OSError as exc:
+            logger.warning("settings_save_failed stage=pob_updated reason=%s", error_log_text(exc))
+        self._recovery_reload = (path, context)
+        self.start_engine_async()
+        self.state_message.emit(POB_UPDATED_MESSAGE)
 
     @staticmethod
     def _release_in_background(*owners: Any) -> None:
