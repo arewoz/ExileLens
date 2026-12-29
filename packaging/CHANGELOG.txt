@@ -1,6 +1,13 @@
 EXILELENS CHANGELOG
 ===================
 
+1.2.5
+-------
+
+- **"Couldn't reach GitHub" fixed:** an expired certificate in Windows no longer stops the update check or the download. If you see that message in an older version, download this one by hand once.
+- **Path of Building 0.28.1:** ExileLens is now tested with this release, and loot filter data comes from it.
+- **Error reports:** if you turned them on, a report about a failed Item Check now says which check failed.
+
 1.2.4
 -------
 

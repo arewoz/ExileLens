@@ -2,6 +2,46 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.2.5",
+      "released": "2026-12-28",
+      "previous": "1.2.4",
+      "highlights": [
+        {
+          "id": "updates-expired-certificate",
+          "title": "An expired certificate no longer blocks updates",
+          "text": "An expired certificate in Windows could stop the update check with \"Couldn't reach GitHub\". It no longer does. Every certificate and every update is still checked.",
+          "introduced": "1.2.5",
+          "priority": 1,
+          "link": null
+        }
+      ],
+      "minor": [
+        {
+          "id": "pob-0-28-1",
+          "text": "ExileLens is now tested with Path of Building 0.28.1, and loot filter data comes from it.",
+          "introduced": "1.2.5"
+        },
+        {
+          "id": "error-report-check-reason",
+          "text": "If you turned on error reports, a report about a failed Item Check now says which check failed.",
+          "introduced": "1.2.5"
+        }
+      ],
+      "limitations": [
+        {
+          "id": "upgrades-no-prices",
+          "text": "Upgrades is Experimental. ExileLens does not show prices; the trade site shows them in your browser.",
+          "introduced": "1.1.0"
+        },
+        {
+          "id": "build-baseline",
+          "text": "Your Path of Building build is the comparison baseline, not your live in-game gear.",
+          "introduced": "1.0.0"
+        }
+      ],
+      "action": null
+    },
+    {
       "version": "1.2.4",
       "released": "2026-12-25",
       "previous": "1.2.3",
